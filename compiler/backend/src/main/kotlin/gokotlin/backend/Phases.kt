@@ -19,6 +19,7 @@ import gokotlin.backend.lower.GoSliceFieldLowering
 import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.UnreadTemporaries
 import gokotlin.backend.lower.InlinePhase
+import gokotlin.backend.lower.LiveMapEntries
 import gokotlin.backend.lower.InlinedObjectLowering
 import gokotlin.backend.lower.InlinedConstantConditions
 import gokotlin.backend.lower.WiderElementLowering
@@ -88,6 +89,7 @@ fun interface GoktLowering {
  * [InlinedObjectLowering] (P-580) after it: an anonymous object in a lambda of an inline call whose type is inferred into the types around the lambda is one class of the file too.
  * [UnitElvisLowering] (P-545), before every inliner: a discarded `x?.let { f() } ?: g()` of a `Unit` call is an `if`.
  * [WiderElementLowering] (P-513), before every inliner: a lookup with a wider or nullable element becomes a test of the element and the member.
+ * [LiveMapEntries] (P-630), before [ReturnableBlocks] makes the parts of an entry variables: the value of an entry read after a write in the lambda of a map function reads the map.
  * [MapViewLowering] (P-543) after it: `m.values.size` is `m.size`, `m.entries.first()` walks the map.
  * [NumberReceiverLowering] (P-542) after it: `30.m` of a `val Number.m get() = Meters(toDouble())` is `Meters(30.0)`.
  * `Regex` (P-515, ADR-0062): [RegexLowering] before the range pass checks constant patterns and writes `m.range` as `first..last`.
@@ -123,7 +125,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

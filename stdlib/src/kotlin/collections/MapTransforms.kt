@@ -24,6 +24,9 @@ public inline fun <K, V> MapLike<K, V>.toMap(): Map<K, V> = toMutableMap()
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Entry[\$T0, \$T1]{Key: \$0, Value: \$1}")
 public fun <K, V> mapEntry(key: K, value: V): Map.Entry<K, V>
 
+/** `e.toPair()` (P-630): the key and the value the entry has now. */
+public inline fun <K, V> Map.Entry<K, V>.toPair(): Pair<K, V> = Pair(key, value)
+
 public inline fun <K, V> MapLike<K, V>.filter(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {

@@ -41,8 +41,6 @@ import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
-import java.util.Collections
-import java.util.IdentityHashMap
 
 /**
  * S1-04: `for (i in <range expression>)` -> a counting loop (spec 03-core-language.md#loops--ranges-s1-04). fir2ir builds
@@ -89,8 +87,6 @@ class ForLoopsLowering : GoktLowering {
         val SETS = setOf("Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues")
         val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection")
         val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan", "kotlin.RecvValChan")
-        /** The writes of a map that give a key another value; what is inline (`getOrPut`, `+=`) is one of them by now. */
-        val MAP_WRITES = setOf("set", "put", "putAll", "merge", "replaceAll")
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
 
@@ -504,7 +500,7 @@ class ForLoopsLowering : GoktLowering {
                 if ((c.arguments.getOrNull(0) as? IrGetValue)?.symbol != element.symbol) return 0
                 return when (c.symbol.owner.name.asString()) { "<get-${names.first}>", "component1" -> 1; "<get-${names.second}>", "component2" -> 2; else -> 0 }
             }
-            val stale = if (live == null) emptySet<IrExpression>() else readsAfterWrite(body, element, ::part)
+            val stale = live?.let { MapWrites(it.map).staleReads(body, setOf(element.symbol), null, ::part) } ?: emptySet()
             var whole = false
             val read = booleanArrayOf(false, false)
             for (st in body) st.accept(object : IrVisitorVoid() {
@@ -564,7 +560,7 @@ class ForLoopsLowering : GoktLowering {
         }
 
         /** How a loop over a map reads the value that the key has now. */
-        private class LiveValue(val read: (key: IrExpression) -> IrExpression)
+        private class LiveValue(val map: IrType, val read: (key: IrExpression) -> IrExpression)
 
         private fun entry(at: IrElement, make: IrSimpleFunctionSymbol, types: List<IrType>, type: IrType, key: IrExpression, value: IrExpression): IrExpression =
             IrCallImpl(at.startOffset, at.endOffset, type, make, types.size, null, null).also { m ->
@@ -572,58 +568,6 @@ class ForLoopsLowering : GoktLowering {
                 m.arguments[0] = key
                 m.arguments[1] = value
             }
-
-        /**
-         * P-621: an entry of Kotlin's map is live, the value of Go's `range` is the one the key had when the step began. The reads of the value ([isValue]) and of [element] as a whole that
-         * may come after a write to a map: after one in the order of the text, anywhere in a loop that has one, and in a function literal of a body that has one.
-         */
-        private fun readsAfterWrite(body: List<IrStatement>, element: IrVariable, partOf: (IrExpression) -> Int): Set<IrExpression> {
-            val found = Collections.newSetFromMap(IdentityHashMap<IrExpression, Boolean>())
-            val anywhere = body.any(::hasWrite)
-            if (!anywhere) return found
-            var written = false
-            val walk = object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitGetValue(expression: IrGetValue) { if (written && expression.symbol == element.symbol) found += expression }
-                override fun visitCall(expression: IrCall) {
-                    val part = partOf(expression)
-                    if (part != 0) { if (written && part == 2) found += expression; return } // the key stays
-                    super.visitCall(expression)
-                    if (mayWrite(expression)) written = true
-                }
-                override fun visitLoop(loop: IrLoop) { if (hasWrite(loop)) written = true; super.visitLoop(loop) }
-                override fun visitFunction(declaration: IrFunction) { val before = written; written = true; super.visitFunction(declaration); written = before }
-            }
-            for (st in body) st.accept(walk, null)
-            return found
-        }
-
-        private fun hasWrite(e: IrElement): Boolean {
-            var found = false
-            e.accept(object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-                override fun visitCall(expression: IrCall) { if (mayWrite(expression)) found = true else super.visitCall(expression) }
-            }, null)
-            return found
-        }
-
-        /**
-         * True when the call may give a key of a map another value: a write of a map of the stdlib, a call of the program's code (not of a property that only reads its field) or of a function value,
-         * and a Go function that is given a map. A removal is none: the entry keeps its value in Kotlin, as the variable of the `range` does.
-         */
-        private fun mayWrite(call: IrCall): Boolean {
-            val callee = call.symbol.owner
-            val name = callee.name.asString()
-            fun isMap(t: IrType) = t.fq()?.removePrefix("kotlin.collections.") in MAPS || t.classOrNull?.owner?.let { GoStub.rangeKind(it) } == GoStub.RangeKind.MAP
-            if (GoStub.ofFunction(callee) != null && !callee.kotlinFqName.asString().startsWith("kotlin.")) return call.arguments.any { it != null && isMap(it.type) }
-            val root = callee.kotlinFqName.asString().substringBefore('.')
-            if (root == "kotlin" || root == "gokotlin") {
-                val receiver = call.arguments.firstOrNull()?.type ?: return false
-                if (name == "invoke") return receiver.fq()?.let { it.startsWith("kotlin.Function") || it.startsWith("kotlin.coroutines.SuspendFunction") } == true
-                return name in MAP_WRITES && (isMap(receiver) || receiver.fq() == "kotlin.collections.MutableMapLike")
-            }
-            return callee.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR
-        }
 
         /** A variable for a part of an element, called [base] unless the function has that name already. */
         private fun named(owner: IrFunction, at: IrElement, base: String, type: IrType, body: List<IrStatement>): IrVariable {
@@ -666,7 +610,7 @@ class ForLoopsLowering : GoktLowering {
             var walked = map
             var kept: IrVariable? = null
             val read = (if (map.type.fq() == "kotlin.collections.LinkedHashMap") lib.linkedRead else lib.mapRead)?.let { get ->
-                LiveValue { key ->
+                LiveValue(map.type) { key ->
                     if (kept == null && !((walked as? IrGetValue)?.symbol?.owner.let { it != null && (it !is IrVariable || !it.isVar) })) {
                         kept = kit.temp(owner, map).also { walked = kit.read(it, map) }
                     }
