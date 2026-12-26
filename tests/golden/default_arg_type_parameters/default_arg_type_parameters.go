@@ -28,14 +28,12 @@ func NewZ[A any](xs []A) *Z[A] {
 //line default_arg_type_parameters.kt:3:47
 func (z *Z[A]) Next() A {
 //line default_arg_type_parameters.kt:3:66
-	_t1 := z.Xs
-//line default_arg_type_parameters.kt:3:66
-	if len(_t1) == 0 {
+	if len(z.Xs) == 0 {
 //line default_arg_type_parameters.kt:3:66
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line default_arg_type_parameters.kt:3:73
-	return _t1[0]
+	return z.Xs[0]
 }
 
 //line default_arg_type_parameters.kt:3:1
@@ -486,37 +484,35 @@ func main() {
 	_t6 := []int{_t5.V}
 //line default_arg_type_parameters.kt:39:5
 	fmt.Println(_t5.Wrap(_t6, NewZ(_t6)))
-//line default_arg_type_parameters.kt:39:37
-	_t7 := NewBox("s")
 //line default_arg_type_parameters.kt:39:51
-	_t8 := []string{"q"}
+	_t7 := []string{"q"}
 //line default_arg_type_parameters.kt:39:29
-	fmt.Println(_t7.Wrap(_t8, NewZ(_t8)))
+	fmt.Println(NewBox("s").Wrap(_t7, NewZ(_t7)))
 //line default_arg_type_parameters.kt:39:74
-	_t9 := NewBox(3)
+	_t8 := NewBox(3)
 //line default_arg_type_parameters.kt:39:81
-	_t10 := &rt.Pair[int, []string]{First: _t9.V, Second: []string{"r"}}
+	_t9 := &rt.Pair[int, []string]{First: _t8.V, Second: []string{"r"}}
 //line default_arg_type_parameters.kt:39:66
-	fmt.Println(Box_both(_t9, "r", _t10, NewZ[P[string]]([]P[string]{NewZ(_t10.Second)})))
+	fmt.Println(Box_both(_t8, "r", _t9, NewZ[P[string]]([]P[string]{NewZ(_t9.Second)})))
 //line default_arg_type_parameters.kt:39:101
-	_t11 := NewBox("e")
+	_t10 := NewBox("e")
 //line default_arg_type_parameters.kt:39:93
-	fmt.Println(Box_ext(_t11, NewZ([]string{_t11.V})))
-	_t12 := NewZ([]int{7})
+	fmt.Println(Box_ext(_t10, NewZ([]string{_t10.V})))
+	_t11 := NewZ([]int{7})
 //line default_arg_type_parameters.kt:40:5
-	d := NewD(7, _t12, []P[int]{_t12})
+	d := NewD(7, _t11, []P[int]{_t11})
 	fmt.Println(d.Zs.Next())
 //line default_arg_type_parameters.kt:41:27
 	fmt.Println(d.Copy(8, d.Zs, d.More).Zs.Next())
 //line default_arg_type_parameters.kt:41:69
-	_t13 := NewZ([]string{"k"})
+	_t12 := NewZ([]string{"k"})
 //line default_arg_type_parameters.kt:41:69
-	_t14 := NewD("k", _t13, []P[string]{_t13})
+	_t13 := NewD("k", _t12, []P[string]{_t12})
 //line default_arg_type_parameters.kt:41:61
-	fmt.Println(_t14.Copy(_t14.A, NewZ([]string{"m"}), _t14.More).Zs.Next())
-	_t15 := Single(4)
+	fmt.Println(_t13.Copy(_t13.A, NewZ([]string{"m"}), _t13.More).Zs.Next())
+	_t14 := Single(4)
 //line default_arg_type_parameters.kt:42:5
-	fmt.Println(Nested(4, _t15, Single(_t15)))
+	fmt.Println(Nested(4, _t14, Single(_t14)))
 //line default_arg_type_parameters.kt:42:25
 	fmt.Println(Size([]string{}))
 //line default_arg_type_parameters.kt:42:50
@@ -532,34 +528,34 @@ func main() {
 	fmt.Println(rt.StrString(l.Put("b", rt.OptBox(l.Last.Ptr())).Ptr()))
 //line default_arg_type_parameters.kt:44:26
 	fmt.Println(rt.StrString(l.Put("c", rt.OptBox(l.Last.Ptr())).Ptr()))
-	_t16 := []int{6}
+	_t15 := []int{6}
 //line default_arg_type_parameters.kt:45:5
-	fmt.Println(Rec(_t16, 2, NewZ(_t16)))
+	fmt.Println(Rec(_t15, 2, NewZ(_t15)))
 //line default_arg_type_parameters.kt:45:33
 	fmt.Println(Inside("u"))
 //line default_arg_type_parameters.kt:45:69
-	_t17 := Log(1)
+	_t16 := Log(1)
 //line default_arg_type_parameters.kt:45:81
-	_t18 := Log(4)
+	_t17 := Log(4)
 //line default_arg_type_parameters.kt:45:63
-	_t19 := NewZ([]int{Log(_t17)})
+	_t18 := NewZ([]int{Log(_t16)})
 //line default_arg_type_parameters.kt:45:55
-	fmt.Println(Order(_t17, _t19, _t19.Next(), _t18))
-	_t20 := NewSq(4)
+	fmt.Println(Order(_t16, _t18, _t18.Next(), _t17))
+	_t19 := NewSq(4)
 //line default_arg_type_parameters.kt:46:5
-	fmt.Println(_t20.F(NewZ([]int{_t20.T()}), 1))
+	fmt.Println(_t19.F(NewZ([]int{_t19.T()}), 1))
 //line default_arg_type_parameters.kt:46:33
-	_t21 := NewSq(4)
+	_t20 := NewSq(4)
 //line default_arg_type_parameters.kt:46:25
-	fmt.Println(_t21.F(NewZ([]int{_t21.T()}), 2))
+	fmt.Println(_t20.F(NewZ([]int{_t20.T()}), 2))
 //line default_arg_type_parameters.kt:46:58
-	_t22 := NewInherits(1)
+	_t21 := NewInherits(1)
 //line default_arg_type_parameters.kt:46:50
-	fmt.Println(_t22.F(NewZ([][]int{_t22.T()})))
+	fmt.Println(_t21.F(NewZ([][]int{_t21.T()})))
 //line default_arg_type_parameters.kt:46:84
-	_t23 := NewOverrides("b")
+	_t22 := NewOverrides("b")
 //line default_arg_type_parameters.kt:46:76
-	fmt.Println(_t23.F(NewZ([][]string{_t23.T()})))
+	fmt.Println(_t22.F(NewZ([][]string{_t22.T()})))
 	var o Op[[]int] = NewOverrides(3)
 	fmt.Println(o.F(NewZ([][]int{o.T()})))
 //line default_arg_type_parameters.kt:48:21

@@ -617,33 +617,31 @@ func main() {
 	_t23 := Letd(2, newLetdObj1(2*2, 2))
 //line anonymous_object_default.kt:53:37
 	_t24 := Nest(3, newNestObj1(3))
-//line anonymous_object_default.kt:53:48
-	_t25 := Sup(2, newSupObj1(2))
 //line anonymous_object_default.kt:53:61
-	_t26 := []int{1, 2, 3}
+	_t25 := []int{1, 2, 3}
 //line anonymous_object_default.kt:53:58
-	_t27 := Va(_t26, newVaObj1(_t26))
+	_t26 := Va(_t25, newVaObj1(_t25))
 //line anonymous_object_default.kt:53:73
-	_t28 := []int{}
+	_t27 := []int{}
 //line anonymous_object_default.kt:53:73
-	_t29 := Va(_t28, newVaObj1(_t28))
+	_t28 := Va(_t27, newVaObj1(_t27))
 //line anonymous_object_default.kt:53:81
 	x := 3
 //line anonymous_object_default.kt:53:81
 	var p P[int] = newMainObj2(x)
 //line anonymous_object_default.kt:53:81
-	_t30 := p.Next()
+	_t29 := p.Next()
 //line anonymous_object_default.kt:53:95
-	_t31 := []int{1, 2}
+	_t30 := []int{1, 2}
 //line anonymous_object_default.kt:53:91
-	result := make([]P[int], 0, len(_t31))
+	result := make([]P[int], 0, len(_t30))
 //line anonymous_object_default.kt:53:91
-	for _, it_1 := range _t31 {
+	for _, it_1 := range _t30 {
 //line anonymous_object_default.kt:53:91
-		result = append(result, newLstObj1(it_1, _t31))
+		result = append(result, newLstObj1(it_1, _t30))
 	}
 //line anonymous_object_default.kt:53:91
-	_t32 := Lst(_t31, result)
+	_t31 := Lst(_t30, result)
 //line anonymous_object_default.kt:53:112
 	result_1 := make([]*lst2Obj1, 0, 3)
 //line anonymous_object_default.kt:53:112
@@ -659,12 +657,12 @@ func main() {
 		total += it_2.S
 	}
 //line anonymous_object_default.kt:53:5
-	fmt.Println(strconv.Itoa(_t22) + " " + strconv.Itoa(_t23) + " " + strconv.Itoa(_t24) + " " + strconv.Itoa(_t25) + " " + strconv.Itoa(_t27) + " " + strconv.Itoa(_t29) + " " + strconv.Itoa(_t30) + " " + strconv.Itoa(_t32) + " " + strconv.Itoa(Lst2(3, total)) + " " + Opt[int](rt.Some[int](1), newOptObj1[int](rt.Some[int](1))) + " " + Opt[string](rt.None[string](), newOptObj1[string](rt.None[string]())) + " " + strconv.Itoa(Side(2, 2, newSideObj1(2, 2))) + " " + strconv.Itoa(priv(3, newPrivObj1(3))))
-	_t33 := Eff("aa")
+	fmt.Println(strconv.Itoa(_t22) + " " + strconv.Itoa(_t23) + " " + strconv.Itoa(_t24) + " " + strconv.Itoa(Sup(2, newSupObj1(2))) + " " + strconv.Itoa(_t26) + " " + strconv.Itoa(_t28) + " " + strconv.Itoa(_t29) + " " + strconv.Itoa(_t31) + " " + strconv.Itoa(Lst2(3, total)) + " " + Opt[int](rt.Some[int](1), newOptObj1[int](rt.Some[int](1))) + " " + Opt[string](rt.None[string](), newOptObj1[string](rt.None[string]())) + " " + strconv.Itoa(Side(2, 2, newSideObj1(2, 2))) + " " + strconv.Itoa(priv(3, newPrivObj1(3))))
+	_t32 := Eff("aa")
 //line anonymous_object_default.kt:54:35
-	_t34 := Eff("ccc")
+	_t33 := Eff("ccc")
 //line anonymous_object_default.kt:54:5
-	fmt.Println(strconv.Itoa(Ord(_t33, newOrdObj1(_t33), _t34)) + " " + Log)
+	fmt.Println(strconv.Itoa(Ord(_t32, newOrdObj1(_t32), _t33)) + " " + Log)
 //line anonymous_object_default.kt:54:56
 	fmt.Println(strconv.Itoa(EnB.P().Next()) + " " + strconv.Itoa(EnA.P().Next()) + " " + strconv.Itoa(Ob.F(1, newFObj2(1))) + " " + strconv.Itoa(NewSub(3).P().Next()) + " " + strconv.Itoa(Outer(4)))
 	q := Run1(1, newRun1Obj1(1))
@@ -680,15 +678,15 @@ func main() {
 //line anonymous_object_default.kt:55:61
 	fmt.Println(strconv.Itoa(q) + " " + strconv.Itoa(f()))
 //line anonymous_object_default.kt:55:104
-	_t35 := []int{1, 2}
+	_t34 := []int{1, 2}
 //line anonymous_object_default.kt:55:104
-	result_2 := make([]int, 0, len(_t35))
+	result_2 := make([]int, 0, len(_t34))
 //line anonymous_object_default.kt:55:104
-	for _, it := range _t35 {
+	for _, it := range _t34 {
 //line anonymous_object_default.kt:55:110
-		_t36 := it + 1
+		_t35 := it + 1
 //line anonymous_object_default.kt:55:104
-		result_2 = append(result_2, Plain(it, _t36, newPlainObj1(it, _t36)))
+		result_2 = append(result_2, Plain(it, _t35, newPlainObj1(it, _t35)))
 	}
 //line anonymous_object_default.kt:55:83
 	fmt.Println(rt.ToString(result_2))

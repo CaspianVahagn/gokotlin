@@ -20,7 +20,6 @@ func NewRegistry(name string) *Registry {
 //line ../Lib.kt:4:15
 	r := &Registry{Name: name}
 	r.Entries = rt.LinkedMapOf[string, int]()
-	r.Tags = nil
 //line ../Lib.kt:4:15
 	return r
 }

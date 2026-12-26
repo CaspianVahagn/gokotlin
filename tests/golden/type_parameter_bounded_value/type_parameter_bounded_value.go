@@ -300,11 +300,9 @@ type Bag[T any] struct {
 //line type_parameter_bounded_value.kt:25:1
 func NewBag[T any]() *Bag[T] {
 //line type_parameter_bounded_value.kt:25:1
-	b_ := &Bag[T]{}
+	b_ := &Bag[T]{Last: rt.None[T]()}
 //line type_parameter_bounded_value.kt:25:22
 	b_.Xs = &[]T{}
-//line type_parameter_bounded_value.kt:25:51
-	b_.Last = rt.None[T]()
 //line type_parameter_bounded_value.kt:25:1
 	return b_
 }

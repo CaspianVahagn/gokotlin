@@ -40,14 +40,12 @@ func (q *Q[T]) Push(x T) {
 //line array_deque.kt:7:5
 func (q *Q[T]) Pop() rt.Opt[T] {
 //line array_deque.kt:7:27
-	_t1 := q.items
-//line array_deque.kt:7:27
-	if _t1.Len() == 0 {
+	if q.items.Len() == 0 {
 //line array_deque.kt:7:27
 		return rt.None[T]()
 	}
 //line array_deque.kt:7:27
-	return rt.Some(_t1.RemoveFirst())
+	return rt.Some(q.items.RemoveFirst())
 }
 
 //line array_deque.kt:8:5
@@ -234,69 +232,63 @@ func MutableSet_add2[T comparable](m map[T]struct{}, x T) bool {
 //line array_deque.kt:62:1
 func AddAllAndOperators() {
 	d := rt.NewArrayDeque[int]()
-	_t1 := []int{1, 2}
+	_t1 := d.Len()
 //line array_deque.kt:64:15
-	_t2 := d.Len()
-//line array_deque.kt:64:15
-	for _, element := range _t1 {
+	for _, element := range []int{1, 2} {
 //line array_deque.kt:64:15
 		d.AddLast(element)
 	}
 //line array_deque.kt:64:5
-	fmt.Println(d.Len() > _t2)
+	fmt.Println(d.Len() > _t1)
 //line array_deque.kt:64:48
-	_t3 := []int{}
+	_t2 := d.Len()
 //line array_deque.kt:64:48
-	_t4 := d.Len()
-//line array_deque.kt:64:48
-	for _, element := range _t3 {
+	for _, element := range []int{} {
 //line array_deque.kt:64:48
 		d.AddLast(element)
 	}
 //line array_deque.kt:64:38
-	fmt.Println(d.Len() > _t4)
+	fmt.Println(d.Len() > _t2)
 //line array_deque.kt:64:85
-	_t5 := map[int]struct{}{3: {}}
+	_t3 := d.Len()
 //line array_deque.kt:64:85
-	_t6 := d.Len()
-//line array_deque.kt:64:85
-	for element := range _t5 {
+	for element := range map[int]struct{}{3: {}} {
 //line array_deque.kt:64:85
 		d.AddLast(element)
 	}
 //line array_deque.kt:64:75
-	fmt.Println(d.Len() > _t6)
+	fmt.Println(d.Len() > _t3)
 //line array_deque.kt:64:114
-	_t7 := d.Len()
+	_t4 := d.Len()
 //line array_deque.kt:64:114
-	for i := 0; i < _t7; i++ {
+	for i := 0; i < _t4; i++ {
 //line array_deque.kt:64:114
 		d.AddLast(d.Get(i))
 	}
 //line array_deque.kt:64:104
-	fmt.Println(_t7 > 0)
+	fmt.Println(_t4 > 0)
 //line array_deque.kt:64:136
-	_t8 := []int{4}
+	_t5 := []int{4}
 //line array_deque.kt:64:136
-	_t9 := d.Len()
+	_t6 := d.Len()
 //line array_deque.kt:64:136
-	for _, element := range _t8 {
+	for _, element := range _t5 {
 //line array_deque.kt:64:136
 		d.AddLast(element)
 	}
 //line array_deque.kt:64:126
-	fmt.Println(d.Len() > _t9)
+	fmt.Println(d.Len() > _t6)
 //line array_deque.kt:64:167
-	_t10 := slices.Values([]int{5})
+	_t7 := slices.Values([]int{5})
 //line array_deque.kt:64:167
-	_t11 := d.Len()
+	_t8 := d.Len()
 //line array_deque.kt:64:167
-	for element := range _t10 {
+	for element := range _t7 {
 //line array_deque.kt:64:167
 		d.AddLast(element)
 	}
 //line array_deque.kt:64:157
-	fmt.Println(d.Len() > _t11)
+	fmt.Println(d.Len() > _t8)
 //line array_deque.kt:64:191
 	fmt.Println(d)
 	val1 := d.Add(6)
@@ -326,11 +318,11 @@ func AddAllAndOperators() {
 //line array_deque.kt:66:83
 	fmt.Println(d)
 	DequeValues()
-	_t12 := []int{1, 2}
+	_t9 := []int{1, 2}
 //line array_deque.kt:68:5
-	result := make([]int, 0, len(_t12))
+	result := make([]int, 0, len(_t9))
 //line array_deque.kt:68:5
-	for _, element := range _t12 {
+	for _, element := range _t9 {
 //line array_deque.kt:68:5
 		result = append(result, element)
 	}
@@ -351,11 +343,11 @@ func AddAllAndOperators() {
 		}
 	}
 //line array_deque.kt:68:24
-	_t13 := map[int]struct{}{3: {}}
+	_t10 := map[int]struct{}{3: {}}
 //line array_deque.kt:68:24
-	result_1 := make([]int, 0, len(_t13))
+	result_1 := make([]int, 0, len(_t10))
 //line array_deque.kt:68:24
-	for element := range _t13 {
+	for element := range _t10 {
 //line array_deque.kt:68:24
 		result_1 = append(result_1, element)
 	}
@@ -376,7 +368,7 @@ func AddAllAndOperators() {
 		}
 	}
 //line array_deque.kt:68:39
-	_t14 := append([]int{}, []int{4}...)
+	_t11 := []int{4}
 //line array_deque.kt:68:39
 	{
 //line array_deque.kt:68:39
@@ -384,7 +376,7 @@ func AddAllAndOperators() {
 //line array_deque.kt:68:39
 		for i < d.Len() {
 //line array_deque.kt:68:39
-			if slices.Contains(_t14, d.Get(i)) {
+			if slices.Contains(_t11, d.Get(i)) {
 //line array_deque.kt:68:39
 				d.RemoveAt(i)
 			} else {
@@ -394,7 +386,7 @@ func AddAllAndOperators() {
 		}
 	}
 //line array_deque.kt:68:56
-	_t15 := rt.SeqToList(slices.Values([]int{5}))
+	_t12 := rt.SeqToList(slices.Values([]int{5}))
 //line array_deque.kt:68:56
 	{
 //line array_deque.kt:68:56
@@ -402,7 +394,7 @@ func AddAllAndOperators() {
 //line array_deque.kt:68:56
 		for i < d.Len() {
 //line array_deque.kt:68:56
-			if slices.Contains(_t15, d.Get(i)) {
+			if slices.Contains(_t12, d.Get(i)) {
 //line array_deque.kt:68:56
 				d.RemoveAt(i)
 			} else {
@@ -426,11 +418,11 @@ func AddAllAndOperators() {
 //line array_deque.kt:68:96
 	result_2 := []int{}
 //line array_deque.kt:68:96
-	_t16 := d.Iterator()
+	_t13 := d.Iterator()
 //line array_deque.kt:68:96
-	for _t16.HasNext() {
+	for _t13.HasNext() {
 //line array_deque.kt:68:96
-		element := _t16.Next()
+		element := _t13.Next()
 //line array_deque.kt:68:96
 		result_2 = append(result_2, element)
 	}
