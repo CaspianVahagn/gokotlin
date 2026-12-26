@@ -833,11 +833,11 @@ loop3:
 //line linked_map_operations.kt:25:32
 			index_1++
 //line linked_map_operations.kt:25:39
-			i_4 := index_1
+			i_3 := index_1
 //line linked_map_operations.kt:25:42
 			k_3 := value_10
 //line linked_map_operations.kt:25:32
-			result_31 = append(result_31, strconv.Itoa(i_4)+k_3)
+			result_31 = append(result_31, strconv.Itoa(i_3)+k_3)
 		}
 	}
 //line linked_map_operations.kt:25:5
@@ -1746,51 +1746,37 @@ loop9:
 	}
 //line linked_map_operations.kt:51:177
 	_t55 := append([]string{}, result_49...)
-//line linked_map_operations.kt:51:177
-	joined_2 := new(strings.Builder)
-//line linked_map_operations.kt:51:177
-	_t56 := len(_t55)
-//line linked_map_operations.kt:51:177
-	for i_3 := 0; i_3 < _t56; i_3++ {
-//line linked_map_operations.kt:51:177
-		if i_3 > 0 {
-//line linked_map_operations.kt:51:177
-			joined_2.WriteString(", ")
-		}
-//line linked_map_operations.kt:51:177
-		joined_2.WriteString(_t55[i_3])
-	}
 //line linked_map_operations.kt:51:147
-	fmt.Println(joined_2.String())
+	fmt.Println(strings.Join(_t55, ", "))
 //line linked_map_operations.kt:51:194
 	fmt.Println(m.Len() > 0)
 //line linked_map_operations.kt:51:243
-	_t57 := m.ValueView()
+	_t56 := m.ValueView()
 //line linked_map_operations.kt:51:243
-	_t58 := []int{1, 2}
+	_t57 := []int{1, 2}
 //line linked_map_operations.kt:51:243
-	var _t59 bool
+	var _t58 bool
 //line linked_map_operations.kt:51:243
 loop10:
 //line linked_map_operations.kt:51:243
 	for {
 //line linked_map_operations.kt:51:243
-		for _, element := range _t58 {
+		for _, element := range _t57 {
 //line linked_map_operations.kt:51:243
-			if !_t57.Has(element) {
+			if !_t56.Has(element) {
 //line linked_map_operations.kt:51:243
-				_t59 = false
+				_t58 = false
 //line linked_map_operations.kt:51:243
 				break loop10
 			}
 		}
 //line linked_map_operations.kt:51:243
-		_t59 = true
+		_t58 = true
 //line linked_map_operations.kt:51:243
 		break
 	}
 //line linked_map_operations.kt:51:226
-	fmt.Println(_t59)
+	fmt.Println(_t58)
 //line linked_map_operations.kt:51:279
 	list := []string{}
 //line linked_map_operations.kt:51:291
@@ -1859,11 +1845,11 @@ loop10:
 //line linked_map_operations.kt:51:582
 	fmt.Println(m)
 //line linked_map_operations.kt:51:602
-	_t60 := []string{"1"}
+	_t59 := []string{"1"}
 //line linked_map_operations.kt:51:602
-	result_50 := make([]string, 0, len(_t60))
+	result_50 := make([]string, 0, len(_t59))
 //line linked_map_operations.kt:51:602
-	for _, x_13 := range _t60 {
+	for _, x_13 := range _t59 {
 //line linked_map_operations.kt:51:602
 		result_50 = append(result_50, x_13)
 	}

@@ -180,11 +180,9 @@ loop:
 	}
 //line array_functions.kt:24:5
 	fmt.Println(accumulator_2)
-	_t13 := []int{3, 1, 2}
-//line array_functions.kt:25:33
 	result_3 := map[int]struct{}{}
 //line array_functions.kt:25:33
-	for _, element := range _t13 {
+	for _, element := range []int{3, 1, 2} {
 //line array_functions.kt:25:33
 		result_3[element] = struct{}{}
 	}
@@ -198,33 +196,33 @@ loop:
 	}
 //line array_functions.kt:26:5
 	fmt.Println(total_3)
-	_t14 := []int{3, 1, 2}
+	_t13 := []int{3, 1, 2}
 //line array_functions.kt:27:33
-	_t15 := []int{1, 2, 3}
+	_t14 := []int{1, 2, 3}
 //line array_functions.kt:27:33
 	var n int
 //line array_functions.kt:27:33
-	if len(_t14) < len(_t15) {
+	if len(_t13) < len(_t14) {
 //line array_functions.kt:27:33
-		n = len(_t14)
+		n = len(_t13)
 	} else {
 //line array_functions.kt:27:33
-		n = len(_t15)
+		n = len(_t14)
 	}
 //line array_functions.kt:27:33
 	result_4 := make([]*rt.Pair[int, int], 0, n)
 //line array_functions.kt:27:33
 	for i_3 := 0; i_3 < n; i_3++ {
 //line array_functions.kt:27:33
-		result_4 = append(result_4, &rt.Pair[int, int]{First: _t14[i_3], Second: _t15[i_3]})
+		result_4 = append(result_4, &rt.Pair[int, int]{First: _t13[i_3], Second: _t14[i_3]})
 	}
 //line array_functions.kt:27:5
 	fmt.Println(rt.ToString(result_4))
-	_t16 := []int{3, 1, 2}
+	_t15 := []int{3, 1, 2}
 //line array_functions.kt:28:33
-	toIndex_1 := len(_t16)
+	toIndex_1 := len(_t15)
 //line array_functions.kt:28:33
-	rt.CheckSearchRange(0, toIndex_1, len(_t16))
+	rt.CheckSearchRange(0, toIndex_1, len(_t15))
 //line array_functions.kt:28:33
 	low := 0
 //line array_functions.kt:28:33
@@ -236,14 +234,14 @@ loop:
 //line array_functions.kt:28:33
 		mid := (low + high) / 2
 //line array_functions.kt:28:33
-		_t17 := _t16[mid]
+		_t16 := _t15[mid]
 //line array_functions.kt:28:33
 		var order int
 //line array_functions.kt:28:33
-		if _t17 < 1 {
+		if _t16 < 1 {
 //line array_functions.kt:28:33
 			order = -1
-		} else if _t17 > 1 {
+		} else if _t16 > 1 {
 //line array_functions.kt:28:33
 			order = 1
 		} else {
@@ -265,52 +263,52 @@ loop:
 		}
 	}
 //line array_functions.kt:28:33
-	var _t18 int
+	var _t17 int
 //line array_functions.kt:28:33
 	if found >= 0 {
 //line array_functions.kt:28:33
-		_t18 = found
+		_t17 = found
 	} else {
 //line array_functions.kt:28:33
-		_t18 = -(low + 1)
+		_t17 = -(low + 1)
 	}
 //line array_functions.kt:28:5
-	fmt.Println(_t18 >= 0)
-	_t19 := []int{1}
+	fmt.Println(_t17 >= 0)
+	_t18 := []int{1}
 //line array_functions.kt:29:5
-	fmt.Println(rt.ToString(append([]int{}, append(append(make([]int, 0, len(_t19)+1), _t19...), 2)...)))
-	_t20 := []int{1}
+	fmt.Println(rt.ToString(append([]int{}, append(append(make([]int, 0, len(_t18)+1), _t18...), 2)...)))
+	_t19 := []int{1}
 //line array_functions.kt:30:30
-	_t21 := []int{2}
+	_t20 := []int{2}
 //line array_functions.kt:30:14
-	_t22 := append(append(make([]int, 0, len(_t20)+len(_t21)), _t20...), _t21...)
+	_t21 := append(append(make([]int, 0, len(_t19)+len(_t20)), _t19...), _t20...)
 //line array_functions.kt:30:46
-	_t23 := []int{3}
+	_t22 := []int{3}
 //line array_functions.kt:30:5
-	fmt.Println(rt.ToString(append([]int{}, append(append(make([]int, 0, len(_t22)+len(_t23)), _t22...), _t23...)...)))
-	_t24 := []int{3, 1, 2}
+	fmt.Println(rt.ToString(append([]int{}, append(append(make([]int, 0, len(_t21)+len(_t22)), _t21...), _t22...)...)))
+	_t23 := []int{3, 1, 2}
 //line array_functions.kt:31:33
-	var _t25 *int
+	var _t24 *int
 //line array_functions.kt:31:33
-	if 9 < len(_t24) {
+	if 9 < len(_t23) {
 //line array_functions.kt:31:33
-		_t25 = rt.Ptr(_t24[9])
+		_t24 = rt.Ptr(_t23[9])
 	}
 //line array_functions.kt:31:5
-	fmt.Println(rt.StrInt(_t25))
-	_t26 := []int{3, 1, 2}
+	fmt.Println(rt.StrInt(_t24))
+	_t25 := []int{3, 1, 2}
 //line array_functions.kt:32:33
-	var _t27 *int
+	var _t26 *int
 //line array_functions.kt:32:33
 loop2:
 //line array_functions.kt:32:33
 	for {
 //line array_functions.kt:32:33
-		for _, it := range _t26 {
+		for _, it := range _t25 {
 //line array_functions.kt:32:33
 			if it > 5 {
 //line array_functions.kt:32:33
-				_t27 = rt.Ptr(it)
+				_t26 = rt.Ptr(it)
 //line array_functions.kt:32:33
 				break loop2
 			}
@@ -319,16 +317,16 @@ loop2:
 		break
 	}
 //line array_functions.kt:32:5
-	fmt.Println(rt.StrInt(_t27))
-	_t28 := []int{3, 1, 2}
+	fmt.Println(rt.StrInt(_t26))
+	_t27 := []int{3, 1, 2}
 //line array_functions.kt:33:33
-	var _t29 *int
+	var _t28 *int
 //line array_functions.kt:33:33
-	if len(_t28) != 0 {
+	if len(_t27) != 0 {
 //line array_functions.kt:33:33
-		best := _t28[0]
+		best := _t27[0]
 //line array_functions.kt:33:33
-		for _, element := range _t28 {
+		for _, element := range _t27 {
 //line array_functions.kt:33:33
 			if element < best {
 //line array_functions.kt:33:33
@@ -336,27 +334,25 @@ loop2:
 			}
 		}
 //line array_functions.kt:33:33
-		_t29 = rt.Ptr(best)
+		_t28 = rt.Ptr(best)
 	}
 //line array_functions.kt:33:5
-	fmt.Println(rt.StrInt(_t29))
-	_t30 := []int{3, 1, 2}
+	fmt.Println(rt.StrInt(_t28))
+	_t29 := []int{3, 1, 2}
 //line array_functions.kt:34:33
-	result_5 := make([]int, 0, len(_t30))
+	result_5 := make([]int, 0, len(_t29))
 //line array_functions.kt:34:33
-	_t31 := len(_t30)
+	_t30 := len(_t29)
 //line array_functions.kt:34:33
-	for i := 0; i < _t31; i++ {
+	for i := 0; i < _t30; i++ {
 //line array_functions.kt:34:33
-		result_5 = append(result_5, i*_t30[i])
+		result_5 = append(result_5, i*_t29[i])
 	}
 //line array_functions.kt:34:5
 	fmt.Println(rt.ToString(result_5))
-	_t32 := []int{3, 1, 2}
-//line array_functions.kt:35:33
 	groups := map[int][]int{}
 //line array_functions.kt:35:33
-	for _, it := range _t32 {
+	for _, it := range []int{3, 1, 2} {
 //line array_functions.kt:35:33
 		key := it % 2
 //line array_functions.kt:35:33
@@ -364,24 +360,24 @@ loop2:
 	}
 //line array_functions.kt:35:5
 	fmt.Println(len(groups))
-	fmt.Println(len(append([]int{}, []int{3, 1, 2}...)))
-	_t33 := []float64{1.5, 2.5}
+	fmt.Println(len([]int{3, 1, 2}))
+	_t31 := []float64{1.5, 2.5}
 //line array_functions.kt:37:37
 	total_4 := 0.0
 //line array_functions.kt:37:37
-	for _, element := range _t33 {
+	for _, element := range _t31 {
 //line array_functions.kt:37:37
 		total_4 += element
 	}
 //line array_functions.kt:37:5
-	fmt.Println(rt.FormatDouble(total_4 / float64(len(_t33))))
+	fmt.Println(rt.FormatDouble(total_4 / float64(len(_t31))))
 	fmt.Println(len(rt.ToString([]int{1, 2})) > 3)
 	fmt.Println(rt.ToString(append([]string{}, rt.SortedOrdered([]string{"b", "a"})...)))
-	_t34 := [][]int{[]int{1}, []int{2}}
+	_t32 := [][]int{[]int{1}, []int{2}}
 //line array_functions.kt:40:45
 	result_6 := []int{}
 //line array_functions.kt:40:45
-	for _, it_2 := range _t34 {
+	for _, it_2 := range _t32 {
 //line array_functions.kt:40:45
 		for _, inner := range it_2 {
 //line array_functions.kt:40:45
@@ -391,7 +387,7 @@ loop2:
 //line array_functions.kt:40:5
 	fmt.Println(rt.ToString(result_6))
 	fmt.Println(rt.ToString(append([]float64{}, rt.Sorted([]float64{2.0, math.NaN(), 1.0})...)))
-	result_7 := append([]float64{}, []float64{2.0, 1.0}...)
+	result_7 := []float64{2.0, 1.0}
 //line array_functions.kt:42:37
 	rt.SortDescendingFunc(result_7)
 //line array_functions.kt:42:5
@@ -425,11 +421,11 @@ loop2:
 	}
 //line array_functions.kt:43:5
 	fmt.Println(total_5 + int64(total_6) + int64(rt.DoubleToInt(float64(total_7))) + int64(total_8))
-	_t35 := Log([]int{5, 6})
+	_t33 := Log([]int{5, 6})
 //line array_functions.kt:44:35
-	result_8 := make([]int, 0, len(_t35))
+	result_8 := make([]int, 0, len(_t33))
 //line array_functions.kt:44:35
-	for _, it := range _t35 {
+	for _, it := range _t33 {
 //line array_functions.kt:44:35
 		result_8 = append(result_8, it)
 	}
@@ -446,11 +442,11 @@ loop2:
 //line array_functions.kt:44:5
 	fmt.Println(rt.ToString(result_9))
 	fmt.Println(FindIt([]int{1, 2, 3}))
-	_t36 := []int{1, 2, 3}
+	_t34 := []int{1, 2, 3}
 //line array_functions.kt:46:33
-	result_10 := make([]int, 0, len(_t36))
+	result_10 := make([]int, 0, len(_t34))
 //line array_functions.kt:46:33
-	for _, it := range _t36 {
+	for _, it := range _t34 {
 //line array_functions.kt:46:33
 		result_10 = append(result_10, it*2)
 	}
@@ -466,11 +462,11 @@ loop2:
 	}
 //line array_functions.kt:46:5
 	fmt.Println(total_9)
-	_t37 := []*string{rt.Ptr("a"), nil, rt.Ptr("b")}
+	_t35 := []*string{rt.Ptr("a"), nil, rt.Ptr("b")}
 //line array_functions.kt:47:37
 	result_11 := []string{}
 //line array_functions.kt:47:37
-	for _, element := range _t37 {
+	for _, element := range _t35 {
 //line array_functions.kt:47:37
 		if element != nil {
 //line array_functions.kt:47:37
@@ -479,11 +475,11 @@ loop2:
 	}
 //line array_functions.kt:47:5
 	fmt.Println(rt.ToString(result_11))
-	_t38 := []*string{rt.Ptr("a"), nil}
+	_t36 := []*string{rt.Ptr("a"), nil}
 //line array_functions.kt:48:32
-	result_12 := make([]*string, 0, len(_t38))
+	result_12 := make([]*string, 0, len(_t36))
 //line array_functions.kt:48:32
-	for _, it := range _t38 {
+	for _, it := range _t36 {
 //line array_functions.kt:48:32
 		result_12 = append(result_12, it)
 	}
@@ -501,20 +497,20 @@ loop2:
 	}
 //line array_functions.kt:51:5
 	fmt.Println()
-	_t39 := []rune{'a', 'b'}
+	_t37 := []rune{'a', 'b'}
 //line array_functions.kt:52:35
 	joined := new(strings.Builder)
 //line array_functions.kt:52:35
-	_t40 := len(_t39)
+	_t38 := len(_t37)
 //line array_functions.kt:52:35
-	for i_4 := 0; i_4 < _t40; i_4++ {
+	for i_4 := 0; i_4 < _t38; i_4++ {
 //line array_functions.kt:52:35
 		if i_4 > 0 {
 //line array_functions.kt:52:35
 			joined.WriteString("-")
 		}
 //line array_functions.kt:52:35
-		joined.WriteString(string(_t39[i_4]))
+		joined.WriteString(string(_t37[i_4]))
 	}
 //line array_functions.kt:52:5
 	fmt.Println(joined.String())
@@ -529,44 +525,44 @@ loop2:
 	}
 //line array_functions.kt:53:5
 	fmt.Println(total_10)
-	_t41 := []int{1, 2, 3}
+	_t39 := []int{1, 2, 3}
 //line array_functions.kt:54:33
 	var end int
 //line array_functions.kt:54:33
-	if 2 < len(_t41) {
+	if 2 < len(_t39) {
 //line array_functions.kt:54:33
 		end = 2
 	} else {
 //line array_functions.kt:54:33
-		end = len(_t41)
+		end = len(_t39)
 	}
 //line array_functions.kt:54:33
 	result_13 := make([]int, 0, end)
 //line array_functions.kt:54:33
 	for i_5 := 0; i_5 < end; i_5++ {
 //line array_functions.kt:54:33
-		result_13 = append(result_13, _t41[i_5])
+		result_13 = append(result_13, _t39[i_5])
 	}
 //line array_functions.kt:54:63
-	_t42 := []int{1, 2, 3}
+	_t40 := []int{1, 2, 3}
 //line array_functions.kt:54:63
 	var start int
 //line array_functions.kt:54:63
-	if 2 < len(_t42) {
+	if 2 < len(_t40) {
 //line array_functions.kt:54:63
 		start = 2
 	} else {
 //line array_functions.kt:54:63
-		start = len(_t42)
+		start = len(_t40)
 	}
 //line array_functions.kt:54:63
-	result_14 := make([]int, 0, len(_t42)-start)
+	result_14 := make([]int, 0, len(_t40)-start)
 //line array_functions.kt:54:63
-	_t43 := len(_t42)
+	_t41 := len(_t40)
 //line array_functions.kt:54:63
-	for i_6 := start; i_6 < _t43; i_6++ {
+	for i_6 := start; i_6 < _t41; i_6++ {
 //line array_functions.kt:54:63
-		result_14 = append(result_14, _t42[i_6])
+		result_14 = append(result_14, _t40[i_6])
 	}
 //line array_functions.kt:54:13
 	result_15 := make([]int, 0, len(result_13)+len(result_14))
@@ -581,14 +577,14 @@ loop2:
 		result_15 = append(result_15, x_2)
 	}
 //line array_functions.kt:54:87
-	_t44 := []int{4}
+	_t42 := []int{4}
 //line array_functions.kt:54:87
-	if len(_t44) == 0 {
+	if len(_t42) == 0 {
 //line array_functions.kt:54:87
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line array_functions.kt:54:13
-	_t45 := _t44[0]
+	_t43 := _t42[0]
 //line array_functions.kt:54:13
 	result_16 := make([]int, 0, len(result_15)+1)
 //line array_functions.kt:54:13
@@ -597,7 +593,7 @@ loop2:
 		result_16 = append(result_16, x_3)
 	}
 //line array_functions.kt:54:13
-	result_16 = append(result_16, _t45)
+	result_16 = append(result_16, _t43)
 //line array_functions.kt:54:5
 	fmt.Println(rt.ToString(result_16))
 }

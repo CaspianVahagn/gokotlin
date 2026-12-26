@@ -111,41 +111,39 @@ func Rounding() {
 //line numbers_random_ranges.kt:17:40
 		_t4 = _t3
 	}
-//line numbers_random_ranges.kt:17:13
-	_t5 := float64(int64(- -5)+_t4) + math.Abs(-2.5) + -1 + 1 + 0
 //line numbers_random_ranges.kt:17:117
-	_t6 := -2.5
+	_t5 := -2.5
 //line numbers_random_ranges.kt:17:117
-	var _t7 float64
+	var _t6 float64
 //line numbers_random_ranges.kt:17:117
-	if _t6 > 0.0 {
+	if _t5 > 0.0 {
 //line numbers_random_ranges.kt:17:117
-		_t7 = 1.0
-	} else if _t6 < 0.0 {
+		_t6 = 1.0
+	} else if _t5 < 0.0 {
 //line numbers_random_ranges.kt:17:117
-		_t7 = -1.0
+		_t6 = -1.0
 	} else {
 //line numbers_random_ranges.kt:17:117
-		_t7 = _t6
+		_t6 = _t5
 	}
 //line numbers_random_ranges.kt:17:5
-	fmt.Println(rt.FormatDouble(_t5 + _t7))
-	_t8 := math.NaN()
+	fmt.Println(rt.FormatDouble(float64(int64(- -5)+_t4) + math.Abs(-2.5) + -1 + 1 + 0 + _t6))
+	_t7 := math.NaN()
 //line numbers_random_ranges.kt:18:24
-	var _t9 float64
+	var _t8 float64
 //line numbers_random_ranges.kt:18:24
-	if _t8 > 0.0 {
+	if _t7 > 0.0 {
 //line numbers_random_ranges.kt:18:24
-		_t9 = 1.0
-	} else if _t8 < 0.0 {
+		_t8 = 1.0
+	} else if _t7 < 0.0 {
 //line numbers_random_ranges.kt:18:24
-		_t9 = -1.0
+		_t8 = -1.0
 	} else {
 //line numbers_random_ranges.kt:18:24
-		_t9 = _t8
+		_t8 = _t7
 	}
 //line numbers_random_ranges.kt:18:5
-	fmt.Println(rt.FormatDouble(_t9))
+	fmt.Println(rt.FormatDouble(_t8))
 	fmt.Println(rt.ToString([]float64{math.Log2(8.0), rt.LogBase(8.0, 2.0), math.Cbrt(27.0)}))
 	fmt.Println(rt.FormatDouble(rt.LogBase(8.0, 1.0)))
 }

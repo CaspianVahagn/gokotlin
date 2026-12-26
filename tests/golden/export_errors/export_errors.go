@@ -100,11 +100,9 @@ func total(parts ...int) int {
 //line export_errors.kt:25:18
 	total := 0
 //line export_errors.kt:25:18
-	_t1 := len(parts)
+	for _, element := range parts {
 //line export_errors.kt:25:18
-	for i := 0; i < _t1; i++ {
-//line export_errors.kt:25:18
-		total += parts[i]
+		total += element
 	}
 //line export_errors.kt:25:5
 	return total

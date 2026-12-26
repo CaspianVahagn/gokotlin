@@ -121,9 +121,9 @@ func main() {
 	minus := filled()
 	_t1 := append([]*Big{}, *minus...)
 //line list_clear_gc.kt:66:11
-	*minus = slices.DeleteFunc(*minus, func(it *Big) bool {
+	*minus = slices.DeleteFunc(*minus, func(element_1 *Big) bool {
 //line list_clear_gc.kt:66:11
-		return slices.Contains(_t1, it)
+		return slices.Contains(_t1, element_1)
 	})
 //line list_clear_gc.kt:67:5
 	report("removeAll of an array")
