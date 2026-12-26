@@ -198,3 +198,77 @@ public fun min(a: Float, b: Float): Float
 
 @GoIntrinsic("max(\$0, \$1)")
 public fun max(a: Float, b: Float): Float
+
+// ------------------------------------------------------------ P-503: rounding, sign, logarithms
+
+/** Cuts the fraction: `truncate(-2.5)` is -2.0. */
+@GoIntrinsic("math.Trunc(\$0)")
+public fun truncate(x: Double): Double
+
+@GoIntrinsic("float32(math.Trunc(float64(\$0)))")
+public fun truncate(x: Float): Float
+
+/**
+ * The nearest `Int`, a tie goes up (`2.5.roundToInt()` is 3, `(-2.5).roundToInt()` is -2), as `Math.round`. NaN throws IllegalArgumentException, a value
+ * outside of the range of `Int` (64 bit here) gives its bound.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RoundToInt(\$0)")
+public fun Double.roundToInt(): Int
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RoundToInt(float64(\$0))")
+public fun Float.roundToInt(): Int
+
+/** As [roundToInt], as a `Long`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RoundToLong(\$0)")
+public fun Double.roundToLong(): Long
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RoundToLong(float64(\$0))")
+public fun Float.roundToLong(): Long
+
+public inline val Int.absoluteValue: Int get() = if (this < 0) -this else this
+
+public inline val Long.absoluteValue: Long get() = if (this < 0L) -this else this
+
+public inline val Double.absoluteValue: Double get() = abs(this)
+
+public inline val Float.absoluteValue: Float get() = abs(this)
+
+/** -1, 0 or 1. */
+public inline val Int.sign: Int get() = if (this > 0) 1 else if (this < 0) -1 else 0
+
+/** -1, 0 or 1. */
+public inline val Long.sign: Int get() = if (this > 0L) 1 else if (this < 0L) -1 else 0
+
+/** -1.0, 0.0 or 1.0; NaN and the signed zeros stay as they are. */
+public inline val Double.sign: Double get() = sign(this)
+
+public inline val Float.sign: Float get() = sign(this)
+
+@GoIntrinsic("math.Log2(\$0)")
+public fun log2(x: Double): Double
+
+@GoIntrinsic("float32(math.Log2(float64(\$0)))")
+public fun log2(x: Float): Float
+
+/** The logarithm of [x] to [base]; NaN for a [base] that is 1 or not positive. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.LogBase(\$0, \$1)")
+public fun log(x: Double, base: Double): Double
+
+@GoIntrinsic("float32(`github.com/CaspianVahagn/gokotlin/rt`.LogBase(float64(\$0), float64(\$1)))")
+public fun log(x: Float, base: Float): Float
+
+@GoIntrinsic("math.Cbrt(\$0)")
+public fun cbrt(x: Double): Double
+
+@GoIntrinsic("float32(math.Cbrt(float64(\$0)))")
+public fun cbrt(x: Float): Float
+
+@GoIntrinsic("math.Log1p(\$0)")
+public fun ln1p(x: Double): Double
+
+@GoIntrinsic("math.Expm1(\$0)")
+public fun expm1(x: Double): Double
+
+/** The value of [x] with the sign of [sign]. */
+@GoIntrinsic("math.Copysign(\$0, \$1)")
+public fun Double.withSign(sign: Double): Double

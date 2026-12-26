@@ -13,21 +13,7 @@ import (
 
 //line vararg_not_last.kt:4:1
 func Row(tokens []string, onClick func(), block func()) {
-	joined := new(strings.Builder)
-//line vararg_not_last.kt:5:27
-	_t1 := len(tokens)
-//line vararg_not_last.kt:5:27
-	for i := 0; i < _t1; i++ {
-//line vararg_not_last.kt:5:27
-		if i > 0 {
-//line vararg_not_last.kt:5:27
-			joined.WriteString(",")
-		}
-//line vararg_not_last.kt:5:27
-		joined.WriteString(tokens[i])
-	}
-//line vararg_not_last.kt:5:5
-	fmt.Print("row[" + joined.String() + "]")
+	fmt.Print("row[" + strings.Join(tokens, ",") + "]")
 	if onClick != nil {
 //line vararg_not_last.kt:6:26
 		onClick()
@@ -42,11 +28,9 @@ func Sized(xs []int, n int) int {
 //line vararg_not_last.kt:12:64
 	total := 0
 //line vararg_not_last.kt:12:64
-	_t1 := len(xs)
+	for _, element := range xs {
 //line vararg_not_last.kt:12:64
-	for i := 0; i < _t1; i++ {
-//line vararg_not_last.kt:12:64
-		total += xs[i]
+		total += element
 	}
 //line vararg_not_last.kt:12:69
 	return n*10 + total
@@ -136,32 +120,18 @@ func (u *Ui) Col(parts []string, block func(*Ui)) {
 
 //line vararg_not_last.kt:50:1
 func Ui_label(u *Ui, words []string, upper bool) {
-	joined := new(strings.Builder)
-//line vararg_not_last.kt:51:19
-	_t1 := len(words)
-//line vararg_not_last.kt:51:19
-	for i := 0; i < _t1; i++ {
-//line vararg_not_last.kt:51:19
-		if i > 0 {
-//line vararg_not_last.kt:51:19
-			joined.WriteString(" ")
-		}
-//line vararg_not_last.kt:51:19
-		joined.WriteString(words[i])
-	}
-//line vararg_not_last.kt:51:5
-	s := joined.String()
-	var _t2 string
+	s := strings.Join(words, " ")
+	var _t1 string
 //line vararg_not_last.kt:52:30
 	if upper {
 //line vararg_not_last.kt:52:39
-		_t2 = strings.ToUpper(s)
+		_t1 = strings.ToUpper(s)
 	} else {
 //line vararg_not_last.kt:52:56
-		_t2 = s
+		_t1 = s
 	}
 //line vararg_not_last.kt:52:5
-	fmt.Println(u.Name + ":" + _t2)
+	fmt.Println(u.Name + ":" + _t1)
 }
 
 type Box struct {
@@ -185,15 +155,11 @@ func (b *Box) Open() string {
 //line vararg_not_last.kt:56:26
 	_t1 := b.OnOpen()
 //line vararg_not_last.kt:56:43
-	_t2 := b.Sizes
-//line vararg_not_last.kt:56:43
 	total := 0
 //line vararg_not_last.kt:56:43
-	_t3 := len(_t2)
+	for _, element := range b.Sizes {
 //line vararg_not_last.kt:56:43
-	for i := 0; i < _t3; i++ {
-//line vararg_not_last.kt:56:43
-		total += _t2[i]
+		total += element
 	}
 //line vararg_not_last.kt:56:48
 	return _t1 + strconv.Itoa(total)

@@ -144,22 +144,8 @@ func Sum(xs ...int) int {
 
 //line vararg_spread_changed_during_call.kt:27:1
 func LogLine(tag string, fields ...string) {
-//line vararg_spread_changed_during_call.kt:27:74
-	joined := new(strings.Builder)
-//line vararg_spread_changed_during_call.kt:27:74
-	_t1 := len(fields)
-//line vararg_spread_changed_during_call.kt:27:74
-	for i := 0; i < _t1; i++ {
-//line vararg_spread_changed_during_call.kt:27:74
-		if i > 0 {
-//line vararg_spread_changed_during_call.kt:27:74
-			joined.WriteString(" ")
-		}
-//line vararg_spread_changed_during_call.kt:27:74
-		joined.WriteString(fields[i])
-	}
 //line vararg_spread_changed_during_call.kt:27:51
-	fmt.Println(tag + " " + joined.String() + " (" + strconv.Itoa(len(fields)) + ")")
+	fmt.Println(tag + " " + strings.Join(fields, " ") + " (" + strconv.Itoa(len(fields)) + ")")
 }
 
 //line vararg_spread_changed_during_call.kt:29:1

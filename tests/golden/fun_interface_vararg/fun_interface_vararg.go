@@ -350,22 +350,8 @@ func main() {
 //line fun_interface_vararg.kt:23:67
 	fmt.Println(vi.F(1, 2, 3))
 	s := sFunc(func(sep string, xs []string) string {
-//line fun_interface_vararg.kt:24:31
-		joined := new(strings.Builder)
-//line fun_interface_vararg.kt:24:31
-		_t1 := len(xs)
-//line fun_interface_vararg.kt:24:31
-		for i := 0; i < _t1; i++ {
-//line fun_interface_vararg.kt:24:31
-			if i > 0 {
-//line fun_interface_vararg.kt:24:31
-				joined.WriteString(sep)
-			}
-//line fun_interface_vararg.kt:24:31
-			joined.WriteString(xs[i])
-		}
 //line fun_interface_vararg.kt:24:48
-		return joined.String()
+		return strings.Join(xs, sep)
 	})
 //line fun_interface_vararg.kt:25:5
 	fmt.Println(s.Join("/", "a", "b"))

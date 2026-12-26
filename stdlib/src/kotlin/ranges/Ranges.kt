@@ -177,3 +177,33 @@ public inline fun CharProgression.last(): Char {
 }
 
 public inline fun CharProgression.lastOrNull(): Char? = if (isEmpty()) null else last
+
+// ------------------------------------------------------------ P-503: ranges of Double, Float, String and any Comparable
+
+// Like the ranges above they are no values in Go: ClosedRangeLowering turns `x in a..b` into comparisons and the reads of a local `val r = a..b` into the bounds.
+
+/** `a..b` of a `Double`, `Float`, `String` or another `Comparable`. */
+public interface ClosedRange<T : Comparable<T>> {
+    public val start: T
+    public val endInclusive: T
+    public operator fun contains(value: T): Boolean
+    public fun isEmpty(): Boolean
+}
+
+/** `a..b` of floating point numbers: empty when `a <= b` is false, so also for a NaN bound. */
+public interface ClosedFloatingPointRange<T : Comparable<T>> : ClosedRange<T>
+
+/** `a..<b` of a `Double`, `Float`, `String` or another `Comparable`. */
+public interface OpenEndRange<T : Comparable<T>> {
+    public val start: T
+    public val endExclusive: T
+    public operator fun contains(value: T): Boolean
+    public fun isEmpty(): Boolean
+}
+
+public operator fun <T : Comparable<T>> T.rangeTo(that: T): ClosedRange<T>
+public operator fun Double.rangeTo(that: Double): ClosedFloatingPointRange<Double>
+public operator fun Float.rangeTo(that: Float): ClosedFloatingPointRange<Float>
+public operator fun <T : Comparable<T>> T.rangeUntil(that: T): OpenEndRange<T>
+public operator fun Double.rangeUntil(that: Double): OpenEndRange<Double>
+public operator fun Float.rangeUntil(that: Float): OpenEndRange<Float>

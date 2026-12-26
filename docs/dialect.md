@@ -608,6 +608,16 @@ loop), so the scan stops at the deciding element; the test `collection_search` p
 - **The element
   type** of `min()` / `max()` must be a Go ordered type (`Int`, `Long`, `Double`, `String`, `Char`) or `Boolean` (false < true, P-496).
 
+### Arrays, numbers, `kotlin.random` (P-503)
+
+**Arrays** have the reading functions of a `List` (`map`, `filter`, `fold`, `first { }`, `sumOf`, `average`, `maxOrNull`, `groupBy`, `zip`, `binarySearch`, `toSet`, `reversed`, `sortedDescending`, `flatten`, ...). An array is a Go slice, so each is the loop of the list function over the same memory (`asList()`, no copy). Functions that give an array: `sortedArray`, `sortedArrayDescending`, `reversedArray`, `sliceArray(a..b)`, `+` (element, array, collection; a new array). Not provided for arrays: `sortedArrayWith`, `sortBy`, the `isSorted*` and `allEqual` family. The stdlib declares these once, on the common supertype `ArraySource` of the array classes: an implementation detail, not a type to use in a program.
+
+**Numbers.** `roundToInt` / `roundToLong` round a tie up (`2.5.roundToInt()` is 3, `(-2.5).roundToInt()` is -2), NaN throws `IllegalArgumentException`, a value outside of the range gives the bound of the (64 bit) type. `truncate`, `absoluteValue`, `sign`, `log2`, `log(x, base)`, `cbrt`, `ln1p`, `expm1`, `withSign`, `floorDiv`, `mod`, `countOneBits`, `countTrailingZeroBits`, `countLeadingZeroBits`, `takeHighestOneBit`, `takeLowestOneBit` as in Kotlin; an `Int` has 64 bits, so `(-1).countOneBits()` is 64. `a.equals(b)` of numbers, `Char` and `String` is Kotlin's boxed equality (`0.0.equals(-0.0)` is false, `1.equals(1L)` is false).
+
+**Ranges of `Double`, `Float`, `String` and any `Comparable`** work in `x in a..b`, `x !in a..<b`, `when` branches, `coerceIn(range)` (also of `Int` and `Long` ranges) and as a local `val` that is read with `in`, `start`, `endInclusive`, `isEmpty()` or in text. They are comparisons in Go; a NaN is in no range. As the other ranges they are no values: a parameter, property or `var` of a range type is a compile error.
+
+**Random.** `kotlin.random.Random` is `*rt.Random` on `math/rand/v2`: `Random.nextInt(..)`, `nextLong`, `nextBoolean`, `nextDouble`, `nextFloat`, `nextBytes`, `Random(seed)`; `random()` / `randomOrNull()` of a collection, array, `String` and `Int` / `Long` / `Char` range, `shuffled()`, `shuffle()`. A seeded generator gives the same numbers in every run, but **other numbers than Kotlin/JVM** (Kotlin does not promise its algorithm), and is not safe for goroutines; `Random` itself is.
+
 ### Sequences (P-06, [ADR-0023](adr/0023-sequences.md))
 
 `Sequence<T>` is Go's `iter.Seq[T]` (`func(yield func(T) bool)`), so a chain of operators is a chain of function values and `for (x in seq)` is `for x := range seq`. It is lazy as in Kotlin: building a chain runs nothing, each terminal operation pulls the elements through the whole chain one at a time (a side effect in `map` / `onEach` interleaves with the next stage and runs again for the next terminal operation), and `take(n)` ends an infinite source without asking it for an element more. Golden cases: `sequences_basic`, `sequences_lazy`, `sequences_terminal`, `sequences_types`.
@@ -759,9 +769,21 @@ count code points (`Char` is a Go `rune`, D5), and so does every function that t
 - `sb.length` is `sb.Len()`, the number of bytes (like `String.length`, D7; P-335, MK-10). `StringBuilder.append` and `appendLine` are Go statements whose value is the builder: `sb.append(a).append(b)` is the two statements on `sb`, and `val same = sb.append(x)` is `same := sb` after the write (Q82). A call that is not a plain variable (`StringBuilder().append("a")`) first goes into a temporary. A
   `StringBuilder` in a signature needs the `strings` import, which only the constructor registers (Q79). A `StringBuilder` in a string template, `"x$sb"`, is `"x" + sb.String()` (P-318).
 - `x.compareTo(y)` called explicitly on numbers is `cmp.Compare(x, y)` (-1, 0, 1; mixed numeric types meet in the wider one), on `Double` / `Float` `rt.Compare` (Kotlin's total order: NaN is the greatest, -0.0 is less than 0.0), also when it is compared with 0 (`a.compareTo(b) > 0` is `rt.Compare(a, b) > 0`, P-408; of integers it stays `a > b`), while the operators `a < b`, `a > b` of two `Double`s stay IEEE comparisons as in Kotlin (`nan > 1.0` is false); on `Byte` / `Short` / `Char` of both sides it is the difference of the two as `Int`, as on the JVM. So `override fun compareTo(o: X) = name.compareTo(o.name)` of a `Comparable` class works (P-24, Q205). `===` of two arrays is `rt.SameArray` (the same backing memory and length; two empty arrays may be `===`, Q803; P-335).
-- The `String` API is the list above; `toByteArray(charset)` and most functions that visit the characters as a collection (`map`, `filter`, `getOrNull`, `zip`, ...; P-500) are not provided. `ArrayList<T>`, `HashMap<K, V>` and `LinkedHashMap<K, V>` (P-62) are aliases of `MutableList<T>` / `MutableMap<K, V>` with the constructors `ArrayList()`, `ArrayList(capacity)`, `ArrayList(collection)`, `HashMap()`, `LinkedHashMap()`, `HashMap(map)` and `LinkedHashMap(map)` (a shallow copy, `maps.Clone`; P-335, MK-16), and `arrayListOf(a, b)` is `mutableListOf(a, b)` (P-258). **`LinkedHashMap` has no insertion order** (a Go map, Q197, D14): printing and `keys.sorted()` are ordered, a walk is not; `HashMap` is the same type, so no iteration order exists to be "deterministic" beyond that. `hashMapOf` is `mutableMapOf`. Not provided: `LinkedHashSet`, `linkedMapOf`.
+- The `String` API is the list above and the character functions below; `toByteArray(charset)` is not provided (`toByteArray()` gives the UTF-8 bytes). `ArrayList<T>`, `HashMap<K, V>` and `LinkedHashMap<K, V>` (P-62) are aliases of `MutableList<T>` / `MutableMap<K, V>` with the constructors `ArrayList()`, `ArrayList(capacity)`, `ArrayList(collection)`, `HashMap()`, `LinkedHashMap()`, `HashMap(map)` and `LinkedHashMap(map)` (a shallow copy, `maps.Clone`; P-335, MK-16), and `arrayListOf(a, b)` is `mutableListOf(a, b)` (P-258). **`LinkedHashMap` has no insertion order** (a Go map, Q197, D14): printing and `keys.sorted()` are ordered, a walk is not; `HashMap` is the same type, so no iteration order exists to be "deterministic" beyond that. `hashMapOf` is `mutableMapOf`. Not provided: `LinkedHashSet`, `linkedMapOf`.
 
 - **P-415 (Q610):** `String.replace(oldChar, newChar, ignoreCase = false)` for a `Char` (without `ignoreCase` it is `strings.ReplaceAll` of the one-char strings; with it, a char matches its upper or lower case by `unicode.ToUpper` / `ToLower`); `String.replaceFirstChar { }` with a `Char` or a `CharSequence` result (the first char is replaced, the empty string is unchanged); `String.toList()` (the chars, in order). `Char.uppercaseChar()` and `Char.lowercaseChar()` are Go's `unicode.ToUpper` / `ToLower`; `Char.uppercase()` and `Char.lowercase()` (`String` results, Kotlin's full mapping: `'ß'` is `"SS"`, `'İ'` is `"i\u0307"`, the other SpecialCasing chars are not in yet, the same gap as `String.uppercase()`). Golden `stdlib_gaps_q610`.
+
+#### The characters of a `String` (P-500)
+
+A function that visits the characters walks the code points, as `for (c in s)` does; a function with an index counts bytes.
+
+| Kotlin | Go / meaning |
+|---|---|
+| `map`, `mapIndexed`, `flatMap`, `forEach*`, `fold*`, `reduce*`, `scan`, `runningFold`, `sumOf`, `max*`, `min*`, `groupBy`, `groupingBy`, `associate*`, `toSet`, `toMutableList`, `toCollection` | the loop of the `Iterable` function over the string, `for _, c := range s`; no list is made |
+| `filter`, `filterNot`, `filterIndexed`, `partition`, `onEach`, `takeWhile`, `dropWhile`, `takeLastWhile`, `dropLastWhile` | give a `String` (`partition` two) |
+| `first { }`, `firstOrNull`, `find`, `last { }`, `lastOrNull`, `findLast`, `single`, `singleOrNull`, `any()` | as in Kotlin; `last`, `findLast` and `indexOfLast` test from the end |
+| `getOrNull(i)`, `getOrElse`, `elementAt*(i)`, `indexOfFirst`, `indexOfLast` | **byte** indexes, as `s[i]` |
+| `zip`, `zipWithNext`, `withIndex`, `asSequence`, `asIterable` | over a list of the characters (`toList()`); `withIndex` counts characters |
 
 ### Formatting (P-504, ADR-0063)
 
@@ -865,7 +887,7 @@ Differences from JVM Kotlin:
 - **Rounding.** `round` is half to even (Kotlin's `Math.rint`), not `math.Round` (half away from zero). `round(-0.5)` is `-0.0`.
 - **Edge values.** `abs` of the smallest `Int` / `Long` is the smallest again (two's complement, as in Kotlin). `min` / `max` with a NaN
   operand give NaN and `-0.0` is less than `0.0` (Go builtins and Kotlin agree here).
-- **Not yet:** `Int.pow`, `roundToInt` and the other `to*Int` conversions, `kotlin.random`, `BigInteger` / `BigDecimal`, and the
+- **Not yet:** `Int.pow`, `BigInteger` / `BigDecimal`, and the
   bit operations beyond `shl` / `shr`.
 - **Empty range** (P-474). `coerceIn(min, max)` with `min > max` throws `IllegalArgumentException` as in Kotlin (`Cannot coerce value to an empty range: maximum 3 is less than minimum 5.`); watch for `i.coerceIn(0, list.size - 1)` of an empty list (`coerceAtLeast(0).coerceAtMost(n)` never throws). A NaN limit of a `Double` is above nothing: no exception.
 - `isNaN()`, `isInfinite()` and `isFinite()` are members of `Double` and `Float` (`Primitives.kt`, Q84).

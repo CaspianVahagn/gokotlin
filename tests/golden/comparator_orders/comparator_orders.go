@@ -253,9 +253,7 @@ func NullableKeys() {
 	})
 //line comparator_orders.kt:28:5
 	fmt.Println(rt.ToString(result_1))
-	_t5 := []*P{NewP("x", rt.Ptr(3)), NewP("y", nil)}
-//line comparator_orders.kt:29:46
-	result_12 := append([]*P{}, _t5...)
+	result_12 := append([]*P{}, []*P{NewP("x", rt.Ptr(3)), NewP("y", nil)}...)
 //line comparator_orders.kt:29:46
 	slices.SortStableFunc(result_12, func(a *P, b *P) int {
 //line comparator_orders.kt:29:46
@@ -263,18 +261,18 @@ func NullableKeys() {
 	})
 //line comparator_orders.kt:29:5
 	fmt.Println(rt.ToString(result_12))
-	_t6 := slices.Values([]*P{NewP("x", rt.Ptr(3)), NewP("y", nil)})
+	_t5 := slices.Values([]*P{NewP("x", rt.Ptr(3)), NewP("y", nil)})
 //line comparator_orders.kt:30:49
-	_t7 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	_t6 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_orders.kt:30:49
 		return rt.ComparePtrs(a.Age, b.Age)
 	})
 //line comparator_orders.kt:30:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(*P) bool) {
 //line comparator_orders.kt:30:49
-		result := rt.SeqToList(_t6)
+		result := rt.SeqToList(_t5)
 //line comparator_orders.kt:30:49
-		slices.SortStableFunc(result, _t7.Compare)
+		slices.SortStableFunc(result, _t6.Compare)
 //line comparator_orders.kt:30:49
 		for _, element := range result {
 //line comparator_orders.kt:30:49

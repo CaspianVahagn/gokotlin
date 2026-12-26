@@ -1,0 +1,93 @@
+// P-500: the functions of the characters of a String. The output is that of JVM Kotlin but for the two byte indexes.
+fun log(s: String): String { print("eval "); return s }
+fun firstUpper(s: String): Char { s.forEach { if (it.isUpperCase()) return it }; return '-' }
+
+fun reads() {
+    println("abc".getOrNull(5))
+    println("abc".getOrNull(1))
+    println("abc".firstOrNull())
+    println("".firstOrNull())
+    println("abc".lastOrNull())
+    println("a".single())
+    println("abc".first { it > 'a' })
+    println("abc".firstOrNull { it > 'x' })
+    println("abc".elementAt(1))
+    println("abc".elementAtOrNull(9))
+    println("abc".getOrElse(9) { '?' })
+    println("abcdef".elementAtOrElse(9) { 'z' })
+    println("abcabc".indexOfFirst { it == 'c' })
+    println("abcabc".indexOfLast { it == 'c' })
+    // the two lines below count bytes (ADR-0061): 2 and 3 here, 1 and 2 on the JVM
+    println("äbä".indexOfFirst { it == 'b' })
+    println("äbä".indexOfLast { it == 'ä' })
+    println("abc".find { it == 'b' })
+    println("abc".findLast { it < 'c' })
+    println("abc".last { it < 'c' })
+    println("abc".lastOrNull { it > 'x' })
+    println("abc".singleOrNull { it == 'b' })
+    println("abc".any())
+    println("abca".count())
+    try { println("abc".single()) } catch (e: IllegalArgumentException) { println("many") }
+    try { println("".first { true }) } catch (e: NoSuchElementException) { println("none") }
+    try { println("".single()) } catch (e: NoSuchElementException) { println("none") }
+    try { println("".max()) } catch (e: NoSuchElementException) { println("none") }
+}
+
+fun walks() {
+    println("abcdef".takeWhile { it < 'c' })
+    println("abcdef".dropWhile { it < 'c' })
+    println("abcdef".takeLastWhile { it > 'c' })
+    println("abcdef".dropLastWhile { it > 'c' })
+    println("aäb€".takeLastWhile { it != 'a' })
+    println("abcdef".filter { it > 'c' })
+    println("abcdef".filterNot { it > 'c' })
+    println("abcdef".filterIndexed { i, _ -> i % 2 == 0 })
+    println("abc".map { it.code })
+    println("aä€".map { it.uppercaseChar() })
+    println("abc".mapIndexed { i, c -> "$i$c" })
+    println("abc".flatMap { listOf(it, it) })
+    "abc".forEachIndexed { i, c -> print("$i$c ") }
+    println()
+    println("abc".sumOf { it.code })
+    println("abc".fold("") { a, c -> c + a })
+    println("abc".foldIndexed(0) { i, a, c -> a + i * c.code })
+    println("abc".reduce { a, c -> if (a > c) a else c })
+    println("abc".maxOrNull())
+    println("abc".max())
+    println("abc".min())
+    println("abc".maxByOrNull { it.code })
+    println("abcdef".partition { it > 'c' })
+    println("abcdef".chunked(4))
+    println("abcdef".chunked(2) { it.toString() + "!" })
+    println("abcd".windowed(2))
+    println("abcd".windowed(3, 2, partialWindows = true))
+    println("abc".zip("xyz"))
+    println("abc".zip("xy") { a, b -> "$a$b" })
+    println("abcd".zipWithNext())
+    println("abc".withIndex().map { "${it.index}${it.value}" })
+    for ((i, c) in "äb".withIndex()) print("$i$c ")
+    println()
+    println("abca".groupBy { it }.size)
+    println("abca".toSet().size)
+    println("abca".toMutableList())
+    println("abc".toCharArray().concatToString())
+    println("abc".asSequence().toList())
+    println("abc".asIterable().toList())
+    println("abca".associateWith { it.code }.size)
+    println("abca".associateBy { it }.size)
+    println("abca".associate { it to 1 }.size)
+    println("abca".groupingBy { it }.eachCount()['a'])
+    println("abc".lastIndex)
+    println("abc".toCollection(mutableListOf()).size)
+    println("abc".onEach { print(it) })
+    println("abc".scan(0) { a, c -> a + c.code })
+    println("abc".runningFold("") { a, c -> a + c })
+    println(log("abc").map { it }.filter { it > 'a' })
+    println(firstUpper("abCd"))
+    println(log("xyz").count { it > 'x' })
+    println("abc".all { it > ' ' })
+    println("".map { it }.size)
+    println("".filter { true }.length)
+}
+
+fun main() { reads(); walks() }

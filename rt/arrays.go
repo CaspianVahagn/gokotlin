@@ -96,3 +96,10 @@ func EqualArrayMaps[K comparable, T any](a, b map[K][]T) bool {
 func SameArray[T any](a, b []T) bool {
 	return len(a) == len(b) && unsafe.SliceData(a) == unsafe.SliceData(b)
 }
+
+// ReversedArray is Kotlin's `array.reversedArray()`: a new array, never nil, with the elements of `a` in the reverse order.
+func ReversedArray[S ~[]E, E any](a S) S {
+	out := append(S{}, a...)
+	slices.Reverse(out)
+	return out
+}

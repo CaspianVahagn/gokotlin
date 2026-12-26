@@ -27,24 +27,17 @@ func Mapped(xs ...string) []string {
 //line array_collection_ops.kt:3:1
 func Chain(xs ...string) []int {
 //line array_collection_ops.kt:3:46
-	result := []string{}
+	result := make([]int, 0, len(xs))
 //line array_collection_ops.kt:3:46
 	for _, it := range xs {
 //line array_collection_ops.kt:3:46
 		if len(it) > 1 {
-//line array_collection_ops.kt:3:46
-			result = append(result, it)
+//line array_collection_ops.kt:3:71
+			result = append(result, len(it))
 		}
 	}
-//line array_collection_ops.kt:3:71
-	result_1 := make([]int, 0, len(result))
-//line array_collection_ops.kt:3:71
-	for _, it := range result {
-//line array_collection_ops.kt:3:71
-		result_1 = append(result_1, len(it))
-	}
 //line array_collection_ops.kt:3:88
-	return result_1
+	return result
 }
 
 //line array_collection_ops.kt:4:1
@@ -194,70 +187,56 @@ func Run(label string, xs ...string) {
 	}
 //line array_collection_ops.kt:23:5
 	fmt.Println(total)
-	var _t3 *string
+	var first *string
 //line array_collection_ops.kt:24:16
-loop:
+	for _, it := range xs {
 //line array_collection_ops.kt:24:16
-	for {
+		if len(it) > 1 {
 //line array_collection_ops.kt:24:16
-		for _, it := range xs {
+			first = rt.Ptr(it)
 //line array_collection_ops.kt:24:16
-			if len(it) > 1 {
-//line array_collection_ops.kt:24:16
-				_t3 = rt.Ptr(it)
-//line array_collection_ops.kt:24:16
-				break loop
-			}
+			break
 		}
-//line array_collection_ops.kt:24:16
-		break
 	}
 //line array_collection_ops.kt:24:5
-	fmt.Println(rt.StrString(_t3))
-	var _t4 *string
+	fmt.Println(rt.StrString(first))
+	var first_1 *string
 //line array_collection_ops.kt:25:16
-loop2:
+	for _, it := range xs {
 //line array_collection_ops.kt:25:16
-	for {
+		if len(it) == 1 {
 //line array_collection_ops.kt:25:16
-		for _, it := range xs {
+			first_1 = rt.Ptr(it)
 //line array_collection_ops.kt:25:16
-			if len(it) == 1 {
-//line array_collection_ops.kt:25:16
-				_t4 = rt.Ptr(it)
-//line array_collection_ops.kt:25:16
-				break loop2
-			}
+			break
 		}
-//line array_collection_ops.kt:25:16
-		break
 	}
 //line array_collection_ops.kt:25:5
-	fmt.Println(rt.StrString(_t4))
-	var _t5 *string
+	fmt.Println(rt.StrString(first_1))
+	var _t3 *string
 //line array_collection_ops.kt:26:16
-loop3:
+loop:
 //line array_collection_ops.kt:26:16
 	for {
 //line array_collection_ops.kt:26:16
-		_t6 := len(xs)
+		_t4 := len(xs)
 //line array_collection_ops.kt:26:16
-		for i_1 := 0; i_1 < _t6; i_1++ {
+		for i_1 := 0; i_1 < _t4; i_1++ {
 //line array_collection_ops.kt:26:16
 			it := xs[len(xs)-1-i_1]
 //line array_collection_ops.kt:26:16
 			if len(it) == 1 {
 //line array_collection_ops.kt:26:16
-				_t5 = rt.Ptr(it)
+				_t3 = rt.Ptr(it)
 //line array_collection_ops.kt:26:16
-				break loop3
+				break loop
 			}
 		}
 //line array_collection_ops.kt:26:16
 		break
 	}
 //line array_collection_ops.kt:26:5
-	fmt.Println(rt.StrString(_t5))
+	fmt.Println(rt.StrString(_t3))
 	fmt.Println(slices.Index(xs, "bb"))
 	fmt.Println(slices.Contains(xs, "bb"))
 	total_1 := 0
@@ -366,9 +345,9 @@ loop3:
 	fmt.Println(rt.ToString(m))
 	result_11 := make([]string, 0, len(xs))
 //line array_collection_ops.kt:42:16
-	_t7 := len(xs)
+	_t5 := len(xs)
 //line array_collection_ops.kt:42:16
-	for i_2 := 0; i_2 < _t7; i_2++ {
+	for i_2 := 0; i_2 < _t5; i_2++ {
 //line array_collection_ops.kt:42:16
 		result_11 = append(result_11, xs[len(xs)-1-i_2])
 	}
@@ -424,26 +403,19 @@ func main() {
 	}
 //line array_collection_ops.kt:53:5
 	fmt.Println(rt.ToString(result_2))
-	var _t1 *string
+	var first *string
 //line array_collection_ops.kt:54:18
-loop:
+	for _, it := range none {
 //line array_collection_ops.kt:54:18
-	for {
+		if len(it) == 0 {
 //line array_collection_ops.kt:54:18
-		for _, it := range none {
+			first = rt.Ptr(it)
 //line array_collection_ops.kt:54:18
-			if len(it) == 0 {
-//line array_collection_ops.kt:54:18
-				_t1 = rt.Ptr(it)
-//line array_collection_ops.kt:54:18
-				break loop
-			}
+			break
 		}
-//line array_collection_ops.kt:54:18
-		break
 	}
 //line array_collection_ops.kt:54:5
-	fmt.Println(rt.StrString(_t1))
+	fmt.Println(rt.StrString(first))
 	fmt.Println(rt.ToString(Mapped("p", "q")))
 	fmt.Println(rt.ToString(Chain("a", "bb", "ccc")))
 	fmt.Println(Total("a", "bb"))
@@ -472,9 +444,9 @@ loop:
 	fmt.Println(rt.ToString(result_3))
 	result_4 := make([]int, 0, len(nums))
 //line array_collection_ops.kt:60:18
-	_t2 := len(nums)
+	_t1 := len(nums)
 //line array_collection_ops.kt:60:18
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line array_collection_ops.kt:60:18
 		result_4 = append(result_4, nums[len(nums)-1-i])
 	}

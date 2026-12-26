@@ -655,11 +655,9 @@ func Sum(xs ...int) int {
 //line ../Lib.kt:123:30
 	total := 0
 //line ../Lib.kt:123:30
-	_t1 := len(xs)
+	for _, element := range xs {
 //line ../Lib.kt:123:30
-	for i := 0; i < _t1; i++ {
-//line ../Lib.kt:123:30
-		total += xs[i]
+		total += element
 	}
 //line ../Lib.kt:123:35
 	return total

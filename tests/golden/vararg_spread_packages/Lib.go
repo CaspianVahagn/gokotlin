@@ -127,24 +127,8 @@ type Row struct {
 func NewRow(xs []string, sep string) *Row {
 //line ../Lib.kt:8:10
 	r := &Row{Sep: sep}
-//line ../Lib.kt:8:63
-	_t1 := r.Sep
-//line ../Lib.kt:8:63
-	joined := new(strings.Builder)
-//line ../Lib.kt:8:63
-	_t2 := len(xs)
-//line ../Lib.kt:8:63
-	for i := 0; i < _t2; i++ {
-//line ../Lib.kt:8:63
-		if i > 0 {
-//line ../Lib.kt:8:63
-			joined.WriteString(_t1)
-		}
-//line ../Lib.kt:8:63
-		joined.WriteString(xs[i])
-	}
 //line ../Lib.kt:8:49
-	r.Text = joined.String()
+	r.Text = strings.Join(xs, r.Sep)
 //line ../Lib.kt:8:10
 	return r
 }

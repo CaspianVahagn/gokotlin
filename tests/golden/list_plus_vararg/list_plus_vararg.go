@@ -94,11 +94,11 @@ func Operators(args ...string) {
 //line list_plus_vararg.kt:24:13
 	result := make([]string, 0, len(_t1))
 //line list_plus_vararg.kt:24:13
-	for _, x := range _t1 {
+	for _, element := range _t1 {
 //line list_plus_vararg.kt:24:13
-		if !slices.Contains(args, x) {
+		if !slices.Contains(args, element) {
 //line list_plus_vararg.kt:24:13
-			result = append(result, x)
+			result = append(result, element)
 		}
 	}
 //line list_plus_vararg.kt:24:5
@@ -122,11 +122,11 @@ func Operators(args ...string) {
 //line list_plus_vararg.kt:26:14
 	result_2 := map[string]struct{}{}
 //line list_plus_vararg.kt:26:14
-	for x := range _t3 {
+	for element := range _t3 {
 //line list_plus_vararg.kt:26:14
-		if !slices.Contains(args, x) {
+		if !slices.Contains(args, element) {
 //line list_plus_vararg.kt:26:14
-			result_2[x] = struct{}{}
+			result_2[element] = struct{}{}
 		}
 	}
 //line list_plus_vararg.kt:26:5
@@ -162,11 +162,11 @@ func Operators(args ...string) {
 		s[x] = struct{}{}
 	}
 //line list_plus_vararg.kt:38:7
-	for x := range s {
+	for element := range s {
 //line list_plus_vararg.kt:38:7
-		if !slices.Contains(args, x) {
+		if !slices.Contains(args, element) {
 //line list_plus_vararg.kt:38:7
-			delete(s, x)
+			delete(s, element)
 		}
 	}
 //line list_plus_vararg.kt:39:5
@@ -202,11 +202,11 @@ func Duplicates(args ...int) {
 //line list_plus_vararg.kt:53:13
 	result := make([]int, 0, len(_t2))
 //line list_plus_vararg.kt:53:13
-	for _, x := range _t2 {
+	for _, element_3 := range _t2 {
 //line list_plus_vararg.kt:53:13
-		if !slices.Contains(ones, x) {
+		if !slices.Contains(ones, element_3) {
 //line list_plus_vararg.kt:53:13
-			result = append(result, x)
+			result = append(result, element_3)
 		}
 	}
 //line list_plus_vararg.kt:53:5
@@ -217,11 +217,11 @@ func Duplicates(args ...int) {
 //line list_plus_vararg.kt:54:13
 	result_1 := make([]int, 0, len(_t3))
 //line list_plus_vararg.kt:54:13
-	for _, x := range _t3 {
+	for _, element_4 := range _t3 {
 //line list_plus_vararg.kt:54:13
-		if !slices.Contains(_t4, x) {
+		if !slices.Contains(_t4, element_4) {
 //line list_plus_vararg.kt:54:13
-			result_1 = append(result_1, x)
+			result_1 = append(result_1, element_4)
 		}
 	}
 //line list_plus_vararg.kt:54:5
@@ -287,11 +287,11 @@ func Duplicates(args ...int) {
 //line list_plus_vararg.kt:65:14
 	result_3 := map[int]struct{}{}
 //line list_plus_vararg.kt:65:14
-	for x := range _t12 {
+	for element_8 := range _t12 {
 //line list_plus_vararg.kt:65:14
-		if !slices.Contains(_t13, x) {
+		if !slices.Contains(_t13, element_8) {
 //line list_plus_vararg.kt:65:14
-			result_3[x] = struct{}{}
+			result_3[element_8] = struct{}{}
 		}
 	}
 //line list_plus_vararg.kt:65:5

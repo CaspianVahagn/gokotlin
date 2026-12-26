@@ -106,11 +106,11 @@ func (r *Reg) Keep(n ...string) {
 //line mutable_set_changed.kt:4:189
 	_t1 := r.Names
 //line mutable_set_changed.kt:4:189
-	for x := range _t1 {
+	for element := range _t1 {
 //line mutable_set_changed.kt:4:189
-		if !slices.Contains(n, x) {
+		if !slices.Contains(n, element) {
 //line mutable_set_changed.kt:4:189
-			delete(_t1, x)
+			delete(_t1, element)
 		}
 	}
 }
@@ -412,11 +412,11 @@ func main() {
 //line mutable_set_changed.kt:31:36
 	_t33 := len(_t31)
 //line mutable_set_changed.kt:31:36
-	for x := range _t31 {
+	for element := range _t31 {
 //line mutable_set_changed.kt:31:36
-		if !slices.Contains(_t32, x) {
+		if !slices.Contains(_t32, element) {
 //line mutable_set_changed.kt:31:36
-			delete(_t31, x)
+			delete(_t31, element)
 		}
 	}
 //line mutable_set_changed.kt:31:5
@@ -428,11 +428,11 @@ func main() {
 //line mutable_set_changed.kt:31:88
 	_t36 := len(_t34)
 //line mutable_set_changed.kt:31:88
-	for x := range _t34 {
+	for element := range _t34 {
 //line mutable_set_changed.kt:31:88
-		if !slices.Contains(_t35, x) {
+		if !slices.Contains(_t35, element) {
 //line mutable_set_changed.kt:31:88
-			delete(_t34, x)
+			delete(_t34, element)
 		}
 	}
 //line mutable_set_changed.kt:31:62

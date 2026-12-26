@@ -28,3 +28,7 @@ Valid Kotlin that is rejected with a poor message compiles, or gets a message th
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+- Date: 2026-12-26
+- Summary: `a.equals(b)` of numbers, `Char`, `String` and `Any?` is `==` / `rt.EqDouble` / `rt.Equals`; `println('a'..'e')`, `println("abc".indices)` and `('a'..'c').toList()` compile; a range that would be a value says how to write it; a `CharSequence` from a lambda of an inlined call is a `String` (`CharSequenceTemporaries`), a declared one says "write `String`". Golden `text_small_gaps` (output of JVM Kotlin).
+- Deviations: the `chunked` warning and the `strutil.LastChar` temporary are not changed (P-610); `CharSequence` as a declared type stays out (Q1051, Q1103).
+- Verification: JVM Kotlin comparison of the golden programs, normal and `--prod`; `:compiler:backend:test`, `:compiler:driver:test`, `:compiler:frontend-bridge:test`, `:stdlib:checkStdlib`, 324 related golden cases (the changed ones rewritten: array and vararg loops are `range` loops and `slices` / `strings` calls now), `go vet` / `go test` of `rt`: pass. `collection_changing` differs on this branch before the change as well (fixed on master by ccdba589). Full gate: not run here.

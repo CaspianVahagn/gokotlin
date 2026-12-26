@@ -1,6 +1,9 @@
 package rt
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // Kotlin's `Number` (P-352) is an `any` that holds the value of one of its subclasses: an int8 (Byte), int16 (Short), int (Int), int64 (Long),
 // float32 (Float) or float64 (Double). A rune (Char), an unsigned integer and a value class are no Number, as in Kotlin.
@@ -114,4 +117,35 @@ func NumberToDouble(x any) float64 {
 		return v
 	}
 	return float64(NumberToLong(x))
+}
+
+// RoundToLong is Kotlin's `x.roundToLong()`: the nearest integer, a tie goes up (towards positive infinity), the bounds of int64 for a value outside of
+// them; NaN panics with an IllegalArgumentException.
+func RoundToLong(x float64) int64 {
+	switch {
+	case math.IsNaN(x):
+		panic(NewIllegalArgumentException(Ptr("Cannot round NaN value."), nil))
+	case x >= math.MaxInt64:
+		return math.MaxInt64
+	case x <= math.MinInt64:
+		return math.MinInt64
+	}
+	f := math.Floor(x)
+	if x-f >= 0.5 {
+		f++
+	}
+	return int64(f)
+}
+
+// RoundToInt is Kotlin's `x.roundToInt()`; Int is 64 bit.
+func RoundToInt(x float64) int {
+	return int(RoundToLong(x))
+}
+
+// LogBase is Kotlin's `log(x, base)`: NaN for a base that is 1 or not positive.
+func LogBase(x, base float64) float64 {
+	if base <= 0 || base == 1 {
+		return math.NaN()
+	}
+	return math.Log(x) / math.Log(base)
 }

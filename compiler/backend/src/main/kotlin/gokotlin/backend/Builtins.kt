@@ -92,13 +92,14 @@ object Builtins {
             if (owner in ARRAY_CLASSES) return when (name) {
                 "<get-size>" -> CalleeKind.ArrayOp("size")
                 "get", "set" -> CalleeKind.ArrayOp(name)
+                "toString" -> CalleeKind.ArrayMember(hash = false) // P-503: `[a, b]`, as `"$a"`; the JVM prints the type and the identity
                 else -> CalleeKind.Unsupported("call to $owner.$name")
             }
             // P-422 (Q1049): the only `CharSequence` is the Go string (a StringBuilder is no CharSequence), so `toString()` of either is the receiver
             if ((owner == "kotlin.CharSequence" || owner == "kotlin.String") && name == "toString") return CalleeKind.Primitive("kotlin.String", name)
             if (owner == "kotlin.String" && name == "plus") return CalleeKind.StringPlus
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
-            if (owner in Operators.OWNERS || (owner == "kotlin.String" && (name == "hashCode" || name == "compareTo"))) return CalleeKind.Primitive(owner, name) // hashCode of String: S3-02
+            if (owner in Operators.OWNERS || (owner == "kotlin.String" && (name == "hashCode" || name == "compareTo" || name == "equals"))) return CalleeKind.Primitive(owner, name) // hashCode of String: S3-02
             if (owner.startsWith("kotlin.reflect.KSuspendFunction")) return CalleeKind.Unsupported("call of a reference to a suspend function (P-27)")
             // P-505: `for (x in seq)` is a range loop; an iterator that the program holds would be a coroutine (`iter.Pull`) that nobody stops
             if (owner == "kotlin.sequences.Sequence" && name == "iterator")

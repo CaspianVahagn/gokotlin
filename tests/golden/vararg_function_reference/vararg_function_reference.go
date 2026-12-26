@@ -14,11 +14,9 @@ func Sum(xs ...int) int {
 //line vararg_function_reference.kt:2:35
 	total := 0
 //line vararg_function_reference.kt:2:35
-	_t1 := len(xs)
+	for _, element := range xs {
 //line vararg_function_reference.kt:2:35
-	for i := 0; i < _t1; i++ {
-//line vararg_function_reference.kt:2:35
-		total += xs[i]
+		total += element
 	}
 //line vararg_function_reference.kt:2:40
 	return total

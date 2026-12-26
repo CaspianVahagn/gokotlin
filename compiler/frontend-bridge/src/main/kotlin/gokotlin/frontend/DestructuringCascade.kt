@@ -64,7 +64,7 @@ internal object DestructuringCascade {
     /** The diagnostics of [diagnostics] (all reported in [file]) that are consequences of a failed destructured expression; compared by identity. */
     fun consequences(file: FirFile, diagnostics: List<KtDiagnostic>): Set<KtDiagnostic> {
         val none = emptySet<KtDiagnostic>()
-        if (diagnostics.none { it.factory == FirErrors.COMPONENT_FUNCTION_MISSING || it.factory == FirErrors.UNRESOLVED_REFERENCE }) return none
+        if (diagnostics.none { it.factory == FirErrors.COMPONENT_FUNCTION_MISSING || it.factory == FirErrors.COMPONENT_FUNCTION_AMBIGUITY || it.factory == FirErrors.UNRESOLVED_REFERENCE }) return none
         val cascades = runCatching { Walker().also { file.accept(it) }.cascades }.getOrNull() ?: return none
         val result: MutableSet<KtDiagnostic> = Collections.newSetFromMap(IdentityHashMap())
         for (c in cascades) {
@@ -93,7 +93,8 @@ internal object DestructuringCascade {
         fun drops(d: KtDiagnostic): Boolean {
             val r = range(d) ?: return false
             return when (d.factory) {
-                FirErrors.COMPONENT_FUNCTION_MISSING -> r.first == start && r.second == end
+                // P-503: `componentN` of a list and of an array are both candidates on the error type, an ambiguity instead of a missing one
+                FirErrors.COMPONENT_FUNCTION_MISSING, FirErrors.COMPONENT_FUNCTION_AMBIGUITY -> r.first == start && r.second == end
                 FirErrors.UNRESOLVED_REFERENCE -> r in uses
                 else -> false
             }

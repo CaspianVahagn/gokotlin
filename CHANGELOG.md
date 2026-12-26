@@ -6,6 +6,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-503: arrays have the reading functions of a list (`intArrayOf(3, 1).map { }`, `sorted`, `sortedArray`, `sliceArray`, `+`, `flatten`); `roundToInt`, `mod`, `floorDiv`, `absoluteValue`, `sign`, `log2`, `cbrt`, the bit counts; `kotlin.random.Random` (also seeded), `random()`, `shuffled()`, `shuffle()`; ranges of `Double`, `Float`, `String` and `Comparable` (`x in 1.0..2.0`, `coerceIn(range)`). A seeded `Random` gives other numbers than Kotlin/JVM.
+- P-500 (rest): the character functions of `String` (`map`, `filter`, `getOrNull`, `firstOrNull`, `indexOfFirst`, `takeWhile`, `partition`, `zip`, `groupBy`, ...).
+- P-531: `equals` as a call on numbers, `Char` and `String`.
 - P-580: an anonymous object may be the inferred element of an inlined call: `List(2) { i -> object : P { .. } }`, `xs.map { object { val sq = it * it } }.sumOf { it.sq }` (was a message about compiler internals).
 - P-581: an anonymous object as a default argument may read the parameters and `this` of its declaration, also for a call from another package (was a diagnostic).
 - P-584: a class delegates a Go interface with `by`: `class Twice(val r: Reader) : Reader by r` (was an error about `@GoName`). So does one that delegates a Kotlin interface with `@GoName` on a member.
