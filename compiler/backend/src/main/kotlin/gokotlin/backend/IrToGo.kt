@@ -3766,6 +3766,8 @@ class IrToGo(
             val from = TypeMapper.map(arg.type)
             val target = TypeMapper.map(e.typeOperand)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
+            // P-651: the smart cast of a `Chan<T>?` to the `SendChan<T>` / `RecvChan<T>` that a receiver needs (`ch?.trySend(v)`): Go takes a `chan T` where it takes either direction
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && from is GoType.Chan && target is GoType.Chan && from.dir == ChanDir.BOTH && from.elem == target.elem) return expr(arg)
             // P-259: the smart cast of a `MutableList<T>?` (the box `*[]T`) to the read-only `List<T>` that a receiver needs (`m[k]?.distinct()`): the slice in the box,
             // which Kotlin knows is not null there; a cast to `List<T>?` is the slice or nil (ADR-0019). Other element types fall through to the diagnostic below.
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isMutableListOrNullable(arg.type) && TypeMapper.isSliceViewOrNullable(e.typeOperand) &&

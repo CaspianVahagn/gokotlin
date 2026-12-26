@@ -8,6 +8,7 @@ import java.io.OutputStream
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import kotlin.concurrent.thread
 
 /**
@@ -220,7 +221,18 @@ object NativeGokt {
     /** `go build -o <repo>/build/gokt-native/gokt ./gokt` in the checkout (with its `go.work`); the binary, or null with the reason on [err]. */
     private fun buildCheckout(repo: Path, env: Map<String, String>, err: PrintStream): Path? {
         val bin = repo.resolve("build/gokt-native").resolve(exe)
-        val pb = ProcessBuilder("go", "build", "-o", bin.toString(), "./gokt").directory(repo.toFile()).redirectErrorStream(true)
+        // P-670: built beside the binary and renamed over it, as an install is (P-646): two commands at once never run a half written one. The copy of the last binary
+        // lets go build skip an unchanged build, as it did in place.
+        val built = BindSetup.stagedInstall(bin.parent, listOf(exe), err) { work ->
+            val out = work.resolve(exe)
+            if (Files.isRegularFile(bin)) Files.copy(bin, out, StandardCopyOption.COPY_ATTRIBUTES)
+            goBuild(repo, out, env, err)
+        }
+        return bin.takeIf { built && Files.isRegularFile(it) }
+    }
+
+    private fun goBuild(repo: Path, out: Path, env: Map<String, String>, err: PrintStream): Boolean {
+        val pb = ProcessBuilder("go", "build", "-o", out.toString(), "./gokt").directory(repo.toFile()).redirectErrorStream(true)
         pb.environment().clear()
         pb.environment().putAll(env)
         // the checkout's go.work resolves rt: a caller's GOWORK=off or GOFLAGS=-mod=mod (which workspace mode refuses) is not for this build
@@ -230,14 +242,15 @@ object NativeGokt {
             val p = pb.start()
             val text = p.inputStream.readBytes().toString(Charsets.UTF_8).trimEnd()
             val code = p.waitFor()
-            if (code == 0 && Files.isRegularFile(bin)) bin else {
+            val ok = code == 0 && Files.isRegularFile(out)
+            if (!ok) {
                 if (text.isNotEmpty()) err.println(text)
                 err.println("gokt: go build of the checkout's native gokt ($repo/gokt) failed (exit $code)")
-                null
             }
+            ok
         } catch (e: IOException) {
             err.println("gokt: cannot run go to build the checkout's native gokt: ${e.message}")
-            null
+            false
         }
     }
 }

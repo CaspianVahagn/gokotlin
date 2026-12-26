@@ -126,6 +126,7 @@ public inline fun <T, R : Comparable<R>> ArraySource<T>.isSortedByDescending(sel
 }
 
 /** True when every element equals the first one, and for an empty array. */
+@ExperimentalStdlibApi
 public inline fun <T> ArraySource<T>.allEqual(): Boolean {
     val list = asList()
     for (i in 1..<list.size) if (list[0] != list[i]) return false
@@ -133,6 +134,7 @@ public inline fun <T> ArraySource<T>.allEqual(): Boolean {
 }
 
 /** As [allEqual] for the keys of [selector]. */
+@ExperimentalStdlibApi
 public inline fun <T, K> ArraySource<T>.allEqualBy(selector: (T) -> K): Boolean {
     val list = asList()
     if (list.size < 2) return true
@@ -145,24 +147,28 @@ public inline fun <T, K> ArraySource<T>.allEqualBy(selector: (T) -> K): Boolean 
 public inline fun <T> ArraySource<T>.contentHashCode(): Int = asList().hashCode()
 
 /** As [allEqual], by `compareTo` as in Kotlin: NaN equals NaN, -0.0 is not 0.0. */
+@ExperimentalStdlibApi
 public inline fun DoubleArray.allEqual(): Boolean {
     for (i in 1..<size) if (this[0].compareTo(this[i]) != 0) return false
     return true
 }
 
 /** As [allEqual] of a `DoubleArray`. */
+@ExperimentalStdlibApi
 public inline fun FloatArray.allEqual(): Boolean {
     for (i in 1..<size) if (this[0].compareTo(this[i]) != 0) return false
     return true
 }
 
 /** [allEqual] of the `Double`s of an `Array`, which Kotlin compares by `equals`: not the `==` of Go. */
+@ExperimentalStdlibApi
 public inline fun Array<Double>.allEqual(): Boolean {
     for (i in 1..<size) if (this[0].compareTo(this[i]) != 0) return false
     return true
 }
 
 /** As [allEqual] of an `Array<Double>`. */
+@ExperimentalStdlibApi
 public inline fun Array<Float>.allEqual(): Boolean {
     for (i in 1..<size) if (this[0].compareTo(this[i]) != 0) return false
     return true
