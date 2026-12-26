@@ -4,6 +4,27 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+## v0.20.0-alpha (2026-12-26)
+
+More of Kotlin's standard library, text by characters, and shorter Go. Lists, arrays, strings, numbers and random values have most of the functions of Kotlin; the constants, literals and comments of the source stand in the generated Go, which is 0.6 to 3.3 % shorter in seven projects.
+
+**Before you update:**
+
+- `linkedMapOf` and `linkedSetOf` keep insertion order and are types of their own (P-506): where a `Map` is expected write `m.toMap()`, or declare the variable with `mutableMapOf()`. The compiler reports each place.
+- `String.take`, `drop`, `takeLast` and `dropLast` count characters, not bytes (P-516). Only text outside ASCII gives another result, without a message.
+- Builder functions beside a class of their name have another Go name (P-544): hand-written Go that calls them has to follow.
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+
+### Changed (breaking first)
+
+- **Breaking** P-506 ([ADR-0060](docs/adr/0060-ordered-map-and-arraydeque-types.md)): `LinkedHashMap` / `linkedMapOf` and `LinkedHashSet` / `linkedSetOf` keep insertion order, with live `keys` / `values` / `entries`, any key, and JSON in that order. They are types of their own: `val m: MutableMap<K, V> = LinkedHashMap()` is an error that names the copy; write `mutableMapOf()`, or declare a `LinkedHashMap`.
+- **Breaking** P-544 ([ADR-0065](docs/adr/0065-names-of-builder-functions.md)): a function whose last parameter is a function, beside a class of its name, is `BuildScene` in Go, and a member beside a property of its name `WithCannon` (was `Scene_2` / `Cannon_2` with a warning). `@GoName` wins; Go code that calls the old names has to follow.
+- **Breaking** P-510 ([ADR-0021](docs/adr/0021-generics-representation-p17.md), amendments): `A?` as the type argument of a supertype, `class Z<A> : P<A?>`, compiles, and its uses need a type argument with a `nil` in Go: `Z<Int?>`, `Z<Shape>`; `Z<Int>` is an error that says so (was Go that does not compile, or a diagnostic at the override). The rule of `List<A?>` and of this one now also holds for a type parameter that is only handed on (`fun <B> use(x: B) = Holder(x).last()`): `use(1)` read a null as `0` (silently wrong) and is an error, write `use<Int?>(1)`.
+- **Breaking** P-516 ([ADR-0061](docs/adr/0061-text-bytes-code-points-graphemes.md)): `String.take`, `drop`, `takeLast`, `dropLast` count characters (code points), not bytes: `"été".take(1)` is `é`. ASCII text is unchanged. For a byte position use `substring`; the compiler warns where the argument is directly a `length` or an `indexOf`. New: `count()`, `chunked`, `windowed` of a `String`.
+- **Breaking** P-517: `toCodePoints()` is the `List<Char>` of a text, `concatToString()` the way back; `codePoints()` of `gokotlin.text` is removed (`toCodePoints().map { it.code }`).
+- P-518: `kotlin.text.unicode` with the names of Kotlin 2.5: `CodePoint` (another name of `Char`) and the code point functions, with byte indexes. **Breaking:** `codePointAt` (now a `CodePoint`, `.code` for the number) and `codePointCount` moved there from `gokotlin.text`.
+- Build time: a build takes 1.3 to 1.7 s longer than with 0.19.0-alpha (hello 5.1 s instead of 3.8 s), because the stdlib has 3113 functions instead of 1955 and is compiled with every program (P-255). The programs run as fast as before ([measurements](docs/research/2026-12-bench-0.20.0.md)).
+
 ### New
 
 - P-630: the entry that a lambda of a map function receives follows a write of its key in the lambda, as in Kotlin (was silently the old value). A removed entry keeps its value; a constructor, an accessor and a delegated property count as writes; so do the functions of `m.entries`. `Map.Entry.toPair()`.
@@ -12,7 +33,6 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-503: arrays have the reading functions of a list (`intArrayOf(3, 1).map { }`, `sorted`, `sortedArray`, `sliceArray`, `+`, `flatten`); `roundToInt`, `mod`, `floorDiv`, `absoluteValue`, `sign`, `log2`, `cbrt`, the bit counts; `kotlin.random.Random` (also seeded), `random()`, `shuffled()`, `shuffle()`; ranges of `Double`, `Float`, `String` and `Comparable` (`x in 1.0..2.0`, `coerceIn(range)`). A seeded `Random` gives other numbers than Kotlin/JVM.
 - P-500 (rest): the character functions of `String` (`map`, `filter`, `getOrNull`, `firstOrNull`, `indexOfFirst`, `takeWhile`, `partition`, `zip`, `groupBy`, ...).
 - P-531: `equals` as a call on numbers, `Char` and `String`.
-- **Breaking** P-506 ([ADR-0060](docs/adr/0060-ordered-map-and-arraydeque-types.md)): `LinkedHashMap` / `linkedMapOf` and `LinkedHashSet` / `linkedSetOf` keep insertion order, with live `keys` / `values` / `entries`, any key, and JSON in that order. They are types of their own: `val m: MutableMap<K, V> = LinkedHashMap()` is an error that names the copy; write `mutableMapOf()`, or declare a `LinkedHashMap`.
 - P-506: `encoding/json` writes a map or set whose keys are compared by `equals` (`Map<Double, V>`) or returns an error (was `{}` without a message).
 - P-587: a value of a type parameter `S : T` held as an `S?` goes where a `T` or `T?` is expected: `xs += b`, `m[k] = b`, `return b` (was Go that does not compile).
 - P-580: an anonymous object may be the inferred element of an inlined call: `List(2) { i -> object : P { .. } }`, `xs.map { object { val sq = it * it } }.sumOf { it.sq }` (was a message about compiler internals).
@@ -25,18 +45,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-540: a defined Go integer, string or bool is a key of a map and an element of a set: `mutableMapOf<time.Month, String>()` is `map[time.Month]string`.
 - P-499: `MutableList` has `removeFirst` / `removeLast` (and `OrNull`), `addAll(i, xs)`, `addAll` of a sequence, `removeAll` / `retainAll` of a collection, `reverse`, `fill`, and `listIterator` with `remove` / `set` / `add`; `+=` / `-=` with a collection, array or sequence, `addAll` of a `Set` (P-560), `putAll` of pairs, `buildSet`, `hashMapOf`, and `ArrayDeque` (a ring buffer, ADR-0060). `removeIf`, `replaceAll`, `merge`, `compute*`, a writable `subList().clear()` and `setValue` of an entry are errors that name what to write instead.
 - P-498: the missing reading functions of `List` and `Sequence` (`singleOrNull`, `zipWithNext`, `scan`, `runningFold`, `windowed` with a transform, `groupingBy`, `distinctBy`, `toMap`, `joinToString(limit)`, `binarySearch`, `foldRight`, the `...To` forms, `sum` / `average` of every number type, ...); `getOrNull` and `zipWithNext` also of arrays.
-- **Breaking** P-544 ([ADR-0065](docs/adr/0065-names-of-builder-functions.md)): a function whose last parameter is a function, beside a class of its name, is `BuildScene` in Go, and a member beside a property of its name `WithCannon` (was `Scene_2` / `Cannon_2` with a warning). `@GoName` wins; Go code that calls the old names has to follow.
 - P-505: `sequence { yield(x); yieldAll(xs) }` ([ADR-0023](docs/adr/0023-sequences.md), amendments): the block is the Go function of the `iter.Seq`, without a goroutine and without a `ctx`. `yield` works in loops, branches, arguments, `try` and the lambdas of inline functions (`forEach`, `use`, `runCatching`, ...). Helper functions `suspend fun SequenceScope<T>.walk(..)` return a `bool` in Go. A `catch` in the block never sees an exception of the consumer. Unlike on the JVM, `finally` (and the `close()` of `use`) runs when the consumer stops early. A `yield` in a `finally` is an error; `iterator { }`, `seq.iterator()` and `asIterable()` stay errors, which name the ways out.
-- **Breaking** P-510 ([ADR-0021](docs/adr/0021-generics-representation-p17.md), amendments): `A?` as the type argument of a supertype, `class Z<A> : P<A?>`, compiles, and its uses need a type argument with a `nil` in Go: `Z<Int?>`, `Z<Shape>`; `Z<Int>` is an error that says so (was Go that does not compile, or a diagnostic at the override). The rule of `List<A?>` and of this one now also holds for a type parameter that is only handed on (`fun <B> use(x: B) = Holder(x).last()`): `use(1)` read a null as `0` (silently wrong) and is an error, write `use<Int?>(1)`.
 - P-541: `select` has a value (`val v = select { onReceive(a) { it }; onAfter(d) { -1 } }`; where the type cannot be inferred, `select<Int> { }`), `trySend` / `tryReceive` of a `Chan`, and `1.5.seconds` and the other durations of a `Double` (rounded as `kotlin.time`, NaN throws, saturating).
 - P-511: a `Sequence<Int>` is a `Sequence<Any>` (and `Sequence<Sq>` a `Sequence<Shape>`): a lazy adapter that converts each element.
 - P-487 (Q1222): an override for one type argument of a member with a `T?` compiles: `interface Source<T> { fun next(): T? }`, `class Ints : Source<Int> { override fun next(): Int? }` (was a diagnostic), for results, parameters and properties. The Go method has the `rt.Opt[int]` of the interface method. One method for two supertypes that disagree (`T?` and `Int?`) and a covariant `override fun next(): Int` stay diagnostics.
 - P-491: a lambda, function reference or function value as a `fun interface` with a `T?` in its method (`Src<Int> { 5 }`), a `T?` whose type argument is a function type, and the `T?` of another declaration read next to a `List<T?>` compile (each was Go that does not compile). So does a function value with a wider parameter (`Fmt<String>(g)` with `g: (Any) -> String`).
-- **Breaking** P-516 ([ADR-0061](docs/adr/0061-text-bytes-code-points-graphemes.md)): `String.take`, `drop`, `takeLast`, `dropLast` count characters (code points), not bytes: `"été".take(1)` is `é`. ASCII text is unchanged. For a byte position use `substring`; the compiler warns where the argument is directly a `length` or an `indexOf`. New: `count()`, `chunked`, `windowed` of a `String`.
-- **Breaking** P-517: `toCodePoints()` is the `List<Char>` of a text, `concatToString()` the way back; `codePoints()` of `gokotlin.text` is removed (`toCodePoints().map { it.code }`).
 - P-504 ([ADR-0063](docs/adr/0063-format-of-constant-strings.md)): `"..".format(..)` and `String.format(..)` with a constant format in Java's syntax, checked and translated at compile time; numbers as with `Locale.ROOT`.
 - P-515 ([ADR-0062](docs/adr/0062-regex-is-go-regexp.md)): `Regex`, `MatchResult`, `RegexOption` and the `String` functions that take a `Regex`, on Go's `regexp` (RE2); a constant pattern that Go lacks or reads differently is an error.
-- P-518: `kotlin.text.unicode` with the names of Kotlin 2.5: `CodePoint` (another name of `Char`) and the code point functions, with byte indexes. **Breaking:** `codePointAt` (now a `CodePoint`, `.code` for the number) and `codePointCount` moved there from `gokotlin.text`.
 - P-519: `utf16Length()`, `utf16OffsetOf(index)`, `indexOfUtf16Offset(offset)` in `gokotlin.text`, for positions of LSP, JavaScript and the JVM.
 - P-520: graphemes, what a reader calls a character (a flag, a family emoji, a letter with its accents), in `gokotlin.text`: `graphemes()`, `graphemeCount()`, `takeGraphemes(n)`, `dropGraphemes`, `takeLastGraphemes`, `dropLastGraphemes`, and `graphemeBoundaryBefore(index)` / `graphemeBoundaryAfter(index)` for a cursor. Unicode 17.0, own tables in `rt/grapheme` (about 8 KB, only in programs that use them).
 - P-501: `StringBuilder` has the rest of its everyday members (`insert`, `delete`, `reverse`, `replace`, `sb[i] = c`, `deleteCharAt`, `indexOf`, ...); `Char` has `digitToInt`, `digitToChar`, `titlecase`, `isISOControl`, `equals(ignoreCase)`, `'a' + "b"`, `Char(code)`.
@@ -55,6 +70,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-640: no warnings about parameter names in generated binding files.
 - P-582 (was silently wrong): `x as T?`, `as? T` and `is T?` in a declaration that uses `T?` as a type argument (`class Q<T> : P<T?>`, `List<T?>`) find the value for `T = String?`, `Int?` and the like; they threw a `ClassCastException`, or gave null. `x as T` lets null pass where `T` is nullable, as on the JVM.
 - P-583: `a > b`, `a in lo..b`, `maxOf(a, b)`, `compareValues` with a `T?` that a null test narrowed compile (were Go that does not compile).
 - P-585: `q.copy(a = 1)` of a `q: Q<Int>` with a `var b: T?` compiles again (a regression of P-551, not in a release).
