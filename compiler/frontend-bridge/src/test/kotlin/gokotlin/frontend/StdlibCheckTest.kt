@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 class StdlibCheckTest {
     @Test
     fun `stdlib alone analyses without errors`() {
-        val r = FrontendBridge.analyze(emptyList())
+        val r = FrontendBridge.analyze(emptyList(), FrontendOptions(checkStdlib = true))
         assertTrue(r is FrontendResult.Success, (r as? FrontendResult.Failure)?.diagnostics?.joinToString("\n").orEmpty())
         assertTrue((r as FrontendResult.Success).userFiles.isEmpty())
     }

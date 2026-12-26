@@ -21,7 +21,7 @@ Verified in the 2.4.21 embeddable jar (no switch to unshaded `kotlin-compiler` n
 ### Session type and entry points
 
 - Wasm-style session: `org.jetbrains.kotlin.cli.common.prepareWasmSessions(...)` with `resolvedLibraries = emptyList()`, `DependencyListForCliModule` without dependencies, one source session. Target stays `WasmTarget.JS` (default). Reason: the Wasm builtins need no JS stdlib; the JS target would need `kotlin.js.*` declarations.
-- Sources are parsed with LightTree: `buildResolveAndCheckFirViaLightTree` (files = stdlib sources followed by user and generated binding sources).
+- Sources are parsed with LightTree: `buildResolveAndCheckFirViaLightTree`, since P-255a its three steps (see the amendment) (files = stdlib sources followed by user and generated binding sources).
 - FIR to IR: `AllModulesFrontendOutput(outputs).convertToIrAndActualize(Fir2IrExtensions.Default, Fir2IrConfiguration.forKlibCompilation(...), emptyList(), JsManglerIr, Fir2IrVisibilityConverter.Default, DefaultBuiltIns.Instance, ::IrTypeSystemContextImpl, null, { emptyList() })` yields `Fir2IrActualizedResult { irModuleFragment, irBuiltIns, symbolTable, ... }`. This is the body of `WebFir2IrPipelinePhase.transformFirToIr` without the library-descriptor loop.
 - Configuration must come from `CompilerConfiguration.create(diagnosticsCollector, messageCollector)` (registers `diagnosticFactoriesStorage` and the extension storage; a bare `CompilerConfiguration()` fails in `createSourceSession`). `LanguageVersionSettingsImpl(LATEST_STABLE, LATEST_STABLE, analysisFlags = ...)` carries the flags, `moduleName` and `wasmCompilation` are set on the configuration.
 - LightTree needs the IntelliJ application: `KotlinCoreEnvironment.createForProduction(disposable, configuration, EnvironmentConfigFiles.JS_CONFIG_FILES)` is called once and its result ignored (`@CoreEnvironmentDeprecation`). No stdlib roots are configured.
@@ -183,3 +183,9 @@ Internal APIs added: `FirWebCommonErrors` (`org.jetbrains.kotlin.fir.analysis.di
 ## Amended in P-198b
 
 The library header (ADR-0045, amendment "Amended in P-198b") is drafted from FIR between `resolveAndCheckFir` and fir2ir, because fir2ir's content cleaner replaces FIR bodies and initializers with stubs: what the header keeps is decided by FIR declarations and resolved references, the text is cut at light-tree nodes of the declarations' source elements, and the draft is linked to IR by the `FirMetadataSource` that fir2ir sets. The usages are in the table above (row `LibraryHeader`); all are in the bridge. If a Kotlin bump moves the bodies' cleaning earlier, or stops setting `metadata` on a declaration kind, the goldens `header_library` / `header_cuts` and `LibraryHeaderTest` fail (a slot without IR gets no names, the consumer check of the runner then fails on the program side in P-198c).
+
+## Amended in P-255a
+
+`buildResolveAndCheckFirViaLightTree` is replaced by its three steps `buildFirViaLightTree`, `runResolution` and `runCheckers(MppCheckerKind.Common)`, so that the checkers skip the files of the stdlib (`<stdlib>/`). They are the same for every program and are checked when `gokt` is built: `:stdlib:checkStdlib` (part of `check`) analyses them with `FrontendOptions.checkStdlib`. Binding stubs, library headers and `stdlib/ext` keep the checkers: `StubRepair` works from the errors they report in a stub. In a Kotlin upgrade compare the three calls with `resolveAndCheckFir` (header mode is not used here).
+
+Internal APIs added: `buildFirViaLightTree`, `runResolution`, `SingleModuleFrontendOutput` (constructor), all `org.jetbrains.kotlin.fir.pipeline`, bridge only.

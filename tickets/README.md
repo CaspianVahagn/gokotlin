@@ -401,7 +401,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-252d | The JVM's `init`/`add`/`move-root`/`clean` forward to the native `gokt` (or are removed) | — | major |
 | [x] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252a | major |
 | [x] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252a, P-252c | major |
-| [-] | P-255 | **Parked (owner review, 2026-12-13): proposal in the ticket, split into P-255a (no FIR checkers on stubs/stdlib, spike) and P-255b (pruned compile stubs, IDE keeps all, fallback to the full set).** Less frontend input | P-253 | parked |
+| [x] | P-255a | A build does not run the checkers over the stdlib | P-253 | sentinel |
+| [-] | P-255 | **Parked (owner review, 2026-12-13): proposal in the ticket, split into P-255a (no FIR checkers on stubs/stdlib, spike) and P-255b (pruned compile stubs, IDE keeps all, fallback to the full set).** P-255a is done (2026-12-26), P-255b stays parked. Less frontend input | P-253 | parked |
 | [x] | P-256 | Generated Go that does not compile or fails `go vet`: `Nothing` call in a `when` expression body (Q613), `main = runBlocking { }` with a non-Unit value (Q609), code after an all-returning `select` (Q605); `println(Enum.entries)` in Go slice format (Q608) | — | major |
 | [x] | P-257 | Stdlib gaps hit by the launcher: `String.startsWith(prefix, startIndex)`, `StringBuilder.isNotEmpty()` / `clear()` / `setLength(0)` (Q615, Q620) | — | drone |
 | [x] | P-258 | Stdlib gaps hit by the native binding: `String.toULongOrNull()`, `arrayListOf`, `sortedWith` on a `Set` / `Iterable`, `List.single()` (Q630) | — | drone |
@@ -718,7 +719,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-620 | A `Map<String, S>`, `Iterable<S>`, `Array<S>`, `List<List<S>>` or class with `out` where one of `T` is expected, `S : T`: Go that does not compile (found by P-587) | P-587 | major |
 | [x] | P-621 | `count()`, `any()`, `none()` of a map without a predicate; `for (e in map)` (found by P-506) | P-506 | scout |
 | [x] | P-630 | `it.value` of the entry of a map lambda (`m.forEach { e -> }`) does not follow a write of its key in the lambda (found by P-621) | P-621 | scout |
-| [ ] | P-631 | `maxBy` / `minBy` of a single element calls the selector, Kotlin does not (found by P-630) | — | drone |
+| [x] | P-631 | `maxBy` / `minBy` of a single element calls the selector, Kotlin does not (found by P-630): by design, documented (owner 2026-12-26) | — | drone |
 | [x] | P-640 | Warnings about parameter names in generated binding files (found by the trial build of gokt-mqqt) | P-540 | sentinel |
 | [x] | P-641 | The IDE reports errors in the stdlib and in binding files | P-499, P-540 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

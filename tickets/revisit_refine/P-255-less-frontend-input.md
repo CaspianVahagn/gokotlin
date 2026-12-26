@@ -58,3 +58,5 @@ The stdlib grew from 1955 to 3113 functions (9.4 k to 15.2 k lines) since 0.19.0
 | genki | 14.7 s | 16.4 s | +12 % |
 
 Without the cache (`GOKT_AOT=off`) hello takes 6.6 s and 8.8 s. JFR samples of the main thread, hello, without the cache (0.19.0 / now): checkers 650 / 920 ms, gokotlin lowerings 397 / 823 ms, FIR resolve 443 / 677 ms, fir2ir 340 / 487 ms, raw FIR 300 / 397 ms, the rest (class loading, JIT warm-up, files) more in proportion. The checkers run over the stdlib although it is checked when `gokt` itself is built, and the lowerings run over functions the program does not use.
+
+**P-255a is done for the stdlib (2026-12-26, `tickets/done/P-255a-no-checkers-on-the-stdlib.md`):** 0.7 to 1.0 s less per build. The stubs keep the checkers. What is left of the growth is the analysis and lowering of stdlib functions that a program does not use.

@@ -19,3 +19,7 @@
 ## Acceptance criteria
 - [ ] Golden with the output of JVM Kotlin
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-26
+- Summary: closed by design (owner decision): documented in `docs/dialect.md`, the docs site and the won't-fix list of `CHANGELOG.md`. No code change.

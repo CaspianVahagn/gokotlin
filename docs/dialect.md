@@ -618,6 +618,7 @@ loop), so the scan stops at the deciding element; the test `collection_search` p
 | `min()`, `max()`, `minBy { }`, `maxBy { }` | a loop comparing with Go operators (`<`, `>`) |
 | `joinToString(sep, prefix, postfix)`, `joinToString { transform }` (P-469) | a `List<String>` (not `List<String?>` or `List<CharSequence>`) without `transform` is `strings.Join(xs, sep)`, with `prefix +` / `+ postfix` only when given; every other list, array, `Iterable` or `Sequence` is a loop writing into `joined := new(strings.Builder)` (linear; a fused chain too); the elements as string template parts |
 
+- **`maxBy` / `minBy` of one element (P-631).** They and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same: `listOf(1).maxBy { println("sel"); it }` also prints `sel`.
 - **Empty collections (S4-08).** `first()`, `last()`, `min()`, `max()`, `minBy`, `maxBy`, `single()` and the predicate forms of `first` / `last` / `single` on an
   empty list (or with no match) throw Kotlin's `NoSuchElementException` with Kotlin's message (`List is empty.`); `reduce` on an empty list throws
   `UnsupportedOperationException` (`Empty collection can't be reduced.`). `single()` of more than one element throws `IllegalArgumentException`

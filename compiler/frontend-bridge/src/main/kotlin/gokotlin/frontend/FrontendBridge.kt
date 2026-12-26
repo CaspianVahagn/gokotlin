@@ -23,6 +23,10 @@ data class FrontendOptions(
      * like [stubSources] (no platform checkers, no Go is generated for them), their IR files are [FrontendResult.Success.headerFiles], in this order.
      */
     val libraryHeaders: List<Path> = emptyList(),
+    /**
+     * P-255: run the checkers over the stdlib too. Off in a build: the stdlib is part of `gokt` and was checked when `gokt` was built (`:stdlib:checkStdlib`).
+     */
+    val checkStdlib: Boolean = false,
 )
 
 /** Single entry point over the Kotlin compiler frontend (ADR-0001). Thread-confined: call from one thread at a time. */

@@ -42,9 +42,11 @@ import org.jetbrains.kotlin.resolve.ImportPath
 import org.jetbrains.kotlin.wasm.resolve.WasmJsDefaultImportsProvider
 import org.jetbrains.kotlin.fir.pipeline.AllModulesFrontendOutput
 import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
-import org.jetbrains.kotlin.fir.pipeline.buildResolveAndCheckFirViaLightTree
+import org.jetbrains.kotlin.fir.pipeline.SingleModuleFrontendOutput
+import org.jetbrains.kotlin.fir.pipeline.buildFirViaLightTree
 import org.jetbrains.kotlin.fir.pipeline.convertToIrAndActualize
 import org.jetbrains.kotlin.fir.pipeline.runCheckers
+import org.jetbrains.kotlin.fir.pipeline.runResolution
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir.JsManglerIr
 import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
@@ -144,7 +146,12 @@ internal object Pipeline {
             )
             // P-422 (Q1048): `kotlin.jvm.*` is a default import, as in Kotlin/JVM (before any file is resolved)
             sessions.forEach { it.session.register(FirDefaultImportsProviderHolder::class, (FirDefaultImportsProviderHolder.of(JvmAwareDefaultImports) as org.jetbrains.kotlin.fir.FirSessionComponent)) }
-            val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, reporter, null) }
+            // `buildResolveAndCheckFirViaLightTree`, without the checkers on the stdlib (P-255). The stubs and headers keep them: [StubRepair] reads what they report.
+            val outputs = sessions.map {
+                val (scopeSession, fir) = it.session.runResolution(it.session.buildFirViaLightTree(it.files, reporter, null))
+                it.session.runCheckers(scopeSession, if (options.checkStdlib) fir else fir.filterNot { f -> f.sourceFile?.path.orEmpty().startsWith(StdlibSources.PREFIX) }, reporter, MppCheckerKind.Common)
+                SingleModuleFrontendOutput(it.session, scopeSession, fir)
+            }
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
             goCasts = GoInterfaceCasts.neverSucceeds(firFiles, diagnostics.diagnosticsByFile)
