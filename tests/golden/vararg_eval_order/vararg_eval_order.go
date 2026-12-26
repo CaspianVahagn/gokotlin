@@ -192,10 +192,8 @@ func main() {
 	// an array element
 	xs := []int{1, 2}
 	setX := func() int {
-//line vararg_eval_order.kt:60:21
-		_t1 := 0
 //line vararg_eval_order.kt:60:18
-		xs[_t1] = xs[_t1] + 10
+		xs[0] = xs[0] + 10
 //line vararg_eval_order.kt:60:32
 		return 0
 	}

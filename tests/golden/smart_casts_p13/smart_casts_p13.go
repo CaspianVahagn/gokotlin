@@ -51,19 +51,12 @@ func OrNull(x any) string {
 //line smart_casts_p13.kt:18:1
 func Cast(x any) int {
 	b := rt.AsOrNilCast[*Box](x, "Box")
-	var _t1 *int
-//line smart_casts_p13.kt:20:15
-	if b != nil {
-//line smart_casts_p13.kt:20:15
-		_t1 = rt.Ptr(b.N)
-	}
-//line smart_casts_p13.kt:20:12
-	if _t1 == nil {
+	if b == nil {
 //line smart_casts_p13.kt:20:20
 		return -1
 	}
-//line smart_casts_p13.kt:20:12
-	return *_t1
+//line smart_casts_p13.kt:20:15
+	return b.N
 }
 
 //line smart_casts_p13.kt:24:1

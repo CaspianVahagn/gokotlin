@@ -322,43 +322,29 @@ func InGen[A any](a A, l *Lst[A]) int {
 //line override_nullable_t_star.kt:11:58
 	var s Source[[]A] = l
 //line override_nullable_t_star.kt:11:98
-	var _t1 *int
+	var _t1 int
 //line override_nullable_t_star.kt:11:98
-	if xs != nil {
-//line override_nullable_t_star.kt:11:98
-		_t1 = rt.Ptr(len(xs))
-	}
-//line override_nullable_t_star.kt:11:94
-	var _t2 int
-//line override_nullable_t_star.kt:11:94
-	if _t1 == nil {
+	if xs == nil {
 //line override_nullable_t_star.kt:11:106
-		_t2 = 0
+		_t1 = 0
 	} else {
-//line override_nullable_t_star.kt:11:94
-		_t2 = *_t1
+//line override_nullable_t_star.kt:11:98
+		_t1 = len(xs)
 	}
 //line override_nullable_t_star.kt:11:114
-	_t3 := s.Next().Value()
+	_t2 := s.Next().Value()
 //line override_nullable_t_star.kt:11:122
-	var _t4 *int
+	var _t3 int
 //line override_nullable_t_star.kt:11:122
-	if _t3 != nil {
-//line override_nullable_t_star.kt:11:122
-		_t4 = rt.Ptr(len(_t3))
-	}
-//line override_nullable_t_star.kt:11:112
-	var _t5 int
-//line override_nullable_t_star.kt:11:112
-	if _t4 == nil {
+	if _t2 == nil {
 //line override_nullable_t_star.kt:11:130
-		_t5 = 0
+		_t3 = 0
 	} else {
-//line override_nullable_t_star.kt:11:112
-		_t5 = *_t4
+//line override_nullable_t_star.kt:11:122
+		_t3 = len(_t2)
 	}
 //line override_nullable_t_star.kt:11:86
-	return _t2 + _t5
+	return _t1 + _t3
 }
 
 //line override_nullable_t_star.kt:12:1

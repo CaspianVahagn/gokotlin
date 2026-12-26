@@ -375,14 +375,12 @@ func main() {
 	}
 //line boolean_order.kt:18:68
 	fmt.Println(rt.ToString(result_7))
-	_t12 := rt.ComparatorFunc[*T](func(a *T, b *T) int {
+	first := rt.ComparatorFunc[*T](func(a *T, b *T) int {
 //line boolean_order.kt:19:27
 		return rt.CompareValues(a.Done, b.Done)
 	})
-//line boolean_order.kt:19:52
-	first := _t12
 //line boolean_order.kt:19:16
-	_t13 := rt.ComparatorFunc[*T](func(a *T, b *T) int {
+	_t12 := rt.ComparatorFunc[*T](func(a *T, b *T) int {
 //line boolean_order.kt:19:52
 		c := first.Compare(a, b)
 //line boolean_order.kt:19:52
@@ -396,7 +394,7 @@ func main() {
 //line boolean_order.kt:19:16
 	result_8 := append([]*T{}, ts...)
 //line boolean_order.kt:19:16
-	slices.SortStableFunc(result_8, _t13.Compare)
+	slices.SortStableFunc(result_8, _t12.Compare)
 //line boolean_order.kt:19:72
 	result_9 := make([]string, 0, len(result_8))
 //line boolean_order.kt:19:72
@@ -406,14 +404,12 @@ func main() {
 	}
 //line boolean_order.kt:19:5
 	fmt.Println(rt.ToString(result_9))
-	_t14 := rt.ComparatorFunc[*T](func(a *T, b *T) int {
+	first_1 := rt.ComparatorFunc[*T](func(a *T, b *T) int {
 //line boolean_order.kt:20:27
 		return rt.CompareValues(rt.AnyOrNil(a.Urgent), rt.AnyOrNil(b.Urgent))
 	})
-//line boolean_order.kt:20:54
-	first_1 := _t14
 //line boolean_order.kt:20:16
-	_t15 := rt.ComparatorFunc[*T](func(a *T, b *T) int {
+	_t13 := rt.ComparatorFunc[*T](func(a *T, b *T) int {
 //line boolean_order.kt:20:54
 		c := first_1.Compare(a, b)
 //line boolean_order.kt:20:54
@@ -427,7 +423,7 @@ func main() {
 //line boolean_order.kt:20:16
 	result_10 := append([]*T{}, ts...)
 //line boolean_order.kt:20:16
-	slices.SortStableFunc(result_10, _t15.Compare)
+	slices.SortStableFunc(result_10, _t13.Compare)
 //line boolean_order.kt:20:84
 	result_11 := make([]string, 0, len(result_10))
 //line boolean_order.kt:20:84
@@ -437,14 +433,14 @@ func main() {
 	}
 //line boolean_order.kt:20:5
 	fmt.Println(rt.ToString(result_11))
-	_t16 := rt.ComparatorFunc[*T](func(x *T, y *T) int {
+	_t14 := rt.ComparatorFunc[*T](func(x *T, y *T) int {
 //line boolean_order.kt:21:61
 		return rt.CompareBools(x.Done, y.Done)
 	})
 //line boolean_order.kt:21:16
 	result_12 := append([]*T{}, ts...)
 //line boolean_order.kt:21:16
-	slices.SortStableFunc(result_12, _t16.Compare)
+	slices.SortStableFunc(result_12, _t14.Compare)
 //line boolean_order.kt:21:64
 	result_13 := make([]string, 0, len(result_12))
 //line boolean_order.kt:21:64
@@ -463,9 +459,9 @@ func main() {
 //line boolean_order.kt:22:16
 	bestKey := best_3.Done
 //line boolean_order.kt:22:16
-	_t17 := len(ts)
+	_t15 := len(ts)
 //line boolean_order.kt:22:16
-	for i := 1; i < _t17; i++ {
+	for i := 1; i < _t15; i++ {
 //line boolean_order.kt:22:16
 		key := ts[i].Done
 //line boolean_order.kt:22:16
@@ -488,9 +484,9 @@ func main() {
 //line boolean_order.kt:22:52
 	bestKey_1 := best_4.Done
 //line boolean_order.kt:22:52
-	_t18 := len(ts)
+	_t16 := len(ts)
 //line boolean_order.kt:22:52
-	for i := 1; i < _t18; i++ {
+	for i := 1; i < _t16; i++ {
 //line boolean_order.kt:22:52
 		key := ts[i].Done
 //line boolean_order.kt:22:52
@@ -504,7 +500,7 @@ func main() {
 //line boolean_order.kt:22:41
 	fmt.Println(best_4.Name)
 //line boolean_order.kt:22:88
-	var _t19 *T
+	var _t17 *T
 //line boolean_order.kt:22:88
 	if len(ts) != 0 {
 //line boolean_order.kt:22:88
@@ -512,9 +508,9 @@ func main() {
 //line boolean_order.kt:22:88
 		bestKey := best.Done
 //line boolean_order.kt:22:88
-		_t20 := len(ts)
+		_t18 := len(ts)
 //line boolean_order.kt:22:88
-		for i := 1; i < _t20; i++ {
+		for i := 1; i < _t18; i++ {
 //line boolean_order.kt:22:88
 			key := ts[i].Done
 //line boolean_order.kt:22:88
@@ -526,46 +522,46 @@ func main() {
 			}
 		}
 //line boolean_order.kt:22:88
-		_t19 = best
+		_t17 = best
 	}
 //line boolean_order.kt:22:113
-	var _t21 *string
+	var _t19 *string
 //line boolean_order.kt:22:113
-	if _t19 != nil {
+	if _t17 != nil {
 //line boolean_order.kt:22:113
-		_t21 = rt.Ptr(_t19.Name)
+		_t19 = rt.Ptr(_t17.Name)
 	}
 //line boolean_order.kt:22:77
-	fmt.Println(rt.StrString(_t21))
+	fmt.Println(rt.StrString(_t19))
 //line boolean_order.kt:22:143
-	_t22 := []*T{}
+	_t20 := []*T{}
 //line boolean_order.kt:22:143
-	var _t23 *T
+	var _t21 *T
 //line boolean_order.kt:22:143
-	if len(_t22) != 0 {
+	if len(_t20) != 0 {
 //line boolean_order.kt:22:143
-		best := _t22[0]
+		best := _t20[0]
 //line boolean_order.kt:22:143
 		bestKey := best.Done
 //line boolean_order.kt:22:143
-		_t24 := len(_t22)
+		_t22 := len(_t20)
 //line boolean_order.kt:22:143
-		for i := 1; i < _t24; i++ {
+		for i := 1; i < _t22; i++ {
 //line boolean_order.kt:22:143
-			key := _t22[i].Done
+			key := _t20[i].Done
 //line boolean_order.kt:22:143
 			if rt.CompareBools(key, bestKey) < 0 {
 //line boolean_order.kt:22:143
-				best = _t22[i]
+				best = _t20[i]
 //line boolean_order.kt:22:143
 				bestKey = key
 			}
 		}
 //line boolean_order.kt:22:143
-		_t23 = best
+		_t21 = best
 	}
 //line boolean_order.kt:22:120
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t23)))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t21)))
 	m := []bool{true, false, true}
 //line boolean_order.kt:23:49
 	rt.SortInPlace(m)
@@ -645,41 +641,41 @@ func main() {
 	}
 //line boolean_order.kt:24:119
 	fmt.Println(rt.ToString(result_15))
-	var _t25 bool
+	var _t23 bool
 //line boolean_order.kt:25:13
 	if rt.CompareBools(true, false) >= 0 {
 //line boolean_order.kt:25:13
-		_t25 = true
+		_t23 = true
 	} else {
 //line boolean_order.kt:25:13
-		_t25 = false
+		_t23 = false
 	}
 //line boolean_order.kt:25:5
-	fmt.Println(_t25)
+	fmt.Println(_t23)
 //line boolean_order.kt:25:42
-	var _t26 bool
+	var _t24 bool
 //line boolean_order.kt:25:42
 	if rt.CompareBools(true, false) <= 0 {
 //line boolean_order.kt:25:42
-		_t26 = true
+		_t24 = true
 	} else {
 //line boolean_order.kt:25:42
-		_t26 = false
+		_t24 = false
 	}
 //line boolean_order.kt:25:34
-	fmt.Println(_t26)
+	fmt.Println(_t24)
 //line boolean_order.kt:25:71
-	var _t27 bool
+	var _t25 bool
 //line boolean_order.kt:25:71
 	if rt.CompareBools(false, false) >= 0 {
 //line boolean_order.kt:25:71
-		_t27 = false
+		_t25 = false
 	} else {
 //line boolean_order.kt:25:71
-		_t27 = false
+		_t25 = false
 	}
 //line boolean_order.kt:25:63
-	fmt.Println(_t27)
+	fmt.Println(_t25)
 //line boolean_order.kt:25:93
 	fmt.Println(Top(false, true))
 //line boolean_order.kt:25:120
@@ -687,51 +683,51 @@ func main() {
 	fmt.Println(rt.CompareValues(true, false))
 //line boolean_order.kt:26:42
 	fmt.Println(rt.CompareValues(nil, false))
-	var _t28 bool
+	var _t26 bool
 //line boolean_order.kt:27:18
 	if rt.CompareBools(true, false) > 0 {
 //line boolean_order.kt:27:18
-		_t28 = false
+		_t26 = false
 	} else {
 //line boolean_order.kt:27:18
-		_t28 = true
+		_t26 = true
 	}
 //line boolean_order.kt:27:5
-	fmt.Println(_t28)
+	fmt.Println(_t26)
 //line boolean_order.kt:27:54
-	var _t29 bool
+	var _t27 bool
 //line boolean_order.kt:27:54
 	if rt.CompareBools(false, true) < 0 {
 //line boolean_order.kt:27:54
-		_t29 = true
+		_t27 = true
 	} else {
 //line boolean_order.kt:27:54
-		_t29 = false
+		_t27 = false
 	}
 //line boolean_order.kt:27:40
-	fmt.Println(_t29)
+	fmt.Println(_t27)
 //line boolean_order.kt:27:89
 	rt.CheckRangeOf(false, true)
 //line boolean_order.kt:27:89
-	var _t30 bool
+	var _t28 bool
 //line boolean_order.kt:27:89
 	if rt.CompareBools(true, false) < 0 {
 //line boolean_order.kt:27:89
-		_t30 = false
+		_t28 = false
 	} else if rt.CompareBools(true, true) > 0 {
 //line boolean_order.kt:27:89
-		_t30 = true
+		_t28 = true
 	} else {
 //line boolean_order.kt:27:89
-		_t30 = true
+		_t28 = true
 	}
 //line boolean_order.kt:27:76
-	fmt.Println(_t30)
-	_t31 := slices.Values([]bool{true, false})
+	fmt.Println(_t28)
+	_t29 := slices.Values([]bool{true, false})
 //line boolean_order.kt:28:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(bool) bool) {
 //line boolean_order.kt:28:37
-		for _, element := range rt.Sorted(rt.SeqToList(_t31)) {
+		for _, element := range rt.Sorted(rt.SeqToList(_t29)) {
 //line boolean_order.kt:28:37
 			if !yield(element) {
 //line boolean_order.kt:28:37

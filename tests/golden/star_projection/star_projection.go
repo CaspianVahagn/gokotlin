@@ -392,19 +392,12 @@ func Test(x any) string {
 //line star_projection.kt:55:1
 func FirstLabel(b BoxAny) string {
 //line star_projection.kt:55:41
-	var _t1 *string
-//line star_projection.kt:55:41
-	if b != nil {
-//line star_projection.kt:55:41
-		_t1 = rt.Ptr(b.LabelAny())
-	}
-//line star_projection.kt:55:38
-	if _t1 == nil {
+	if b == nil {
 //line star_projection.kt:55:50
 		return "none"
 	}
-//line star_projection.kt:55:38
-	return *_t1
+//line star_projection.kt:55:41
+	return b.LabelAny()
 }
 
 //line star_projection.kt:57:1

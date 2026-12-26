@@ -231,19 +231,12 @@ func Elvis(s Shape) int {
 //line nullable_smart_cast_final_class.kt:57:12
 	_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
 //line nullable_smart_cast_final_class.kt:57:15
-	var _t2 *int
-//line nullable_smart_cast_final_class.kt:57:15
-	if _t1 != nil {
-//line nullable_smart_cast_final_class.kt:57:15
-		_t2 = rt.Ptr(_t1.Side)
-	}
-//line nullable_smart_cast_final_class.kt:57:12
-	if _t2 == nil {
+	if _t1 == nil {
 //line nullable_smart_cast_final_class.kt:57:23
 		return 0
 	}
-//line nullable_smart_cast_final_class.kt:57:12
-	return *_t2
+//line nullable_smart_cast_final_class.kt:57:15
+	return _t1.Side
 }
 
 //line nullable_smart_cast_final_class.kt:60:1

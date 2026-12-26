@@ -217,22 +217,15 @@ func PrepareAot(s *Settings, java string, classpath string, extraEnv []string) {
 //line ../../../src/main/kotlin/Aot.kt:83:33
 		_t3 = _t2.Value()
 	}
-//line ../../../src/main/kotlin/Aot.kt:83:46
-	var _t4 *int64
-//line ../../../src/main/kotlin/Aot.kt:83:46
-	if _t3 != nil {
-//line ../../../src/main/kotlin/Aot.kt:83:46
-		_t4 = rt.Ptr(_t3.Size())
-	}
 //line ../../../src/main/kotlin/Aot.kt:83:5
 	var size int64
-//line ../../../src/main/kotlin/Aot.kt:83:16
-	if _t4 == nil {
+//line ../../../src/main/kotlin/Aot.kt:83:46
+	if _t3 == nil {
 //line ../../../src/main/kotlin/Aot.kt:83:56
 		size = 0
 	} else {
-//line ../../../src/main/kotlin/Aot.kt:83:16
-		size = *_t4
+//line ../../../src/main/kotlin/Aot.kt:83:46
+		size = _t3.Size()
 	}
 //line ../../../src/main/kotlin/Aot.kt:84:9
 	if code == 0 && size > int64(0) {
@@ -300,19 +293,12 @@ func RunLogged(name string, args []string, extraEnv []string, log string) int {
 //line ../../../src/main/kotlin/Aot.kt:101:13
 		_t4 := cmd.ProcessState
 //line ../../../src/main/kotlin/Aot.kt:101:27
-		var _t5 *int
-//line ../../../src/main/kotlin/Aot.kt:101:27
-		if _t4 != nil {
-//line ../../../src/main/kotlin/Aot.kt:101:27
-			_t5 = rt.Ptr(_t4.ExitCode())
-		}
-//line ../../../src/main/kotlin/Aot.kt:101:9
-		if _t5 == nil {
+		if _t4 == nil {
 //line ../../../src/main/kotlin/Aot.kt:101:41
 			code = 127
 		} else {
-//line ../../../src/main/kotlin/Aot.kt:101:9
-			code = *_t5
+//line ../../../src/main/kotlin/Aot.kt:101:27
+			code = _t4.ExitCode()
 		}
 	} else {
 //line ../../../src/main/kotlin/Aot.kt:99:9

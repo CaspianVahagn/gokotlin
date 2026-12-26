@@ -90,19 +90,12 @@ func (a *A4) Next() rt.Opt[rt.Iterator[int]] {
 //line override_nullable_t_types_more.kt:5:109
 func (a *A4) Put(x rt.Opt[rt.Iterator[int]]) bool {
 //line override_nullable_t_types_more.kt:5:150
-	var _t1 *bool
-//line override_nullable_t_types_more.kt:5:150
-	if x.Value() != nil {
-//line override_nullable_t_types_more.kt:5:150
-		_t1 = rt.Ptr(x.Value().HasNext())
-	}
-//line override_nullable_t_types_more.kt:5:147
-	if _t1 == nil {
+	if x.Value() == nil {
 //line override_nullable_t_types_more.kt:5:163
 		return false
 	}
-//line override_nullable_t_types_more.kt:5:147
-	return *_t1
+//line override_nullable_t_types_more.kt:5:150
+	return x.Value().HasNext()
 }
 
 //line override_nullable_t_types_more.kt:5:1

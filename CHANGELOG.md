@@ -4,6 +4,16 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Changed
+
+- **Breaking** (the Go API of a library) P-645: a companion value that only constructs an object from constants (`companion object { val UP = Vec(0.0, 1.0) }`) is the package variable `VecUp`, not the function `VecUp()` with an initialisation check at every read ([ADR-0017](docs/adr/0017-class-model-gaps.md), amendment). A companion with an initialiser that runs code stays lazy.
+- P-645: shorter Go. `find(x)?.t ?: d` needs no pointer, `val h = f() ?: continue` no temporary, `g[0, 1] += x` and `a[2]++` write their constant indices out, `flatMap` inside `mapOf` appends to a plain slice, `PI` is `math.Pi` (was `(math.Pi)`), a receiver that a parameter displaces is two letters (`ve`, was `v_`), and a function named `×` is `U00D7` (was `__V`, with a warning for a second one such as `·`).
+
+### Fixed
+
+- P-645: a `const val` with a name outside ASCII (`π`) is read by its Go constant (was the bare value, and the constant unused).
+- P-645: a missing import of an own operator (`2.0 * v` with `operator fun Double.times(v: V)` in another package) names the import; the hint about Go integer types is given only for those.
+
 ## v0.20.0-alpha (2026-12-26)
 
 More of Kotlin's standard library, text by characters, and shorter Go. Lists, arrays, strings, numbers and random values have most of the functions of Kotlin; the constants, literals and comments of the source stand in the generated Go, which is 0.6 to 3.3 % shorter in seven projects.
@@ -703,6 +713,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | `by lazy` of a local | `val x by lazy { }` inside a function is refused (`unsupported: LocalDelegatedProperty`) | 2026-12-24 (owner) | small gap: `val x = lazy { }` and `x.value` do the same; class, object and top-level properties are supported | `docs/dialect.md` (Delegation and `lazy`), docs site guide/classes |
 | P-486, Q1221: arrays in an `Any` | An array in an `Any`, a `Pair`, a value of a type parameter or a list inside a list is compared by its elements and equals a `List` of the same elements (JVM: identity): `(intArrayOf(1) as Any) == intArrayOf(1)` is true | 2026-12-24 (owner) | arrays and lists are both Go slices; a Go type of its own for arrays in an `any` would change what Go functions with an `any` parameter receive. Where the static type names the array it is identity (P-481) | `docs/dialect.md` (Equality, Arrays), docs site guide/collections, reference/not-supported, decisions/equality |
 | P-631 | `maxBy`, `minBy` and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same, only a selector with a side effect shows it | 2026-12-26 | by design: one loop without a special case in the Go of every call | `docs/dialect.md`, "Empty collections" |
+| GG-012 (gokt-gg) | `sin`, `cos`, `tan`, `acos`, `atan2`, `exp`, `ln`, `pow`, `hypot` differ from Kotlin/JVM in the last digit | 2026-12-26 (P-645) | by design: they are Go's `math`, another library than the JVM's; Kotlin does not promise the digits, and computing them as the JVM does would mean shipping its library in `rt` | `docs/dialect.md`, kotlin.math |
 
 ### Not planned until someone needs it
 

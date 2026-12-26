@@ -194,19 +194,12 @@ func GoInstallBind(bin string, version string, proxy *string) (int, string) {
 //line ../../../src/main/kotlin/Delegate.kt:75:13
 		_t4 := cmd.ProcessState
 //line ../../../src/main/kotlin/Delegate.kt:75:27
-		var _t5 *int
-//line ../../../src/main/kotlin/Delegate.kt:75:27
-		if _t4 != nil {
-//line ../../../src/main/kotlin/Delegate.kt:75:27
-			_t5 = rt.Ptr(_t4.ExitCode())
-		}
-//line ../../../src/main/kotlin/Delegate.kt:75:9
-		if _t5 == nil {
+		if _t4 == nil {
 //line ../../../src/main/kotlin/Delegate.kt:75:41
 			code = 127
 		} else {
-//line ../../../src/main/kotlin/Delegate.kt:75:9
-			code = *_t5
+//line ../../../src/main/kotlin/Delegate.kt:75:27
+			code = _t4.ExitCode()
 		}
 	} else {
 //line ../../../src/main/kotlin/Delegate.kt:73:9

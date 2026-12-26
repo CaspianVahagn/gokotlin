@@ -215,19 +215,13 @@ func SafeCall(w *Out) {
 //line inline_receiver_shadowed_by_local.kt:163:1
 func SafeCallValue(w *Out) string {
 //line inline_receiver_shadowed_by_local.kt:163:41
-	var _t1 *string
-//line inline_receiver_shadowed_by_local.kt:163:41
-	if w != nil {
-		w_1 := NewOut("inner")
-		_t1 = rt.Ptr(w.Name + "/" + w_1.Name)
-	}
-//line inline_receiver_shadowed_by_local.kt:163:38
-	if _t1 == nil {
+	if w == nil {
 //line inline_receiver_shadowed_by_local.kt:166:6
 		return "none"
 	}
-//line inline_receiver_shadowed_by_local.kt:163:38
-	return *_t1
+//line inline_receiver_shadowed_by_local.kt:164:5
+	w_1 := NewOut("inner")
+	return w.Name + "/" + w_1.Name
 }
 
 //line inline_receiver_shadowed_by_local.kt:169:1

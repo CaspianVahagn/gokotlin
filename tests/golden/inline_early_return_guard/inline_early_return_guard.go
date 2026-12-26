@@ -799,31 +799,24 @@ func F21(b *Box) int {
 	}
 //line inline_early_return_guard.kt:250:5
 	loc(b)
-	var _t1 *int
-//line inline_early_return_guard.kt:251:15
-	if b != nil {
-//line inline_early_return_guard.kt:251:15
-		_t2 := b
-//line inline_early_return_guard.kt:251:15
-		var _t3 int
-//line inline_early_return_guard.kt:251:25
-		if _t2.N > 1 {
-//line inline_early_return_guard.kt:251:46
-			_t3 = 7
-		} else {
-//line inline_early_return_guard.kt:251:52
-			_t3 = _t2.N
-		}
-//line inline_early_return_guard.kt:251:15
-		_t1 = rt.Ptr(_t3)
-	}
-//line inline_early_return_guard.kt:251:12
-	if _t1 == nil {
+	if b == nil {
 //line inline_early_return_guard.kt:251:59
 		return -5
 	}
-//line inline_early_return_guard.kt:251:12
-	return *_t1
+//line inline_early_return_guard.kt:251:15
+	_t1 := b
+//line inline_early_return_guard.kt:251:15
+	var _t2 int
+//line inline_early_return_guard.kt:251:25
+	if _t1.N > 1 {
+//line inline_early_return_guard.kt:251:46
+		_t2 = 7
+	} else {
+//line inline_early_return_guard.kt:251:52
+		_t2 = _t1.N
+	}
+//line inline_early_return_guard.kt:251:15
+	return _t2
 }
 
 //line inline_early_return_guard.kt:254:1

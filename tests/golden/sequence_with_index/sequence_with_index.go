@@ -175,24 +175,17 @@ func Late(xs []*rt.Pair[int, *string]) []int {
 //line sequence_with_index.kt:19:65
 		fs = append(fs, func(m int) int {
 //line sequence_with_index.kt:19:105
-			var _t1 *int
+			var _t1 int
 //line sequence_with_index.kt:19:105
-			if s != nil {
-//line sequence_with_index.kt:19:105
-				_t1 = rt.Ptr(len(*s))
-			}
-//line sequence_with_index.kt:19:102
-			var _t2 int
-//line sequence_with_index.kt:19:102
-			if _t1 == nil {
+			if s == nil {
 //line sequence_with_index.kt:19:115
-				_t2 = -1
+				_t1 = -1
 			} else {
-//line sequence_with_index.kt:19:102
-				_t2 = *_t1
+//line sequence_with_index.kt:19:105
+				_t1 = len(*s)
 			}
 //line sequence_with_index.kt:19:118
-			return n + m + _t2
+			return n + m + _t1
 		})
 	}
 //line sequence_with_index.kt:19:134

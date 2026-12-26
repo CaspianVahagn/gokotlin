@@ -216,16 +216,14 @@ func main() {
 	fmt.Println(a.CompareTo(b) > 0)
 	s := NewSlots()
 	s.Set(0, 5)
-	_t1 := 1
-//line operators.kt:62:5
-	s.Set(_t1, s.Get(_t1)+2)
+	s.Set(1, s.Get(1)+2)
 	fmt.Println(s.Get(0) + s.Get(1))
 	i := 0
-	_t2 := i
+	_t1 := i
 //line operators.kt:65:7
-	i = _t2 + 1
+	i = _t1 + 1
 //line operators.kt:65:5
-	s.Set(_t2, s.Get(_t2)+10)
+	s.Set(_t1, s.Get(_t1)+10)
 	fmt.Println(s.Get(0))
 	fmt.Println(i)
 	p := NewPair2(1, 2)
@@ -233,11 +231,11 @@ func main() {
 	fmt.Println(p.Contains(3))
 	fmt.Println(p.Contains(2))
 	fmt.Println(!p.Contains(9))
-	_t3 := NewCountdown(3).Iterator()
+	_t2 := NewCountdown(3).Iterator()
 //line operators.kt:73:5
-	for _t3.HasNext() {
+	for _t2.HasNext() {
 //line operators.kt:73:10
-		x := _t3.Next()
+		x := _t2.Next()
 //line operators.kt:73:29
 		fmt.Println(x)
 	}

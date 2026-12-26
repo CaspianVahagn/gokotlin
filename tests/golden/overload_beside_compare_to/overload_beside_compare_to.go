@@ -125,19 +125,19 @@ type Sub struct {
 //line overload_beside_compare_to.kt:21:10
 func NewSub(n int) *Sub {
 //line overload_beside_compare_to.kt:21:10
-	s_ := &Sub{}
+	su := &Sub{}
 //line overload_beside_compare_to.kt:21:10
-	s_.BaseBase.self = s_
+	su.BaseBase.self = su
 //line overload_beside_compare_to.kt:21:1
-	initBase(&s_.BaseBase, n)
+	initBase(&su.BaseBase, n)
 //line overload_beside_compare_to.kt:21:10
-	return s_
+	return su
 }
 
 //line overload_beside_compare_to.kt:22:5
-func (s_ *Sub) CompareTo_String(s string) int {
+func (su *Sub) CompareTo_String(s string) int {
 //line overload_beside_compare_to.kt:22:49
-	return s_.N() + len(s)
+	return su.N() + len(s)
 }
 
 //line overload_beside_compare_to.kt:24:1

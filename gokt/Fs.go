@@ -53,19 +53,12 @@ func IsDirectory(path string) bool {
 		_t2 = _t1.Value()
 	}
 //line ../../../src/main/kotlin/Fs.kt:26:72
-	var _t3 *bool
-//line ../../../src/main/kotlin/Fs.kt:26:72
-	if _t2 != nil {
-//line ../../../src/main/kotlin/Fs.kt:26:72
-		_t3 = rt.Ptr(_t2.IsDir())
-	}
-//line ../../../src/main/kotlin/Fs.kt:26:42
-	if _t3 == nil {
+	if _t2 == nil {
 //line ../../../src/main/kotlin/Fs.kt:26:83
 		return false
 	}
-//line ../../../src/main/kotlin/Fs.kt:26:42
-	return *_t3
+//line ../../../src/main/kotlin/Fs.kt:26:72
+	return _t2.IsDir()
 }
 
 //line ../../../src/main/kotlin/Fs.kt:28:1

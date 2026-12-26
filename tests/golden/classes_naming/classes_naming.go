@@ -23,45 +23,45 @@ func NewBox(type_ string, range_ int) *Box {
 }
 
 //line classes_naming.kt:3:5
-func (b_ *Box) Size_2(extra int) int {
+func (bo *Box) Size_2(extra int) int {
 //line classes_naming.kt:3:40
-	return b_.Size + extra
+	return bo.Size + extra
 }
 
 //line classes_naming.kt:4:5
-func (b_ *Box) Scale(b *Box, p int) int {
+func (bo *Box) Scale(b *Box, p int) int {
 //line classes_naming.kt:4:52
-	return b.range_*p + b_.range_
+	return b.range_*p + bo.range_
 }
 
 //line classes_naming.kt:5:5
-func (b_ *Box) Put_Int(x int) string {
+func (bo *Box) Put_Int(x int) string {
 //line classes_naming.kt:5:33
 	return "int " + strconv.Itoa(x)
 }
 
 //line classes_naming.kt:6:5
-func (b_ *Box) Put_String(x string) string {
+func (bo *Box) Put_String(x string) string {
 //line classes_naming.kt:6:39
 	return "string " + x
 }
 
 //line classes_naming.kt:7:14
-func (b_ *Box) tag() string {
+func (bo *Box) tag() string {
 //line classes_naming.kt:7:36
-	return b_.Type + "!"
+	return bo.Type + "!"
 }
 
 //line classes_naming.kt:8:13
-func (b_ *Box) secret() int {
+func (bo *Box) secret() int {
 //line classes_naming.kt:8:33
-	return b_.range_
+	return bo.range_
 }
 
 //line classes_naming.kt:9:5
-func (b_ *Box) Open() int {
+func (bo *Box) Open() int {
 //line classes_naming.kt:9:26
-	return b_.secret()
+	return bo.secret()
 }
 
 type Item struct {

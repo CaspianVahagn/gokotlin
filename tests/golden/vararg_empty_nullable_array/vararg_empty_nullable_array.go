@@ -79,72 +79,58 @@ func Report(label string, c *Config) {
 //line vararg_empty_nullable_array.kt:18:64
 	_t3 := c.Ints
 //line vararg_empty_nullable_array.kt:18:70
-	var _t4 *int
+	var _t4 int
 //line vararg_empty_nullable_array.kt:18:70
-	if _t3 != nil {
-//line vararg_empty_nullable_array.kt:18:70
-		_t4 = rt.Ptr(len(_t3))
-	}
-//line vararg_empty_nullable_array.kt:18:62
-	var _t5 int
-//line vararg_empty_nullable_array.kt:18:62
-	if _t4 == nil {
+	if _t3 == nil {
 //line vararg_empty_nullable_array.kt:18:78
-		_t5 = -1
+		_t4 = -1
 	} else {
-//line vararg_empty_nullable_array.kt:18:62
-		_t5 = *_t4
+//line vararg_empty_nullable_array.kt:18:70
+		_t4 = len(_t3)
 	}
 //line vararg_empty_nullable_array.kt:18:5
-	fmt.Println(label + ": ints " + strconv.Itoa(len(rt.NotNilSlice(c.Ints))) + " " + rt.StrInt(_t2) + " " + strconv.Itoa(_t5) + " " + strconv.FormatBool(c.Ints == nil))
-	_t6 := len(rt.NotNilSlice(c.Names))
+	fmt.Println(label + ": ints " + strconv.Itoa(len(rt.NotNilSlice(c.Ints))) + " " + rt.StrInt(_t2) + " " + strconv.Itoa(_t4) + " " + strconv.FormatBool(c.Ints == nil))
+	_t5 := len(rt.NotNilSlice(c.Names))
 //line vararg_empty_nullable_array.kt:19:50
-	_t7 := c.Names
+	_t6 := c.Names
 //line vararg_empty_nullable_array.kt:19:57
-	var _t8 *int
+	var _t7 *int
 //line vararg_empty_nullable_array.kt:19:57
-	if _t7 != nil {
+	if _t6 != nil {
 //line vararg_empty_nullable_array.kt:19:57
-		_t8 = rt.Ptr(len(_t7))
+		_t7 = rt.Ptr(len(_t6))
 	}
 //line vararg_empty_nullable_array.kt:19:66
-	_t9 := c.Names
+	_t8 := c.Names
 //line vararg_empty_nullable_array.kt:19:66
-	if _t9 == nil {
+	if _t8 == nil {
 //line vararg_empty_nullable_array.kt:19:77
-		_t9 = []string{"x"}
+		_t8 = []string{"x"}
 	}
 //line vararg_empty_nullable_array.kt:19:5
-	fmt.Println(label + ": names " + strconv.Itoa(_t6) + " " + rt.StrInt(_t8) + " " + strconv.Itoa(len(_t9)) + " " + strconv.FormatBool(c.Names == nil))
-	_t10 := c.Bytes
+	fmt.Println(label + ": names " + strconv.Itoa(_t5) + " " + rt.StrInt(_t7) + " " + strconv.Itoa(len(_t8)) + " " + strconv.FormatBool(c.Names == nil))
+	_t9 := c.Bytes
 //line vararg_empty_nullable_array.kt:20:57
-	var _t11 *int
+	var _t10 *int
 //line vararg_empty_nullable_array.kt:20:57
-	if _t10 != nil {
+	if _t9 != nil {
 //line vararg_empty_nullable_array.kt:20:57
-		_t11 = rt.Ptr(len(_t10))
+		_t10 = rt.Ptr(len(_t9))
 	}
 //line vararg_empty_nullable_array.kt:20:67
-	_t12 := c.Bytes
+	_t11 := c.Bytes
 //line vararg_empty_nullable_array.kt:20:74
-	var _t13 *int
+	var _t12 int
 //line vararg_empty_nullable_array.kt:20:74
-	if _t12 != nil {
-//line vararg_empty_nullable_array.kt:20:74
-		_t13 = rt.Ptr(len(_t12))
-	}
-//line vararg_empty_nullable_array.kt:20:65
-	var _t14 int
-//line vararg_empty_nullable_array.kt:20:65
-	if _t13 == nil {
+	if _t11 == nil {
 //line vararg_empty_nullable_array.kt:20:82
-		_t14 = -1
+		_t12 = -1
 	} else {
-//line vararg_empty_nullable_array.kt:20:65
-		_t14 = *_t13
+//line vararg_empty_nullable_array.kt:20:74
+		_t12 = len(_t11)
 	}
 //line vararg_empty_nullable_array.kt:20:5
-	fmt.Println(label + ": bytes " + strconv.Itoa(len(rt.NotNilSlice(c.Bytes))) + " " + rt.StrInt(_t11) + " " + strconv.Itoa(_t14) + " " + strconv.FormatBool(c.Bytes != nil))
+	fmt.Println(label + ": bytes " + strconv.Itoa(len(rt.NotNilSlice(c.Bytes))) + " " + rt.StrInt(_t10) + " " + strconv.Itoa(_t12) + " " + strconv.FormatBool(c.Bytes != nil))
 }
 
 //line vararg_empty_nullable_array.kt:24:1
@@ -316,37 +302,30 @@ func main() {
 	fmt.Println(F(1, 2, 3))
 	s := Same()
 	fmt.Println(s == nil)
-	var _t1 *int
+	var _t1 int
 //line vararg_empty_nullable_array.kt:79:16
-	if s != nil {
-//line vararg_empty_nullable_array.kt:79:16
-		_t1 = rt.Ptr(len(s))
-	}
-//line vararg_empty_nullable_array.kt:79:13
-	var _t2 int
-//line vararg_empty_nullable_array.kt:79:13
-	if _t1 == nil {
+	if s == nil {
 //line vararg_empty_nullable_array.kt:79:24
-		_t2 = -1
+		_t1 = -1
 	} else {
-//line vararg_empty_nullable_array.kt:79:13
-		_t2 = *_t1
+//line vararg_empty_nullable_array.kt:79:16
+		_t1 = len(s)
 	}
 //line vararg_empty_nullable_array.kt:79:5
-	fmt.Println(_t2)
+	fmt.Println(_t1)
 	fmt.Println(PassOn())
 	fmt.Println(Later()() == nil)
 	fmt.Println(NewHolder().View == nil)
-	_t3 := NewHolder().View
+	_t2 := NewHolder().View
 //line vararg_empty_nullable_array.kt:83:28
-	var _t4 *int
+	var _t3 *int
 //line vararg_empty_nullable_array.kt:83:28
-	if _t3 != nil {
+	if _t2 != nil {
 //line vararg_empty_nullable_array.kt:83:28
-		_t4 = rt.Ptr(len(_t3))
+		_t3 = rt.Ptr(len(_t2))
 	}
 //line vararg_empty_nullable_array.kt:83:5
-	fmt.Println(rt.StrInt(_t4))
+	fmt.Println(rt.StrInt(_t3))
 	var src Source = NewPlain()
 	fmt.Println(src.Take() == nil)
 	fmt.Println(Forward())

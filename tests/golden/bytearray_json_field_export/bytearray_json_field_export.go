@@ -27,19 +27,12 @@ func (e *Envelope) Size() int {
 //line bytearray_json_field_export.kt:8:23
 	_t1 := rt.Int8s(e.Body)
 //line bytearray_json_field_export.kt:8:29
-	var _t2 *int
-//line bytearray_json_field_export.kt:8:29
-	if _t1 != nil {
-//line bytearray_json_field_export.kt:8:29
-		_t2 = rt.Ptr(len(_t1))
-	}
-//line bytearray_json_field_export.kt:8:23
-	if _t2 == nil {
+	if _t1 == nil {
 //line bytearray_json_field_export.kt:8:37
 		return 0
 	}
-//line bytearray_json_field_export.kt:8:23
-	return *_t2
+//line bytearray_json_field_export.kt:8:29
+	return len(_t1)
 }
 
 type Raw struct {

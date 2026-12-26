@@ -932,24 +932,17 @@ func (tm *TypeMapper) NonNullResult(t *TypeRef) *string {
 //line ../../../src/main/kotlin/StubTypes.kt:294:79
 				_t2 := tm.index.Type_String_String(e.Pkg, e.Name)
 //line ../../../src/main/kotlin/StubTypes.kt:294:100
-				var _t3 *bool
+				var _t3 bool
 //line ../../../src/main/kotlin/StubTypes.kt:294:100
-				if _t2 != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:294:106
-					_t3 = rt.Ptr(tm.isValueType(_t2))
-				}
-//line ../../../src/main/kotlin/StubTypes.kt:294:73
-				var _t4 bool
-//line ../../../src/main/kotlin/StubTypes.kt:294:73
-				if _t3 == nil {
+				if _t2 == nil {
 //line ../../../src/main/kotlin/StubTypes.kt:294:127
-					_t4 = false
+					_t3 = false
 				} else {
-//line ../../../src/main/kotlin/StubTypes.kt:294:73
-					_t4 = *_t3
+//line ../../../src/main/kotlin/StubTypes.kt:294:106
+					_t3 = tm.isValueType(_t2)
 				}
 //line ../../../src/main/kotlin/StubTypes.kt:294:71
-				_t1 = !_t4
+				_t1 = !_t3
 			} else {
 //line ../../../src/main/kotlin/StubTypes.kt:294:71
 				_t1 = false
@@ -2475,19 +2468,12 @@ func (tm *TypeMapper) plainArguments(t *TypeRef) bool {
 						_t3 = rt.Ptr(_t2.Kind)
 					}
 //line ../../../src/main/kotlin/StubTypes.kt:629:91
-					var _t4 *bool
-//line ../../../src/main/kotlin/StubTypes.kt:629:91
-					if _t3 != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:629:97
-						_t4 = rt.Ptr(*_t3 != "struct")
-					}
-//line ../../../src/main/kotlin/StubTypes.kt:629:58
-					if _t4 == nil {
+					if _t3 == nil {
 //line ../../../src/main/kotlin/StubTypes.kt:629:117
 						_t1 = false
 					} else {
-//line ../../../src/main/kotlin/StubTypes.kt:629:58
-						_t1 = *_t4
+//line ../../../src/main/kotlin/StubTypes.kt:629:97
+						_t1 = *_t3 != "struct"
 					}
 				}
 			} else {

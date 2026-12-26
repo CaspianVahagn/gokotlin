@@ -9,6 +9,7 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -135,8 +136,18 @@ class MutableLists(files: List<IrFile>) {
                 val param = callee.parameters.getOrNull(i)
                 // `mutableListOf(a)` keeps the list itself; an element of a read-only `List` type (`result.add(chunk)`, `result: MutableList<List<T>>`) is the slice (Q72)
                 val stored = param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !storedAsView(expression, param.type.classifierOrNull as IrTypeParameterSymbol)
-                if ((intrinsic && !stored) || (param != null && TypeMapper.isSliceView(param.type)) || readsWhole(callee, i)) borrowed += a
+                if ((intrinsic && !stored) || (param != null && TypeMapper.isSliceView(param.type)) || readsWhole(callee, i) || pairsView(expression, callee, param)) borrowed += a
             }
+        }
+
+        /**
+         * P-645 (GG-018): `"x" to xs` where the pair's component is a read-only list type: the pair (and the map entry of `mapOf`) holds the slice, a copy of the header
+         * whether `xs` is a pointer or the slice itself, so `xs` needs no pointer for it (the result of `flatMap` written inside `mapOf`).
+         */
+        private fun pairsView(call: IrFunctionAccessExpression, callee: IrFunction, param: IrValueParameter?): Boolean {
+            if (callee.name.asString() != "to" || (callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin") return false
+            val tp = (param?.type?.classifierOrNull as? IrTypeParameterSymbol)?.owner ?: return false
+            return tp.parent == callee && call.typeArguments.getOrNull(tp.index)?.let(TypeMapper::isSliceView) == true
         }
 
         /**

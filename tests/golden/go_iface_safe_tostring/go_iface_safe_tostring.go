@@ -16,19 +16,12 @@ func Remote(c net.Conn) string {
 //line go_iface_safe_tostring.kt:7:33
 	_t1 := c.RemoteAddr()
 //line go_iface_safe_tostring.kt:7:47
-	var _t2 *string
-//line go_iface_safe_tostring.kt:7:47
-	if _t1 != nil {
-//line go_iface_safe_tostring.kt:7:47
-		_t2 = rt.Ptr(_t1.String())
-	}
-//line go_iface_safe_tostring.kt:7:31
-	if _t2 == nil {
+	if _t1 == nil {
 //line go_iface_safe_tostring.kt:7:61
 		return ""
 	}
-//line go_iface_safe_tostring.kt:7:31
-	return *_t2
+//line go_iface_safe_tostring.kt:7:47
+	return _t1.String()
 }
 
 //line go_iface_safe_tostring.kt:8:1
@@ -41,19 +34,12 @@ func TextLength(a net.Addr) int {
 		_t1 = rt.Ptr(a.String())
 	}
 //line go_iface_safe_tostring.kt:8:48
-	var _t2 *int
-//line go_iface_safe_tostring.kt:8:48
-	if _t1 != nil {
-//line go_iface_safe_tostring.kt:8:48
-		_t2 = rt.Ptr(len(*_t1))
-	}
-//line go_iface_safe_tostring.kt:8:33
-	if _t2 == nil {
+	if _t1 == nil {
 //line go_iface_safe_tostring.kt:8:58
 		return -1
 	}
-//line go_iface_safe_tostring.kt:8:33
-	return *_t2
+//line go_iface_safe_tostring.kt:8:48
+	return len(*_t1)
 }
 
 //line go_iface_safe_tostring.kt:9:1
@@ -70,19 +56,12 @@ func D(x *time.Duration) *string {
 //line go_iface_safe_tostring.kt:10:1
 func B(x *bytes.Buffer) string {
 //line go_iface_safe_tostring.kt:10:32
-	var _t1 *string
-//line go_iface_safe_tostring.kt:10:32
-	if x != nil {
-//line go_iface_safe_tostring.kt:10:32
-		_t1 = rt.Ptr(x.String())
-	}
-//line go_iface_safe_tostring.kt:10:29
-	if _t1 == nil {
+	if x == nil {
 //line go_iface_safe_tostring.kt:10:46
 		return "nob"
 	}
-//line go_iface_safe_tostring.kt:10:29
-	return *_t1
+//line go_iface_safe_tostring.kt:10:32
+	return x.String()
 }
 
 //line go_iface_safe_tostring.kt:11:1

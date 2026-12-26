@@ -133,19 +133,12 @@ func Same[T any](a rt.Opt[T], b rt.Opt[T]) bool {
 //line generic_nullable_t.kt:38:1
 func Label[T any](x rt.Opt[T]) string {
 //line generic_nullable_t.kt:38:35
-	var _t1 *string
-//line generic_nullable_t.kt:38:35
-	if !rt.IsNil(x) {
-//line generic_nullable_t.kt:38:35
-		_t1 = rt.Ptr(rt.ToStringNull(x.Value()))
-	}
-//line generic_nullable_t.kt:38:32
-	if _t1 == nil {
+	if rt.IsNil(x) {
 //line generic_nullable_t.kt:38:49
 		return "-"
 	}
-//line generic_nullable_t.kt:38:32
-	return *_t1
+//line generic_nullable_t.kt:38:35
+	return rt.ToStringNull(x.Value())
 }
 
 //line generic_nullable_t.kt:40:1

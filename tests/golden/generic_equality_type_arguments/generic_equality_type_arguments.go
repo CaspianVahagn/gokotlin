@@ -88,19 +88,12 @@ type Named interface {
 //line generic_equality_type_arguments.kt:5:1
 func NamedArg[T Named](t T) string {
 //line generic_equality_type_arguments.kt:5:46
-	var _t1 *string
-//line generic_equality_type_arguments.kt:5:46
-	if !rt.IsNil(t) {
-//line generic_equality_type_arguments.kt:5:46
-		_t1 = rt.Ptr(t.Name())
-	}
-//line generic_equality_type_arguments.kt:5:43
-	if _t1 == nil {
+	if rt.IsNil(t) {
 //line generic_equality_type_arguments.kt:5:56
 		return "none"
 	}
-//line generic_equality_type_arguments.kt:5:43
-	return *_t1
+//line generic_equality_type_arguments.kt:5:46
+	return t.Name()
 }
 
 //line generic_equality_type_arguments.kt:6:1

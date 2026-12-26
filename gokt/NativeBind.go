@@ -379,14 +379,13 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 	tagFlag := TagFlagOf(p)
 	sourceDirs := p.All("--sources")
 	if len(sourceDirs) > 0 {
-		_t1, ok := p.Flags["--work"]
+		work, ok := p.Flags["--work"]
 //line ../../../src/main/kotlin/NativeBind.kt:138:20
 		if !ok {
 //line ../../../src/main/kotlin/NativeBind.kt:138:41
 			panic(NewUsageProblem("gokt bind --sources needs --work <dir>"))
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:138:9
-		work := _t1
+//line ../../../src/main/kotlin/NativeBind.kt:139:67
 		result := make([]string, 0, len(sourceDirs))
 //line ../../../src/main/kotlin/NativeBind.kt:139:67
 		for _, it := range sourceDirs {
@@ -424,15 +423,15 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line ../../../src/main/kotlin/NativeBind.kt:147:5
 	defer func() {
 //line ../../../src/main/kotlin/NativeBind.kt:147:5
-		if _t2 := recover(); _t2 != nil {
+		if _t1 := recover(); _t1 != nil {
 //line ../../../src/main/kotlin/NativeBind.kt:147:5
-			switch e := rt.ToThrowable(_t2).(type) {
+			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
 //line ../../../src/main/kotlin/NativeBind.kt:173:9
 				result_2 = bindFailure(e)
 			default:
 //line ../../../src/main/kotlin/NativeBind.kt:147:5
-				panic(_t2)
+				panic(_t1)
 			}
 		}
 //line ../../../src/main/kotlin/NativeBind.kt:147:5
@@ -446,13 +445,13 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line ../../../src/main/kotlin/NativeBind.kt:153:13
 			defer func() {
 //line ../../../src/main/kotlin/NativeBind.kt:153:13
-				if _t3 := recover(); _t3 != nil {
+				if _t2 := recover(); _t2 != nil {
 //line ../../../src/main/kotlin/NativeBind.kt:153:13
-					switch rt.ToThrowable(_t3).(type) {
+					switch rt.ToThrowable(_t2).(type) {
 					case rt.Exception:
 					default:
 //line ../../../src/main/kotlin/NativeBind.kt:153:13
-						panic(_t3)
+						panic(_t2)
 					}
 				}
 //line ../../../src/main/kotlin/NativeBind.kt:153:13
@@ -484,16 +483,16 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line ../../../src/main/kotlin/NativeBind.kt:162:13
 			defer func() {
 //line ../../../src/main/kotlin/NativeBind.kt:162:13
-				if _t4 := recover(); _t4 != nil {
+				if _t3 := recover(); _t3 != nil {
 //line ../../../src/main/kotlin/NativeBind.kt:162:13
-					switch e := rt.ToThrowable(_t4).(type) {
+					switch e := rt.ToThrowable(_t3).(type) {
 					case rt.Exception:
 						// a problem of the sources themselves fails the command
 						binder.StubsFor(own, into, []string{}, true)
 						Note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: " + rt.StrString(e.Message()))
 					default:
 //line ../../../src/main/kotlin/NativeBind.kt:162:13
-						panic(_t4)
+						panic(_t3)
 					}
 				}
 //line ../../../src/main/kotlin/NativeBind.kt:162:13

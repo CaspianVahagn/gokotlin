@@ -210,9 +210,9 @@ func NewOx[o any](v o) *Ox[o] {
 }
 
 //line equality_boxes.kt:17:5
-func (o_ *Ox[o]) Get() o {
+func (ox *Ox[o]) Get() o {
 //line equality_boxes.kt:17:21
-	return o_.V
+	return ox.V
 }
 
 //line equality_boxes.kt:20:9

@@ -267,14 +267,12 @@ func NewKeys(k *Version, n *Version, base Base, sub *Sub, maybeSub *Sub, maybeBa
 //line comparator_typed_keys.kt:26:1
 func ByClass(xs []*Keys) []*Keys {
 //line comparator_typed_keys.kt:26:82
-	_t1 := rt.ComparatorFunc[*Keys](func(a *Keys, b *Keys) int {
+	first := rt.ComparatorFunc[*Keys](func(a *Keys, b *Keys) int {
 //line comparator_typed_keys.kt:26:57
 		return a.K.CompareTo(b.K)
 	})
-//line comparator_typed_keys.kt:26:82
-	first := _t1
 //line comparator_typed_keys.kt:26:46
-	_t2 := rt.ComparatorFunc[*Keys](func(a *Keys, b *Keys) int {
+	_t1 := rt.ComparatorFunc[*Keys](func(a *Keys, b *Keys) int {
 //line comparator_typed_keys.kt:26:82
 		c := first.Compare(a, b)
 //line comparator_typed_keys.kt:26:82
@@ -288,7 +286,7 @@ func ByClass(xs []*Keys) []*Keys {
 //line comparator_typed_keys.kt:26:46
 	result := append([]*Keys{}, xs...)
 //line comparator_typed_keys.kt:26:46
-	slices.SortStableFunc(result, _t2.Compare)
+	slices.SortStableFunc(result, _t1.Compare)
 //line comparator_typed_keys.kt:26:98
 	return result
 }
@@ -441,14 +439,12 @@ func main() {
 		return cmp.Compare(twice_1, twice_2)
 	}), a, b)
 //line comparator_typed_keys.kt:67:45
-	_t1 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
+	first := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:67:10
 		return cmp.Compare(b.Id, a.Id)
 	})
-//line comparator_typed_keys.kt:67:45
-	first := _t1
 //line comparator_typed_keys.kt:67:64
-	_t2 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
+	first_1 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:67:45
 		c := first.Compare(a, b)
 //line comparator_typed_keys.kt:67:45
@@ -459,8 +455,6 @@ func main() {
 //line comparator_typed_keys.kt:67:45
 		return cmp.Compare(a.Name, b.Name)
 	})
-//line comparator_typed_keys.kt:67:64
-	first_1 := _t2
 //line comparator_typed_keys.kt:67:5
 	Show(rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:67:64
@@ -474,12 +468,10 @@ func main() {
 		return rt.CompareDoubles(b.D, a.D)
 	}), a, b)
 //line comparator_typed_keys.kt:68:37
-	_t3 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
+	first_2 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:68:10
 		return rt.CompareValues(a.Flag, b.Flag)
 	})
-//line comparator_typed_keys.kt:68:37
-	first_2 := _t3
 //line comparator_typed_keys.kt:68:5
 	Show(rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:68:37
@@ -492,12 +484,10 @@ func main() {
 //line comparator_typed_keys.kt:68:37
 		return cmp.Compare(b.Big, a.Big)
 	}), b, nan)
-	_t4 := rt.ComparatorFunc[*Ranked](func(a *Ranked, b *Ranked) int {
+	first_3 := rt.ComparatorFunc[*Ranked](func(a *Ranked, b *Ranked) int {
 //line comparator_typed_keys.kt:70:18
 		return cmp.Compare(a.Level, b.Level)
 	})
-//line comparator_typed_keys.kt:70:49
-	first_3 := _t4
 //line comparator_typed_keys.kt:70:5
 	ranked := rt.ComparatorFunc[*Ranked](func(a *Ranked, b *Ranked) int {
 //line comparator_typed_keys.kt:70:49
@@ -534,11 +524,11 @@ func main() {
 	}
 //line comparator_typed_keys.kt:78:5
 	fmt.Println(rt.ToString(result_1))
-	_t5 := []*Row{b, a, nan}
+	_t1 := []*Row{b, a, nan}
 //line comparator_typed_keys.kt:79:49
 	first_4 := stored
 //line comparator_typed_keys.kt:79:31
-	_t6 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
+	_t2 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:79:49
 		c := first_4.Compare(a, b)
 //line comparator_typed_keys.kt:79:49
@@ -550,9 +540,9 @@ func main() {
 		return cmp.Compare(a.Id, b.Id)
 	})
 //line comparator_typed_keys.kt:79:31
-	result_2 := append([]*Row{}, _t5...)
+	result_2 := append([]*Row{}, _t1...)
 //line comparator_typed_keys.kt:79:31
-	slices.SortStableFunc(result_2, _t6.Compare)
+	slices.SortStableFunc(result_2, _t2.Compare)
 //line comparator_typed_keys.kt:79:67
 	result_3 := make([]int, 0, len(result_2))
 //line comparator_typed_keys.kt:79:67
@@ -562,16 +552,14 @@ func main() {
 	}
 //line comparator_typed_keys.kt:79:5
 	fmt.Println(rt.ToString(result_3))
-	_t7 := []*Row{b, a, nan}
+	_t3 := []*Row{b, a, nan}
 //line comparator_typed_keys.kt:80:76
-	_t8 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
+	first_5 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:80:42
 		return rt.CompareDoubles(b.D, a.D)
 	})
-//line comparator_typed_keys.kt:80:76
-	first_5 := _t8
 //line comparator_typed_keys.kt:80:31
-	_t9 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
+	_t4 := rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:80:76
 		c := first_5.Compare(a, b)
 //line comparator_typed_keys.kt:80:76
@@ -583,9 +571,9 @@ func main() {
 		return cmp.Compare(a.Id, b.Id)
 	})
 //line comparator_typed_keys.kt:80:31
-	result_4 := append([]*Row{}, _t7...)
+	result_4 := append([]*Row{}, _t3...)
 //line comparator_typed_keys.kt:80:31
-	slices.SortStableFunc(result_4, _t9.Compare)
+	slices.SortStableFunc(result_4, _t4.Compare)
 //line comparator_typed_keys.kt:80:94
 	result_5 := make([]int, 0, len(result_4))
 //line comparator_typed_keys.kt:80:94

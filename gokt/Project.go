@@ -362,19 +362,12 @@ func GradlePathOf(projectRoot string) string {
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line ../../../src/main/kotlin/Project.kt:152:58
-	var _t3 *string
-//line ../../../src/main/kotlin/Project.kt:152:58
-	if _t2 != nil {
-//line ../../../src/main/kotlin/Project.kt:152:58
-		_t3 = rt.Ptr(strings.ReplaceAll(*_t2, "\\", "/"))
-	}
-//line ../../../src/main/kotlin/Project.kt:152:15
-	if _t3 == nil {
+	if _t2 == nil {
 //line ../../../src/main/kotlin/Project.kt:152:80
 		return ":"
 	}
 //line ../../../src/main/kotlin/Project.kt:152:5
-	rel := *_t3
+	rel := strings.ReplaceAll(*_t2, "\\", "/")
 	return ":" + strings.ReplaceAll(rel, "/", ":")
 }
 
@@ -410,19 +403,12 @@ func GradleRootFor(projectRoot string) string {
 				_t2 = rt.Ptr(_t1.Value())
 			}
 //line ../../../src/main/kotlin/Project.kt:172:62
-			var _t3 *string
-//line ../../../src/main/kotlin/Project.kt:172:62
-			if _t2 != nil {
-//line ../../../src/main/kotlin/Project.kt:172:62
-				_t3 = rt.Ptr(strings.ReplaceAll(*_t2, "\\", "/"))
-			}
-//line ../../../src/main/kotlin/Project.kt:172:23
-			if _t3 == nil {
+			if _t2 == nil {
 //line ../../../src/main/kotlin/Project.kt:172:84
 				return projectRoot
 			}
 //line ../../../src/main/kotlin/Project.kt:172:13
-			rel := *_t3
+			rel := strings.ReplaceAll(*_t2, "\\", "/")
 			var settings string
 //line ../../../src/main/kotlin/Project.kt:173:32
 			if IsFile(kts) {

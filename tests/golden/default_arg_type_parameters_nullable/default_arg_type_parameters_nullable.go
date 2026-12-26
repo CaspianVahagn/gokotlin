@@ -270,66 +270,66 @@ type SrcBase[T any] struct {
 }
 
 //line default_arg_type_parameters_nullable.kt:8:18
-func initSrc[T any](s_ *SrcBase[T], v rt.Opt[T], d T) {
+func initSrc[T any](sr *SrcBase[T], v rt.Opt[T], d T) {
 //line default_arg_type_parameters_nullable.kt:8:19
-	s_.v = v
+	sr.v = v
 //line default_arg_type_parameters_nullable.kt:8:30
-	s_.d = d
+	sr.d = d
 }
 
 //line default_arg_type_parameters_nullable.kt:8:18
 func NewSrc[T any](v rt.Opt[T], d T) Src[T] {
 //line default_arg_type_parameters_nullable.kt:8:18
-	s_ := &SrcBase[T]{}
+	sr := &SrcBase[T]{}
 //line default_arg_type_parameters_nullable.kt:8:18
-	s_.self = s_
+	sr.self = sr
 //line default_arg_type_parameters_nullable.kt:8:18
-	initSrc(s_, v, d)
+	initSrc(sr, v, d)
 //line default_arg_type_parameters_nullable.kt:8:18
-	return s_
+	return sr
 }
 
 //line default_arg_type_parameters_nullable.kt:8:1
-func (s_ *SrcBase[T]) isSrc() {}
+func (sr *SrcBase[T]) isSrc() {}
 
 //line default_arg_type_parameters_nullable.kt:8:19
-func (s_ *SrcBase[T]) V() rt.Opt[T] {
+func (sr *SrcBase[T]) V() rt.Opt[T] {
 //line default_arg_type_parameters_nullable.kt:8:19
-	return s_.v
+	return sr.v
 }
 
 //line default_arg_type_parameters_nullable.kt:8:30
-func (s_ *SrcBase[T]) D() T {
+func (sr *SrcBase[T]) D() T {
 //line default_arg_type_parameters_nullable.kt:8:30
-	return s_.d
+	return sr.d
 }
 
 //line default_arg_type_parameters_nullable.kt:9:10
-func (s_ *SrcBase[T]) Self(x rt.Opt[T]) rt.Opt[T] {
+func (sr *SrcBase[T]) Self(x rt.Opt[T]) rt.Opt[T] {
 //line default_arg_type_parameters_nullable.kt:9:37
 	return x
 }
 
 //line default_arg_type_parameters_nullable.kt:10:5
-func (s_ *SrcBase[T]) Hand(n int, x rt.Opt[T]) string {
+func (sr *SrcBase[T]) Hand(n int, x rt.Opt[T]) string {
 //line default_arg_type_parameters_nullable.kt:10:59
 	return strconv.Itoa(n) + rt.ToStringNull(x)
 }
 
 //line default_arg_type_parameters_nullable.kt:11:5
-func (s_ *SrcBase[T]) Elv(x T) T {
+func (sr *SrcBase[T]) Elv(x T) T {
 //line default_arg_type_parameters_nullable.kt:11:34
 	return x
 }
 
 //line default_arg_type_parameters_nullable.kt:12:5
-func (s_ *SrcBase[T]) Isn(b bool, t string, l []any) string {
+func (sr *SrcBase[T]) Isn(b bool, t string, l []any) string {
 //line default_arg_type_parameters_nullable.kt:12:111
 	return strconv.FormatBool(b) + t + rt.ToString(l)
 }
 
 //line default_arg_type_parameters_nullable.kt:13:5
-func (s_ *SrcBase[T]) Par(p rt.Opt[T], q rt.Opt[T], r string, s T) string {
+func (sr *SrcBase[T]) Par(p rt.Opt[T], q rt.Opt[T], r string, s T) string {
 //line default_arg_type_parameters_nullable.kt:13:84
 	return rt.ToStringNull(p) + rt.ToStringNull(q) + r + rt.ToStringNull(s)
 }

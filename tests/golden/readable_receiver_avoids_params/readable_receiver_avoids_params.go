@@ -39,39 +39,39 @@ func NewPoint(x int, y int) *Point {
 }
 
 //line readable_receiver_avoids_params.kt:11:14
-func (p_ *Point) Plus(p *Point) *Point {
+func (po *Point) Plus(p *Point) *Point {
 //line readable_receiver_avoids_params.kt:11:65
-	return NewPoint(p_.X+p.X, p_.Y+p.Y)
+	return NewPoint(po.X+p.X, po.Y+p.Y)
 }
 
 //line readable_receiver_avoids_params.kt:10:1
-func (p_ *Point) Copy(x int, y int) *Point {
+func (po *Point) Copy(x int, y int) *Point {
 //line readable_receiver_avoids_params.kt:10:1
 	return NewPoint(x, y)
 }
 
 //line readable_receiver_avoids_params.kt:10:1
-func (p_ *Point) String() string {
+func (po *Point) String() string {
 //line readable_receiver_avoids_params.kt:10:1
-	return "Point(x=" + strconv.Itoa(p_.X) + ", y=" + strconv.Itoa(p_.Y) + ")"
+	return "Point(x=" + strconv.Itoa(po.X) + ", y=" + strconv.Itoa(po.Y) + ")"
 }
 
 //line readable_receiver_avoids_params.kt:10:1
-func (p_ *Point) HashCode() int {
+func (po *Point) HashCode() int {
 //line readable_receiver_avoids_params.kt:10:1
-	result := rt.HashInt(p_.X)
+	result := rt.HashInt(po.X)
 //line readable_receiver_avoids_params.kt:10:1
-	result = result*31 + rt.HashInt(p_.Y)
+	result = result*31 + rt.HashInt(po.Y)
 //line readable_receiver_avoids_params.kt:10:1
 	return result
 }
 
 //line readable_receiver_avoids_params.kt:10:1
-func (p_ *Point) Equals(other any) bool {
+func (po *Point) Equals(other any) bool {
 //line readable_receiver_avoids_params.kt:10:1
 	o, ok := other.(*Point)
 //line readable_receiver_avoids_params.kt:10:1
-	return ok && (p_ == o || p_.X == o.X && p_.Y == o.Y)
+	return ok && (po == o || po.X == o.X && po.Y == o.Y)
 }
 
 //line readable_receiver_avoids_params.kt:15:1
@@ -135,19 +135,19 @@ func NewSquare(side int) *Square {
 }
 
 //line readable_receiver_avoids_params.kt:35:14
-func (s_ *Square) Area() int {
+func (sq *Square) Area() int {
 //line readable_receiver_avoids_params.kt:35:43
-	return s_.Side * s_.Side
+	return sq.Side * sq.Side
 }
 
 //line readable_receiver_avoids_params.kt:34:1
-func (s_ *Square) Scaled(s int) int {
+func (sq *Square) Scaled(s int) int {
 //line readable_receiver_avoids_params.kt:34:1
-	return shape_scaled(s_, s)
+	return shape_scaled(sq, s)
 }
 
 //line readable_receiver_avoids_params.kt:34:1
-func (s_ *Square) IsShape_() {}
+func (sq *Square) IsShape_() {}
 
 //line readable_receiver_avoids_params.kt:39:1
 type Op int
@@ -165,32 +165,32 @@ var OpEntries = []Op{OpAdd, OpMul}
 var opNames = [...]string{"ADD", "MUL"}
 
 //line readable_receiver_avoids_params.kt:39:1
-func (o_ Op) String() string {
+func (op Op) String() string {
 //line readable_receiver_avoids_params.kt:39:1
-	return opNames[o_]
+	return opNames[op]
 }
 
 //line readable_receiver_avoids_params.kt:43:14
-func (o_ Op) Apply(o int, p int) int {
+func (op Op) Apply(o int, p int) int {
 //line readable_receiver_avoids_params.kt:43:14
-	switch o_ {
+	switch op {
 	case OpAdd:
 //line readable_receiver_avoids_params.kt:40:20
-		return opAddApply(o_, o, p)
+		return opAddApply(op, o, p)
 	default:
 //line readable_receiver_avoids_params.kt:41:20
-		return opMulApply(o_, o, p)
+		return opMulApply(op, o, p)
 	}
 }
 
 //line readable_receiver_avoids_params.kt:40:20
-func opAddApply(o_ Op, o int, p int) int {
+func opAddApply(op Op, o int, p int) int {
 //line readable_receiver_avoids_params.kt:40:58
 	return o + p
 }
 
 //line readable_receiver_avoids_params.kt:41:20
-func opMulApply(o_ Op, o int, p int) int {
+func opMulApply(op Op, o int, p int) int {
 //line readable_receiver_avoids_params.kt:41:58
 	return o * p
 }
