@@ -717,6 +717,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-587 | `xs += b` with a narrowed `b: S?`, `S : T`, and an `S?` returned as a `T?`: Go that does not compile (found by P-583) | P-583 | scout |
 | [ ] | P-620 | A `Map<String, S>`, `Iterable<S>`, `Array<S>`, `List<List<S>>` or class with `out` where one of `T` is expected, `S : T`: Go that does not compile (found by P-587) | P-587 | major |
 | [ ] | P-621 | `count()`, `any()`, `none()` of a map without a predicate; `for (e in map)` (found by P-506) | P-506 | scout |
+| [x] | P-640 | Warnings about parameter names in generated binding files (found by the trial build of gokt-mqqt) | P-540 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
