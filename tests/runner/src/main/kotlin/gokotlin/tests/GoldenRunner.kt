@@ -54,8 +54,8 @@ class GoldenRunner(
     private val compileLock = Any()
 
     /** Results in case-name order regardless of completion order. */
-    fun runAll(only: String? = null): List<CaseResult> {
-        val cases = Case.discover(goldenRoot).filter { only == null || it.name == only }
+    fun runAll(only: String? = null, shard: GoldenShards.Shard? = null): List<CaseResult> {
+        val cases = Case.discover(goldenRoot).filterIndexed { i, c -> (only == null || c.name == only) && (shard == null || shard.has(i)) }
         val pool = Executors.newFixedThreadPool(parallelism.coerceAtLeast(1))
         try {
             return cases.map { c -> pool.submit(Callable { runCase(c) }) }.map { it.get() }
@@ -397,7 +397,7 @@ class GoldenRunner(
 }
 
 /**
- * CLI entry: `--golden <dir> [--golden <dir2>…] --work <dir> --rt <dir> [--case <name>] [--update-golden] [--prod]`. Exit 1 on any FAIL, 2 on usage errors. `--prod` (P-401,
+ * CLI entry: `--golden <dir> [--golden <dir2>…] --work <dir> --rt <dir> [--case <name>] [--update-golden] [--prod] [--jobs <n>]`. Exit 1 on any FAIL, 2 on usage errors. `--prod` (P-401,
  * `goldenProdTest`): every case compiled with the closed world of `gokt build --prod` and compared with the dev expectations ([GoldenRunner] `prod`).
  */
 fun main(args: Array<String>) {
@@ -423,13 +423,33 @@ fun main(args: Array<String>) {
         System.err.println("no case '$only' in ${goldens.joinToString()} (cwd $cwd)")
         kotlin.system.exitProcess(2)
     }
+    val shard = opt("--shard")?.let { GoldenShards.Shard.parse(it) ?: run { System.err.println("--shard $it: <index>/<count> expected"); kotlin.system.exitProcess(2) } }
+    if (shard != null) GoldenShards.endWithParent()
     // several roots (golden + debug): one work directory per root, results concatenated in root order
-    var direct = 0
-    val all = goldens.flatMapIndexed { i, g ->
-        val work = if (goldens.size == 1) workBase else workBase.resolve(g.fileName.toString())
-        if (only != null && Case.discover(g).none { it.name == only }) emptyList()
-        else GoldenRunner(g, work, rt, update, bindings = NativeBind.fromEnvironment(Path.of("bind").toAbsolutePath(), work.resolve("_bindings")), prod = prod).let { r -> r.runAll(only).also { direct += r.directCalls.get() } }
+    fun work(i: Int) = if (goldens.size == 1) workBase else workBase.resolve(goldens[i].fileName.toString())
+    fun runHere(): GoldenShards.Results {
+        var direct = 0
+        val all = goldens.flatMapIndexed { i, g ->
+            // the cases that call Go are bound one at a time per process, each process in a scratch module of its own
+            val bindings = NativeBind.fromEnvironment(Path.of("bind").toAbsolutePath(), work(i).resolve(if (shard == null) "_bindings" else "_bindings-${shard.index}"))
+            if (only != null && Case.discover(g).none { it.name == only }) emptyList()
+            else GoldenRunner(g, work(i), rt, update, bindings = bindings, prod = prod).let { r -> r.runAll(only, shard).map { i to it }.also { direct += r.directCalls.get() } }
+        }
+        return GoldenShards.Results(all, direct)
     }
+    if (shard != null) {
+        GoldenShards.write(Path.of(opt("--results") ?: "results-${shard.index}"), runHere())
+        kotlin.system.exitProcess(0)
+    }
+    // P-690: a full run is split over processes, `--jobs <n>` (1: all in this process)
+    val jobs = opt("--jobs")?.takeIf { it.isNotBlank() }?.let { it.toIntOrNull()?.takeIf { n -> n > 0 } ?: run { System.err.println("--jobs $it: a number from 1 expected"); kotlin.system.exitProcess(2) } }
+        ?: GoldenShards.defaultJobs()
+    val run = if (only != null || jobs == 1) runHere() else {
+        println("golden cases in $jobs processes")
+        GoldenShards(jobs, args.toList(), workBase.resolve("_shards")).run(goldens.flatMapIndexed { i, g -> Case.discover(g).map { i to it.name } })
+    }
+    val all = run.cases.map { it.second }
+    val direct = run.directCalls
     // P-401: a case that --prod does not apply to stays a SKIP under strict SKIP (it is no missing tool)
     val strict = StrictSkip.enabled()
     val results = all.map { r -> if (r.stage == GoldenRunner.NOT_PROD) r else StrictSkip.apply(listOf(r), strict).single() }

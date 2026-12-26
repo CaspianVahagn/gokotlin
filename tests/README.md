@@ -28,6 +28,7 @@ Stages and FAIL kinds: compile -> `compile` / `diag diff`, then `gofmt`, `vet`, 
 ```bash
 ./gradlew goldenTest                       # all cases, summary table, exit 1 on any FAIL
 ./gradlew goldenTest -Pcase=fib            # one case
+./gradlew goldenTest -PgoldenJobs=1        # in one process; default: as many as free memory and processors allow, at most 4 (P-690)
 ./gradlew goldenTest -PupdateGolden        # rewrite/create the expected .go files (nothing else is touched)
 ./gradlew :tests:runner:test               # runner self-tests: one broken fixture per FAIL kind
 ./gradlew check                            # build + goldenTest

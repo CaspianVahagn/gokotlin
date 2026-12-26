@@ -300,6 +300,9 @@ project(":tests:runner") {
         "implementation"(project(":cli")) // the e2e runner calls the `gokt build` API (S5-10)
     }
 
+    // P-690: a full golden run is split over processes, by default as many as processors and free memory allow (GoldenShards); `-PgoldenJobs=1` is the run in one process
+    val goldenJobs = providers.gradleProperty("goldenJobs").orNull?.let { listOf("--jobs", it) } ?: emptyList()
+
     // goldenTest (S0-06): `./gradlew goldenTest [-Pcase=<name>] [-PupdateGolden]`; spec 07#golden-case-flow
     val goldenTest = tasks.register<JavaExec>("goldenTest") {
         group = "verification"
@@ -315,7 +318,7 @@ project(":tests:runner") {
         environment("GOKT_NATIVE", native.get().outputs.files.singleFile.absolutePath)
         args = listOf("--golden", "tests/golden", "--golden", "tests/debug", "--work", "build/golden", "--rt", "rt") +
             (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList()) +
-            (if (providers.gradleProperty("updateGolden").isPresent) listOf("--update-golden") else emptyList())
+            (if (providers.gradleProperty("updateGolden").isPresent) listOf("--update-golden") else emptyList()) + goldenJobs
         // the IDE modules of S8-04 put Gradle output below the case directories
         inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
         inputs.files(rootProject.fileTree("tests/debug") { exclude("**/build/**") })
@@ -339,7 +342,7 @@ project(":tests:runner") {
         dependsOn(native)
         environment("GOKT_NATIVE", native.get().outputs.files.singleFile.absolutePath)
         args = listOf("--golden", "tests/golden", "--golden", "tests/debug", "--work", "build/golden-prod", "--rt", "rt", "--prod") +
-            (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
+            (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList()) + goldenJobs
         inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
         inputs.files(rootProject.fileTree("tests/debug") { exclude("**/build/**") })
         inputs.dir(rootProject.file("stdlib/src"))

@@ -134,6 +134,7 @@ Packages (S8-02): each Kotlin package is a Go package, `a.b` in `gen/a/b` (impor
 - runner prints a summary table: case · stage · PASS/FAIL/SKIP
 - runner exit code non-zero on any FAIL
 - single-case run: `./gradlew goldenTest -Pcase=<case>`
+- a full run is split over processes (P-690), since the frontend compiles one case at a time per process; `-PgoldenJobs=<n>` sets their number. A case without a result is a FAIL
 - `./gradlew e2eTest`: each `tests/e2e/<app>/` is a Go module + Kotlin sources; runner calls `gokt build` then `go test ./...` in it (S5-10); a project with `src/testFixtures/kotlin` (P-296, `tests/e2e/test_fixtures`) is built with the tests, and after `go test` passed, `gokt build` without them must leave no fixture file in `gen/` and `go tool nm` of the program must show no fixture symbol
 - `./gradlew interopTest`: each `tests/interop/<lib>/` is the same layout (Kotlin library, `go.mod`, a Go `_test.go` that imports `<module>/gen/<pkg>`), built in export mode (`--export-check`), built a second time and compared byte for byte, then `go test -race ./...` (P-37); part of `check`
   - A project with a committed `api.txt` (P-43) is also checked with `gokt api-check --strict` after the build; every `api-negative/<variant>/` replaces Kotlin files (`src/main/kotlin/...`) of a copy, and its `api-check` must exit 1 and print exactly the `-` / `+` lines of `<variant>/expected.diff` (a file `additive` in the variant: exit 0 without `--strict`, exit 1 with it).
