@@ -5530,6 +5530,8 @@ class IrToGo(
                 return Call(Selector(recv, name, p), args.drop(1).mapIndexed { i, a -> exprAs(a ?: return null, callee.parameters[i + 1].type.substitute(subst)) ?: return null }, pos = p)
             }
             if (isTypeParamCompare(c)) return compareCall(c)
+            // P-650: the `a.compareTo(b)` of an inlined `T : Comparable<T>` body, where the inliner put a primitive for `T`, is the one of the primitive
+            if (isPrimitiveComparableCompare(c)) return primitive(c, CalleeKind.Primitive(TypeMapper.fqName(c.arguments[0]!!.type)!!, "compareTo"), p)
             return when (val kind = Builtins.classify(callee, args.size)) {
                 is CalleeKind.Operator -> operator(c, kind, p)
                 is CalleeKind.Primitive -> primitive(c, kind, p)
@@ -8108,20 +8110,27 @@ class IrToGo(
         }
 
         /**
-         * The `==` / `!=` of the generated `equals` of a data class over a Double or a Float field (S3-25, Q117): the comparison is
-         * `rt.EqDouble` / `rt.EqFloat`, which Kotlin/JVM has (NaN equals NaN, 0.0 is not -0.0). The `==` of user code stays IEEE.
-         * P-347: the same in the generated `equals` of a value class (fir2ir compares its properties as a data class does, origin GENERATED_FULL_VALUE_CLASS_MEMBER).
+         * The `==` / `!=` of two Doubles or two Floats that is Kotlin's `equals`: NaN equals NaN, 0.0 is not -0.0 (`rt.EqDouble` / `rt.EqFloat`). It is every `EQEQ` of the IR
+         * with such operands (P-650): the one of an inlined `a == b` of a type parameter, whose `T` the inliner replaced with the type argument, and the one of the generated
+         * `equals` of a data class or a value class (S3-25, P-347). An `==` of the program whose operands Kotlin knows as Doubles is `ieee754equals`, Go's `==`.
+         * Beside a constant that is neither zero nor NaN the two agree: `x == 1.5`.
          */
-        private fun dataClassFloatEquality(args: List<IrExpression>, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
-            val fn = currentFn
-            if (fn == null || (fn.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && fn.origin != IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER) || fn.name.asString() != "equals") return null
-            if ((kind.op != "==" && kind.op != "!=") || args.size != 2) return null
+        private fun floatEquality(c: IrCall, args: List<IrExpression>, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
+            if (!isEqualsOperator(c) || args.size != 2) return null
             val fq = TypeMapper.fqName(args[0].type)
-            if ((fq != "kotlin.Double" && fq != "kotlin.Float") || TypeMapper.fqName(args[1].type) != fq) return null
-            val helper = if (fq == "kotlin.Float") "EqFloat" else "EqDouble"
-            val eq = Call(Selector(Ident(imports.use(Templates.RT)), helper), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
+            if ((fq != "kotlin.Double" && fq != "kotlin.Float") || TypeMapper.fqName(args[1].type) != fq || args.any { it.type.isMarkedNullable() }) return null
+            val l = expr(args[0]) ?: return null
+            val r = expr(args[1]) ?: return null
+            if (args.any(::sameInBothEqualities)) return Binary(kind.op, l, r, p)
+            val eq = Call(Selector(Ident(imports.use(Templates.RT)), if (fq == "kotlin.Float") "EqFloat" else "EqDouble"), listOf(l, r), pos = p)
             return if (kind.op == "!=") Unary("!", eq, p) else eq
         }
+
+        /** True for `==` as Kotlin's `equals`; false for `===` and for the IEEE comparison of two operands that Kotlin knows as Doubles or Floats. */
+        private fun isEqualsOperator(c: IrCall): Boolean = c.symbol.owner.name.asString() == "EQEQ"
+
+        /** A constant Double or Float for which `equals` and the IEEE comparison agree, whatever the other operand is. */
+        private fun sameInBothEqualities(e: IrExpression): Boolean = ((e as? IrConst)?.value as? Number)?.toDouble()?.let { it != 0.0 && !it.isNaN() } == true
 
         /** The stub class of a named Go integer type (`FileMode`, `Duration`; it has the `convert` constructors of P-64) that [t] is, or null. */
         private fun namedGoInteger(t: IrType): IrClass? {
@@ -8131,7 +8140,12 @@ class IrToGo(
 
         private fun operator(c: IrCall, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
             val args = c.arguments.map { it ?: run { unsupported(c, "call without argument"); return null } }
-            dataClassFloatEquality(args, kind, p)?.let { return it }
+            floatEquality(c, args, kind, p)?.let { return it }
+            // P-650: the IEEE comparison of a `T : Double`, a Go `any`: `rt.Equals` would be Kotlin's `equals`
+            if (c.symbol.owner.name.asString() == "ieee754equals" && args.any { TypeMapper.isTypeParam(it.type) }) {
+                unsupported(c, "`==` of a `${TypeMapper.describe(args.first { TypeMapper.isTypeParam(it.type) }.type)}`, a type parameter that can only be a Double or a Float: declare the value with that type")
+                return null
+            }
             dataClassGoEquality(args, kind, p)?.let { return it }
             // P-495: Go compares untyped constants exactly, `16777216f + 1f == 16777216f` is true in Kotlin: the arithmetic is converted to float32, which rounds it
             if (!kind.unary && args.size == 2 && args.all { isGoConstant(it) && TypeMapper.fqName(it.type) == "kotlin.Float" } && args.any { it !is IrConst }) {
@@ -8236,10 +8250,9 @@ class IrToGo(
                         val g = a?.let { expr(it) } ?: return null
                         Operand(g, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue)
                     }
-                    // P-408: an explicit `a.compareTo(b) > 0` of a Double / Float is Kotlin's total order; the operator `a > b` (the origin of the compareTo
-                    // that fir2ir writes for it, or an inlined `T : Comparable<T>` body) stays Go's IEEE comparison
-                    val total = cmp.origin !in COMPARISON_ORIGINS
-                    return Operators.compare(kind.op, ops[0], ops[1], p, imports, explicit = total) ?: run { unsupported(c, "comparison of ${ops.joinToString { it.fq ?: "?" }}"); null }
+                    // P-408, P-650: of a Double / Float this is Kotlin's total order, an explicit `a.compareTo(b) > 0` or the `a > b` of a `T : Comparable<T>` that is one; the `a > b`
+                    // of two operands that Kotlin knows as Doubles is `greater(a, b)` in the IR, Go's IEEE comparison
+                    return Operators.compare(kind.op, ops[0], ops[1], p, imports) ?: run { unsupported(c, "comparison of ${ops.joinToString { it.fq ?: "?" }}"); null }
                 }
             }
             // `x > 2` on a smart-cast `Any` (`x is Int && x > 2`): the IR has no cast node, so the operand is asserted to the parameter type of the operator (Q99, Q102);
@@ -8287,14 +8300,15 @@ class IrToGo(
             val rt by lazy { Ident(imports.use(Templates.RT)) }
             // P-327: a value class whose `==` is its `Equals` ([TypeMapper.valueEqualsByMethod]: the struct form, a named slice, map or function type) compares the values with it
             val byMethod = args.any { a -> TypeMapper.userClass(a.type)?.let { TypeMapper.valueEqualsByMethod(it) } == true }
-            // P-475: the generated equals of a data class compares two `Double?` / `Float?` properties as their hashes do (NaN equals NaN); in the program `a == b` is IEEE
-            val boxedFloat = currentFn?.let { isGeneratedMember(it, "equals") } == true && args.all { it.type.isMarkedNullable() }
-            val eqPtr = if (byMethod) "EqPtrEquals" else when (TypeMapper.unboxedFq(args[0].type).takeIf { boxedFloat }) {
-                "kotlin.Double" -> "EqPtrDouble"
-                "kotlin.Float" -> "EqPtrFloat"
-                else -> "EqPtr"
+            // P-475, P-650: `equals` of two `Double?` / `Float?` (the generated one of a data class, an inlined `a == b` of a type parameter) has NaN equal to NaN; an `a == b`
+            // that Kotlin knows as one of Doubles is IEEE, which Go's `==` in `rt.EqPtr` / `rt.EqVal` is
+            val float = when (TypeMapper.fqName(args[0].type.makeNotNull()).takeIf { isEqualsOperator(c) && args.none(::sameInBothEqualities) }) {
+                "kotlin.Double" -> "Double"
+                "kotlin.Float" -> "Float"
+                else -> ""
             }
-            val eqVal = if (byMethod) "EqValEquals" else "EqVal"
+            val eqPtr = if (byMethod) "EqPtrEquals" else "EqPtr$float"
+            val eqVal = if (byMethod) "EqValEquals" else "EqVal$float"
             val call: GoExpr = when {
                 boxed[0] && boxed[1] -> Call(Selector(rt, eqPtr), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 boxed[0] -> Call(Selector(rt, eqVal), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
@@ -8757,9 +8771,6 @@ private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min",
 
 /** P-291: the `fResult` wrappers of rt/gocall.go and the number of results of the Go call each one takes (the `error` included). */
 private val RESULT_WRAPPERS = mapOf("ResultErr" to 1, "ResultOf" to 2, "ResultOfBytes" to 2, "ResultOfPtr" to 2, "ResultOf2" to 3, "ResultOf3" to 4)
-
-/** The origins of the `compareTo` call that fir2ir writes for the operators `<`, `<=`, `>`, `>=` (`less(a.compareTo(b), 0)`, P-408). */
-private val COMPARISON_ORIGINS: Set<IrStatementOrigin> = setOf(IrStatementOrigin.LT, IrStatementOrigin.LTEQ, IrStatementOrigin.GT, IrStatementOrigin.GTEQ)
 
 /** P-468: the key types that `cmp.Compare` orders as Kotlin does (Go orders strings by their bytes, which is the code point order of the dialect). */
 private val ORDERED_KEYS: Set<String> = linkedSetOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.String") + gokotlin.backend.codegen.Operators.UNSIGNED

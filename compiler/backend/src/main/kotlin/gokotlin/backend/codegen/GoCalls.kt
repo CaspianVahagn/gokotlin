@@ -1241,7 +1241,7 @@ class GoCalls(private val host: ClassHost) {
      * P-47: why a value of a precise token is reported: `!?time.Time` (a type of a package that is not bound), and `ptr:int32` as a parameter (P-442): Go may write through the
      * pointer (`atomic.AddInt32`), and a write into the converted copy would be lost.
      */
-    private fun bangReason(token: String): String = if (token.startsWith("!?")) "the Go type ${token.removePrefix("!?")} is held by value but its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it as go.<path> so that it is bound)" else "a pointer to the Go ${token.removePrefix(PTR)} has no Kotlin form (`Int?` is a `*int`, a different Go type, and Kotlin cannot take the address of a variable); use the typed values of sync/atomic (`atomic.Int32`) or a Go struct that holds the number"
+    private fun bangReason(token: String): String = if (token.startsWith("!?")) token.removePrefix("!?").let { "the Go type $it is held by value but ${GoStub.whyUnbound(it, "add the package to `bind.extra` in gokt.yaml, or import it as go.<path> so that it is bound")}" } else "a pointer to the Go ${token.removePrefix(PTR)} has no Kotlin form (`Int?` is a `*int`, a different Go type, and Kotlin cannot take the address of a variable); use the typed values of sync/atomic (`atomic.Int32`) or a Go struct that holds the number"
 
     /** The Go `[]byte` of the Kotlin bytes [arg]: `[]byte(s)` for `s.encodeToByteArray()`, `x` for `rt.Int8s(x)` (a result that goes straight into a parameter), else `rt.Bytes(arg)`. */
     fun bytesOf(arg: GoExpr, p: gokotlin.goast.SourcePos?): GoExpr {

@@ -1278,6 +1278,42 @@ class StubGeneratorTest {
 
     private fun alias(name: String, target: String, tparams: String = "") = """{"name":"$name","kind":"alias","typeParams":[$tparams],"underlying":$target}"""
 
+    /** [pkg] with the `hidden` types of the package [path] (P-660). */
+    private fun hiding(pkg: String, path: String, name: String, types: String) = pkg.trimEnd().dropLast(1) + ""","hidden":[{"path":"$path","name":"$name","types":[$types]}]}"""
+    @Test fun `P-660 a type of an internal package has its members under the Go name of its alias`() {
+        val buf = "example.com/lib/internal/buf"
+        val types = namedType("Format", basic("uint8"), methods = method("Bytes", results = p("", int))) + "," +
+            struct("Image", fields = field("Format", named("Format", buf)) + "," + field("Odd", named("Unseen", buf)), methods = method("Width", results = p("", int), ptrRecv = true) + "," + method("Close", results = p("", error), ptrRecv = true)) + "," +
+            iface("Sink", methods = method("Flush", results = p("", error)))
+        val lib = hiding(
+            pkg("example.com/lib", types = listOf(alias("Image", named("Image", buf)), alias("Kind", named("Format", buf)), alias("Sink", named("Sink", buf))).joinToString(","),
+                funcs = fn("Draw", p("k", named("Kind", "example.com/lib")) + "," + p("s", named("Sink", "example.com/lib"))), values = const("Gray", named("Format", buf), "0")),
+            buf, "buf", types,
+        )
+        // a second package with an alias of the same type declares nothing twice
+        val files = gen(lib, hiding(pkg("example.com/z", types = alias("Late", named("Image", buf))), buf, "buf", types))
+        val inner = files.getValue("go/example.com/lib/internal/buf.kt")
+        assertHas(inner, "@gokotlin.GoName(name = \"Image\", pkg = \"example.com/lib\")\npublic external class Image", "fun width(): Int\n", "public var format: Format\n",
+            "@gokotlin.GoName(name = \"Kind\", pkg = \"example.com/lib\", recv = \"value\", underlying = \"uint8\")\npublic external class Format", "fun bytes(): Int\n",
+            "public external interface Sink", "// omitted: field Odd: the Go type $buf.Unseen is held by value but its package is internal, and no bound package exports an alias of it\n")
+        assertLacks(inner, "GoRes", "flushResult", "Int.times", "bind.extra")
+        // only the type without an alias is opaque
+        assertEquals(1, Regex("pkg = \"$buf\"").findAll(inner).count())
+        assertHas(inner, "// opaque: a Go type that the stubs mention but that is not part of the bound packages\n@gokotlin.GoName(name = \"Unseen\", pkg = \"$buf\")\npublic external class Unseen\n")
+        assertEquals(1, Regex("external class Image").findAll(inner).count())
+        // the extensions are imported from the package of the alias
+        assertHas(files.getValue("go/example.com/lib.kt"), "public typealias Kind = go.example.com.lib.internal.buf.Format\n",
+            "value = \"0\")\npublic external val Gray: ", "fun draw(k: Kind, s: Sink?)\n", "fun <GoRes : Image?, GoOut> GoRes.use(", "fun Sink.flushResult(): Result<Unit>", "kotlin.Int.times(other: Kind): Kind")
+        assertLacks(files.getValue("go/example.com/z.kt"), "GoRes")
+    }
+    @Test fun `P-660 an unexported type with an exported alias has its members, and a type that a bound package declares stays its`() {
+        val lib = hiding(pkg("example.com/lib", types = alias("Own", named("own", "example.com/lib")) + "," + alias("Pub", named("Pub", "example.com/internal/q"))),
+            "example.com/lib", "lib", struct("own", fields = field("N", int)))
+        val text = gen(lib, pkg("example.com/internal/q", types = struct("Pub", fields = field("A", int)))).also {
+            assertHas(it.getValue("go/example.com/internal/q.kt"), "@gokotlin.GoName(name = \"Pub\", pkg = \"example.com/internal/q\")\npublic external class Pub")
+        }.getValue("go/example.com/lib.kt")
+        assertHas(text, "@gokotlin.GoName(name = \"Own\", pkg = \"example.com/lib\")\npublic external class own", "public var n: Int\n", "public typealias Own = own\n")
+    }
     @Test fun `P-643 a pointer to an alias is the pointer to its type`() {
         val own = named("OwnAlias", "p")
         val far = named("Far", "p")

@@ -412,10 +412,8 @@ func main() {
 			}
 //line range_until_least_value.kt:76:5
 		}()
-//line range_until_least_value.kt:76:35
-		random := rt.DefaultRandom
 //line range_until_least_value.kt:76:11
-		fmt.Println(rt.RandomOfRange(random, rt.UntilFirst(0, least), rt.UntilLast(least)))
+		fmt.Println(rt.RandomOfRange(rt.DefaultRandom, rt.UntilFirst(0, least), rt.UntilLast(least)))
 //line range_until_least_value.kt:76:5
 	}()
 	defer func() {

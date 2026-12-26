@@ -174,7 +174,7 @@ func main() {
 	d := []float64{2.0, math.NaN(), -1.0}
 	slices.SortStableFunc(d, func(a float64, b float64) int {
 //line array_sorting.kt:24:7
-		return rt.Compare(a, b)
+		return rt.CompareDoubles(a, b)
 	})
 //line array_sorting.kt:25:5
 	fmt.Println(rt.ToString(d))
@@ -877,7 +877,7 @@ loop25:
 //line array_sorting.kt:33:58
 		for i := 1; i < _t67; i++ {
 //line array_sorting.kt:33:58
-			if rt.Compare(_t65[0], _t65[i]) != 0 {
+			if rt.CompareDoubles(_t65[0], _t65[i]) != 0 {
 //line array_sorting.kt:33:58
 				_t66 = false
 //line array_sorting.kt:33:58
@@ -898,11 +898,13 @@ loop26:
 //line array_sorting.kt:33:102
 	for {
 //line array_sorting.kt:33:102
-		_t70 := len(_t68)
+		list := _t68
+//line array_sorting.kt:33:102
+		_t70 := len(list)
 //line array_sorting.kt:33:102
 		for i := 1; i < _t70; i++ {
 //line array_sorting.kt:33:102
-			if rt.Compare(_t68[0], _t68[i]) != 0 {
+			if !rt.EqDouble(list[0], list[i]) {
 //line array_sorting.kt:33:102
 				_t69 = false
 //line array_sorting.kt:33:102
@@ -927,7 +929,7 @@ loop27:
 //line array_sorting.kt:33:139
 		for i := 1; i < _t73; i++ {
 //line array_sorting.kt:33:139
-			if rt.Compare(_t71[0], _t71[i]) != 0 {
+			if rt.CompareDoubles(_t71[0], _t71[i]) != 0 {
 //line array_sorting.kt:33:139
 				_t72 = false
 //line array_sorting.kt:33:139

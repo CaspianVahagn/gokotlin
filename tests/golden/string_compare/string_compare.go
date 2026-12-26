@@ -73,11 +73,11 @@ func main() {
 	fmt.Println(cmp.Compare(5, 5))
 	fmt.Println(cmp.Compare(7, 3))
 	fmt.Println(int('a') - int('b'))
-	fmt.Println(rt.Compare(2.5, 1.5))
-	fmt.Println(rt.Compare(nan, 1.0))
-	fmt.Println(rt.Compare(1.0, nan))
-	fmt.Println(rt.Compare(0.0, math.Copysign(0, -1)))
-	fmt.Println(rt.Compare(float64(1.5), float64(2.5)))
+	fmt.Println(rt.CompareDoubles(2.5, 1.5))
+	fmt.Println(rt.CompareDoubles(nan, 1.0))
+	fmt.Println(rt.CompareDoubles(1.0, nan))
+	fmt.Println(rt.CompareDoubles(0.0, math.Copysign(0, -1)))
+	fmt.Println(rt.CompareDoubles(float64(1.5), float64(2.5)))
 	people := []*Person{NewPerson("Zoe", 30), NewPerson("Adam", 41), NewPerson("Mia", 25)}
 	fmt.Println(rt.ToString(rt.Sorted(people)))
 	var _t1 *Person

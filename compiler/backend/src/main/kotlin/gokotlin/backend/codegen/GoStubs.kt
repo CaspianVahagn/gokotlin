@@ -101,6 +101,12 @@ class GoStub(
         /** True for a stub struct class, which Kotlin holds as a pointer: it has the zero-value constructor. */
         fun isStruct(c: IrClass): Boolean = c.constructors.any { of(it)?.recv == "zero" }
 
+        /** Why the stubs have no members for the Go type [qualified] (`<import path>.<Name>`), with the [advice] that binds its package; a type of an internal package cannot be bound (P-660). */
+        fun whyUnbound(qualified: String, advice: String): String =
+            if ("internal" in qualified.substringBeforeLast('.').split('/')) "its package is internal, and no bound package exports an alias of it"
+            else if (!qualified.substringAfterLast('.').first().isUpperCase()) "it is not exported, and no bound package exports an alias of it"
+            else "its package is not bound ($advice)"
+
         /** True for a stub interface. */
         fun isInterface(c: IrClass): Boolean = c.kind == ClassKind.INTERFACE
 

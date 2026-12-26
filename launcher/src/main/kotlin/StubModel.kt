@@ -16,7 +16,12 @@ class BindPackage(
     val types: List<BindType>,
     val funcs: List<BindFunc>,
     val values: List<BindValue>,
+    /** P-660: the types of an internal package, or without an exported name, that this package exports an alias of (`model.HiddenPackage`). */
+    val hidden: List<HiddenTypes> = emptyList(),
 )
+
+/** The types of the package [path] (its clause name [name]) that only an exported alias of a bound package can name in Go (P-660). */
+class HiddenTypes(val path: String, val name: String, val types: List<BindType>)
 
 class BindType(
     val name: String,
@@ -33,6 +38,9 @@ class BindType(
     /** P-540: the method set of the Kotlin value in Go, one line per method whose text is the method's identity (`Read([]uint8)(int,error)`), sorted (`model.Type.MethodSet`). */
     val methodSet: List<String> = emptyList(),
 ) {
+    /** P-660: a type of [BindPackage.hidden]: the generated Go writes the exported alias of it ([spellableNames]). Set per generation, as [BindFunc.listed]. */
+    var hidden = false
+
     /** A named interface with no methods, embeds or type-set terms and no type parameters (`type Event any`, P-105): it is `Any?` in Kotlin. */
     val isEmptyInterface: Boolean
         get() {
@@ -118,6 +126,7 @@ fun parseBindPackage(text: String): BindPackage {
     return BindPackage(
         bindStr(m, "path"), bindStr(m, "name"), bindStr(m, "module"), bindStr(m, "moduleVersion"),
         bindList(m, "types").map { bindTypeOf(it) }, bindList(m, "funcs").map { bindFuncOf(it) }, bindList(m, "values").map { bindValueOf(it) },
+        bindList(m, "hidden").map { h -> HiddenTypes(bindStr(h, "path"), bindStr(h, "name"), bindList(h, "types").map { bindTypeOf(it) }) },
     )
 }
 
@@ -211,7 +220,7 @@ private fun typeRefOf(m: JsonObject): TypeRef {
  */
 fun referencedPackagesOf(p: BindPackage): List<String> {
     val found = ArrayList<String>()
-    for (t in p.types) {
+    for (t in p.types + p.hidden.flatMap { it.types }) {
         referencedIn(t.underlying, p.path, found)
         for (tp in t.typeParams) referencedIn(tp.constraint, p.path, found)
         for (f in t.fields) referencedIn(f.type, p.path, found)

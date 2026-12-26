@@ -1087,7 +1087,7 @@ loop11:
 				head = element
 //line iterable_sorting.kt:42:18
 				first = false
-			} else if rt.Compare(head, element) != 0 {
+			} else if rt.CompareDoubles(head, element) != 0 {
 //line iterable_sorting.kt:42:18
 				_t21 = false
 //line iterable_sorting.kt:42:18
@@ -1119,7 +1119,7 @@ loop12:
 				head = element
 //line iterable_sorting.kt:42:47
 				first = false
-			} else if rt.Compare(head, element) != 0 {
+			} else if rt.CompareDoubles(head, element) != 0 {
 //line iterable_sorting.kt:42:47
 				_t23 = false
 //line iterable_sorting.kt:42:47
@@ -1151,7 +1151,7 @@ loop13:
 				head = element
 //line iterable_sorting.kt:42:79
 				first = false
-			} else if rt.Compare(head, element) != 0 {
+			} else if rt.CompareDoubles(head, element) != 0 {
 //line iterable_sorting.kt:42:79
 				_t25 = false
 //line iterable_sorting.kt:42:79
@@ -1183,7 +1183,7 @@ loop14:
 				head = element
 //line iterable_sorting.kt:42:112
 				first = false
-			} else if rt.Compare(float64(head), float64(element)) != 0 {
+			} else if rt.CompareDoubles(float64(head), float64(element)) != 0 {
 //line iterable_sorting.kt:42:112
 				_t27 = false
 //line iterable_sorting.kt:42:112
@@ -1322,98 +1322,98 @@ loop18:
 	}
 //line iterable_sorting.kt:43:5
 	fmt.Println(strconv.FormatBool(_t29) + " " + strconv.FormatBool(_t31) + " " + strconv.FormatBool(_t33) + " " + strconv.FormatBool(_t35))
-	_t36 := Generic[string](rt.SetIterable(map[string]struct{}{"a": {}, "b": {}}))
-//line iterable_sorting.kt:44:51
+	_t36 := Generic[string](rt.LinkedSetOf[string]("a", "b"))
+//line iterable_sorting.kt:44:57
 	var _t37 bool
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 loop19:
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 	for {
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 		first := true
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 		var previous int
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 		for element := 1; element <= 5; element++ {
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 			if !first && cmp.Compare(previous, element) > 0 {
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 				_t37 = false
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 				break loop19
 			}
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 			previous = element
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 			first = false
 		}
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 		_t37 = true
-//line iterable_sorting.kt:44:51
+//line iterable_sorting.kt:44:57
 		break
 	}
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 	var _t38 bool
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 loop20:
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 	for {
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 		first := true
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 		var previous int
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 		for element := 5; element >= 1; element-- {
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 			if !first && cmp.Compare(previous, element) < 0 {
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 				_t38 = false
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 				break loop20
 			}
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 			previous = element
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 			first = false
 		}
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 		_t38 = true
-//line iterable_sorting.kt:44:78
+//line iterable_sorting.kt:44:84
 		break
 	}
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 	_t39 := rt.SliceIterable[rune](append([]rune{}, []rune("ab")...))
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 	var _t40 bool
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 loop21:
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 	for {
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 		first := true
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 		var previous rune
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 		_t41 := _t39.Iterator()
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 		for _t41.HasNext() {
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 			element := _t41.Next()
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 			if !first && cmp.Compare(previous, element) > 0 {
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 				_t40 = false
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 				break loop21
 			}
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 			previous = element
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 			first = false
 		}
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 		_t40 = true
-//line iterable_sorting.kt:44:120
+//line iterable_sorting.kt:44:126
 		break
 	}
 //line iterable_sorting.kt:44:5
@@ -1493,7 +1493,7 @@ loop24:
 //line iterable_sorting.kt:45:124
 		for i := 1; i < _t50; i++ {
 //line iterable_sorting.kt:45:124
-			if rt.Compare(_t48[0], _t48[i]) != 0 {
+			if rt.CompareDoubles(_t48[0], _t48[i]) != 0 {
 //line iterable_sorting.kt:45:124
 				_t49 = false
 //line iterable_sorting.kt:45:124

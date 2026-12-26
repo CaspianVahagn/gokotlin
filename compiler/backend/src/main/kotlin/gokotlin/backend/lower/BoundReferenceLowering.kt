@@ -62,7 +62,8 @@ import java.util.IdentityHashMap
 /**
  * P-644 (GG-002), P-661: the callable references that have no Go function or method value, as the lambda that Kotlin's reference stands for:
  * - `v::x` of a property with a getter is `{ v.x }`;
- * - `v::show` that is adapted (defaults left out, a `vararg`, the result dropped), which arrives as `{ fun adapter(receiver, p0) = receiver.show(p0); v::adapter }`, is `{ p0 -> v.show(p0) }`.
+ * - `v::show` that is adapted (defaults left out, a `vararg`, the result dropped), which arrives as `{ fun adapter(receiver, p0) = receiver.show(p0); v::adapter }`, is `{ p0 -> v.show(p0) }`,
+ *   and `::U` of a constructor or function with defaults `{ p0 -> U(p0) }`.
  *
  * - any other function that is no Go function or method value of the program ([hasGoValue]): `v::scaled` of an extension is `{ p0 -> v.scaled(p0) }`, `::V` is `{ p0 -> V(p0) }`,
  *   `::println` is `{ p0 -> println(p0) }`, a member with type parameters, a function of the standard library or of a Go package;
@@ -136,7 +137,13 @@ class BoundReferenceLowering : GoktLowering {
             val adapter = expression.statements[0] as? IrSimpleFunction ?: return expression
             val reference = expression.statements[1] as? IrFunctionReference ?: return expression
             val i = reference.arguments.indexOfFirst { it != null }
-            if (i < 0 || adapter.isSuspend || reference.symbol != adapter.symbol || reference.arguments.count { it != null } != 1) return expression
+            if (adapter.isSuspend || reference.symbol != adapter.symbol || reference.arguments.count { it != null } > 1) return expression
+            if (i < 0) {
+                // `xs.map(::U)` of a constructor with defaults: no receiver, the adapter is the lambda, which an inline function takes in as any other
+                adapter.name = SpecialNames.ANONYMOUS
+                adapter.origin = IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+                return lambda(expression, adapter)
+            }
             val receiver = adapter.parameters[i]
             return captured(reference.arguments[i]!!, receiver.type) { read ->
                 adapter.parameters = adapter.parameters.filter { it !== receiver }
@@ -155,9 +162,10 @@ class BoundReferenceLowering : GoktLowering {
             if ((target as? IrSimpleFunction)?.isSuspend == true || target.parameters.any { it.kind == IrParameterKind.Context }) return expression
             val companion = (target.parent as? IrClass)?.isCompanion == true && (target as? IrSimpleFunction)?.isFakeOverride == false
             val dispatch = target.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
-            if (companion && dispatch >= 0 && isUser(target) && expression.arguments[dispatch] is IrGetObjectValue && target.parameters.none { it.kind == IrParameterKind.ExtensionReceiver }) {
+            val receiver = expression.arguments.getOrNull(dispatch) as? IrGetObjectValue
+            if (companion && receiver != null && isUser(target) && target.parameters.none { it.kind == IrParameterKind.ExtensionReceiver }) {
                 expression.arguments[dispatch] = null
-                return expression
+                return initialised(receiver, expression)
             }
             if (hasGoValue(expression, target)) return expression
             val own = (expression.type as? IrSimpleType)?.arguments?.map { it.typeOrNull ?: return expression } ?: return expression
@@ -243,18 +251,24 @@ class BoundReferenceLowering : GoktLowering {
         /** The lambda that [make] builds, which reads the value of [receiver] by the expressions of its argument: [receiver] again when every read finds the same, else a temporary of [type]. */
         private fun captured(receiver: IrExpression, type: IrType, make: (() -> IrExpression) -> IrExpression): IrExpression {
             if (isStable(receiver)) return make { receiver.deepCopyWithSymbols() }
+            if (receiver is IrGetObjectValue) return initialised(receiver, make { receiver.deepCopyWithSymbols() })
             val tmp = buildVariable(parents.last(), receiver.startOffset, receiver.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("receiver"), type)
             tmp.initializer = receiver
             val lambda = make { IrGetValueImpl(receiver.startOffset, receiver.endOffset, tmp.symbol) }
             return IrBlockImpl(receiver.startOffset, receiver.endOffset, lambda.type, null, listOf(tmp, lambda))
         }
 
+        /** [value] after the first use of the object [receiver], which runs its initialiser: Kotlin initialises it where the reference is, not at the first call. */
+        private fun initialised(receiver: IrGetObjectValue, value: IrExpression): IrExpression =
+            if (isInertObject(receiver.symbol.owner)) value else IrBlockImpl(receiver.startOffset, receiver.endOffset, value.type, null, listOf(receiver, value))
+
         private fun isLambdaParameterName(name: String) = name.length > 1 && name[0] == 'p' && name.drop(1).all { it.isDigit() }
 
         private fun isStable(e: IrExpression): Boolean = when (e) {
             // a name that a parameter of the lambda has too (`p0`) would hide the receiver in Go
             is IrGetValue -> e.symbol.owner.let { (it is IrValueParameter || it is IrVariable && !it.isVar) && !isLambdaParameterName(it.name.asString()) }
-            is IrConst, is IrGetObjectValue -> true
+            is IrConst -> true
+            is IrGetObjectValue -> isInertObject(e.symbol.owner) // else [initialised]
             is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isStable(e.argument)
             else -> false
         }

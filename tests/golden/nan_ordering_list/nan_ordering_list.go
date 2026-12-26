@@ -42,7 +42,7 @@ func main() {
 	l := []float64{1.0, nan, 3.0, 2.0}
 	slices.SortStableFunc(l, func(a float64, b float64) int {
 //line nan_ordering_list.kt:8:7
-		return rt.Compare(b, a)
+		return rt.CompareDoubles(b, a)
 	})
 //line nan_ordering_list.kt:8:25
 	fmt.Println(rt.ToString(l))
@@ -152,7 +152,7 @@ func main() {
 //line nan_ordering_list.kt:21:16
 	slices.SortStableFunc(result, func(a *P, b *P) int {
 //line nan_ordering_list.kt:21:16
-		return rt.Compare(a.D, b.D)
+		return rt.CompareDoubles(a.D, b.D)
 	})
 //line nan_ordering_list.kt:21:34
 	result_1 := make([]string, 0, len(result))
@@ -167,7 +167,7 @@ func main() {
 //line nan_ordering_list.kt:22:16
 	slices.SortStableFunc(result_2, func(a *P, b *P) int {
 //line nan_ordering_list.kt:22:16
-		return rt.Compare(b.D, a.D)
+		return rt.CompareDoubles(b.D, a.D)
 	})
 //line nan_ordering_list.kt:22:44
 	result_3 := make([]string, 0, len(result_2))
@@ -192,7 +192,7 @@ func main() {
 //line nan_ordering_list.kt:23:16
 			key := ps[i].D
 //line nan_ordering_list.kt:23:16
-			if rt.Compare(key, bestKey) > 0 {
+			if rt.CompareDoubles(key, bestKey) > 0 {
 //line nan_ordering_list.kt:23:16
 				best = ps[i]
 //line nan_ordering_list.kt:23:16
@@ -225,7 +225,7 @@ func main() {
 //line nan_ordering_list.kt:24:16
 			key := ps[i].D
 //line nan_ordering_list.kt:24:16
-			if rt.Compare(key, bestKey) < 0 {
+			if rt.CompareDoubles(key, bestKey) < 0 {
 //line nan_ordering_list.kt:24:16
 				best = ps[i]
 //line nan_ordering_list.kt:24:16
@@ -259,7 +259,7 @@ func main() {
 //line nan_ordering_list.kt:25:16
 		key := ps[i].D
 //line nan_ordering_list.kt:25:16
-		if rt.Compare(key, bestKey) > 0 {
+		if rt.CompareDoubles(key, bestKey) > 0 {
 //line nan_ordering_list.kt:25:16
 			best_4 = ps[i]
 //line nan_ordering_list.kt:25:16
@@ -283,7 +283,7 @@ func main() {
 //line nan_ordering_list.kt:26:16
 		key := ps[i].D
 //line nan_ordering_list.kt:26:16
-		if rt.Compare(key, bestKey_1) < 0 {
+		if rt.CompareDoubles(key, bestKey_1) < 0 {
 //line nan_ordering_list.kt:26:16
 			best_5 = ps[i]
 //line nan_ordering_list.kt:26:16
@@ -329,7 +329,7 @@ func main() {
 	m := append([]*P{}, ps...)
 	slices.SortStableFunc(m, func(a *P, b *P) int {
 //line nan_ordering_list.kt:30:7
-		return rt.Compare(a.D, b.D)
+		return rt.CompareDoubles(a.D, b.D)
 	})
 //line nan_ordering_list.kt:30:34
 	result_4 := make([]string, 0, len(m))
@@ -342,7 +342,7 @@ func main() {
 	fmt.Println(rt.ToString(result_4))
 	slices.SortStableFunc(m, func(a *P, b *P) int {
 //line nan_ordering_list.kt:31:7
-		return rt.Compare(b.D, a.D)
+		return rt.CompareDoubles(b.D, a.D)
 	})
 //line nan_ordering_list.kt:31:44
 	result_5 := make([]string, 0, len(m))
@@ -358,7 +358,7 @@ func main() {
 	fl := []float32{1.0, fnan, 3.0, 2.0}
 	slices.SortStableFunc(fl, func(a float32, b float32) int {
 //line nan_ordering_list.kt:35:8
-		return rt.Compare(float64(b), float64(a))
+		return rt.CompareDoubles(float64(b), float64(a))
 	})
 //line nan_ordering_list.kt:35:26
 	fmt.Println(rt.ToString(fl))
@@ -404,7 +404,7 @@ func main() {
 //line nan_ordering_list.kt:40:16
 	slices.SortStableFunc(result_6, func(a *Q, b *Q) int {
 //line nan_ordering_list.kt:40:16
-		return rt.Compare(float64(a.F), float64(b.F))
+		return rt.CompareDoubles(float64(a.F), float64(b.F))
 	})
 //line nan_ordering_list.kt:40:34
 	result_7 := make([]string, 0, len(result_6))
@@ -419,7 +419,7 @@ func main() {
 //line nan_ordering_list.kt:41:16
 	slices.SortStableFunc(result_8, func(a *Q, b *Q) int {
 //line nan_ordering_list.kt:41:16
-		return rt.Compare(float64(b.F), float64(a.F))
+		return rt.CompareDoubles(float64(b.F), float64(a.F))
 	})
 //line nan_ordering_list.kt:41:44
 	result_9 := make([]string, 0, len(result_8))

@@ -19,7 +19,7 @@ class StubFile(val path: String, val text: String)
  * they can have one.
  */
 fun generateStubs(packages: List<BindPackage>, nonNull: List<String>, qualifiers: List<String> = emptyList(), warn: (String) -> Unit): List<StubFile> {
-    val sorted = packages.sortedBy { it.path }
+    val sorted = withHiddenTypes(packages).sortedBy { it.path }
     val index = PackageIndex(sorted)
     resolveNonNull(sorted, nonNull, warn)
     resolveNilParams(sorted)
@@ -35,6 +35,32 @@ fun generateStubs(packages: List<BindPackage>, nonNull: List<String>, qualifiers
     return second.run()
 }
 
+/**
+ * P-660: [packages] and the packages of their [BindPackage.hidden] types: a type of an internal package is a declaration of that package (a stub file of its own), one without an
+ * exported name a declaration of the package that is bound already. A type that two packages export an alias of is declared once; one that a bound package declares itself stays its.
+ */
+private fun withHiddenTypes(packages: List<BindPackage>): List<BindPackage> {
+    val added = HashMap<String, MutableList<BindType>>()
+    val names = HashMap<String, String>()
+    val paths = ArrayList<String>()
+    val bound = packages.map { it.path }.toSet()
+    for (p in packages) for (h in p.hidden) {
+        if (h.path !in names) paths.add(h.path)
+        names[h.path] = h.name
+        val types = added.getOrPut(h.path) { ArrayList() }
+        val declared = packages.firstOrNull { it.path == h.path }?.types ?: emptyList()
+        for (t in h.types) {
+            if (types.any { it.name == t.name } || declared.any { it.name == t.name }) continue
+            t.hidden = true
+            types.add(t)
+        }
+    }
+    if (paths.isEmpty()) return packages
+    fun more(path: String): List<BindType> = added[path].orEmpty().sortedBy { it.name }
+    return packages.map { p -> if (more(p.path).isEmpty()) p else BindPackage(p.path, p.name, p.module, p.moduleVersion, p.types + more(p.path), p.funcs, p.values) } +
+        paths.filter { it !in bound }.map { BindPackage(it, names[it]!!, "", "", more(it), emptyList(), emptyList()) }
+}
+
 /** `, pkgName = "tea"` when the package clause name of [path] is not the one its import path suggests (P-103). */
 fun stubPkgNameArgument(path: String, name: String): String = if (name.isEmpty() || name == goDefaultPackageName(path)) "" else ", pkgName = \"$name\""
 
@@ -45,7 +71,7 @@ private class StubGeneration(val index: PackageIndex, val packages: List<BindPac
     private val spellable = spellableNames(packages, TypeMapper(index, "", emptySet(), OpaqueTypes()))
 
     fun run(): List<StubFile> {
-        val bodies = packages.map { p -> Pair(p.path, PackageStub(p, index, shadow[p.path] ?: emptySet(), opaque).generate()) }
+        val bodies = packages.map { p -> Pair(p.path, PackageStub(p, index, shadow[p.path] ?: emptySet(), opaque, spellable).generate()) }
         val qualified = qualifiedPackages(bodies)
         // opaque types go to the file of their package, a package that was not bound gets a file of its own
         val files = ArrayList<StubFile>()
@@ -385,7 +411,7 @@ private class Signature(
 private class Promoted(val field: BindField?, val method: BindMethod?, val via: String, val fromInterface: Boolean)
 
 /** The declarations of one Go package as Kotlin text. A [Unmappable] type anywhere in a declaration drops that declaration with an `// omitted:` comment. */
-private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow: Set<String>, opaque: OpaqueTypes) {
+private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow: Set<String>, opaque: OpaqueTypes, val spellable: Map<String, SpellableName>) {
     val types = TypeMapper(index, pkg.path, shadow, opaque)
     val top = NameScope(emptyList())
 
@@ -408,12 +434,10 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             val text = type(t)
             members.add(text)
             val omitted = text.startsWith("// omitted")
-            if (!omitted && (t.kind == "interface" || t.kind == "struct" || (t.kind == "named" && !isAliasable(t)))) {
-                val c = closer(t)
-                if (c != null) members.add(c)
-            }
-            if (!omitted && t.kind == "interface") members.addAll(interfaceTwins(t))
-            if (!omitted && t.kind == "named") members.addAll(integerExtensions(t))
+            // P-660: the extensions of a type that only an alias names are imported from the package of the alias
+            if (!omitted && t.kind == "alias") hiddenTarget(t)?.let { members.addAll(extensions(it)) }
+            if (omitted || goName(t) != null) continue
+            members.addAll(extensions(t))
         }
         // P-295: the functions, variables and constants once more for the qualifier object; a member named like one of `Any` would hide it (`toString()`), so only the import by name reaches it
         val qualifierMembers = ArrayList<String>()
@@ -430,6 +454,42 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val source = if (pkg.module == "std" || pkg.module.isEmpty()) "standard library" else "module ${pkg.module}${if (pkg.moduleVersion.isEmpty()) "" else "@" + pkg.moduleVersion}"
         val names = top.names() + pkg.types.map { stubEscape(it.name) }
         return PackageBody(pkg.path, pkg.module, source, members, qualifierMembers, names, pkg.name)
+    }
+
+    /** The declarations beside the class of [t]: `use` of a type that can be closed, the twins of an interface, the arithmetic of a number. */
+    fun extensions(t: BindType): List<String> {
+        val out = ArrayList<String>()
+        if (t.kind == "interface" || t.kind == "struct" || (t.kind == "named" && !isAliasable(t))) {
+            val c = closer(t)
+            if (c != null) out.add(c)
+        }
+        if (t.kind == "interface") out.addAll(interfaceTwins(t))
+        if (t.kind == "named") out.addAll(integerExtensions(t))
+        return out
+    }
+
+    /** P-660: the name that Go code writes for [t] when it cannot write the type's own ([BindType.hidden]), else null. */
+    fun goName(t: BindType): SpellableName? = if (t.hidden) spellable[pkg.path + " " + t.name] else null
+
+    /** The arguments `name` and `pkg` of the annotation of the class or alias of [t]. */
+    fun goNameArguments(t: BindType): String {
+        val s = goName(t)
+        return "name = \"${s?.name ?: t.name}\", pkg = \"${s?.pkg ?: pkg.path}\"${stubPkgNameArgument(s?.pkg ?: pkg.path, s?.pkgName ?: pkg.name)}"
+    }
+
+    /** P-660: the [BindType.hidden] type that Go code writes as the alias [t], under the name of the alias; null for any other alias. */
+    fun hiddenTarget(t: BindType): BindType? {
+        val ref = types.unaliased(t.underlying ?: return null)
+        if (ref.kind != "named" || ref.pkg.isEmpty()) return null
+        val d = index.type(ref.pkg, ref.name) ?: return null
+        val s = if (d.hidden) spellable[ref.pkg + " " + ref.name] else null
+        if (s == null || s.pkg != pkg.path || s.name != t.name) return null
+        if (d.kind == "interface" && ref.pkg != pkg.path) {
+            // the class is in the stub of the other package: its methods get the names that they have there
+            val scope = NameScope(RESERVED_MEMBERS)
+            for (m in d.methods) if (m.typeParams.isEmpty()) kotlinNames.add(Pair(m, scope.claim(m.name, stubLowerCamel(m.name))))
+        }
+        return BindType(t.name, d.kind, d.underlying, d.doc, d.typeParams, d.fields, d.methods, d.implements, d.implementedBy, d.methodSet)
     }
 
     /** The Kotlin name [top] gave the function or value of the Go name [goName] (the last claim of it), or the Go name. */
@@ -508,7 +568,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
     fun emptyInterface(t: BindType): String {
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
-        sb.append("public typealias ${stubEscape(t.name)} = @gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}) ${types.std("Any")}?")
+        sb.append("public typealias ${stubEscape(t.name)} = @gokotlin.GoNamedType(${goNameArguments(t)}) ${types.std("Any")}?")
         return sb.toString()
     }
 
@@ -520,7 +580,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val name = stubEscape(t.name)
         val tps = typeParameters(t.typeParams)
         // P-287: no `@GoNamedType` for a func type with the `fn:` conversion: Kotlin's function value is not that Go type (it has `rt.GoError` where Go has `error`), so Go cannot convert it to the named type
-        val named = if (t.kind == "named" && types.funcAliasConv(t) == null) "@gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}) " else ""
+        val named = if (t.kind == "named" && types.funcAliasConv(t) == null) "@gokotlin.GoNamedType(${goNameArguments(t)}) " else ""
         // P-287: the `?` of `GoError?` is the result's, not the alias's
         val bare = if (t.kind == "named" && types.funcAliasConv(t) != null) target else target.removeSuffix("?")
         sb.append("public typealias $name$tps = $named${if (bare.isEmpty()) target else bare}")
@@ -580,7 +640,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         kdoc(t.doc, "", sb)
         // a named type that is not a struct is the Go value itself in Kotlin, not a pointer to one (S5-07)
         val tokens = typeTokens(t.typeParams, typeRefsOf(t), HashMap())
-        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}${if (t.kind == "named") ", recv = \"value\"" else ""}${underlyingArgument(t)}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
+        sb.append("@gokotlin.GoName(${goNameArguments(t)}${if (t.kind == "named") ", recv = \"value\"" else ""}${underlyingArgument(t)}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
         sb.append("public external ${if (isInterface) "interface" else "class"} ${stubEscape(t.name)}${typeParameters(t.typeParams)}")
         val allSupers = (supers + structural).map { it.first }
         if (allSupers.isNotEmpty()) sb.append(" : ").append(allSupers.joinToString(", "))
@@ -862,8 +922,17 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
     fun placeConv(t: TypeRef): String {
         val c = types.conv(t)
         if (t.kind == "slice" || !c.startsWith("!")) return c
-        if (c.startsWith("!?")) throw Unmappable("the Go type ${c.removePrefix("!?")} is held by value but its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it)")
+        if (c.startsWith("!?")) throw Unmappable(unboundValue(c.removePrefix("!?")))
         throw Unmappable("no conversion between Go and Kotlin yet for this type (${t.kind})")
+    }
+
+    /** Why a value of the Go type [qualified] of a package that is not bound has no Kotlin form; a type that no other module can name (P-660) cannot be bound either. */
+    private fun unboundValue(qualified: String): String {
+        val path = qualified.substringBeforeLast(".")
+        return "the Go type $qualified is held by value but " +
+            if (isInternalPackage(path)) "its package is internal, and no bound package exports an alias of it"
+            else if (!isExportedName(qualified.substringAfterLast("."))) "it is not exported, and no bound package exports an alias of it"
+            else "its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it)"
     }
 
     fun field(f: BindField, scope: NameScope, via: String): String {

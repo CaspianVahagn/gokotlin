@@ -12,13 +12,13 @@ import (
 //line double_compareto_total_order.kt:3:1
 func Cmp(a float64, b float64) []bool {
 //line double_compareto_total_order.kt:3:163
-	return []bool{rt.Compare(a, b) > 0, rt.Compare(a, b) < 0, rt.Compare(a, b) >= 0, rt.Compare(a, b) <= 0, rt.Compare(a, b) == 0, rt.Compare(a, b) != 0}
+	return []bool{rt.CompareDoubles(a, b) > 0, rt.CompareDoubles(a, b) < 0, rt.CompareDoubles(a, b) >= 0, rt.CompareDoubles(a, b) <= 0, rt.CompareDoubles(a, b) == 0, rt.CompareDoubles(a, b) != 0}
 }
 
 //line double_compareto_total_order.kt:5:1
 func CmpF(a float32, b float32) []bool {
 //line double_compareto_total_order.kt:5:162
-	return []bool{rt.Compare(float64(a), float64(b)) > 0, rt.Compare(float64(a), float64(b)) < 0, rt.Compare(float64(a), float64(b)) >= 0, rt.Compare(float64(a), float64(b)) <= 0, rt.Compare(float64(a), float64(b)) == 0, rt.Compare(float64(a), float64(b)) != 0}
+	return []bool{rt.CompareDoubles(float64(a), float64(b)) > 0, rt.CompareDoubles(float64(a), float64(b)) < 0, rt.CompareDoubles(float64(a), float64(b)) >= 0, rt.CompareDoubles(float64(a), float64(b)) <= 0, rt.CompareDoubles(float64(a), float64(b)) == 0, rt.CompareDoubles(float64(a), float64(b)) != 0}
 }
 
 //line double_compareto_total_order.kt:7:1
@@ -39,14 +39,14 @@ func main() {
 	defer rt.Uncaught()
 	nan := math.NaN()
 	nanF := float32(math.NaN())
-	fmt.Println(rt.Compare(nan, 1.0) > 0)
-	fmt.Println(rt.Compare(1.0, nan) < 0)
-	fmt.Println(rt.Compare(nan, nan) == 0)
-	fmt.Println(rt.Compare(math.Copysign(0, -1), 0.0) < 0)
-	fmt.Println(rt.Compare(float64(nanF), float64(1.0)) > 0)
-	fmt.Println(rt.Compare(float64(1.0), float64(nanF)) < 0)
-	fmt.Println(rt.Compare(float64(nanF), float64(nanF)) == 0)
-	fmt.Println(rt.Compare(float64(float32(math.Copysign(0, -1))), float64(0.0)) < 0)
+	fmt.Println(rt.CompareDoubles(nan, 1.0) > 0)
+	fmt.Println(rt.CompareDoubles(1.0, nan) < 0)
+	fmt.Println(rt.CompareDoubles(nan, nan) == 0)
+	fmt.Println(rt.CompareDoubles(math.Copysign(0, -1), 0.0) < 0)
+	fmt.Println(rt.CompareDoubles(float64(nanF), float64(1.0)) > 0)
+	fmt.Println(rt.CompareDoubles(float64(1.0), float64(nanF)) < 0)
+	fmt.Println(rt.CompareDoubles(float64(nanF), float64(nanF)) == 0)
+	fmt.Println(rt.CompareDoubles(float64(float32(math.Copysign(0, -1))), float64(0.0)) < 0)
 	// the operators stay IEEE
 	fmt.Println(nan > 1.0)
 	fmt.Println(nan == nan)
@@ -63,8 +63,8 @@ func main() {
 	fmt.Println(rt.ToString(Ops(math.Copysign(0, -1), 0.0)))
 	// mixed operand types meet in the wider one
 	i := 1
-	fmt.Println(rt.Compare(nan, float64(i)) > 0)
-	fmt.Println(rt.Compare(float64(nanF), 1.0) > 0)
+	fmt.Println(rt.CompareDoubles(nan, float64(i)) > 0)
+	fmt.Println(rt.CompareDoubles(float64(nanF), 1.0) > 0)
 	fmt.Println(nan > float64(i))
 	fmt.Println(rt.ToString(Ints(2, 1)))
 	// the Double key overloads of maxBy / minBy (P-402) through `compareTo(...) > 0`
@@ -84,7 +84,7 @@ func main() {
 //line double_compareto_total_order.kt:44:16
 		key := ps[i_1]
 //line double_compareto_total_order.kt:44:16
-		if rt.Compare(key, bestKey) > 0 {
+		if rt.CompareDoubles(key, bestKey) > 0 {
 //line double_compareto_total_order.kt:44:16
 			best = ps[i_1]
 //line double_compareto_total_order.kt:44:16
@@ -108,7 +108,7 @@ func main() {
 //line double_compareto_total_order.kt:45:16
 		key := ps[i_2]
 //line double_compareto_total_order.kt:45:16
-		if rt.Compare(key, bestKey_1) < 0 {
+		if rt.CompareDoubles(key, bestKey_1) < 0 {
 //line double_compareto_total_order.kt:45:16
 			best_1 = ps[i_2]
 //line double_compareto_total_order.kt:45:16
@@ -134,7 +134,7 @@ func main() {
 //line double_compareto_total_order.kt:46:31
 		key := _t3[i_3]
 //line double_compareto_total_order.kt:46:31
-		if rt.Compare(key, bestKey_2) < 0 {
+		if rt.CompareDoubles(key, bestKey_2) < 0 {
 //line double_compareto_total_order.kt:46:31
 			best_2 = _t3[i_3]
 //line double_compareto_total_order.kt:46:31

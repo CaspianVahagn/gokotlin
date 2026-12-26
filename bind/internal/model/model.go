@@ -21,6 +21,20 @@ type Package struct {
 	Types     []Type  `json:"types"`
 	Funcs     []Func  `json:"funcs"`
 	Values    []Value `json:"values"`
+	// Hidden are the packages of the types that Go code elsewhere cannot write under
+	// their own name and that this package exports an alias of (P-660), sorted by path.
+	Hidden []HiddenPackage `json:"hidden,omitempty"`
+}
+
+// HiddenPackage describes the types of one package that an exported alias of the
+// bound package names although the package is internal or the type is not exported
+// (`type ImageBuf = image.ImageBuf` of gg/internal/image, `type Own = own`).
+type HiddenPackage struct {
+	Path string `json:"path"`
+	Name string `json:"name"`
+	// Types are the named types as Package.Types has them, sorted by name. No generic
+	// type is among them: an alias may order its type parameters differently.
+	Types []Type `json:"types"`
 }
 
 // Type is an exported type declaration.

@@ -211,10 +211,11 @@ object Operators {
             val int = go("kotlin.Int") ?: return null
             return Binary("-", Conversion(int, l.expr, pos), Conversion(int, r.expr, pos), pos)
         }
-        if (wide == "kotlin.Double") return Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(a, b), pos = pos)
+        // P-650: not `rt.Compare`, which boxes its operands: an inlined `a < b` of a type parameter is often in a loop
+        if (wide == "kotlin.Double") return Call(Selector(Ident(imports.use(Templates.RT)), "CompareDoubles"), listOf(a, b), pos = pos)
         if (wide == "kotlin.Float") {
             val d = go("kotlin.Double") ?: return null
-            return Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(Conversion(d, a, pos), Conversion(d, b, pos)), pos = pos)
+            return Call(Selector(Ident(imports.use(Templates.RT)), "CompareDoubles"), listOf(Conversion(d, a, pos), Conversion(d, b, pos)), pos = pos)
         }
         return Call(Selector(Ident(imports.use("cmp")), "Compare"), listOf(a, b), pos = pos)
     }
@@ -231,14 +232,14 @@ object Operators {
     }
 
     /**
-     * `a.compareTo(b) <op> 0` as the Go comparison `a <op> b`; operands of different numeric types meet in the wider one. P-408: for an
-     * explicit `compareTo`, not the operator `a < b`, a `Double` / `Float` keeps Kotlin's total order, `rt.Compare(a, b) <op> 0` (NaN greatest and equal to
-     * itself, -0.0 < 0.0), which Go's operators on floats are not ([explicit]); integers and `Char` order the same either way and stay `a <op> b`. A `Boolean` is
+     * `a.compareTo(b) <op> 0` as the Go comparison `a <op> b`; operands of different numeric types meet in the wider one. P-408: a
+     * `Double` / `Float` keeps Kotlin's total order, `rt.CompareDoubles(a, b) <op> 0` (NaN greatest and equal to
+     * itself, -0.0 < 0.0), which Go's operators on floats are not; integers and `Char` order the same either way and stay `a <op> b`. A `Boolean` is
      * `rt.CompareBools(a, b) <op> 0` (P-496).
      */
-    fun compare(op: String, l: Operand, r: Operand, pos: SourcePos?, imports: ImportRegistry, explicit: Boolean = false): GoExpr? {
+    fun compare(op: String, l: Operand, r: Operand, pos: SourcePos?, imports: ImportRegistry): GoExpr? {
         val wide = wider(l, r) ?: return null
-        if (wide == "kotlin.Boolean" || explicit && (wide == "kotlin.Double" || wide == "kotlin.Float")) return Binary(op, compareCall(wide, l, r, pos, imports) ?: return null, BasicLit.int(0, pos), pos)
+        if (wide == "kotlin.Boolean" || wide == "kotlin.Double" || wide == "kotlin.Float") return Binary(op, compareCall(wide, l, r, pos, imports) ?: return null, BasicLit.int(0, pos), pos)
         return Binary(op, convTo(l, wide, pos) ?: return null, convTo(r, wide, pos) ?: return null, pos)
     }
 

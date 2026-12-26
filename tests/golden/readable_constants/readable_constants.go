@@ -751,7 +751,7 @@ func main() {
 //line readable_constants.kt:138:192
 	fmt.Println(rt.FormatDouble(TENTH * float64(STEPS)))
 //line readable_constants.kt:138:216
-	fmt.Println(rt.Compare(LIMIT, WHOLE))
+	fmt.Println(rt.CompareDoubles(LIMIT, WHOLE))
 //line readable_constants.kt:138:249
 	fmt.Println(rt.HashDouble(LIMIT) == rt.HashDouble(3.0))
 	fmt.Println(MASK & 0x1F)

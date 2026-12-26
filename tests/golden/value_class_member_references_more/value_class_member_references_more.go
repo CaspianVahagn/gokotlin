@@ -50,7 +50,7 @@ func (v V) Area() float64 {
 //line value_class_member_references_more.kt:10:14
 func (v V) CompareTo(other V) int {
 //line value_class_member_references_more.kt:10:65
-	return rt.Compare(v.X, other.X)
+	return rt.CompareDoubles(v.X, other.X)
 }
 
 //line value_class_member_references_more.kt:11:13
@@ -578,7 +578,7 @@ func main() {
 //line value_class_member_references_more.kt:76:16
 	slices.SortStableFunc(result_8, func(a V, b V) int {
 //line value_class_member_references_more.kt:76:16
-		return rt.Compare(a.X, b.X)
+		return rt.CompareDoubles(a.X, b.X)
 	})
 //line value_class_member_references_more.kt:76:5
 	fmt.Println(rt.ToString(result_8))
