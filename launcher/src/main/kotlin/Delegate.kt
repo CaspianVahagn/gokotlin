@@ -10,6 +10,8 @@ import go.os.signal.notify
 import go.os.stderr
 import go.os.stdin
 import go.os.stdout
+import go.os.removeAll
+import go.path.filepath.base
 import go.path.filepath.dir
 import go.path.filepath.join
 import go.syscall.SIGTERM
@@ -46,18 +48,25 @@ fun ensureBind(s: Settings, version: String): String {
     val api = join(bin, if (go.runtime.GOOS == "windows") "gokt-api.exe" else "gokt-api")
     if (isFile(exe) && isFile(api)) return exe
     if (lookPathResult("go").isFailure) throw GoktException("go is not on PATH: gokt needs Go 1.26 or newer to bind Go packages (https://go.dev/dl/)")
-    ensureDir(bin)
     note("installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@${goVersionOf(version)})")
-    // P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
-    var attempt = goInstallBind(bin, version, "GOPROXY=off")
-    if (attempt.first != 0 || !isFile(exe) || !isFile(api)) attempt = goInstallBind(bin, version, null)
-    val code = attempt.first
-    val text = attempt.second
-    // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
-    if (verboseOutput() || code != 0) {
-        if (text.isNotEmpty()) eprintln(text)
+    // P-646: into a directory of its own, then each binary renamed into `bin`: two processes never write the same file, and a killed one leaves no half written binary
+    val work = stagingDir(bin, "install")
+    try {
+        val built = listOf(join(work, base(exe)), join(work, base(api)))
+        // P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
+        var attempt = goInstallBind(work, version, "GOPROXY=off")
+        if (attempt.first != 0 || built.any { !isFile(it) }) attempt = goInstallBind(work, version, null)
+        val code = attempt.first
+        val text = attempt.second
+        // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
+        if (verboseOutput() || code != 0) {
+            if (text.isNotEmpty()) eprintln(text)
+        }
+        if (code != 0 || built.any { !isFile(it) }) throw GoktException("go install of gokt-bind $version failed (exit $code)" + indexHint(text) + offlineHint(text))
+        for (file in built) installFile(file, join(bin, base(file)))
+    } finally {
+        removeAll(work)
     }
-    if (code != 0 || !isFile(exe) || !isFile(api)) throw GoktException("go install of gokt-bind $version failed (exit $code)" + indexHint(text) + offlineHint(text))
     return exe
 }
 

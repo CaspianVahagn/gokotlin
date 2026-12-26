@@ -550,56 +550,44 @@ func Random() {
 	fmt.Println(slices.Equal(result, result_3))
 	fmt.Println(a.Double() < 1.0 && a.DoubleBetween(2.0, 3.0) >= 2.0 && a.Float() < 1.0 && a.LongBetween(0, 5) < 5)
 	fmt.Println(len(rt.DefaultRandom.Bytes(4)))
-	_t1 := rt.DefaultRandom
-//line numbers_random_ranges.kt:92:5
-	fmt.Println(rt.RandomInRange(_t1, 1, 1))
+	fmt.Println(rt.RandomInRange(rt.DefaultRandom, 1, 1))
 	fmt.Println(strings.ContainsRune("abc", rt.RandomRune("abc", rt.DefaultRandom)))
-	_t2 := []int{1, 2, 3}
-//line numbers_random_ranges.kt:94:29
-	random := rt.DefaultRandom
+	_t1 := []int{1, 2, 3}
 //line numbers_random_ranges.kt:94:29
 	result_1 := &[]int{}
 //line numbers_random_ranges.kt:94:29
-	*result_1 = slices.Grow(*result_1, len(_t2))
+	*result_1 = slices.Grow(*result_1, len(_t1))
 //line numbers_random_ranges.kt:94:29
-	for _, element := range _t2 {
+	for _, element := range _t1 {
 //line numbers_random_ranges.kt:94:29
 		*result_1 = append(*result_1, element)
 	}
 //line numbers_random_ranges.kt:94:29
 	result_4 := result_1
 //line numbers_random_ranges.kt:94:29
-	rt.Shuffle(*result_4, random)
+	rt.Shuffle(*result_4, rt.DefaultRandom)
 //line numbers_random_ranges.kt:94:5
 	fmt.Println(len(*result_4))
 	fmt.Println(rt.RandomElement([]int{1, 2, 3}, rt.DefaultRandom) > 0)
-	_t3 := []int{}
+	_t2 := []int{}
 //line numbers_random_ranges.kt:96:30
-	random_1 := rt.DefaultRandom
+	var _t3 *int
 //line numbers_random_ranges.kt:96:30
-	var _t4 *int
+	if len(_t2) != 0 {
 //line numbers_random_ranges.kt:96:30
-	if len(_t3) != 0 {
-//line numbers_random_ranges.kt:96:30
-		_t4 = rt.Ptr(rt.RandomElement(_t3, random_1))
+		_t3 = rt.Ptr(rt.RandomElement(_t2, rt.DefaultRandom))
 	}
 //line numbers_random_ranges.kt:96:5
-	fmt.Println(rt.StrInt(_t4))
-	_t5 := []int{3, 1, 2}
+	fmt.Println(rt.StrInt(_t3))
+	_t4 := []int{3, 1, 2}
 //line numbers_random_ranges.kt:97:44
-	rt.Shuffle(_t5, rt.DefaultRandom)
+	rt.Shuffle(_t4, rt.DefaultRandom)
 //line numbers_random_ranges.kt:97:5
-	fmt.Println(len(_t5))
-	random_2 := rt.DefaultRandom
-//line numbers_random_ranges.kt:98:20
-	_t6 := rt.RandomOfRange(random_2, 1, 5)
+	fmt.Println(len(_t4))
+	_t5 := rt.RandomOfRange(rt.DefaultRandom, 1, 5)
 //line numbers_random_ranges.kt:98:5
-	fmt.Println(_t6 >= 1 && _t6 <= 5)
-	random_3 := rt.DefaultRandom
-//line numbers_random_ranges.kt:99:5
-	fmt.Println(rt.RandomOfRange(random_3, 'a', 'c') <= 'c')
-	random_4 := rt.DefaultRandom
-//line numbers_random_ranges.kt:100:20
+	fmt.Println(_t5 >= 1 && _t5 <= 5)
+	fmt.Println(rt.RandomOfRange(rt.DefaultRandom, 'a', 'c') <= 'c')
 	result_2 := &[]int{}
 //line numbers_random_ranges.kt:100:20
 	*result_2 = slices.Grow(*result_2, 5)
@@ -611,32 +599,26 @@ func Random() {
 //line numbers_random_ranges.kt:100:20
 	result_5 := result_2
 //line numbers_random_ranges.kt:100:20
-	rt.Shuffle(*result_5, random_4)
+	rt.Shuffle(*result_5, rt.DefaultRandom)
 //line numbers_random_ranges.kt:100:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(*result_5)))
-	_t7 := map[int]struct{}{7: {}}
+	_t6 := map[int]struct{}{7: {}}
 //line numbers_random_ranges.kt:101:22
-	random_5 := rt.DefaultRandom
+	result_6 := make([]int, 0, len(_t6))
 //line numbers_random_ranges.kt:101:22
-	result_6 := make([]int, 0, len(_t7))
-//line numbers_random_ranges.kt:101:22
-	for element := range _t7 {
+	for element := range _t6 {
 //line numbers_random_ranges.kt:101:22
 		result_6 = append(result_6, element)
 	}
 //line numbers_random_ranges.kt:101:5
-	fmt.Println(rt.RandomElement(result_6, random_5))
-	_t8 := []int{7}
+	fmt.Println(rt.RandomElement(result_6, rt.DefaultRandom))
+	_t7 := []int{7}
 //line numbers_random_ranges.kt:102:27
-	random_6 := rt.DefaultRandom
-//line numbers_random_ranges.kt:102:27
-	_t9 := rt.RandomElement(_t8, random_6)
+	_t8 := rt.RandomElement(_t7, rt.DefaultRandom)
 //line numbers_random_ranges.kt:102:49
-	_t10 := []int{1}
-//line numbers_random_ranges.kt:102:49
-	random_7 := rt.DefaultRandom
+	_t9 := []int{1}
 //line numbers_random_ranges.kt:102:5
-	fmt.Println(_t9 + rt.RandomElement(_t10, random_7))
+	fmt.Println(_t8 + rt.RandomElement(_t9, rt.DefaultRandom))
 	arr := []int{1, 2, 3}
 	rt.Shuffle(arr, rt.DefaultRandom)
 	fmt.Println(rt.ToString(rt.SortedOrdered(arr)))
@@ -644,15 +626,15 @@ func Random() {
 //line numbers_random_ranges.kt:106:5
 		defer func() {
 //line numbers_random_ranges.kt:106:5
-			if _t11 := recover(); _t11 != nil {
+			if _t10 := recover(); _t10 != nil {
 //line numbers_random_ranges.kt:106:5
-				switch rt.ToThrowable(_t11).(type) {
+				switch rt.ToThrowable(_t10).(type) {
 				case rt.IllegalArgumentException:
 //line numbers_random_ranges.kt:106:78
 					fmt.Println("empty")
 				default:
 //line numbers_random_ranges.kt:106:5
-					panic(_t11)
+					panic(_t10)
 				}
 			}
 //line numbers_random_ranges.kt:106:5
@@ -665,15 +647,15 @@ func Random() {
 //line numbers_random_ranges.kt:107:5
 		defer func() {
 //line numbers_random_ranges.kt:107:5
-			if _t12 := recover(); _t12 != nil {
+			if _t11 := recover(); _t11 != nil {
 //line numbers_random_ranges.kt:107:5
-				switch rt.ToThrowable(_t12).(type) {
+				switch rt.ToThrowable(_t11).(type) {
 				case rt.NoSuchElementException:
 //line numbers_random_ranges.kt:107:84
 					fmt.Println("none")
 				default:
 //line numbers_random_ranges.kt:107:5
-					panic(_t12)
+					panic(_t11)
 				}
 			}
 //line numbers_random_ranges.kt:107:5
@@ -684,23 +666,21 @@ func Random() {
 	}()
 	defer func() {
 //line numbers_random_ranges.kt:108:5
-		if _t13 := recover(); _t13 != nil {
+		if _t12 := recover(); _t12 != nil {
 //line numbers_random_ranges.kt:108:5
-			switch rt.ToThrowable(_t13).(type) {
+			switch rt.ToThrowable(_t12).(type) {
 			case rt.NoSuchElementException:
 //line numbers_random_ranges.kt:108:74
 				fmt.Println("none")
 			default:
 //line numbers_random_ranges.kt:108:5
-				panic(_t13)
+				panic(_t12)
 			}
 		}
 //line numbers_random_ranges.kt:108:5
 	}()
-//line numbers_random_ranges.kt:108:26
-	random_8 := rt.DefaultRandom
 //line numbers_random_ranges.kt:108:11
-	fmt.Println(rt.RandomOfRange(random_8, 1, 0))
+	fmt.Println(rt.RandomOfRange(rt.DefaultRandom, 1, 0))
 }
 
 //line numbers_random_ranges.kt:111:1

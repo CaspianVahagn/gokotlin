@@ -365,7 +365,7 @@ public inline fun String.asSequence(): kotlin.sequences.Sequence<Char> = toList(
 
 public inline fun String.withIndex(): Iterable<IndexedValue<Char>> = toList().withIndex()
 
-public inline fun String.zip(other: String): List<Pair<Char, Char>> = toList().zip(other.toList())
+public inline infix fun String.zip(other: String): List<Pair<Char, Char>> = toList().zip(other.toList())
 
 public inline fun <V> String.zip(other: String, transform: (a: Char, b: Char) -> V): List<V> = toList().zip(other.toList(), transform)
 

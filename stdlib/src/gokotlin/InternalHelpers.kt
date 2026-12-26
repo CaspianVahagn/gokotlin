@@ -173,3 +173,20 @@ public fun compareIgnoreCase(a: String, b: String): Int
 /** The bytes of the last code point of [text] (P-500), 1 for an invalid last byte. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastRuneWidth(\$0)")
 public fun lastRuneWidth(text: String): Int
+
+/** P-647: what a `tryReceive()` whose value nothing uses becomes: a `select` that takes a value when one is there. */
+public inline fun <T> RecvChan<T>.dropReceive() {
+    select {
+        onReceive(this@dropReceive) { }
+        default { }
+    }
+}
+
+/** [dropReceive] of a channel of a struct by value (`time.After`, `Ticker.C`). */
+@kotlin.internal.LowPriorityInOverloadResolution
+public inline fun <T> RecvValChan<T>.dropReceive() {
+    select {
+        onReceive(this@dropReceive) { }
+        default { }
+    }
+}

@@ -19,8 +19,15 @@ The functions of arrays that are still missing exist, and three places of readab
 - out: `toByteArray(Charsets.UTF_8)` (Q496); `CharSequence` as a type of user code (Q1051)
 
 ## Acceptance criteria
-- [ ] Goldens with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Goldens with the output of JVM Kotlin
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 Nothing here is silently wrong.
+
+## Completion note
+- Date: 2026-12-26
+- Summary: `stdlib/src/kotlin/collections/ArraySorting.kt` (golden `array_sorting`); `ExperimentalStdlibApi` declared so that `@OptIn` of `allEqual` compiles; `rt.DefaultRandom` is passed to an inlined function without a local (`ReturnableBlocks`); the redundant conversion warning of `chunked` / `windowed` transforms is dropped (`ConversionNoise`, FIR, before fir2ir).
+- Deviations from ticket/spec: the `_t1` of `a.last().code - b.last().code` was already gone at the start of the ticket. `sortWith(comparator, fromIndex, toIndex)` is not provided. The sorts take `Array<T>`, not `Array<out T>`.
+- Findings / open questions added: P-650, P-652
+- Verification: golden `array_sorting` (output of JVM Kotlin), `numbers_random_ranges` updated.

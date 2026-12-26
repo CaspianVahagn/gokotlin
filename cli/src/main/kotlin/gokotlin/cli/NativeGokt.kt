@@ -170,16 +170,22 @@ object NativeGokt {
         val version = BuildInfo.goVersion // the Go version: go install ...@ and the tag gokt/vX.Y.Z
         err.println("gokt: installing the native gokt $version (go install $MODULE@$version)")
         val cache = cacheProxy(go, env)
-        var attempt = (if (cache == null) null else goInstall(go, bin, version, cache, env, err)) ?: Pair(1, "")
         val target = bin.resolve(exe)
-        if (attempt.first != 0 || !Files.isRegularFile(target)) attempt = goInstall(go, bin, version, null, env, err) ?: return null
-        val code = attempt.first
-        // the `go: downloading ...` lines are shown only when it fails or GOKT_VERBOSE=1 (P-89)
-        if ((code != 0 || verboseEnabled(env)) && attempt.second.isNotEmpty()) err.println(attempt.second)
-        if (code != 0 || !Files.isRegularFile(target)) {
-            err.println("gokt: go install of the native gokt $version failed (exit $code)" + BindSetup.offlineHint(attempt.second))
-            return null
+        // P-646: built in a directory of its own, then renamed into bin
+        val installed = BindSetup.stagedInstall(bin, listOf(exe), err) { work ->
+            val built = work.resolve(exe)
+            var attempt = (if (cache == null) null else goInstall(go, work, version, cache, env, err)) ?: Pair(1, "")
+            if (attempt.first != 0 || !Files.isRegularFile(built)) attempt = goInstall(go, work, version, null, env, err) ?: return@stagedInstall false
+            val code = attempt.first
+            // the `go: downloading ...` lines are shown only when it fails or GOKT_VERBOSE=1 (P-89)
+            if ((code != 0 || verboseEnabled(env)) && attempt.second.isNotEmpty()) err.println(attempt.second)
+            if (code != 0 || !Files.isRegularFile(built)) {
+                err.println("gokt: go install of the native gokt $version failed (exit $code)" + BindSetup.offlineHint(attempt.second))
+                return@stagedInstall false
+            }
+            true
         }
+        if (!installed) return null
         return target
     }
 

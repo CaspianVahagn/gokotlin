@@ -1063,9 +1063,9 @@ public inline fun <T> ArraySource<T>.toTypedArray(): Array<T> = asList().toTyped
 public inline fun <T> ArraySource<ArraySource<T>>.flatten(): List<T> = asList().flatMap { it.asList() }
 
 /** Pairs with the elements of another array, as many as the shorter one has. */
-public inline fun <T, R> ArraySource<T>.zip(other: ArraySource<R>): List<Pair<T, R>> = asList().zip(other.asList())
+public inline infix fun <T, R> ArraySource<T>.zip(other: ArraySource<R>): List<Pair<T, R>> = asList().zip(other.asList())
 public inline fun <T, R, V> ArraySource<T>.zip(other: ArraySource<R>, transform: (a: T, b: R) -> V): List<V> = asList().zip(other.asList(), transform)
-public inline fun <T, R> Iterable<T>.zip(other: ArraySource<R>): List<Pair<T, R>> = zip(other.asList())
+public inline infix fun <T, R> Iterable<T>.zip(other: ArraySource<R>): List<Pair<T, R>> = zip(other.asList())
 
 @GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
 public operator fun BooleanArray.plus(element: Boolean): BooleanArray

@@ -132,7 +132,7 @@ public inline fun <T> Comparator<T>.thenByDescending(crossinline selector: (T) -
 }
 
 /** This order, and for the values it calls equal the order of [other]. */
-public inline fun <T> Comparator<T>.then(other: Comparator<in T>): Comparator<T> {
+public inline infix fun <T> Comparator<T>.then(other: Comparator<in T>): Comparator<T> {
     val first = this
     return Comparator { a, b ->
         val c = first.compare(a, b)
@@ -147,7 +147,7 @@ public inline fun <T> Comparator<T>.reversed(): Comparator<T> {
 }
 
 /** This order, and for the values it calls equal the opposite order of [other] (P-502). */
-public inline fun <T> Comparator<T>.thenDescending(other: Comparator<in T>): Comparator<T> {
+public inline infix fun <T> Comparator<T>.thenDescending(other: Comparator<in T>): Comparator<T> {
     val first = this
     return Comparator { a, b ->
         val c = first.compare(a, b)

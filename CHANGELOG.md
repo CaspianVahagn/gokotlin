@@ -4,6 +4,16 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### New
+
+- P-610: `sortWith`, `sortBy`, `sortByDescending`, `sortedArrayWith` of an `Array<T>`; `isSorted*`, `allEqual*` and `contentHashCode()` of every array. No "Redundant call of conversion method" warning for `it.toString()` in the transform of `chunked` / `windowed` of a `String` (Kotlin's transform gets a `CharSequence`).
+- P-642: `a zip b` (every `zip` without a transform), `then` / `thenDescending` of a `Comparator` and `compareTo` of a `Comparable` are `infix`, as in Kotlin.
+
+### Fixed
+
+- P-646: several `gokt` commands started at once after an update no longer break each other's download (`rename ...: no such file or directory`); a killed download blocks nothing, and a file system error is a message of `gokt`, no stack trace. The same for `gokt-bind` and the native `gokt` that `gokt-jvm` installs.
+- P-647: `ch.trySend(v)` and `ch.tryReceive()` as a statement compile (was Go that does not compile): a `select` with an empty `default` and no variable.
+
 ## v0.20.0-alpha (2026-12-26)
 
 More of Kotlin's standard library, text by characters, and shorter Go. Lists, arrays, strings, numbers and random values have most of the functions of Kotlin; the constants, literals and comments of the source stand in the generated Go, which is 0.6 to 3.3 % shorter in seven projects.
