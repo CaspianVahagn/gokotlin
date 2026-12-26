@@ -20,6 +20,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-681: a top-level name of a test file no longer renames receivers, type parameters or result names of the main code (`c_ *Convex` under `gokt test`): a main file is the same Go under `gokt build` and `gokt test`.
+- A compiler temporary that only copies a variable is no longer kept because a lambda next to it has a parameter of that name (`_t1 := a; slices.SortStableFunc(_t1, func(a, b string) ...)` is `slices.SortStableFunc(a, ...)`).
 - P-670: after a `go mod tidy` before the first build, `gokt` writes the `require` of `rt` again (was a warning that the generated Go was not type-checked). In a source checkout, two `gokt-jvm` commands at once no longer fail with `Exec failed, error: 2`.
 - P-651: the channel functions on a nullable channel (`ch?.trySend(v)`, `ch?.tryReceive()`, `send`, `receive`, `receiveOk`, `close`), also of a `SendChan?` / `RecvChan?`, compile.
 - P-646: several `gokt` commands started at once after an update no longer break each other's download (`rename ...: no such file or directory`); a killed download blocks nothing, and a file system error is a message of `gokt`, no stack trace. The same for `gokt-bind` and the native `gokt` that `gokt-jvm` installs.

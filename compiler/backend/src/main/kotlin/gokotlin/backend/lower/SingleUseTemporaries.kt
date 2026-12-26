@@ -14,7 +14,6 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
@@ -44,7 +43,7 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  *    crosses nothing that runs code or may fail; one that runs code crosses only what is stable;
  *  - `e` is evaluated when it was before: an `e` that runs code or may fail does not move into a branch, the right side of `&&` / `||`, or a `try`;
  *  - the operands to the right of the read, which Go does not order with it, read nothing that `e` may change and run nothing that may change `e`;
- *  - no declaration between takes the name of a local that `e` reads.
+ *  - no declaration between takes the name of a local that `e` reads (the parameters and locals of a lambda are not between: the read is outside it).
  *
  * A temporary that is never read keeps its initializer (`f(xs[9])` of an inline `f` that ignores its argument still fails). Only the temporaries of the compiler are touched
  * (`IR_TEMPORARY_VARIABLE`, Go's `_t<n>`): a parameter of a lambda, `it` and every local of the program stay variables that a debugger shows.
@@ -292,8 +291,9 @@ class SingleUseTemporaries : GoktLowering {
                 for (st in list) st.accept(object : IrVisitorVoid() {
                     override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
                     override fun visitVariable(declaration: IrVariable) { if (declaration.name.asString() in names) found = true; super.visitVariable(declaration) }
-                    override fun visitValueParameter(declaration: IrValueParameter) { if (declaration.name.asString() in names) found = true }
-                    override fun visitSimpleFunction(declaration: IrSimpleFunction) { if (declaration.name.asString() in names) found = true; super.visitSimpleFunction(declaration) }
+                    // the names inside a function or lambda end with it, and the read is never inside one ([place]): `slices.SortStableFunc(a, func(a, b string) int {...})`
+                    override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+                    override fun visitSimpleFunction(declaration: IrSimpleFunction) { if (declaration.name.asString() in names) found = true }
                 }, null)
                 return found
             }
