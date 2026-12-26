@@ -70,6 +70,8 @@ tasks.test {
     // P-250: the nested builds create no start-up cache in ~/.gokt/aot (the one test of the cache sets its own GOKT_HOME and turns it on)
     environment("GOKT_AOT", "off")
     inputs.dir(file("src/main"))
+    // the nested builds run the installed compiler and `rt`: without these inputs the tests counted as up to date after a change of the compiler
+    inputs.files(fileTree("../cli/build/install/gokt"), fileTree("../rt") { include("**/*.go", "go.mod") }).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(file("../tests/main-detection")) // the corpus of ProgramFileTest (P-206)
     testLogging { events("passed", "skipped", "failed"); showStandardStreams = false }
 }
