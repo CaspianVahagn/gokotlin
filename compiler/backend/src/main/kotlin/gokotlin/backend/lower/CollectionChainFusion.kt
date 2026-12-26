@@ -202,7 +202,7 @@ private fun classify(call: IrCall): Op? {
     if (ext < 0) return null
     val declared = f.parameters[ext].type
     // P-497: one body for every collection (`Iterable<T>.map`, `C.onEach` of a `C : Iterable<T>`): what the loop walks is decided by the static type of the receiver of this call
-    val generic = declared.classOrNull?.owner?.kotlinFqName?.asString().let { it == "kotlin.collections.Iterable" || it == "kotlin.collections.Collection" } ||
+    val generic = declared.classOrNull?.owner?.kotlinFqName?.asString().let { it == "kotlin.collections.Iterable" || it == "kotlin.collections.Collection" || it == "kotlin.ArraySource" } ||
         (declared.classifierOrNull as? IrTypeParameterSymbol)?.owner?.superTypes?.any { it.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.collections.Iterable" } == true
     val recv = when ((if (generic) call.arguments[ext]?.type else declared)?.classOrNull?.owner?.kotlinFqName?.asString()) {
         "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.enums.EnumEntries" -> Recv.LIST

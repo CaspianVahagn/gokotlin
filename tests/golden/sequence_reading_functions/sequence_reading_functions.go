@@ -126,13 +126,11 @@ func Attempt(f func() any) {
 
 //line sequence_reading_functions.kt:15:1
 func Early() int {
-	_t1 := slices.Values([]int{1, 2, 3})
-//line sequence_reading_functions.kt:16:25
 	{
 //line sequence_reading_functions.kt:16:25
 		result := map[int]int{}
 //line sequence_reading_functions.kt:16:25
-		for it := range _t1 {
+		for it := range slices.Values([]int{1, 2, 3}) {
 //line sequence_reading_functions.kt:16:45
 			if it == 2 {
 //line sequence_reading_functions.kt:16:54

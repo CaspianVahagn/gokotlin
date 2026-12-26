@@ -98,11 +98,9 @@ func (r *R) F(xs ...int) int {
 //line vararg_spread_overrides.kt:5:56
 	total := 0
 //line vararg_spread_overrides.kt:5:56
-	_t1 := len(xs)
+	for _, element := range xs {
 //line vararg_spread_overrides.kt:5:56
-	for i := 0; i < _t1; i++ {
-//line vararg_spread_overrides.kt:5:56
-		total += xs[i]
+		total += element
 	}
 //line vararg_spread_overrides.kt:5:61
 	return total
@@ -128,22 +126,8 @@ func NewRd1() *Rd1 {
 
 //line vararg_spread_overrides.kt:7:27
 func (r *Rd1) G(xs ...string) string {
-//line vararg_spread_overrides.kt:7:65
-	joined := new(strings.Builder)
-//line vararg_spread_overrides.kt:7:65
-	_t1 := len(xs)
-//line vararg_spread_overrides.kt:7:65
-	for i := 0; i < _t1; i++ {
-//line vararg_spread_overrides.kt:7:65
-		if i > 0 {
-//line vararg_spread_overrides.kt:7:65
-			joined.WriteString("+")
-		}
-//line vararg_spread_overrides.kt:7:65
-		joined.WriteString(xs[i])
-	}
 //line vararg_spread_overrides.kt:7:82
-	return joined.String()
+	return strings.Join(xs, "+")
 }
 
 //line vararg_spread_overrides.kt:7:1

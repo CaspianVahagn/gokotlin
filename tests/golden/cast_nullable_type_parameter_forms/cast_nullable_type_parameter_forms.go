@@ -260,7 +260,7 @@ type Lz[T_ any] struct {
 //line cast_nullable_type_parameter_forms.kt:19:12
 func NewLz[T_ any](f func() T_) *Lz[T_] {
 //line cast_nullable_type_parameter_forms.kt:19:12
-	return &Lz[T_]{F: f, v: rt.None[T_](), has: false}
+	return &Lz[T_]{F: f, v: rt.None[T_]()}
 }
 
 //line cast_nullable_type_parameter_forms.kt:19:95
@@ -620,22 +620,12 @@ func main() {
 	})
 //line cast_nullable_type_parameter_forms.kt:48:3
 	T("isT", func() any {
-//line cast_nullable_type_parameter_forms.kt:48:14
-		_t1 := strconv.FormatBool(true) + "truefalse" + strconv.FormatBool(false) + "true" + strconv.FormatBool(true) + "true"
 //line cast_nullable_type_parameter_forms.kt:48:146
 		NewV("a")
-//line cast_nullable_type_parameter_forms.kt:48:14
-		_t2 := _t1 + strconv.FormatBool(true)
-//line cast_nullable_type_parameter_forms.kt:48:14
-		_t3 := _t2 + strconv.FormatBool(true)
 //line cast_nullable_type_parameter_forms.kt:48:179
 		NewD(1)
-//line cast_nullable_type_parameter_forms.kt:48:14
-		_t4 := _t3 + strconv.FormatBool(true)
-//line cast_nullable_type_parameter_forms.kt:48:14
-		_t5 := _t4 + strconv.FormatBool(true)
 //line cast_nullable_type_parameter_forms.kt:48:223
-		return _t5 + strconv.FormatBool(true)
+		return strconv.FormatBool(true) + "truefalse" + strconv.FormatBool(false) + "true" + strconv.FormatBool(true) + "true" + strconv.FormatBool(true) + strconv.FormatBool(true) + strconv.FormatBool(true) + strconv.FormatBool(true) + strconv.FormatBool(true)
 	})
 //line cast_nullable_type_parameter_forms.kt:49:3
 	T("asT", func() any {

@@ -24,14 +24,12 @@ func NewZ[A any](xs []A) *Z[A] {
 //line ../Lib.kt:5:47
 func (z *Z[A]) Next() A {
 //line ../Lib.kt:5:66
-	_t1 := z.Xs
-//line ../Lib.kt:5:66
-	if len(_t1) == 0 {
+	if len(z.Xs) == 0 {
 //line ../Lib.kt:5:66
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line ../Lib.kt:5:73
-	return _t1[0]
+	return z.Xs[0]
 }
 
 //line ../Lib.kt:5:1

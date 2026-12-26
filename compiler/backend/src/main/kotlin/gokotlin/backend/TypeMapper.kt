@@ -1239,7 +1239,7 @@ object TypeMapper {
 
     private fun regexQualifier(): String = goQualifier.get()?.invoke("github.com/CaspianVahagn/gokotlin/rt/regex", null) ?: "regex"
 
-    private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder"
+    private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder" + "kotlin.random.Random"
 
     /** True for a nullable [NIL_POINTER_STDLIB] class, whose Go type is nil-able ([isNilable]). */
     fun isNilablePointerStdlib(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && fqName(type.makeNotNull()) in NIL_POINTER_STDLIB
@@ -1555,6 +1555,8 @@ object TypeMapper {
     /** Arrays are Go slices (S1-06): `Array<T>` is `[]T` (`out T` of a `vararg` too), `IntArray` is `[]int`. */
     private fun arrayType(type: IrType): GoType? {
         val fq = fqName(type) ?: return null
+        // P-503: the common supertype of the arrays (kotlin.ArraySource) is what an `if` of two different array types has; as `Any`
+        if (fq == "kotlin.ArraySource") return GoType.Named(null, "any")
         if (!Builtins.isArrayClass(fq)) return null
         val elem: GoType? = if (fq == "kotlin.Array") ((type as IrSimpleType).arguments.singleOrNull() as? IrTypeProjection)?.type?.let(::map)
         else mapFq(fq.removeSuffix("Array"))
@@ -1566,6 +1568,8 @@ object TypeMapper {
         fq == "kotlin.text.StringBuilder" -> GoType.Pointer(GoType.Named("strings", "Builder"))
         // P-333: the byte buffer is the Go `*rt.ByteBuilder` (rt/bytebuilder.go)
         fq == "kotlin.text.ByteBuilder" -> GoType.Pointer(GoType.Named("rt", "ByteBuilder"))
+        // P-503: `Random` is the Go `*rt.Random` (rt/random.go)
+        fq == "kotlin.random.Random" -> GoType.Pointer(GoType.Named("rt", "Random"))
         // P-515 (ADR-0062): `Regex` and what it gives are types of rt/regex; the groups and `destructured` of a match are the match
         fq in REGEX_TYPES -> GoType.Pointer(GoType.Named(regexQualifier(), REGEX_TYPES.getValue(fq)))
         // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup` (its constructor template imports `sync`)

@@ -85,11 +85,9 @@ func (d *Derived) Place(ids []int, gap int) string {
 //line vararg_not_last_shapes.kt:13:77
 	total := 0
 //line vararg_not_last_shapes.kt:13:77
-	_t1 := len(ids)
+	for _, element := range ids {
 //line vararg_not_last_shapes.kt:13:77
-	for i := 0; i < _t1; i++ {
-//line vararg_not_last_shapes.kt:13:77
-		total += ids[i]
+		total += element
 	}
 //line vararg_not_last_shapes.kt:13:131
 	return "derived" + strconv.Itoa(total) + "/" + strconv.Itoa(gap) + ":" + d.BaseBase.Place(ids, gap)
@@ -97,17 +95,8 @@ func (d *Derived) Place(ids []int, gap int) string {
 
 //line vararg_not_last_shapes.kt:25:1
 func Ref(xs []string, suffix string) string {
-//line vararg_not_last_shapes.kt:25:57
-	joined := new(strings.Builder)
-//line vararg_not_last_shapes.kt:25:57
-	_t1 := len(xs)
-//line vararg_not_last_shapes.kt:25:57
-	for i := 0; i < _t1; i++ {
-//line vararg_not_last_shapes.kt:25:57
-		joined.WriteString(xs[i])
-	}
 //line vararg_not_last_shapes.kt:25:82
-	return joined.String() + suffix
+	return strings.Join(xs, "") + suffix
 }
 
 //line vararg_not_last_shapes.kt:27:1
@@ -192,11 +181,9 @@ func Later(ctx context.Context, xs []int, k int) int {
 //line vararg_not_last_shapes.kt:35:53
 	total := 0
 //line vararg_not_last_shapes.kt:35:53
-	_t1 := len(xs)
+	for _, element := range xs {
 //line vararg_not_last_shapes.kt:35:53
-	for i := 0; i < _t1; i++ {
-//line vararg_not_last_shapes.kt:35:53
-		total += xs[i]
+		total += element
 	}
 //line vararg_not_last_shapes.kt:35:62
 	return total * k
@@ -210,17 +197,8 @@ func Trace(s string) string {
 
 //line vararg_not_last_shapes.kt:42:1
 func Order(xs []string, a string, b string) string {
-//line vararg_not_last_shapes.kt:42:65
-	joined := new(strings.Builder)
-//line vararg_not_last_shapes.kt:42:65
-	_t1 := len(xs)
-//line vararg_not_last_shapes.kt:42:65
-	for i := 0; i < _t1; i++ {
-//line vararg_not_last_shapes.kt:42:65
-		joined.WriteString(xs[i])
-	}
 //line vararg_not_last_shapes.kt:42:89
-	return joined.String() + a + b
+	return strings.Join(xs, "") + a + b
 }
 
 //line vararg_not_last_shapes.kt:48:9
@@ -236,59 +214,11 @@ func main() {
 		}
 //line vararg_not_last_shapes.kt:51:5
 		fmt.Println(NewDerived().Place([]int{}, 1))
-//line vararg_not_last_shapes.kt:53:13
-		_t1 := []string{"a", "b"}
-//line vararg_not_last_shapes.kt:53:13
-		joined := new(strings.Builder)
-//line vararg_not_last_shapes.kt:53:13
-		_t2 := len(_t1)
-//line vararg_not_last_shapes.kt:53:13
-		for i := 0; i < _t2; i++ {
-//line vararg_not_last_shapes.kt:53:13
-			if i > 0 {
-//line vararg_not_last_shapes.kt:53:13
-				joined.WriteString(",")
-			}
-//line vararg_not_last_shapes.kt:53:13
-			joined.WriteString(_t1[i])
-		}
 //line vararg_not_last_shapes.kt:53:5
-		fmt.Println(joined.String())
-		_t3 := []string{}
-//line vararg_not_last_shapes.kt:54:13
-		joined_1 := new(strings.Builder)
-//line vararg_not_last_shapes.kt:54:13
-		_t4 := len(_t3)
-//line vararg_not_last_shapes.kt:54:13
-		for i := 0; i < _t4; i++ {
-//line vararg_not_last_shapes.kt:54:13
-			if i > 0 {
-//line vararg_not_last_shapes.kt:54:13
-				joined_1.WriteString("-")
-			}
-//line vararg_not_last_shapes.kt:54:13
-			joined_1.WriteString(_t3[i])
-		}
-//line vararg_not_last_shapes.kt:54:5
-		fmt.Println(joined_1.String())
+		fmt.Println(strings.Join([]string{"a", "b"}, ","))
+		fmt.Println(strings.Join([]string{}, "-"))
 		arr := []string{"x", "y"}
-		_t5 := slices.Clone(arr)
-//line vararg_not_last_shapes.kt:56:13
-		joined_2 := new(strings.Builder)
-//line vararg_not_last_shapes.kt:56:13
-		_t6 := len(_t5)
-//line vararg_not_last_shapes.kt:56:13
-		for i := 0; i < _t6; i++ {
-//line vararg_not_last_shapes.kt:56:13
-			if i > 0 {
-//line vararg_not_last_shapes.kt:56:13
-				joined_2.WriteString("+")
-			}
-//line vararg_not_last_shapes.kt:56:13
-			joined_2.WriteString(_t5[i])
-		}
-//line vararg_not_last_shapes.kt:56:5
-		fmt.Println(joined_2.String())
+		fmt.Println(strings.Join(slices.Clone(arr), "+"))
 		t := 0
 //line vararg_not_last_shapes.kt:57:13
 		for _, it := range []int{1, 2, 3} {
@@ -305,11 +235,9 @@ func main() {
 //line vararg_not_last_shapes.kt:62:59
 			total := 0
 //line vararg_not_last_shapes.kt:62:59
-			_t1 := len(parts)
+			for _, element := range parts {
 //line vararg_not_last_shapes.kt:62:59
-			for i := 0; i < _t1; i++ {
-//line vararg_not_last_shapes.kt:62:59
-				total += parts[i]
+				total += element
 			}
 //line vararg_not_last_shapes.kt:62:72
 			return total * scale
@@ -327,14 +255,14 @@ func main() {
 		fmt.Println(Later(ctx, []int{1, 2}, 10))
 		// named arguments in another order than declared: evaluated in source order
 //line vararg_not_last_shapes.kt:75:23
-		_t7 := Trace("b")
+		_t1 := Trace("b")
 //line vararg_not_last_shapes.kt:75:5
-		fmt.Println(Order([]string{Trace("x1"), Trace("x2")}, Trace("a"), _t7))
-		_t8 := []string{Trace("e1")}
+		fmt.Println(Order([]string{Trace("x1"), Trace("x2")}, Trace("a"), _t1))
+		_t2 := []string{Trace("e1")}
 //line vararg_not_last_shapes.kt:76:36
-		_t9 := Trace("b")
+		_t3 := Trace("b")
 //line vararg_not_last_shapes.kt:76:5
-		fmt.Println(Order(_t8, Trace("a"), _t9))
+		fmt.Println(Order(_t2, Trace("a"), _t3))
 //line vararg_not_last_shapes.kt:78:5
 		fmt.Println(Ref([]string{"p", "q"}, "!"))
 		fmt.Println(Ref([]string{}, "!"))

@@ -47,11 +47,9 @@ type Named struct {
 //line go_iface_delegation.kt:14:12
 func NewNamed(w io.Writer, name string) *Named {
 //line go_iface_delegation.kt:14:12
-	n := &Named{}
+	n := &Named{Name: name}
 //line go_iface_delegation.kt:14:1
 	n.writer_ = w
-//line go_iface_delegation.kt:14:24
-	n.Name = name
 //line go_iface_delegation.kt:14:12
 	return n
 }
@@ -196,7 +194,7 @@ type Count struct {
 //line go_iface_delegation.kt:18:12
 func NewCount(r io.Reader) *Count {
 //line go_iface_delegation.kt:18:12
-	return &Count{r: r, Calls: 0}
+	return &Count{r: r}
 }
 
 //line go_iface_delegation.kt:20:14

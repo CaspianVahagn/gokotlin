@@ -142,7 +142,7 @@ object EmptyVarargs {
     internal fun nonNullSlice(t: IrType): Boolean {
         if (t !is IrSimpleType || t.isMarkedNullable()) return false
         val fq = t.classFqName?.asString() ?: return false
-        return Builtins.isArrayClass(fq) || fq in READ_ONLY_LISTS
+        return Builtins.isArrayClass(fq) || fq in READ_ONLY_LISTS || fq == "kotlin.ArraySource"
     }
 
     /** A type that cannot hold an array: a primitive, `String`, `Unit`, `IntRange` (also nullable). */

@@ -169,3 +169,7 @@ public fun replaceFirstIgnoreCase(s: String, old: String, new: String): String
 
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CompareIgnoreCase(\$0, \$1)")
 public fun compareIgnoreCase(a: String, b: String): Int
+
+/** The bytes of the last code point of [text] (P-500), 1 for an invalid last byte. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastRuneWidth(\$0)")
+public fun lastRuneWidth(text: String): Int

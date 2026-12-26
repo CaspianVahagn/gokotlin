@@ -77,12 +77,10 @@ func (b *Box[K, V]) Put(k K, v V) rt.Opt[V] {
 
 //line linked_map_operations.kt:3:86
 func (b *Box[K, V]) All() []K {
-//line linked_map_operations.kt:3:107
-	_t1 := b.M
 //line linked_map_operations.kt:3:114
-	result := make([]K, 0, _t1.Len())
+	result := make([]K, 0, b.M.Len())
 //line linked_map_operations.kt:3:114
-	for element := range _t1.All() {
+	for element := range b.M.All() {
 //line linked_map_operations.kt:3:114
 		result = append(result, element)
 	}
@@ -228,8 +226,6 @@ func main() {
 //line linked_map_operations.kt:17:52
 	fmt.Println(len(result_8))
 //line linked_map_operations.kt:17:86
-	_t1 := []string{"q"}
-//line linked_map_operations.kt:17:86
 	result_9 := map[string]struct{}{}
 //line linked_map_operations.kt:17:86
 	for x_3 := range s.All() {
@@ -237,14 +233,12 @@ func main() {
 		result_9[x_3] = struct{}{}
 	}
 //line linked_map_operations.kt:17:86
-	for _, x_4 := range _t1 {
+	for _, x_4 := range []string{"q"} {
 //line linked_map_operations.kt:17:86
 		result_9[x_4] = struct{}{}
 	}
 //line linked_map_operations.kt:17:77
 	fmt.Println(len(result_9))
-//line linked_map_operations.kt:17:119
-	_t2 := map[string]struct{}{"w": {}}
 //line linked_map_operations.kt:17:119
 	result_10 := map[string]struct{}{}
 //line linked_map_operations.kt:17:119
@@ -253,18 +247,16 @@ func main() {
 		result_10[element] = struct{}{}
 	}
 //line linked_map_operations.kt:17:119
-	for element_1 := range _t2 {
+	for element_1 := range map[string]struct{}{"w": {}} {
 //line linked_map_operations.kt:17:119
 		result_10[element_1] = struct{}{}
 	}
 //line linked_map_operations.kt:17:110
 	fmt.Println(len(result_10))
 //line linked_map_operations.kt:17:155
-	_t3 := map[string]struct{}{"a": {}, "m": {}}
-//line linked_map_operations.kt:17:155
 	others := map[string]struct{}{}
 //line linked_map_operations.kt:17:155
-	for element := range _t3 {
+	for element := range map[string]struct{}{"a": {}, "m": {}} {
 //line linked_map_operations.kt:17:155
 		others[element] = struct{}{}
 	}
@@ -281,8 +273,6 @@ func main() {
 //line linked_map_operations.kt:17:146
 	fmt.Println(len(result_1))
 //line linked_map_operations.kt:17:200
-	_t4 := map[string]struct{}{"a": {}}
-//line linked_map_operations.kt:17:200
 	result_12 := map[string]struct{}{}
 //line linked_map_operations.kt:17:200
 	for element := range s.All() {
@@ -290,13 +280,13 @@ func main() {
 		result_12[element] = struct{}{}
 	}
 //line linked_map_operations.kt:17:200
-	for element_3 := range _t4 {
+	for element_3 := range map[string]struct{}{"a": {}} {
 //line linked_map_operations.kt:17:200
 		delete(result_12, element_3)
 	}
 //line linked_map_operations.kt:17:191
 	fmt.Println(len(result_12))
-	_t5 := &rt.Pair[string, int]{First: "b", Second: 1}
+	_t1 := &rt.Pair[string, int]{First: "b", Second: 1}
 //line linked_map_operations.kt:18:14
 	result_13 := map[string]int{}
 //line linked_map_operations.kt:18:14
@@ -305,11 +295,11 @@ func main() {
 		result_13[key] = value
 	}
 //line linked_map_operations.kt:18:14
-	result_13[_t5.First] = _t5.Second
+	result_13[_t1.First] = _t1.Second
 //line linked_map_operations.kt:18:5
 	fmt.Println(len(result_13))
 //line linked_map_operations.kt:18:46
-	_t6 := map[string]int{"c": 1}
+	_t2 := map[string]int{"c": 1}
 //line linked_map_operations.kt:18:46
 	result_14 := map[string]int{}
 //line linked_map_operations.kt:18:46
@@ -318,7 +308,7 @@ func main() {
 		result_14[key] = value
 	}
 //line linked_map_operations.kt:18:46
-	for key_1, value_1 := range _t6 {
+	for key_1, value_1 := range _t2 {
 //line linked_map_operations.kt:18:46
 		result_14[key_1] = value_1
 	}
@@ -337,11 +327,9 @@ func main() {
 //line linked_map_operations.kt:18:74
 	fmt.Println(maps.Equal(result_15, map[string]int{"a": 2, "m": 3}))
 //line linked_map_operations.kt:18:132
-	_t7 := map[string]int{"c": 1}
-//line linked_map_operations.kt:18:132
 	result_16 := map[string]int{}
 //line linked_map_operations.kt:18:132
-	for key, value := range _t7 {
+	for key, value := range map[string]int{"c": 1} {
 //line linked_map_operations.kt:18:132
 		result_16[key] = value
 	}
@@ -353,8 +341,6 @@ func main() {
 //line linked_map_operations.kt:18:123
 	fmt.Println(len(result_16))
 //line linked_map_operations.kt:18:169
-	_t8 := []string{"z", "a"}
-//line linked_map_operations.kt:18:169
 	result_17 := map[string]int{}
 //line linked_map_operations.kt:18:169
 	for key, value := range m.All() {
@@ -362,7 +348,7 @@ func main() {
 		result_17[key] = value
 	}
 //line linked_map_operations.kt:18:169
-	for _, key_3 := range _t8 {
+	for _, key_3 := range []string{"z", "a"} {
 //line linked_map_operations.kt:18:169
 		delete(result_17, key_3)
 	}
@@ -372,9 +358,7 @@ func main() {
 //line linked_map_operations.kt:19:15
 	for key, value := range m.All() {
 //line linked_map_operations.kt:19:15
-		_t9 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:19:15
-		if _t9.Value > 1 {
+		if value > 1 {
 //line linked_map_operations.kt:19:15
 			result_18[key] = value
 		}
@@ -386,9 +370,7 @@ func main() {
 //line linked_map_operations.kt:19:80
 	for key, value := range m.All() {
 //line linked_map_operations.kt:19:80
-		_t10 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:19:80
-		result_19[key] = _t10.Value * 2
+		result_19[key] = value * 2
 	}
 //line linked_map_operations.kt:19:70
 	fmt.Println(rt.StrInt(rt.Lookup(result_19, "m")))
@@ -397,9 +379,7 @@ func main() {
 //line linked_map_operations.kt:19:124
 	for key, value := range m.All() {
 //line linked_map_operations.kt:19:124
-		_t11 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:19:124
-		result_20[_t11.Key+"!"] = value
+		result_20[key+"!"] = value
 	}
 //line linked_map_operations.kt:19:114
 	fmt.Println(rt.StrInt(rt.Lookup(result_20, "a!")))
@@ -415,132 +395,118 @@ func main() {
 	}
 //line linked_map_operations.kt:19:157
 	fmt.Println(len(result_21))
-	_t12 := rt.LinkedMapOf[string, int]()
+	_t3 := rt.LinkedMapOf[string, int]()
 //line linked_map_operations.kt:20:15
 	for key, value := range m.All() {
 //line linked_map_operations.kt:20:15
-		_t13 := rt.Entry[string, int]{Key: key, Value: value}
+		if value != 2 {
 //line linked_map_operations.kt:20:15
-		if _t13.Value != 2 {
-//line linked_map_operations.kt:20:15
-			_t12.Put(key, value)
+			_t3.Put(key, value)
 		}
 	}
 //line linked_map_operations.kt:20:5
-	fmt.Println(_t12)
+	fmt.Println(_t3)
 //line linked_map_operations.kt:20:69
-	_t14 := rt.LinkedMapOf[string, int]()
+	_t4 := rt.LinkedMapOf[string, int]()
 //line linked_map_operations.kt:20:69
 	for key, value := range m.All() {
 //line linked_map_operations.kt:20:69
-		_t15 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:20:69
-		_t14.Put(key, _t15.Value*10)
+		_t4.Put(key, value*10)
 	}
 //line linked_map_operations.kt:20:59
-	fmt.Println(_t14)
+	fmt.Println(_t4)
 //line linked_map_operations.kt:20:126
-	_t16 := rt.LinkedMapOf[string, int]()
+	_t5 := rt.LinkedMapOf[string, int]()
 //line linked_map_operations.kt:20:126
 	for key, value := range m.All() {
 //line linked_map_operations.kt:20:126
-		_t17 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:20:126
-		_t16.Put(strings.ToUpper(_t17.Key), value)
+		_t5.Put(strings.ToUpper(key), value)
 	}
 //line linked_map_operations.kt:20:116
-	fmt.Println(_t16)
+	fmt.Println(_t5)
 //line linked_map_operations.kt:20:188
-	_t18 := rt.LinkedMapOf[string, int]()
+	_t6 := rt.LinkedMapOf[string, int]()
 //line linked_map_operations.kt:20:188
 	for key, value := range m.All() {
 //line linked_map_operations.kt:20:188
-		_t18.Put(key, value)
+		_t6.Put(key, value)
 	}
 //line linked_map_operations.kt:20:178
-	fmt.Println(_t18)
-	var _t19 bool
+	fmt.Println(_t6)
+	var _t7 bool
 //line linked_map_operations.kt:21:15
 loop:
 //line linked_map_operations.kt:21:15
 	for {
 //line linked_map_operations.kt:21:15
-		for key, value := range m.All() {
+		for _, value := range m.All() {
 //line linked_map_operations.kt:21:15
-			_t20 := rt.Entry[string, int]{Key: key, Value: value}
+			if value == 3 {
 //line linked_map_operations.kt:21:15
-			if _t20.Value == 3 {
-//line linked_map_operations.kt:21:15
-				_t19 = true
+				_t7 = true
 //line linked_map_operations.kt:21:15
 				break loop
 			}
 		}
 //line linked_map_operations.kt:21:15
-		_t19 = false
+		_t7 = false
 //line linked_map_operations.kt:21:15
 		break
 	}
 //line linked_map_operations.kt:21:5
-	fmt.Println(_t19)
+	fmt.Println(_t7)
 //line linked_map_operations.kt:21:49
-	var _t21 bool
+	var _t8 bool
 //line linked_map_operations.kt:21:49
 loop2:
 //line linked_map_operations.kt:21:49
 	for {
 //line linked_map_operations.kt:21:49
-		for key, value := range m.All() {
+		for _, value := range m.All() {
 //line linked_map_operations.kt:21:49
-			_t22 := rt.Entry[string, int]{Key: key, Value: value}
+			if value <= 0 {
 //line linked_map_operations.kt:21:49
-			if _t22.Value <= 0 {
-//line linked_map_operations.kt:21:49
-				_t21 = false
+				_t8 = false
 //line linked_map_operations.kt:21:49
 				break loop2
 			}
 		}
 //line linked_map_operations.kt:21:49
-		_t21 = true
+		_t8 = true
 //line linked_map_operations.kt:21:49
 		break
 	}
 //line linked_map_operations.kt:21:39
-	fmt.Println(_t21)
+	fmt.Println(_t8)
 //line linked_map_operations.kt:21:82
-	var _t23 bool
+	var _t9 bool
 //line linked_map_operations.kt:21:82
 loop3:
 //line linked_map_operations.kt:21:82
 	for {
 //line linked_map_operations.kt:21:82
-		for key, value := range m.All() {
+		for key := range m.All() {
 //line linked_map_operations.kt:21:82
-			_t24 := rt.Entry[string, int]{Key: key, Value: value}
+			if key == "q" {
 //line linked_map_operations.kt:21:82
-			if _t24.Key == "q" {
-//line linked_map_operations.kt:21:82
-				_t23 = false
+				_t9 = false
 //line linked_map_operations.kt:21:82
 				break loop3
 			}
 		}
 //line linked_map_operations.kt:21:82
-		_t23 = true
+		_t9 = true
 //line linked_map_operations.kt:21:82
 		break
 	}
 //line linked_map_operations.kt:21:72
-	fmt.Println(_t23)
+	fmt.Println(_t9)
 //line linked_map_operations.kt:21:117
 	n := 0
 //line linked_map_operations.kt:21:117
-	for key, value := range m.All() {
+	for _, value := range m.All() {
 //line linked_map_operations.kt:21:117
-		_t25 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:21:117
-		if _t25.Value > 1 {
+		if value > 1 {
 //line linked_map_operations.kt:21:117
 			n++
 		}
@@ -598,21 +564,21 @@ loop3:
 		}
 	}
 //line linked_map_operations.kt:22:50
-	var _t26 *rt.Entry[string, int]
+	var _t10 *rt.Entry[string, int]
 //line linked_map_operations.kt:22:50
 	if found_1 {
 //line linked_map_operations.kt:22:50
-		_t26 = rt.Ptr(best_1)
+		_t10 = rt.Ptr(best_1)
 	}
 //line linked_map_operations.kt:22:76
-	var _t27 *string
+	var _t11 *string
 //line linked_map_operations.kt:22:76
-	if _t26 != nil {
+	if _t10 != nil {
 //line linked_map_operations.kt:22:76
-		_t27 = rt.Ptr((*_t26).Key)
+		_t11 = rt.Ptr((*_t10).Key)
 	}
 //line linked_map_operations.kt:22:40
-	fmt.Println(rt.StrString(_t27))
+	fmt.Println(rt.StrString(_t11))
 //line linked_map_operations.kt:22:100
 	total := 0
 //line linked_map_operations.kt:22:100
@@ -623,25 +589,23 @@ loop3:
 //line linked_map_operations.kt:22:82
 	fmt.Println(total)
 //line linked_map_operations.kt:22:139
-	var _t28 rt.Entry[string, int]
-//line linked_map_operations.kt:22:139
-loop4:
-//line linked_map_operations.kt:22:139
-	for {
-//line linked_map_operations.kt:22:139
-		for key_6, value_6 := range m.All() {
-//line linked_map_operations.kt:22:139
-			element := rt.Entry[string, int]{Key: key_6, Value: value_6}
-//line linked_map_operations.kt:22:139
-			_t28 = element
-//line linked_map_operations.kt:22:139
-			break loop4
-		}
+	if m.Len() == 0 {
 //line linked_map_operations.kt:22:139
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
+//line linked_map_operations.kt:22:139
+	var first_1 rt.Entry[string, int]
+//line linked_map_operations.kt:22:139
+	for key_6, value_6 := range m.All() {
+//line linked_map_operations.kt:22:139
+		element := rt.Entry[string, int]{Key: key_6, Value: value_6}
+//line linked_map_operations.kt:22:139
+		first_1 = element
+//line linked_map_operations.kt:22:139
+		break
+	}
 //line linked_map_operations.kt:22:121
-	fmt.Println(_t28)
+	fmt.Println(first_1)
 //line linked_map_operations.kt:22:167
 	result_22 := make([]rt.Entry[string, int], 0, m.Len())
 //line linked_map_operations.kt:22:167
@@ -664,13 +628,9 @@ loop4:
 	fmt.Println(len(result_23))
 	result_24 := []string{}
 //line linked_map_operations.kt:23:15
-	for key, value := range m.All() {
+	for key := range m.All() {
 //line linked_map_operations.kt:23:15
-		_t29 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:23:15
-		_t30 := []string{_t29.Key, _t29.Key}
-//line linked_map_operations.kt:23:15
-		for _, inner := range _t30 {
+		for _, inner := range []string{key, key} {
 //line linked_map_operations.kt:23:15
 			result_24 = append(result_24, inner)
 		}
@@ -682,13 +642,11 @@ loop4:
 //line linked_map_operations.kt:23:62
 	for key, value := range m.All() {
 //line linked_map_operations.kt:23:62
-		_t31 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:23:62
 		var mapped *string
 //line linked_map_operations.kt:23:79
-		if _t31.Value > 1 {
+		if value > 1 {
 //line linked_map_operations.kt:23:96
-			mapped = rt.Ptr(_t31.Key)
+			mapped = rt.Ptr(key)
 		}
 //line linked_map_operations.kt:23:62
 		if mapped != nil {
@@ -699,29 +657,19 @@ loop4:
 //line linked_map_operations.kt:23:52
 	fmt.Println(rt.ToString(result_25))
 //line linked_map_operations.kt:23:116
-	for key, value := range m.All() {
-//line linked_map_operations.kt:23:116
-		_t32 := rt.Entry[string, int]{Key: key, Value: value}
+	for key := range m.All() {
 //line linked_map_operations.kt:23:126
-		fmt.Println(_t32.Key)
+		fmt.Println(key)
 	}
 //line linked_map_operations.kt:23:147
-	for key, value := range m.All() {
-//line linked_map_operations.kt:23:147
-		_t33 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:23:158
-		k := _t33.Key
-//line linked_map_operations.kt:23:161
-		v := _t33.Value
+	for k, v := range m.All() {
 //line linked_map_operations.kt:23:167
 		fmt.Println(k + ":" + strconv.Itoa(v))
 	}
 //line linked_map_operations.kt:23:189
-	for key, value := range m.All() {
-//line linked_map_operations.kt:23:189
-		_t34 := rt.Entry[string, int]{Key: key, Value: value}
+	for _, value := range m.All() {
 //line linked_map_operations.kt:23:198
-		fmt.Print(_t34.Value)
+		fmt.Print(value)
 	}
 //line linked_map_operations.kt:23:217
 	fmt.Println()
@@ -734,9 +682,7 @@ loop4:
 		result_26 = append(result_26, element)
 	}
 //line linked_map_operations.kt:24:23
-	result_4 := append([]rt.Entry[string, int]{}, result_26...)
-//line linked_map_operations.kt:24:23
-	slices.SortStableFunc(result_4, func(a rt.Entry[string, int], b rt.Entry[string, int]) int {
+	slices.SortStableFunc(result_26, func(a rt.Entry[string, int], b rt.Entry[string, int]) int {
 //line linked_map_operations.kt:24:23
 		x_5 := a.Value
 //line linked_map_operations.kt:24:23
@@ -755,9 +701,9 @@ loop4:
 		return 0
 	})
 //line linked_map_operations.kt:24:45
-	result_27 := make([]string, 0, len(result_4))
+	result_27 := make([]string, 0, len(result_26))
 //line linked_map_operations.kt:24:45
-	for _, it := range result_4 {
+	for _, it := range result_26 {
 //line linked_map_operations.kt:24:45
 		result_27 = append(result_27, it.Key)
 	}
@@ -773,9 +719,7 @@ loop4:
 		result_28 = append(result_28, element)
 	}
 //line linked_map_operations.kt:24:80
-	result_5 := append([]rt.Entry[string, int]{}, result_28...)
-//line linked_map_operations.kt:24:80
-	slices.SortStableFunc(result_5, func(a rt.Entry[string, int], b rt.Entry[string, int]) int {
+	slices.SortStableFunc(result_28, func(a rt.Entry[string, int], b rt.Entry[string, int]) int {
 //line linked_map_operations.kt:24:80
 		x_6 := a.Value
 //line linked_map_operations.kt:24:80
@@ -796,18 +740,18 @@ loop4:
 //line linked_map_operations.kt:24:112
 	joined := new(strings.Builder)
 //line linked_map_operations.kt:24:112
-	_t35 := len(result_5)
+	_t12 := len(result_28)
 //line linked_map_operations.kt:24:112
-	for i_1 := 0; i_1 < _t35; i_1++ {
+	for i_1 := 0; i_1 < _t12; i_1++ {
 //line linked_map_operations.kt:24:112
 		if i_1 > 0 {
 //line linked_map_operations.kt:24:112
 			joined.WriteString(", ")
 		}
 //line linked_map_operations.kt:24:112
-		_t36 := result_5[i_1]
+		_t13 := result_28[i_1]
 //line linked_map_operations.kt:24:112
-		joined.WriteString(_t36.Key + "=" + strconv.Itoa(_t36.Value))
+		joined.WriteString(_t13.Key + "=" + strconv.Itoa(_t13.Value))
 	}
 //line linked_map_operations.kt:24:62
 	fmt.Println(joined.String())
@@ -850,16 +794,16 @@ loop4:
 //line linked_map_operations.kt:24:221
 	joined_1 := new(strings.Builder)
 //line linked_map_operations.kt:24:221
-	first_1 := true
+	first_2 := true
 //line linked_map_operations.kt:24:221
 	for element := range m.All() {
 //line linked_map_operations.kt:24:221
-		if !first_1 {
+		if !first_2 {
 //line linked_map_operations.kt:24:221
 			joined_1.WriteString("/")
 		}
 //line linked_map_operations.kt:24:221
-		first_1 = false
+		first_2 = false
 //line linked_map_operations.kt:24:221
 		joined_1.WriteString(element)
 	}
@@ -944,9 +888,9 @@ loop4:
 //line linked_map_operations.kt:26:5
 	fmt.Println(found_3)
 //line linked_map_operations.kt:26:40
-	var _t37 string
+	var _t14 string
 //line linked_map_operations.kt:26:40
-loop5:
+loop4:
 //line linked_map_operations.kt:26:40
 	for {
 //line linked_map_operations.kt:26:40
@@ -956,9 +900,9 @@ loop5:
 //line linked_map_operations.kt:26:40
 			if count == 1 {
 //line linked_map_operations.kt:26:40
-				_t37 = element
+				_t14 = element
 //line linked_map_operations.kt:26:40
-				break loop5
+				break loop4
 			}
 //line linked_map_operations.kt:26:40
 			count++
@@ -967,11 +911,11 @@ loop5:
 		panic(rt.NewIndexOutOfBoundsException(rt.Ptr("Collection doesn't contain element at index 1."), nil))
 	}
 //line linked_map_operations.kt:26:30
-	fmt.Println(_t37)
+	fmt.Println(_t14)
 //line linked_map_operations.kt:26:65
-	var _t38 string
+	var _t15 string
 //line linked_map_operations.kt:26:65
-loop6:
+loop5:
 //line linked_map_operations.kt:26:65
 	for {
 //line linked_map_operations.kt:26:65
@@ -979,34 +923,27 @@ loop6:
 //line linked_map_operations.kt:26:65
 			if it != "z" {
 //line linked_map_operations.kt:26:65
-				_t38 = it
+				_t15 = it
 //line linked_map_operations.kt:26:65
-				break loop6
+				break loop5
 			}
 		}
 //line linked_map_operations.kt:26:65
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line linked_map_operations.kt:26:55
-	fmt.Println(_t38)
+	fmt.Println(_t15)
 //line linked_map_operations.kt:26:97
-	var _t39 *string
+	var first_3 *string = nil
 //line linked_map_operations.kt:26:97
-loop7:
+	for element := range s.All() {
 //line linked_map_operations.kt:26:97
-	for {
-//line linked_map_operations.kt:26:97
-		for element := range s.All() {
-//line linked_map_operations.kt:26:97
-			_t39 = rt.Ptr(element)
-//line linked_map_operations.kt:26:97
-			break loop7
-		}
+		first_3 = rt.Ptr(element)
 //line linked_map_operations.kt:26:97
 		break
 	}
 //line linked_map_operations.kt:26:87
-	fmt.Println(rt.StrString(_t39))
+	fmt.Println(rt.StrString(first_3))
 //line linked_map_operations.kt:26:123
 	var last *string = nil
 //line linked_map_operations.kt:26:123
@@ -1047,65 +984,63 @@ loop7:
 //line linked_map_operations.kt:26:197
 	fmt.Println(s.Has("k"))
 //line linked_map_operations.kt:26:226
-	_t40 := []string{"z", "a"}
+	_t16 := []string{"z", "a"}
 //line linked_map_operations.kt:26:226
-	var _t41 bool
+	var _t17 bool
 //line linked_map_operations.kt:26:226
-loop8:
+loop6:
 //line linked_map_operations.kt:26:226
 	for {
 //line linked_map_operations.kt:26:226
-		for _, element := range _t40 {
+		for _, element := range _t16 {
 //line linked_map_operations.kt:26:226
 			if !s.Has(element) {
 //line linked_map_operations.kt:26:226
-				_t41 = false
+				_t17 = false
 //line linked_map_operations.kt:26:226
-				break loop8
+				break loop6
 			}
 		}
 //line linked_map_operations.kt:26:226
-		_t41 = true
+		_t17 = true
 //line linked_map_operations.kt:26:226
 		break
 	}
 //line linked_map_operations.kt:26:216
-	fmt.Println(_t41)
+	fmt.Println(_t17)
 //line linked_map_operations.kt:26:268
-	_t42 := map[string]struct{}{"nope": {}}
+	_t18 := map[string]struct{}{"nope": {}}
 //line linked_map_operations.kt:26:268
-	var _t43 bool
+	var _t19 bool
 //line linked_map_operations.kt:26:268
-loop9:
+loop7:
 //line linked_map_operations.kt:26:268
 	for {
 //line linked_map_operations.kt:26:268
-		for element := range _t42 {
+		for element := range _t18 {
 //line linked_map_operations.kt:26:268
 			if !s.Has(element) {
 //line linked_map_operations.kt:26:268
-				_t43 = false
+				_t19 = false
 //line linked_map_operations.kt:26:268
-				break loop9
+				break loop7
 			}
 		}
 //line linked_map_operations.kt:26:268
-		_t43 = true
+		_t19 = true
 //line linked_map_operations.kt:26:268
 		break
 	}
 //line linked_map_operations.kt:26:258
-	fmt.Println(_t43)
+	fmt.Println(_t19)
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqMap(rt.SeqOfIterable(s), func(it string) string {
 //line linked_map_operations.kt:27:41
 		return it + it
 	}))))
 //line linked_map_operations.kt:27:65
-	_t44 := []int{1, 2, 3}
-//line linked_map_operations.kt:27:65
 	result_32 := []*rt.Pair[string, int]{}
 //line linked_map_operations.kt:27:65
-	others_1 := rt.SliceIterable[int](_t44).Iterator()
+	others_1 := rt.SliceIterable[int]([]int{1, 2, 3}).Iterator()
 //line linked_map_operations.kt:27:65
 	if others_1.HasNext() {
 //line linked_map_operations.kt:27:65
@@ -1154,9 +1089,9 @@ loop9:
 //line linked_map_operations.kt:27:121
 	result_7 := make([]string, 0, len(result_34))
 //line linked_map_operations.kt:27:121
-	_t45 := len(result_34)
+	_t20 := len(result_34)
 //line linked_map_operations.kt:27:121
-	for i_2 := 0; i_2 < _t45; i_2++ {
+	for i_2 := 0; i_2 < _t20; i_2++ {
 //line linked_map_operations.kt:27:121
 		result_7 = append(result_7, result_34[len(result_34)-1-i_2])
 	}
@@ -1241,14 +1176,14 @@ loop9:
 		}
 	}
 //line linked_map_operations.kt:27:357
-	var _t46 *string
+	var _t21 *string
 //line linked_map_operations.kt:27:357
 	if found_5 {
 //line linked_map_operations.kt:27:357
-		_t46 = rt.Ptr(best_3)
+		_t21 = rt.Ptr(best_3)
 	}
 //line linked_map_operations.kt:27:347
-	fmt.Println(rt.StrString(_t46))
+	fmt.Println(rt.StrString(_t21))
 //line linked_map_operations.kt:27:381
 	seen := map[string]struct{}{}
 //line linked_map_operations.kt:27:381
@@ -1349,82 +1284,82 @@ loop9:
 //line linked_map_operations.kt:33:41
 	fmt.Println(IterN(rt.IfaceOrNil[rt.Iterable[int]](nk)))
 //line linked_map_operations.kt:33:75
-	_t47 := Maybe(false)
+	_t22 := Maybe(false)
 //line linked_map_operations.kt:33:89
-	var _t48 rt.LinkedView[int]
+	var _t23 rt.LinkedView[int]
 //line linked_map_operations.kt:33:89
-	if _t47 != nil {
+	if _t22 != nil {
 //line linked_map_operations.kt:33:89
-		_t48 = _t47.ValueView()
+		_t23 = _t22.ValueView()
 	}
 //line linked_map_operations.kt:33:61
-	fmt.Println(IterN(_t48))
+	fmt.Println(IterN(_t23))
 //line linked_map_operations.kt:33:113
-	_t49 := Maybe(true)
+	_t24 := Maybe(true)
 //line linked_map_operations.kt:33:126
-	var _t50 rt.LinkedView[int]
+	var _t25 rt.LinkedView[int]
 //line linked_map_operations.kt:33:126
-	if _t49 != nil {
+	if _t24 != nil {
 //line linked_map_operations.kt:33:126
-		_t50 = _t49.ValueView()
+		_t25 = _t24.ValueView()
 	}
 //line linked_map_operations.kt:33:99
-	fmt.Println(IterN(_t50))
+	fmt.Println(IterN(_t25))
 	for k, v := range m.All() {
 //line linked_map_operations.kt:34:22
 		fmt.Print(k + strconv.Itoa(v) + " ")
 	}
 //line linked_map_operations.kt:34:40
 	fmt.Println()
-	_t51 := Maybe(true)
+	_t26 := Maybe(true)
 //line linked_map_operations.kt:35:26
-	var _t52 *int
+	var _t27 *int
 //line linked_map_operations.kt:35:26
-	if _t51 != nil {
+	if _t26 != nil {
 //line linked_map_operations.kt:35:26
-		_t52 = _t51.Lookup("a")
+		_t27 = _t26.Lookup("a")
 	}
 //line linked_map_operations.kt:35:5
-	fmt.Println(rt.StrInt(_t52))
+	fmt.Println(rt.StrInt(_t27))
 //line linked_map_operations.kt:35:45
-	_t53 := Maybe(false)
+	_t28 := Maybe(false)
 //line linked_map_operations.kt:35:59
-	var _t54 *int
+	var _t29 *int
 //line linked_map_operations.kt:35:59
-	if _t53 != nil {
+	if _t28 != nil {
 //line linked_map_operations.kt:35:59
-		_t54 = _t53.Lookup("a")
+		_t29 = _t28.Lookup("a")
 	}
 //line linked_map_operations.kt:35:37
-	fmt.Println(rt.StrInt(_t54))
+	fmt.Println(rt.StrInt(_t29))
 //line linked_map_operations.kt:35:78
-	_t55 := Maybe(false)
+	_t30 := Maybe(false)
 //line linked_map_operations.kt:35:92
-	var _t56 *int
+	var _t31 *int
 //line linked_map_operations.kt:35:92
-	if _t55 != nil {
+	if _t30 != nil {
 //line linked_map_operations.kt:35:92
-		_t56 = rt.Ptr(_t55.Len())
+		_t31 = rt.Ptr(_t30.Len())
 	}
 //line linked_map_operations.kt:35:70
-	fmt.Println(rt.StrInt(_t56))
+	fmt.Println(rt.StrInt(_t31))
 //line linked_map_operations.kt:35:120
-	_t57 := Maybe(false)
+	_t32 := Maybe(false)
 //line linked_map_operations.kt:35:99
-	fmt.Println(_t57 == nil || _t57.Len() == 0)
+	fmt.Println(_t32 == nil || _t32.Len() == 0)
 //line linked_map_operations.kt:35:158
-	_t58 := Maybe(true)
+	_t33 := Maybe(true)
 //line linked_map_operations.kt:35:138
-	fmt.Println(_t58 == nil || _t58.Len() == 0)
+	fmt.Println(_t33 == nil || _t33.Len() == 0)
 //line linked_map_operations.kt:35:197
-	_t59 := Maybe(false)
+	_t34 := Maybe(false)
 //line linked_map_operations.kt:35:197
-	if _t59 == nil {
+	if _t34 == nil {
 //line linked_map_operations.kt:35:197
-		_t59 = rt.LinkedMapOf[string, int]()
+		_t34 = rt.LinkedMapOf[string, int]()
 	}
 //line linked_map_operations.kt:35:176
-	fmt.Println(_t59)
+	fmt.Println(_t34)
 //line linked_map_operations.kt:35:209
 	fmt.Println(Maybe(false) == nil)
 //line linked_map_operations.kt:35:240
@@ -1451,43 +1386,43 @@ loop9:
 		fmt.Println(k + strconv.Itoa(f(10)))
 	}
 //line linked_map_operations.kt:37:129
-	_t60 := reg.GetRef("x")
+	_t35 := reg.GetRef("x")
 //line linked_map_operations.kt:37:139
-	var _t61 *int
+	var _t36 *int
 //line linked_map_operations.kt:37:139
-	if _t60 != nil {
+	if _t35 != nil {
 //line linked_map_operations.kt:37:139
-		_t61 = rt.Ptr(_t60(1))
+		_t36 = rt.Ptr(_t35(1))
 	}
 //line linked_map_operations.kt:37:121
-	fmt.Println(rt.StrInt(_t61))
+	fmt.Println(rt.StrInt(_t36))
 	us := rt.LinkedMapOf[string, *U]()
 //line linked_map_operations.kt:38:40
 	us.Put("b", NewU("b", 1))
 //line linked_map_operations.kt:38:61
 	us.Put("a", NewU("a", 2))
 //line linked_map_operations.kt:38:90
-	_t62 := us.GetRef("b")
+	_t37 := us.GetRef("b")
 //line linked_map_operations.kt:38:99
-	var _t63 *int
+	var _t38 *int
 //line linked_map_operations.kt:38:99
-	if _t62 != nil {
+	if _t37 != nil {
 //line linked_map_operations.kt:38:99
-		_t63 = rt.Ptr(_t62.Age)
+		_t38 = rt.Ptr(_t37.Age)
 	}
 //line linked_map_operations.kt:38:82
-	fmt.Println(rt.StrInt(_t63))
+	fmt.Println(rt.StrInt(_t38))
 //line linked_map_operations.kt:38:113
-	_t64 := us.GetRef("q")
+	_t39 := us.GetRef("q")
 //line linked_map_operations.kt:38:122
-	var _t65 *int
+	var _t40 *int
 //line linked_map_operations.kt:38:122
-	if _t64 != nil {
+	if _t39 != nil {
 //line linked_map_operations.kt:38:122
-		_t65 = rt.Ptr(_t64.Age)
+		_t40 = rt.Ptr(_t39.Age)
 	}
 //line linked_map_operations.kt:38:105
-	fmt.Println(rt.StrInt(_t65))
+	fmt.Println(rt.StrInt(_t40))
 //line linked_map_operations.kt:38:146
 	result_41 := make([]string, 0, us.Len())
 //line linked_map_operations.kt:38:146
@@ -1500,30 +1435,30 @@ loop9:
 //line linked_map_operations.kt:38:164
 	fmt.Println(us)
 //line linked_map_operations.kt:38:188
-	_t66 := NewU("a", 2)
+	_t41 := NewU("a", 2)
 //line linked_map_operations.kt:38:188
-	var _t67 bool
+	var _t42 bool
 //line linked_map_operations.kt:38:188
-loop10:
+loop8:
 //line linked_map_operations.kt:38:188
 	for {
 //line linked_map_operations.kt:38:188
 		for _, v_2 := range us.All() {
 //line linked_map_operations.kt:38:188
-			if rt.EqualsRef(v_2, _t66) {
+			if rt.EqualsRef(v_2, _t41) {
 //line linked_map_operations.kt:38:188
-				_t67 = true
+				_t42 = true
 //line linked_map_operations.kt:38:188
-				break loop10
+				break loop8
 			}
 		}
 //line linked_map_operations.kt:38:188
-		_t67 = false
+		_t42 = false
 //line linked_map_operations.kt:38:188
 		break
 	}
 //line linked_map_operations.kt:38:177
-	fmt.Println(_t67)
+	fmt.Println(_t42)
 	ls := rt.LinkedMapOf[string, *[]int]()
 //line linked_map_operations.kt:39:58
 	if !ls.Has("b") {
@@ -1531,27 +1466,27 @@ loop10:
 		ls.Put("b", &[]int{})
 	}
 //line linked_map_operations.kt:39:58
-	_t68 := ls.GetRef("b")
+	_t43 := ls.GetRef("b")
 //line linked_map_operations.kt:39:92
-	*_t68 = append(*_t68, 1)
+	*_t43 = append(*_t43, 1)
 //line linked_map_operations.kt:39:103
 	if !ls.Has("a") {
 //line linked_map_operations.kt:39:103
 		ls.Put("a", &[]int{})
 	}
 //line linked_map_operations.kt:39:103
-	_t69 := ls.GetRef("a")
+	_t44 := ls.GetRef("a")
 //line linked_map_operations.kt:39:137
-	*_t69 = append(*_t69, 2)
+	*_t44 = append(*_t44, 2)
 //line linked_map_operations.kt:39:148
 	if !ls.Has("b") {
 //line linked_map_operations.kt:39:148
 		ls.Put("b", &[]int{})
 	}
 //line linked_map_operations.kt:39:145
-	_t70 := ls.GetRef("b")
+	_t45 := ls.GetRef("b")
 //line linked_map_operations.kt:39:145
-	*_t70 = append(*_t70, 3)
+	*_t45 = append(*_t45, 3)
 //line linked_map_operations.kt:39:188
 	fmt.Println(ls)
 //line linked_map_operations.kt:39:201
@@ -1562,16 +1497,16 @@ loop10:
 //line linked_map_operations.kt:40:115
 	rt.NotNil(rt.NotNil(nested.GetRef("o")).GetRef("i")).Add(0)
 //line linked_map_operations.kt:40:131
-	_t71 := nested.GetRef("o")
+	_t46 := nested.GetRef("o")
 //line linked_map_operations.kt:40:144
-	var _t72 *rt.LinkedSet[int]
+	var _t47 *rt.LinkedSet[int]
 //line linked_map_operations.kt:40:144
-	if _t71 != nil {
+	if _t46 != nil {
 //line linked_map_operations.kt:40:144
-		_t72 = _t71.GetRef("i")
+		_t47 = _t46.GetRef("i")
 	}
 //line linked_map_operations.kt:40:123
-	fmt.Println(rt.ToString(_t72))
+	fmt.Println(rt.ToString(_t47))
 //line linked_map_operations.kt:40:155
 	nested.Put("p", rt.LinkedMapOf[string, *rt.LinkedSet[int]]())
 //line linked_map_operations.kt:40:184
@@ -1593,9 +1528,9 @@ loop10:
 //line linked_map_operations.kt:42:65
 	fmt.Println(rt.ToString(lst))
 //line linked_map_operations.kt:42:87
-	_t73 := lst[0]
+	_t48 := lst[0]
 //line linked_map_operations.kt:42:79
-	fmt.Println(rt.EqualsRef(_t73, rt.LinkedMapOf[int, int](rt.Entry[int, int]{Key: 1, Value: 2})))
+	fmt.Println(rt.EqualsRef(_t48, rt.LinkedMapOf[int, int](rt.Entry[int, int]{Key: 1, Value: 2})))
 //line linked_map_operations.kt:42:119
 	fmt.Println(rt.ListContains(lst, rt.LinkedMapOf[int, int](rt.Entry[int, int]{Key: 2, Value: 1})))
 	var any_ any = m
@@ -1615,57 +1550,55 @@ loop10:
 	rt.LinkedMapOf[string, string](rt.Entry[string, string]{Key: Side("k1"), Value: Side("v1")}, rt.Entry[string, string]{Key: Side("k2"), Value: Side("v2")}).Put(Side("k3"), Side("v3"))
 //line linked_map_operations.kt:45:98
 	fmt.Println()
-	var _t74 *rt.LinkedMap[string, int]
+	var _t49 *rt.LinkedMap[string, int]
 //line linked_map_operations.kt:46:15
 	if m.Len() == 0 {
 //line linked_map_operations.kt:46:25
-		_t74 = rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "d", Value: 0})
+		_t49 = rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "d", Value: 0})
 	} else {
 //line linked_map_operations.kt:46:15
-		_t74 = m
+		_t49 = m
 	}
 //line linked_map_operations.kt:46:5
-	fmt.Println(_t74.Len())
+	fmt.Println(_t49.Len())
 //line linked_map_operations.kt:46:91
-	_t75 := rt.LinkedMapOf[string, int]()
+	_t50 := rt.LinkedMapOf[string, int]()
 //line linked_map_operations.kt:46:91
-	var _t76 *rt.LinkedMap[string, int]
+	var _t51 *rt.LinkedMap[string, int]
 //line linked_map_operations.kt:46:91
-	if _t75.Len() == 0 {
+	if _t50.Len() == 0 {
 //line linked_map_operations.kt:46:101
-		_t76 = rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "d", Value: 0})
+		_t51 = rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "d", Value: 0})
 	} else {
 //line linked_map_operations.kt:46:91
-		_t76 = _t75
+		_t51 = _t50
 	}
 //line linked_map_operations.kt:46:56
-	fmt.Println(_t76)
+	fmt.Println(_t51)
 //line linked_map_operations.kt:46:154
-	_t77 := rt.LinkedSetOf[int]()
+	_t52 := rt.LinkedSetOf[int]()
 //line linked_map_operations.kt:46:154
-	var _t78 *rt.LinkedSet[int]
+	var _t53 *rt.LinkedSet[int]
 //line linked_map_operations.kt:46:154
-	if _t77.Len() == 0 {
+	if _t52.Len() == 0 {
 //line linked_map_operations.kt:46:164
-		_t78 = rt.LinkedSetOf[int](1)
+		_t53 = rt.LinkedSetOf[int](1)
 	} else {
 //line linked_map_operations.kt:46:154
-		_t78 = _t77
+		_t53 = _t52
 	}
 //line linked_map_operations.kt:46:127
-	fmt.Println(_t78)
+	fmt.Println(_t53)
 	result_42 := make([]string, 0, m.Len())
 //line linked_map_operations.kt:47:34
 	for element := range m.All() {
 //line linked_map_operations.kt:47:34
 		result_42 = append(result_42, element)
 	}
-//line linked_map_operations.kt:47:5
-	_t79 := result_42
 //line linked_map_operations.kt:47:10
-	first := _t79[0]
+	first := result_42[0]
 //line linked_map_operations.kt:47:17
-	second := _t79[1]
+	second := result_42[1]
 //line linked_map_operations.kt:47:44
 	fmt.Println(first + second)
 	result_43 := make([]int, 0, m.Len())
@@ -1685,7 +1618,7 @@ loop10:
 //line linked_map_operations.kt:48:143
 	fmt.Println(rt.Equals(m.KeyView(), rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 0}, rt.Entry[string, int]{Key: "a", Value: 0}, rt.Entry[string, int]{Key: "m", Value: 0}, rt.Entry[string, int]{Key: "new", Value: 0}).KeyView()))
 //line linked_map_operations.kt:48:222
-	fmt.Println(m.EntryView().Len())
+	fmt.Println(m.Len())
 	found_6 := false
 //line linked_map_operations.kt:49:15
 	var best_4 int
@@ -1728,35 +1661,33 @@ loop10:
 //line linked_map_operations.kt:49:36
 	fmt.Println(best_5)
 //line linked_map_operations.kt:49:77
-	var _t80 *string
+	var _t54 *string
 //line linked_map_operations.kt:49:77
-loop11:
+loop9:
 //line linked_map_operations.kt:49:77
 	for {
 //line linked_map_operations.kt:49:77
 		for key, value := range m.All() {
 //line linked_map_operations.kt:49:77
-			_t81 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_operations.kt:49:77
 			var result *string
 //line linked_map_operations.kt:49:104
-			if _t81.Value > 1 {
+			if value > 1 {
 //line linked_map_operations.kt:49:121
-				result = rt.Ptr(_t81.Key)
+				result = rt.Ptr(key)
 			}
 //line linked_map_operations.kt:49:77
 			if result != nil {
 //line linked_map_operations.kt:49:77
-				_t80 = result
+				_t54 = result
 //line linked_map_operations.kt:49:77
-				break loop11
+				break loop9
 			}
 		}
 //line linked_map_operations.kt:49:77
 		break
 	}
 //line linked_map_operations.kt:49:67
-	fmt.Println(rt.StrString(_t80))
+	fmt.Println(rt.StrString(_t54))
 	fmt.Println(rt.HashCode(rt.LinkedMapOf[int, string](rt.Entry[int, string]{Key: 1, Value: "a"})) == rt.HashCode(map[int]string{1: "a"}))
 //line linked_map_operations.kt:50:78
 	fmt.Println(rt.HashCode(rt.LinkedSetOf[int](1, 2)) == rt.HashCode(map[int]struct{}{2: {}, 1: {}}))
@@ -1814,52 +1745,52 @@ loop11:
 		result_49 = append(result_49, element)
 	}
 //line linked_map_operations.kt:51:177
-	_t82 := append([]string{}, result_49...)
+	_t55 := append([]string{}, result_49...)
 //line linked_map_operations.kt:51:177
 	joined_2 := new(strings.Builder)
 //line linked_map_operations.kt:51:177
-	_t83 := len(_t82)
+	_t56 := len(_t55)
 //line linked_map_operations.kt:51:177
-	for i_3 := 0; i_3 < _t83; i_3++ {
+	for i_3 := 0; i_3 < _t56; i_3++ {
 //line linked_map_operations.kt:51:177
 		if i_3 > 0 {
 //line linked_map_operations.kt:51:177
 			joined_2.WriteString(", ")
 		}
 //line linked_map_operations.kt:51:177
-		joined_2.WriteString(_t82[i_3])
+		joined_2.WriteString(_t55[i_3])
 	}
 //line linked_map_operations.kt:51:147
 	fmt.Println(joined_2.String())
 //line linked_map_operations.kt:51:194
-	fmt.Println(m.ValueView().Len() > 0)
+	fmt.Println(m.Len() > 0)
 //line linked_map_operations.kt:51:243
-	_t84 := m.ValueView()
+	_t57 := m.ValueView()
 //line linked_map_operations.kt:51:243
-	_t85 := []int{1, 2}
+	_t58 := []int{1, 2}
 //line linked_map_operations.kt:51:243
-	var _t86 bool
+	var _t59 bool
 //line linked_map_operations.kt:51:243
-loop12:
+loop10:
 //line linked_map_operations.kt:51:243
 	for {
 //line linked_map_operations.kt:51:243
-		for _, element := range _t85 {
+		for _, element := range _t58 {
 //line linked_map_operations.kt:51:243
-			if !_t84.Has(element) {
+			if !_t57.Has(element) {
 //line linked_map_operations.kt:51:243
-				_t86 = false
+				_t59 = false
 //line linked_map_operations.kt:51:243
-				break loop12
+				break loop10
 			}
 		}
 //line linked_map_operations.kt:51:243
-		_t86 = true
+		_t59 = true
 //line linked_map_operations.kt:51:243
 		break
 	}
 //line linked_map_operations.kt:51:226
-	fmt.Println(_t86)
+	fmt.Println(_t59)
 //line linked_map_operations.kt:51:279
 	list := []string{}
 //line linked_map_operations.kt:51:291
@@ -1928,11 +1859,11 @@ loop12:
 //line linked_map_operations.kt:51:582
 	fmt.Println(m)
 //line linked_map_operations.kt:51:602
-	_t87 := []string{"1"}
+	_t60 := []string{"1"}
 //line linked_map_operations.kt:51:602
-	result_50 := make([]string, 0, len(_t87))
+	result_50 := make([]string, 0, len(_t60))
 //line linked_map_operations.kt:51:602
-	for _, x_13 := range _t87 {
+	for _, x_13 := range _t60 {
 //line linked_map_operations.kt:51:602
 		result_50 = append(result_50, x_13)
 	}
@@ -1944,11 +1875,9 @@ loop12:
 //line linked_map_operations.kt:51:594
 	fmt.Println(rt.ToString(result_50))
 //line linked_map_operations.kt:51:628
-	_t88 := map[string]struct{}{"1": {}}
-//line linked_map_operations.kt:51:628
 	result_51 := map[string]struct{}{}
 //line linked_map_operations.kt:51:628
-	for x_15 := range _t88 {
+	for x_15 := range map[string]struct{}{"1": {}} {
 //line linked_map_operations.kt:51:628
 		result_51[x_15] = struct{}{}
 	}
@@ -1960,11 +1889,9 @@ loop12:
 //line linked_map_operations.kt:51:620
 	fmt.Println(maps.Equal(result_51, map[string]struct{}{"1": {}, "z": {}, "a": {}, "m": {}}))
 //line linked_map_operations.kt:51:682
-	_t89 := map[string]struct{}{"z": {}, "k": {}}
-//line linked_map_operations.kt:51:682
 	result_52 := map[string]struct{}{}
 //line linked_map_operations.kt:51:682
-	for x_17 := range _t89 {
+	for x_17 := range map[string]struct{}{"z": {}, "k": {}} {
 //line linked_map_operations.kt:51:682
 		if !s.Has(x_17) {
 //line linked_map_operations.kt:51:682

@@ -52,7 +52,7 @@ func (k *K) Equals(other any) bool {
 func main() {
 //line linked_map_changed.kt:3:1
 	defer rt.Uncaught()
-//line linked_map_changed.kt:5:5
+	// a long queue: put at the end, removed at the front (LRU)
 	lru := rt.LinkedMapOf[int, int]()
 	for i := 0; i < 5000; i++ {
 //line linked_map_changed.kt:6:31
@@ -60,23 +60,19 @@ func main() {
 //line linked_map_changed.kt:6:53
 		if lru.Len() > 100 {
 //line linked_map_changed.kt:6:93
-			var _t1 int
-//line linked_map_changed.kt:6:93
-		loop:
-//line linked_map_changed.kt:6:93
-			for {
-//line linked_map_changed.kt:6:93
-				for element := range lru.All() {
-//line linked_map_changed.kt:6:93
-					_t1 = element
-//line linked_map_changed.kt:6:93
-					break loop
-				}
+			if lru.Len() == 0 {
 //line linked_map_changed.kt:6:93
 				panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 			}
-//line linked_map_changed.kt:6:71
-			eldest := _t1
+//line linked_map_changed.kt:6:93
+			var eldest int
+//line linked_map_changed.kt:6:93
+			for element := range lru.All() {
+//line linked_map_changed.kt:6:93
+				eldest = element
+//line linked_map_changed.kt:6:93
+				break
+			}
 //line linked_map_changed.kt:6:106
 			lru.Remove(eldest)
 		}
@@ -118,23 +114,21 @@ func main() {
 //line linked_map_changed.kt:9:61
 		if h.Len() > 50 {
 //line linked_map_changed.kt:9:90
-			var _t2 *K
-//line linked_map_changed.kt:9:90
-		loop2:
-//line linked_map_changed.kt:9:90
-			for {
-//line linked_map_changed.kt:9:90
-				for element := range h.All() {
-//line linked_map_changed.kt:9:90
-					_t2 = element
-//line linked_map_changed.kt:9:90
-					break loop2
-				}
+			if h.Len() == 0 {
 //line linked_map_changed.kt:9:90
 				panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 			}
+//line linked_map_changed.kt:9:90
+			var first_1 *K
+//line linked_map_changed.kt:9:90
+			for element := range h.All() {
+//line linked_map_changed.kt:9:90
+				first_1 = element
+//line linked_map_changed.kt:9:90
+				break
+			}
 //line linked_map_changed.kt:9:76
-			h.Remove(_t2)
+			h.Remove(first_1)
 		}
 //line linked_map_changed.kt:9:104
 		if i%5 == 0 {
@@ -170,7 +164,7 @@ func main() {
 	fmt.Println(rt.ToString(result_2))
 //line linked_map_changed.kt:10:47
 	fmt.Println(h.Len())
-//line linked_map_changed.kt:12:5
+	// removal by an iterator over many, with compaction on the way
 	m := rt.LinkedMapOf[int, string]()
 //line linked_map_changed.kt:12:41
 	for i := 99; i >= 0; i-- {
@@ -193,15 +187,15 @@ func main() {
 //line linked_map_changed.kt:15:5
 		defer func() {
 //line linked_map_changed.kt:15:5
-			if _t3 := recover(); _t3 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line linked_map_changed.kt:15:5
-				switch rt.ToThrowable(_t3).(type) {
+				switch rt.ToThrowable(_t1).(type) {
 				case rt.NoSuchElementException:
 //line linked_map_changed.kt:15:59
 					fmt.Println("end")
 				default:
 //line linked_map_changed.kt:15:5
-					panic(_t3)
+					panic(_t1)
 				}
 			}
 //line linked_map_changed.kt:15:5
@@ -232,15 +226,15 @@ func main() {
 //line linked_map_changed.kt:18:5
 		defer func() {
 //line linked_map_changed.kt:18:5
-			if _t4 := recover(); _t4 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line linked_map_changed.kt:18:5
-				switch rt.ToThrowable(_t4).(type) {
+				switch rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line linked_map_changed.kt:18:90
 					fmt.Println("ISE")
 				default:
 //line linked_map_changed.kt:18:5
-					panic(_t4)
+					panic(_t2)
 				}
 			}
 //line linked_map_changed.kt:18:5
@@ -257,15 +251,15 @@ func main() {
 //line linked_map_changed.kt:19:44
 		defer func() {
 //line linked_map_changed.kt:19:44
-			if _t5 := recover(); _t5 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line linked_map_changed.kt:19:44
-				switch rt.ToThrowable(_t5).(type) {
+				switch rt.ToThrowable(_t3).(type) {
 				case rt.IllegalStateException:
 //line linked_map_changed.kt:19:102
 					fmt.Println("ISE2")
 				default:
 //line linked_map_changed.kt:19:44
-					panic(_t5)
+					panic(_t3)
 				}
 			}
 //line linked_map_changed.kt:19:44
@@ -274,11 +268,11 @@ func main() {
 		fresh.Remove()
 //line linked_map_changed.kt:19:44
 	}()
-	_t6 := m.ValueView()
+	_t4 := m.ValueView()
 //line linked_map_changed.kt:20:22
-	_t7 := _t6.Len()
+	_t5 := _t4.Len()
 //line linked_map_changed.kt:20:22
-	iterator := _t6.Cursor()
+	iterator := _t4.Cursor()
 //line linked_map_changed.kt:20:22
 	for iterator.HasNext() {
 //line linked_map_changed.kt:20:22
@@ -288,15 +282,15 @@ func main() {
 		}
 	}
 //line linked_map_changed.kt:20:5
-	fmt.Println(_t6.Len() < _t7)
+	fmt.Println(_t4.Len() < _t5)
 //line linked_map_changed.kt:20:53
 	fmt.Println(m)
 //line linked_map_changed.kt:20:82
-	_t8 := m.ValueView()
+	_t6 := m.ValueView()
 //line linked_map_changed.kt:20:82
-	_t9 := _t8.Len()
+	_t7 := _t6.Len()
 //line linked_map_changed.kt:20:82
-	iterator_1 := _t8.Cursor()
+	iterator_1 := _t6.Cursor()
 //line linked_map_changed.kt:20:82
 	for iterator_1.HasNext() {
 //line linked_map_changed.kt:20:82
@@ -306,84 +300,80 @@ func main() {
 		}
 	}
 //line linked_map_changed.kt:20:65
-	fmt.Println(_t8.Len() < _t9)
+	fmt.Println(_t6.Len() < _t7)
 //line linked_map_changed.kt:20:110
 	fmt.Println(m)
 //line linked_map_changed.kt:20:137
-	_t10 := m.KeyView()
+	_t8 := m.KeyView()
 //line linked_map_changed.kt:20:137
-	_t11 := []int{90, 80}
+	_t9 := _t8.Len()
 //line linked_map_changed.kt:20:137
-	_t12 := _t10.Len()
+	for _, x_1 := range []int{90, 80} {
 //line linked_map_changed.kt:20:137
-	for _, x_1 := range _t11 {
-//line linked_map_changed.kt:20:137
-		_t10.Remove(x_1)
+		_t8.Remove(x_1)
 	}
 //line linked_map_changed.kt:20:122
-	fmt.Println(_t10.Len() < _t12)
+	fmt.Println(_t8.Len() < _t9)
 //line linked_map_changed.kt:20:165
 	fmt.Println(m)
 //line linked_map_changed.kt:20:195
-	_t13 := m.EntryView()
+	_t10 := m.EntryView()
 //line linked_map_changed.kt:20:195
-	_t14 := _t13.Len()
+	_t11 := _t10.Len()
 //line linked_map_changed.kt:20:195
-	iterator_2 := _t13.Cursor()
+	iterator_2 := _t10.Cursor()
 //line linked_map_changed.kt:20:195
 	for iterator_2.HasNext() {
 //line linked_map_changed.kt:20:195
-		_t15 := iterator_2.Next()
+		_t12 := iterator_2.Next()
 //line linked_map_changed.kt:20:195
-		if _t15.Key == 70 {
+		if _t12.Key == 70 {
 //line linked_map_changed.kt:20:195
 			iterator_2.Remove()
 		}
 	}
 //line linked_map_changed.kt:20:177
-	fmt.Println(_t13.Len() < _t14)
+	fmt.Println(_t10.Len() < _t11)
 //line linked_map_changed.kt:20:224
 	fmt.Println(m)
 //line linked_map_changed.kt:20:251
-	_t16 := m.KeyView()
+	_t13 := m.KeyView()
 //line linked_map_changed.kt:20:251
-	_t17 := map[int]struct{}{60: {}, 40: {}, 7: {}}
-//line linked_map_changed.kt:20:251
-	_t18 := _t16.Len()
+	_t14 := _t13.Len()
 //line linked_map_changed.kt:20:251
 	keep := map[int]struct{}{}
 //line linked_map_changed.kt:20:251
-	for x_2 := range _t17 {
+	for x_2 := range map[int]struct{}{60: {}, 40: {}, 7: {}} {
 //line linked_map_changed.kt:20:251
 		keep[x_2] = struct{}{}
 	}
 //line linked_map_changed.kt:20:251
-	for x_3 := range _t16.All() {
+	for x_3 := range _t13.All() {
 //line linked_map_changed.kt:20:251
 		if _, ok := keep[x_3]; !ok {
 //line linked_map_changed.kt:20:251
-			_t16.Remove(x_3)
+			_t13.Remove(x_3)
 		}
 	}
 //line linked_map_changed.kt:20:236
-	fmt.Println(_t16.Len() < _t18)
+	fmt.Println(_t13.Len() < _t14)
 //line linked_map_changed.kt:20:281
 	fmt.Println(m)
 //line linked_map_changed.kt:20:310
-	_t19 := m.ValueView()
+	_t15 := m.ValueView()
 //line linked_map_changed.kt:20:310
-	_t20 := []string{"nope"}
+	_t16 := []string{"nope"}
 //line linked_map_changed.kt:20:310
-	gone := make([]string, 0, len(_t20))
+	gone := make([]string, 0, len(_t16))
 //line linked_map_changed.kt:20:310
-	for _, element := range _t20 {
+	for _, element := range _t16 {
 //line linked_map_changed.kt:20:310
 		gone = append(gone, element)
 	}
 //line linked_map_changed.kt:20:310
-	_t21 := _t19.Len()
+	_t17 := _t15.Len()
 //line linked_map_changed.kt:20:310
-	iterator_3 := _t19.Cursor()
+	iterator_3 := _t15.Cursor()
 //line linked_map_changed.kt:20:310
 	for iterator_3.HasNext() {
 //line linked_map_changed.kt:20:310
@@ -393,7 +383,7 @@ func main() {
 		}
 	}
 //line linked_map_changed.kt:20:293
-	fmt.Println(_t19.Len() < _t21)
+	fmt.Println(_t15.Len() < _t17)
 //line linked_map_changed.kt:20:347
 	m.ValueView().Clear()
 //line linked_map_changed.kt:20:356
@@ -422,15 +412,15 @@ func main() {
 //line linked_map_changed.kt:23:5
 		defer func() {
 //line linked_map_changed.kt:23:5
-			if _t22 := recover(); _t22 != nil {
+			if _t18 := recover(); _t18 != nil {
 //line linked_map_changed.kt:23:5
-				switch rt.ToThrowable(_t22).(type) {
+				switch rt.ToThrowable(_t18).(type) {
 				case rt.UnsupportedOperationException:
 //line linked_map_changed.kt:23:68
 					fmt.Println("UOE")
 				default:
 //line linked_map_changed.kt:23:5
-					panic(_t22)
+					panic(_t18)
 				}
 			}
 //line linked_map_changed.kt:23:5
@@ -444,7 +434,7 @@ func main() {
 	fmt.Println(ks.Remove("b"))
 //line linked_map_changed.kt:24:56
 	fmt.Println(views)
-//line linked_map_changed.kt:26:5
+	// writes to an existing key while walking
 	w := rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "x", Value: 1}, rt.Entry[string, int]{Key: "y", Value: 2}, rt.Entry[string, int]{Key: "z", Value: 3})
 //line linked_map_changed.kt:26:56
 	for k, v := range w.All() {
@@ -473,43 +463,29 @@ func main() {
 //line linked_map_changed.kt:28:41
 	fmt.Println(e)
 //line linked_map_changed.kt:28:68
-	var _t23 *string
+	var first_2 *string = nil
 //line linked_map_changed.kt:28:68
-loop3:
+	for element := range e.All() {
 //line linked_map_changed.kt:28:68
-	for {
-//line linked_map_changed.kt:28:68
-		for element := range e.All() {
-//line linked_map_changed.kt:28:68
-			_t23 = rt.Ptr(element)
-//line linked_map_changed.kt:28:68
-			break loop3
-		}
+		first_2 = rt.Ptr(element)
 //line linked_map_changed.kt:28:68
 		break
 	}
 //line linked_map_changed.kt:28:53
-	fmt.Println(rt.StrString(_t23))
+	fmt.Println(rt.StrString(first_2))
 //line linked_map_changed.kt:28:102
-	var _t24 *rt.Entry[string, int]
+	var first_3 *rt.Entry[string, int] = nil
 //line linked_map_changed.kt:28:102
-loop4:
+	for key_1, value_1 := range e.All() {
 //line linked_map_changed.kt:28:102
-	for {
+		element := rt.Entry[string, int]{Key: key_1, Value: value_1}
 //line linked_map_changed.kt:28:102
-		for key_1, value_1 := range e.All() {
-//line linked_map_changed.kt:28:102
-			element := rt.Entry[string, int]{Key: key_1, Value: value_1}
-//line linked_map_changed.kt:28:102
-			_t24 = rt.Ptr(element)
-//line linked_map_changed.kt:28:102
-			break loop4
-		}
+		first_3 = rt.Ptr(element)
 //line linked_map_changed.kt:28:102
 		break
 	}
 //line linked_map_changed.kt:28:84
-	fmt.Println(rt.Str(_t24))
+	fmt.Println(rt.Str(first_3))
 //line linked_map_changed.kt:28:135
 	result_5 := make([]int, 0, e.Len())
 //line linked_map_changed.kt:28:135
@@ -529,37 +505,35 @@ loop4:
 //line linked_map_changed.kt:28:182
 		defer func() {
 //line linked_map_changed.kt:28:182
-			if _t25 := recover(); _t25 != nil {
+			if _t19 := recover(); _t19 != nil {
 //line linked_map_changed.kt:28:182
-				switch rt.ToThrowable(_t25).(type) {
+				switch rt.ToThrowable(_t19).(type) {
 				case rt.NoSuchElementException:
 //line linked_map_changed.kt:28:250
 					fmt.Println("NSEE")
 				default:
 //line linked_map_changed.kt:28:182
-					panic(_t25)
+					panic(_t19)
 				}
 			}
 //line linked_map_changed.kt:28:182
 		}()
 //line linked_map_changed.kt:28:203
-		var _t26 string
-//line linked_map_changed.kt:28:203
-	loop5:
-//line linked_map_changed.kt:28:203
-		for {
-//line linked_map_changed.kt:28:203
-			for element := range e.All() {
-//line linked_map_changed.kt:28:203
-				_t26 = element
-//line linked_map_changed.kt:28:203
-				break loop5
-			}
+		if e.Len() == 0 {
 //line linked_map_changed.kt:28:203
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
+//line linked_map_changed.kt:28:203
+		var first_4 string
+//line linked_map_changed.kt:28:203
+		for element := range e.All() {
+//line linked_map_changed.kt:28:203
+			first_4 = element
+//line linked_map_changed.kt:28:203
+			break
+		}
 //line linked_map_changed.kt:28:188
-		fmt.Println(_t26)
+		fmt.Println(first_4)
 //line linked_map_changed.kt:28:182
 	}()
 //line linked_map_changed.kt:28:269
@@ -567,15 +541,15 @@ loop4:
 //line linked_map_changed.kt:28:269
 		defer func() {
 //line linked_map_changed.kt:28:269
-			if _t27 := recover(); _t27 != nil {
+			if _t20 := recover(); _t20 != nil {
 //line linked_map_changed.kt:28:269
-				switch x := rt.ToThrowable(_t27).(type) {
+				switch x := rt.ToThrowable(_t20).(type) {
 				case rt.NoSuchElementException:
 //line linked_map_changed.kt:28:329
 					fmt.Println(rt.StrString(x.Message()))
 				default:
 //line linked_map_changed.kt:28:269
-					panic(_t27)
+					panic(_t20)
 				}
 			}
 //line linked_map_changed.kt:28:269
@@ -586,53 +560,44 @@ loop4:
 	}()
 	fmt.Println(rt.LinkedSetOf[string]())
 //line linked_map_changed.kt:29:64
-	_t28 := rt.LinkedSetOf[int]()
+	var first_5 *int = nil
 //line linked_map_changed.kt:29:64
-	var _t29 *int
+	for element := range rt.LinkedSetOf[int]().All() {
 //line linked_map_changed.kt:29:64
-loop6:
-//line linked_map_changed.kt:29:64
-	for {
-//line linked_map_changed.kt:29:64
-		for element := range _t28.All() {
-//line linked_map_changed.kt:29:64
-			_t29 = rt.Ptr(element)
-//line linked_map_changed.kt:29:64
-			break loop6
-		}
+		first_5 = rt.Ptr(element)
 //line linked_map_changed.kt:29:64
 		break
 	}
 //line linked_map_changed.kt:29:37
-	fmt.Println(rt.StrInt(_t29))
+	fmt.Println(rt.StrInt(first_5))
 //line linked_map_changed.kt:29:80
 	func() {
 //line linked_map_changed.kt:29:80
 		defer func() {
 //line linked_map_changed.kt:29:80
-			if _t30 := recover(); _t30 != nil {
+			if _t21 := recover(); _t21 != nil {
 //line linked_map_changed.kt:29:80
-				switch rt.ToThrowable(_t30).(type) {
+				switch rt.ToThrowable(_t21).(type) {
 				case rt.NoSuchElementException:
 //line linked_map_changed.kt:29:151
 					fmt.Println("NSEE")
 				default:
 //line linked_map_changed.kt:29:80
-					panic(_t30)
+					panic(_t21)
 				}
 			}
 //line linked_map_changed.kt:29:80
 		}()
 //line linked_map_changed.kt:29:105
-		_t31 := rt.LinkedSetOf[int]()
+		_t22 := rt.LinkedSetOf[int]()
 //line linked_map_changed.kt:29:105
-	loop7:
+	loop:
 //line linked_map_changed.kt:29:105
 		for {
 //line linked_map_changed.kt:29:105
-			for range _t31.All() {
+			for range _t22.All() {
 //line linked_map_changed.kt:29:105
-				break loop7
+				break loop
 			}
 //line linked_map_changed.kt:29:105
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
@@ -643,15 +608,15 @@ loop6:
 //line linked_map_changed.kt:30:5
 		defer func() {
 //line linked_map_changed.kt:30:5
-			if _t32 := recover(); _t32 != nil {
+			if _t23 := recover(); _t23 != nil {
 //line linked_map_changed.kt:30:5
-				switch x := rt.ToThrowable(_t32).(type) {
+				switch x := rt.ToThrowable(_t23).(type) {
 				case rt.IllegalArgumentException:
 //line linked_map_changed.kt:30:79
 					fmt.Println(rt.StrString(x.Message()))
 				default:
 //line linked_map_changed.kt:30:5
-					panic(_t32)
+					panic(_t23)
 				}
 			}
 //line linked_map_changed.kt:30:5
@@ -666,15 +631,15 @@ loop6:
 //line linked_map_changed.kt:31:5
 		defer func() {
 //line linked_map_changed.kt:31:5
-			if _t33 := recover(); _t33 != nil {
+			if _t24 := recover(); _t24 != nil {
 //line linked_map_changed.kt:31:5
-				switch x := rt.ToThrowable(_t33).(type) {
+				switch x := rt.ToThrowable(_t24).(type) {
 				case rt.IllegalArgumentException:
 //line linked_map_changed.kt:31:74
 					fmt.Println(rt.StrString(x.Message()))
 				default:
 //line linked_map_changed.kt:31:5
-					panic(_t33)
+					panic(_t24)
 				}
 			}
 //line linked_map_changed.kt:31:5
@@ -685,11 +650,11 @@ loop6:
 		_ = rt.LinkedSetOf[int]()
 //line linked_map_changed.kt:31:5
 	}()
-	_t34 := rt.LinkedMapOf[int, string](rt.Entry[int, string]{Key: 3, Value: "c"}, rt.Entry[int, string]{Key: 1, Value: "a"})
+	_t25 := rt.LinkedMapOf[int, string](rt.Entry[int, string]{Key: 3, Value: "c"}, rt.Entry[int, string]{Key: 1, Value: "a"})
 //line linked_map_changed.kt:32:13
 	c := rt.LinkedMapOf[int, string]()
 //line linked_map_changed.kt:32:13
-	for key, value := range _t34.All() {
+	for key, value := range _t25.All() {
 //line linked_map_changed.kt:32:13
 		c.Put(key, value)
 	}
@@ -698,11 +663,11 @@ loop6:
 //line linked_map_changed.kt:32:73
 	fmt.Println(c)
 //line linked_map_changed.kt:32:94
-	_t35 := rt.LinkedSetOf[int](3, 1)
+	_t26 := rt.LinkedSetOf[int](3, 1)
 //line linked_map_changed.kt:32:94
 	cs := rt.LinkedSetOf[int]()
 //line linked_map_changed.kt:32:94
-	for element := range _t35.All() {
+	for element := range _t26.All() {
 //line linked_map_changed.kt:32:94
 		cs.Add(element)
 	}
@@ -720,11 +685,11 @@ loop6:
 //line linked_map_changed.kt:32:152
 	fmt.Println(result_8)
 //line linked_map_changed.kt:32:192
-	_t36 := map[int]int{1: 1}
+	_t27 := map[int]int{1: 1}
 //line linked_map_changed.kt:32:192
 	result_9 := rt.LinkedMapOf[int, int]()
 //line linked_map_changed.kt:32:192
-	for key, value := range _t36 {
+	for key, value := range _t27 {
 //line linked_map_changed.kt:32:192
 		result_9.Put(key, value)
 	}
@@ -745,11 +710,11 @@ loop6:
 //line linked_map_changed.kt:33:145
 	fmt.Println(nv)
 //line linked_map_changed.kt:33:169
-	_t37 := nv.GetRef("b")
+	_t28 := nv.GetRef("b")
 //line linked_map_changed.kt:33:169
 	nv.Remove("b")
 //line linked_map_changed.kt:33:158
-	fmt.Println(rt.StrInt(_t37))
+	fmt.Println(rt.StrInt(_t28))
 //line linked_map_changed.kt:33:194
 	current := nv.GetRef("a")
 //line linked_map_changed.kt:33:194
@@ -760,13 +725,13 @@ loop6:
 //line linked_map_changed.kt:33:183
 	fmt.Println(rt.StrInt(current))
 //line linked_map_changed.kt:33:227
-	var _t38 *int = nil
+	var _t29 *int = nil
 //line linked_map_changed.kt:33:227
 	current_1 := nv.GetRef("c")
 //line linked_map_changed.kt:33:227
 	if current_1 == nil {
 //line linked_map_changed.kt:33:227
-		nv.Put("c", _t38)
+		nv.Put("c", _t29)
 	}
 //line linked_map_changed.kt:33:216
 	fmt.Println(rt.StrInt(current_1))
@@ -775,44 +740,44 @@ loop6:
 //line linked_map_changed.kt:33:265
 	fmt.Println(rt.StrInt(nv.GetOrDefault("c", rt.Ptr(1))))
 //line linked_map_changed.kt:33:310
-	_t39 := nv.GetRef("c")
+	_t30 := nv.GetRef("c")
 //line linked_map_changed.kt:33:310
-	var _t40 *int
+	var _t31 *int
 //line linked_map_changed.kt:33:310
-	if _t39 == nil {
+	if _t30 == nil {
 //line linked_map_changed.kt:33:327
-		_t40 = rt.Ptr(2)
+		_t31 = rt.Ptr(2)
 	} else {
 //line linked_map_changed.kt:33:310
-		_t40 = _t39
+		_t31 = _t30
 	}
 //line linked_map_changed.kt:33:299
-	fmt.Println(rt.StrInt(_t40))
+	fmt.Println(rt.StrInt(_t31))
 //line linked_map_changed.kt:33:344
-	var _t41 *int = nil
+	var _t32 *int = nil
 //line linked_map_changed.kt:33:344
-	var _t42 bool
+	var _t33 bool
 //line linked_map_changed.kt:33:344
-loop8:
+loop2:
 //line linked_map_changed.kt:33:344
 	for {
 //line linked_map_changed.kt:33:344
 		for _, v_1 := range nv.All() {
 //line linked_map_changed.kt:33:344
-			if rt.EqPtr(v_1, _t41) {
+			if rt.EqPtr(v_1, _t32) {
 //line linked_map_changed.kt:33:344
-				_t42 = true
+				_t33 = true
 //line linked_map_changed.kt:33:344
-				break loop8
+				break loop2
 			}
 		}
 //line linked_map_changed.kt:33:344
-		_t42 = false
+		_t33 = false
 //line linked_map_changed.kt:33:344
 		break
 	}
 //line linked_map_changed.kt:33:333
-	fmt.Println(_t42)
+	fmt.Println(_t33)
 //line linked_map_changed.kt:33:384
 	result_10 := make([]*int, 0, nv.Len())
 //line linked_map_changed.kt:33:384
@@ -837,17 +802,17 @@ loop8:
 //line linked_map_changed.kt:35:22
 	ss := rt.LinkedSetOf[int](1, 2)
 //line linked_map_changed.kt:35:58
-	var _t43 bool
+	var _t34 bool
 //line linked_map_changed.kt:35:58
 	if x != nil {
 //line linked_map_changed.kt:35:58
-		_t44 := *x
+		_t35 := *x
 //line linked_map_changed.kt:35:58
 		found := false
 //line linked_map_changed.kt:35:58
 		for x_4 := range ss.All() {
 //line linked_map_changed.kt:35:58
-			if x_4 == _t44 {
+			if x_4 == _t35 {
 //line linked_map_changed.kt:35:58
 				found = true
 //line linked_map_changed.kt:35:58
@@ -855,25 +820,25 @@ loop8:
 			}
 		}
 //line linked_map_changed.kt:35:58
-		_t43 = found
+		_t34 = found
 	} else {
 //line linked_map_changed.kt:35:58
-		_t43 = false
+		_t34 = false
 	}
 //line linked_map_changed.kt:35:50
-	fmt.Println(_t43)
+	fmt.Println(_t34)
 //line linked_map_changed.kt:35:79
-	var _t45 bool
+	var _t36 bool
 //line linked_map_changed.kt:35:79
 	if x != nil {
 //line linked_map_changed.kt:35:79
-		_t46 := *x
+		_t37 := *x
 //line linked_map_changed.kt:35:79
 		found_1 := false
 //line linked_map_changed.kt:35:79
 		for x_5 := range ss.All() {
 //line linked_map_changed.kt:35:79
-			if x_5 == _t46 {
+			if x_5 == _t37 {
 //line linked_map_changed.kt:35:79
 				found_1 = true
 //line linked_map_changed.kt:35:79
@@ -881,40 +846,40 @@ loop8:
 			}
 		}
 //line linked_map_changed.kt:35:79
-		_t45 = found_1
+		_t36 = found_1
 	} else {
 //line linked_map_changed.kt:35:79
-		_t45 = false
+		_t36 = false
 	}
 //line linked_map_changed.kt:35:68
-	fmt.Println(_t45)
+	fmt.Println(_t36)
 //line linked_map_changed.kt:35:93
 	sm := rt.LinkedMapOf[int, string](rt.Entry[int, string]{Key: 1, Value: "a"})
 //line linked_map_changed.kt:35:133
-	var _t47 *string
+	var _t38 *string
 //line linked_map_changed.kt:35:133
 	if x != nil {
 //line linked_map_changed.kt:35:133
-		_t47 = sm.Lookup(*x)
+		_t38 = sm.Lookup(*x)
 	}
 //line linked_map_changed.kt:35:125
-	fmt.Println(rt.StrString(_t47))
+	fmt.Println(rt.StrString(_t38))
 //line linked_map_changed.kt:35:141
 	fmt.Println(x != nil && sm.Has(*x))
 //line linked_map_changed.kt:35:169
 	var nx *int = nil
 //line linked_map_changed.kt:35:198
-	var _t48 bool
+	var _t39 bool
 //line linked_map_changed.kt:35:198
 	if nx != nil {
 //line linked_map_changed.kt:35:198
-		_t49 := *nx
+		_t40 := *nx
 //line linked_map_changed.kt:35:198
 		found_2 := false
 //line linked_map_changed.kt:35:198
 		for x_6 := range ss.All() {
 //line linked_map_changed.kt:35:198
-			if x_6 == _t49 {
+			if x_6 == _t40 {
 //line linked_map_changed.kt:35:198
 				found_2 = true
 //line linked_map_changed.kt:35:198
@@ -922,78 +887,78 @@ loop8:
 			}
 		}
 //line linked_map_changed.kt:35:198
-		_t48 = found_2
+		_t39 = found_2
 	} else {
 //line linked_map_changed.kt:35:198
-		_t48 = false
+		_t39 = false
 	}
 //line linked_map_changed.kt:35:190
-	fmt.Println(_t48)
+	fmt.Println(_t39)
 //line linked_map_changed.kt:35:217
-	var _t50 *string
+	var _t41 *string
 //line linked_map_changed.kt:35:217
 	if nx != nil {
 //line linked_map_changed.kt:35:217
-		_t50 = sm.Lookup(*nx)
+		_t41 = sm.Lookup(*nx)
 	}
 //line linked_map_changed.kt:35:209
-	fmt.Println(rt.StrString(_t50))
+	fmt.Println(rt.StrString(_t41))
 //line linked_map_changed.kt:35:226
 	fmt.Println(x != nil && ss.Remove(*x))
 //line linked_map_changed.kt:35:249
 	fmt.Println(ss)
 //line linked_map_changed.kt:35:273
-	var _t51 *string
+	var _t42 *string
 //line linked_map_changed.kt:35:273
 	if nx != nil {
 //line linked_map_changed.kt:35:273
-		_t52 := *nx
+		_t43 := *nx
 //line linked_map_changed.kt:35:273
-		_t53 := sm.Lookup(_t52)
+		_t44 := sm.Lookup(_t43)
 //line linked_map_changed.kt:35:273
-		sm.Remove(_t52)
+		sm.Remove(_t43)
 //line linked_map_changed.kt:35:273
-		_t51 = _t53
+		_t42 = _t44
 	}
 //line linked_map_changed.kt:35:262
-	fmt.Println(rt.StrString(_t51))
+	fmt.Println(rt.StrString(_t42))
 	cc := rt.LinkedMapOf[rune, int]()
 //line linked_map_changed.kt:36:41
 	for _, ch := range "hello world" {
 //line linked_map_changed.kt:36:77
-		_t54 := cc.Lookup(ch)
+		_t45 := cc.Lookup(ch)
 //line linked_map_changed.kt:36:77
-		var _t55 int
+		var _t46 int
 //line linked_map_changed.kt:36:77
-		if _t54 == nil {
+		if _t45 == nil {
 //line linked_map_changed.kt:36:87
-			_t55 = 0
+			_t46 = 0
 		} else {
 //line linked_map_changed.kt:36:77
-			_t55 = *_t54
+			_t46 = *_t45
 		}
 //line linked_map_changed.kt:36:67
-		cc.Put(ch, _t55+1)
+		cc.Put(ch, _t46+1)
 	}
 //line linked_map_changed.kt:36:95
 	fmt.Println(cc)
 	var r string
 //line linked_map_changed.kt:37:17
-	var _t56 bool
+	var _t47 bool
 //line linked_map_changed.kt:37:17
 	if cc.Len() > 3 {
 //line linked_map_changed.kt:37:35
-		_t57 := cc.Lookup('h')
+		_t48 := cc.Lookup('h')
 //line linked_map_changed.kt:37:35
 		cc.Remove('h')
 //line linked_map_changed.kt:37:32
-		_t56 = _t57 != nil
+		_t47 = _t48 != nil
 	} else {
 //line linked_map_changed.kt:37:32
-		_t56 = false
+		_t47 = false
 	}
 //line linked_map_changed.kt:37:17
-	if _t56 {
+	if _t47 {
 //line linked_map_changed.kt:37:56
 		r = "had"
 	} else {
@@ -1003,34 +968,34 @@ loop8:
 //line linked_map_changed.kt:37:73
 	fmt.Println(r)
 //line linked_map_changed.kt:37:93
-	_t58 := cc.Lookup('q')
+	_t49 := cc.Lookup('q')
 //line linked_map_changed.kt:37:96
 	cc.Put('q', 1)
 //line linked_map_changed.kt:37:85
 	var z int
 //line linked_map_changed.kt:37:93
-	if _t58 == nil {
+	if _t49 == nil {
 //line linked_map_changed.kt:37:111
 		z = -1
 	} else {
 //line linked_map_changed.kt:37:93
-		z = *_t58
+		z = *_t49
 	}
 //line linked_map_changed.kt:37:115
 	fmt.Println(z)
 //line linked_map_changed.kt:37:138
-	_t59 := cc.Lookup('q')
+	_t50 := cc.Lookup('q')
 //line linked_map_changed.kt:37:138
 	cc.Remove('q')
 //line linked_map_changed.kt:37:151
-	var _t60 *int
+	var _t51 *int
 //line linked_map_changed.kt:37:151
-	if _t59 != nil {
+	if _t50 != nil {
 //line linked_map_changed.kt:37:151
-		_t60 = rt.Ptr(*_t59 + 1)
+		_t51 = rt.Ptr(*_t50 + 1)
 	}
 //line linked_map_changed.kt:37:127
-	fmt.Println(rt.StrInt(_t60))
+	fmt.Println(rt.StrInt(_t51))
 //line linked_map_changed.kt:37:165
 	if ss.Add(4) && !ss.Add(4) {
 //line linked_map_changed.kt:37:190

@@ -217,7 +217,7 @@ func main() {
 	fmt.Println(rt.StrString(rt.Lookup(map[Id]string{NewId(k): "x", NewId(1): "y"}, NewId(1))))
 	fmt.Println(rt.StrString(rt.Lookup(map[PKey]string{NewP(k, s).AsKey(): "x", NewP(1, "a").AsKey(): "y"}, NewP(1, "a").AsKey())))
 	fmt.Println(rt.StrString(map[int]*string{k: rt.Ptr("x"), rt.Variable(1): nil}[1]))
-//line map_literal_constant_keys.kt:39:5
+	// Go replaces a variable by the constant it holds where it goes into an interface
 	five := 5
 	fmt.Println(rt.ToString(map[int]any{k: "x", rt.Variable(1): five}[1]))
 	fmt.Println(len(map[int]Shape{k: NewSq(1), rt.Variable(1): NewSq(2)}))
@@ -226,16 +226,19 @@ func main() {
 		k: map[int]string{k: "a", rt.Variable(1): "b"},
 		1: map[int]string{k: "c", rt.Variable(1): "d"},
 	}[1]), 1)))
+	// computed values are stored in the order of the source: the text stays
 //line map_literal_constant_keys.kt:46:5
 	fmt.Println(rt.StrString(rt.Lookup(map[int]string{k: Log("p"), 1: Log("q")}, 1)))
 	fmt.Println(rt.ToStringNull(map[int][]int{k: []int{1}, 1: []int{2}}[1]))
 	fmt.Println(rt.StrString(rt.Lookup(map[int]string{k: s, 1: s + "!"}, 1)))
+	// one constant written twice: an earlier value with an effect still runs
 //line map_literal_constant_keys.kt:51:5
 	fmt.Println(rt.ToString(map[int]string{1: Log("a"), rt.Variable(1): Log("b"), rt.Variable(1): "c"}))
 	fmt.Println(rt.StrInt(rt.Lookup(map[string]int{s: 2, rt.Variable("a"): 3}, "a")))
 	fmt.Println(rt.ToString(map[string]int{"ab": 2}))
 	fmt.Println(rt.ToString(map[bool]int{true: 2}))
 	fmt.Println(rt.StrString(rt.Lookup(map[int]string{Log(1): Log("v1"), 1: Log("v2"), Log(1): "v3", rt.Variable(1): "v4"}, 1)))
+	// neither a set nor constant keys alone depend on the order
 //line map_literal_constant_keys.kt:58:5
 	fmt.Println(len(map[int]struct{}{k: {}, ONE: {}}))
 	fmt.Println(len(map[int]string{1: "x", 2: "y"}))

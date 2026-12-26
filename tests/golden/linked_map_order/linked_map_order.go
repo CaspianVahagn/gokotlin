@@ -132,12 +132,21 @@ func NewId(n int) *Id {
 //line linked_map_order.kt:7:1
 func FirstKey[K comparable, V any](m *rt.LinkedMap[K, V]) K {
 //line linked_map_order.kt:7:57
-	for element := range m.All() {
+	if m.Len() == 0 {
 //line linked_map_order.kt:7:57
-		return element
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line linked_map_order.kt:7:57
-	panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	var first K
+//line linked_map_order.kt:7:57
+	for element := range m.All() {
+//line linked_map_order.kt:7:57
+		first = element
+//line linked_map_order.kt:7:57
+		break
+	}
+//line linked_map_order.kt:7:64
+	return first
 }
 
 //line linked_map_order.kt:8:1
@@ -186,42 +195,40 @@ func main() {
 	defer rt.Uncaught()
 	_t1 := rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2})
 //line linked_map_order.kt:16:50
-	var _t2 string
-//line linked_map_order.kt:16:50
-loop:
-//line linked_map_order.kt:16:50
-	for {
-//line linked_map_order.kt:16:50
-		for element := range _t1.All() {
-//line linked_map_order.kt:16:50
-			_t2 = element
-//line linked_map_order.kt:16:50
-			break loop
-		}
+	if _t1.Len() == 0 {
 //line linked_map_order.kt:16:50
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
+//line linked_map_order.kt:16:50
+	var first string
+//line linked_map_order.kt:16:50
+	for element := range _t1.All() {
+//line linked_map_order.kt:16:50
+		first = element
+//line linked_map_order.kt:16:50
+		break
+	}
 //line linked_map_order.kt:16:5
-	fmt.Println(_t2)
-	_t3 := rt.LinkedSetOf[int](3, 1)
+	fmt.Println(first)
+	_t2 := rt.LinkedSetOf[int](3, 1)
 //line linked_map_order.kt:17:31
-	var _t4 int
+	var _t3 int
 //line linked_map_order.kt:17:31
-loop2:
+loop:
 //line linked_map_order.kt:17:31
 	for {
 //line linked_map_order.kt:17:31
-		for element := range _t3.All() {
+		for element := range _t2.All() {
 //line linked_map_order.kt:17:31
-			_t4 = element
+			_t3 = element
 //line linked_map_order.kt:17:31
-			break loop2
+			break loop
 		}
 //line linked_map_order.kt:17:31
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line linked_map_order.kt:17:5
-	fmt.Println(_t4)
+	fmt.Println(_t3)
 	fmt.Println(rt.LinkedSetOf[int]().Len())
 	m := rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2})
 	m.Put("m", 3)
@@ -247,26 +254,26 @@ loop2:
 		fmt.Println(key_2 + " " + strconv.Itoa(value_1))
 	}
 //line linked_map_order.kt:27:15
-	_t5 := m.Lookup("z")
+	_t4 := m.Lookup("z")
 //line linked_map_order.kt:27:15
 	m.Remove("z")
 //line linked_map_order.kt:27:5
-	fmt.Println(rt.StrInt(_t5))
-	_t6 := m.Lookup("q")
+	fmt.Println(rt.StrInt(_t4))
+	_t5 := m.Lookup("q")
 //line linked_map_order.kt:28:15
 	m.Remove("q")
 //line linked_map_order.kt:28:5
-	fmt.Println(rt.StrInt(_t6))
-	_t7 := m.Lookup("z")
+	fmt.Println(rt.StrInt(_t5))
+	_t6 := m.Lookup("z")
 //line linked_map_order.kt:29:15
 	m.Put("z", 5)
 //line linked_map_order.kt:29:5
-	fmt.Println(rt.StrInt(_t7))
-	_t8 := m.Lookup("z")
+	fmt.Println(rt.StrInt(_t6))
+	_t7 := m.Lookup("z")
 //line linked_map_order.kt:30:15
 	m.Put("z", 6)
 //line linked_map_order.kt:30:5
-	fmt.Println(rt.StrInt(_t8))
+	fmt.Println(rt.StrInt(_t7))
 	fmt.Println(m)
 	keys := m.KeyView()
 	values := m.ValueView()
@@ -292,9 +299,9 @@ loop2:
 //line linked_map_order.kt:42:42
 	fmt.Println(m.Has("m"))
 //line linked_map_order.kt:42:71
-	var _t9 bool
+	var _t8 bool
 //line linked_map_order.kt:42:71
-loop3:
+loop2:
 //line linked_map_order.kt:42:71
 	for {
 //line linked_map_order.kt:42:71
@@ -302,18 +309,18 @@ loop3:
 //line linked_map_order.kt:42:71
 			if v_1 == 3 {
 //line linked_map_order.kt:42:71
-				_t9 = true
+				_t8 = true
 //line linked_map_order.kt:42:71
-				break loop3
+				break loop2
 			}
 		}
 //line linked_map_order.kt:42:71
-		_t9 = false
+		_t8 = false
 //line linked_map_order.kt:42:71
 		break
 	}
 //line linked_map_order.kt:42:61
-	fmt.Println(_t9)
+	fmt.Println(_t8)
 //line linked_map_order.kt:42:90
 	fmt.Println(m.GetOrDefault("x", 7))
 //line linked_map_order.kt:42:133
@@ -335,15 +342,15 @@ loop3:
 //line linked_map_order.kt:44:5
 		defer func() {
 //line linked_map_order.kt:44:5
-			if _t10 := recover(); _t10 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line linked_map_order.kt:44:5
-				switch e := rt.ToThrowable(_t10).(type) {
+				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.NoSuchElementException:
 //line linked_map_order.kt:44:68
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line linked_map_order.kt:44:5
-					panic(_t10)
+					panic(_t9)
 				}
 			}
 //line linked_map_order.kt:44:5
@@ -380,9 +387,9 @@ loop3:
 	}
 //line linked_map_order.kt:52:5
 	fmt.Println(m)
-	_t11 := &rt.Pair[string, int]{First: "p", Second: 1}
+	_t10 := &rt.Pair[string, int]{First: "p", Second: 1}
 //line linked_map_order.kt:53:5
-	m.Put(_t11.First, _t11.Second)
+	m.Put(_t10.First, _t10.Second)
 	for key, value := range map[string]int{"q": 2} {
 //line linked_map_order.kt:54:5
 		m.Put(key, value)
@@ -448,16 +455,16 @@ loop3:
 //line linked_map_order.kt:63:72
 	joined := new(strings.Builder)
 //line linked_map_order.kt:63:72
-	first := true
+	first_1 := true
 //line linked_map_order.kt:63:72
 	for element := range s.All() {
 //line linked_map_order.kt:63:72
-		if !first {
+		if !first_1 {
 //line linked_map_order.kt:63:72
 			joined.WriteString("-")
 		}
 //line linked_map_order.kt:63:72
-		first = false
+		first_1 = false
 //line linked_map_order.kt:63:72
 		joined.WriteString(strconv.Itoa(element))
 	}
@@ -505,7 +512,7 @@ loop3:
 	slices.Sort(*result_4)
 //line linked_map_order.kt:63:132
 	fmt.Println(rt.ToString(result_4))
-	_t12 := s.Len()
+	_t11 := s.Len()
 //line linked_map_order.kt:64:15
 	for it := range s.All() {
 //line linked_map_order.kt:64:15
@@ -515,17 +522,15 @@ loop3:
 		}
 	}
 //line linked_map_order.kt:64:5
-	fmt.Println(s.Len() < _t12)
+	fmt.Println(s.Len() < _t11)
 //line linked_map_order.kt:64:38
 	fmt.Println(s)
 //line linked_map_order.kt:64:60
-	_t13 := []int{1, 3}
-//line linked_map_order.kt:64:60
-	_t14 := s.Len()
+	_t12 := s.Len()
 //line linked_map_order.kt:64:60
 	keep := map[int]struct{}{}
 //line linked_map_order.kt:64:60
-	for _, x := range _t13 {
+	for _, x := range []int{1, 3} {
 //line linked_map_order.kt:64:60
 		keep[x] = struct{}{}
 	}
@@ -538,18 +543,12 @@ loop3:
 		}
 	}
 //line linked_map_order.kt:64:50
-	fmt.Println(s.Len() < _t14)
+	fmt.Println(s.Len() < _t12)
 //line linked_map_order.kt:64:86
 	fmt.Println(s)
 	result_6 := make([]string, 0, m.Len())
 //line linked_map_order.kt:65:15
-	for key, value := range m.All() {
-//line linked_map_order.kt:65:15
-		_t15 := rt.Entry[string, int]{Key: key, Value: value}
-//line linked_map_order.kt:65:22
-		k_1 := _t15.Key
-//line linked_map_order.kt:65:25
-		v_2 := _t15.Value
+	for k_1, v_2 := range m.All() {
 //line linked_map_order.kt:65:15
 		result_6 = append(result_6, k_1+strconv.Itoa(v_2))
 	}
@@ -599,58 +598,50 @@ loop3:
 	}
 //line linked_map_order.kt:66:30
 	fmt.Println(len(result_10))
-	_t16 := []string{"b", "a", "c"}
+	_t13 := rt.LinkedMapOf[string, int]()
 //line linked_map_order.kt:67:35
-	_t17 := rt.LinkedMapOf[string, int]()
-//line linked_map_order.kt:67:35
-	for _, it := range _t16 {
+	for _, it := range []string{"b", "a", "c"} {
 //line linked_map_order.kt:67:35
 		pair := &rt.Pair[string, int]{First: it, Second: len(it)}
 //line linked_map_order.kt:67:35
-		_t17.Put(pair.First, pair.Second)
+		_t13.Put(pair.First, pair.Second)
 	}
 //line linked_map_order.kt:67:5
-	fmt.Println(_t17)
-	_t18 := []string{"bb", "a", "cc"}
+	fmt.Println(_t13)
+	_t14 := rt.LinkedMapOf[int, *[]string]()
 //line linked_map_order.kt:68:37
-	_t19 := rt.LinkedMapOf[int, *[]string]()
-//line linked_map_order.kt:68:37
-	for _, it := range _t18 {
+	for _, it := range []string{"bb", "a", "cc"} {
 //line linked_map_order.kt:68:37
 		key_1 := len(it)
 //line linked_map_order.kt:68:37
-		if !_t19.Has(key_1) {
+		if !_t14.Has(key_1) {
 //line linked_map_order.kt:68:37
-			_t19.Put(key_1, &[]string{})
+			_t14.Put(key_1, &[]string{})
 		}
 //line linked_map_order.kt:68:37
-		_t20 := _t19.GetRef(key_1)
+		_t15 := _t14.GetRef(key_1)
 //line linked_map_order.kt:68:37
-		*_t20 = append(*_t20, it)
+		*_t15 = append(*_t15, it)
 	}
 //line linked_map_order.kt:68:5
-	fmt.Println(_t19)
-	_t21 := []int{3, 1, 2}
+	fmt.Println(_t14)
+	_t16 := rt.LinkedSetOf[int]()
 //line linked_map_order.kt:69:29
-	_t22 := rt.LinkedSetOf[int]()
+	for _, element := range []int{3, 1, 2} {
 //line linked_map_order.kt:69:29
-	for _, element := range _t21 {
-//line linked_map_order.kt:69:29
-		_t22.Add(element)
+		_t16.Add(element)
 	}
 //line linked_map_order.kt:69:5
-	fmt.Println(_t22)
+	fmt.Println(_t16)
 //line linked_map_order.kt:69:83
-	_t23 := []int{3, 1, 2}
+	_t17 := rt.LinkedSetOf[int]()
 //line linked_map_order.kt:69:83
-	_t24 := rt.LinkedSetOf[int]()
+	for _, it := range []int{3, 1, 2} {
 //line linked_map_order.kt:69:83
-	for _, it := range _t23 {
-//line linked_map_order.kt:69:83
-		_t24.Add(it * 2)
+		_t17.Add(it * 2)
 	}
 //line linked_map_order.kt:69:59
-	fmt.Println(_t24)
+	fmt.Println(_t17)
 	result_11 := rt.LinkedMapOf[string, int]()
 //line linked_map_order.kt:70:13
 	for key, value := range m.All() {
@@ -662,11 +653,9 @@ loop3:
 //line linked_map_order.kt:70:32
 	fmt.Println(rt.LinkedMapOf[string, int]())
 //line linked_map_order.kt:70:81
-	_t25 := []int{4, 2, 4}
-//line linked_map_order.kt:70:81
 	result_12 := rt.LinkedSetOf[int]()
 //line linked_map_order.kt:70:81
-	for _, element := range _t25 {
+	for _, element := range []int{4, 2, 4} {
 //line linked_map_order.kt:70:81
 		result_12.Add(element)
 	}
@@ -681,23 +670,21 @@ loop3:
 //line linked_map_order.kt:72:37
 	fmt.Println(rt.StrInt(dm.Lookup(NewP(1, "a"))))
 //line linked_map_order.kt:72:77
-	var _t26 *P
-//line linked_map_order.kt:72:77
-loop4:
-//line linked_map_order.kt:72:77
-	for {
-//line linked_map_order.kt:72:77
-		for element := range dm.All() {
-//line linked_map_order.kt:72:77
-			_t26 = element
-//line linked_map_order.kt:72:77
-			break loop4
-		}
+	if dm.Len() == 0 {
 //line linked_map_order.kt:72:77
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
+//line linked_map_order.kt:72:77
+	var first_2 *P
+//line linked_map_order.kt:72:77
+	for element := range dm.All() {
+//line linked_map_order.kt:72:77
+		first_2 = element
+//line linked_map_order.kt:72:77
+		break
+	}
 //line linked_map_order.kt:72:61
-	fmt.Println(_t26.X)
+	fmt.Println(first_2.X)
 	lm := rt.HashMapOf[*L, string](rt.Entry[*L, string]{Key: NewL([]int{2}), Value: "x"}, rt.Entry[*L, string]{Key: NewL([]int{1}), Value: "y"})
 //line linked_map_order.kt:73:69
 	lm.Put(NewL([]int{2}), "z")
@@ -775,14 +762,14 @@ loop4:
 //line linked_map_order.kt:84:49
 	fmt.Println(rt.ToString(nn))
 //line linked_map_order.kt:84:74
-	var _t27 *int
+	var _t18 *int
 //line linked_map_order.kt:84:74
 	if nn != nil {
 //line linked_map_order.kt:84:74
-		_t27 = rt.Ptr(nn.Len())
+		_t18 = rt.Ptr(nn.Len())
 	}
 //line linked_map_order.kt:84:62
-	fmt.Println(rt.StrInt(_t27))
+	fmt.Println(rt.StrInt(_t18))
 //line linked_map_order.kt:84:81
 	nn = rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "a", Value: 1})
 //line linked_map_order.kt:84:109

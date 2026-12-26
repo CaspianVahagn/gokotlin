@@ -454,25 +454,21 @@ func All[T any](v rt.Opt[T], w T, x rt.Opt[T]) string {
 //line default_arg_type_parameters_nullable.kt:24:78
 	_t8 := s.V()
 //line default_arg_type_parameters_nullable.kt:24:78
-	_t9 := s.V()
+	var _t9 T
 //line default_arg_type_parameters_nullable.kt:24:78
-	var _t10 T
+	if rt.IsNil(_t8) {
 //line default_arg_type_parameters_nullable.kt:24:78
-	if rt.IsNil(_t9) {
-//line default_arg_type_parameters_nullable.kt:24:78
-		_t10 = s.D()
+		_t9 = s.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:24:78
-		_t10 = _t9.Value()
+		_t9 = _t8.Value()
 	}
 //line default_arg_type_parameters_nullable.kt:24:12
-	_t11 := _t7 + Src_ext(s, _t8, _t10, rt.ToStringNull(s.V())) + q.Copy(x, q.B, q.S, q.L, q.E).String()
+	_t10 := _t7 + Src_ext(s, s.V(), _t9, rt.ToStringNull(s.V())) + q.Copy(x, q.B, q.S, q.L, q.E).String()
 //line default_arg_type_parameters_nullable.kt:24:12
-	_t12 := _t11 + q.Copy(q.A, rt.None[T](), q.S, q.L, q.E).String() + q.Copy(q.A, q.B, q.S, q.L, q.E).String()
-//line default_arg_type_parameters_nullable.kt:24:134
-	_t13 := q.B
+	_t11 := _t10 + q.Copy(q.A, rt.None[T](), q.S, q.L, q.E).String() + q.Copy(q.A, q.B, q.S, q.L, q.E).String()
 //line default_arg_type_parameters_nullable.kt:24:5
-	return _t12 + Q_cp(q, _t13, q.Copy(q.B, q.B, q.S, q.L, q.E)) + Q_cp2(q, x).String() + NewCt(v, v, rt.ToStringNull(v)+"|"+rt.ToStringNull(v), NewQ[T](v, v, rt.ToStringNull(v), []any{v.Any()}, rt.IsNil(v))).Z + NewCt(v, v, rt.ToStringNull(v)+"|"+rt.ToStringNull(v), NewQ[T](v, v, rt.ToStringNull(v), []any{v.Any()}, rt.IsNil(v))).Q.String() + Fn(v, v, rt.IsNil(v), NewQ[T](v, v, rt.ToStringNull(v), []any{v.Any()}, rt.IsNil(v)))
+	return _t11 + Q_cp(q, q.B, q.Copy(q.B, q.B, q.S, q.L, q.E)) + Q_cp2(q, x).String() + NewCt(v, v, rt.ToStringNull(v)+"|"+rt.ToStringNull(v), NewQ[T](v, v, rt.ToStringNull(v), []any{v.Any()}, rt.IsNil(v))).Z + NewCt(v, v, rt.ToStringNull(v)+"|"+rt.ToStringNull(v), NewQ[T](v, v, rt.ToStringNull(v), []any{v.Any()}, rt.IsNil(v))).Q.String() + Fn(v, v, rt.IsNil(v), NewQ[T](v, v, rt.ToStringNull(v), []any{v.Any()}, rt.IsNil(v)))
 }
 
 //line default_arg_type_parameters_nullable.kt:26:1
@@ -492,10 +488,8 @@ func IntQ(q *Q[int]) string {
 	_t4 := _t3 + q.Copy(q.A, rt.Some[int](4), q.S, q.L, q.E).String() + q.Copy(rt.None[int](), q.B, q.S, q.L, q.E).String()
 //line default_arg_type_parameters_nullable.kt:26:23
 	_t5 := _t4 + q.Copy(q.A, q.B, q.S, q.L, q.E).String()
-//line default_arg_type_parameters_nullable.kt:26:113
-	_t6 := q.B.Ptr()
 //line default_arg_type_parameters_nullable.kt:26:148
-	return _t5 + Q_cp(q, rt.OptBox(_t6), q.Copy(rt.OptBox(q.B.Ptr()), q.B, q.S, q.L, q.E)) + Q_cp2(q, rt.Some[int](8)).String() + rt.StrInt(q.Copy(q.A, q.B, "z", q.L, q.E).B.Ptr())
+	return _t5 + Q_cp(q, rt.OptBox(q.B.Ptr()), q.Copy(rt.OptBox(q.B.Ptr()), q.B, q.S, q.L, q.E)) + Q_cp2(q, rt.Some[int](8)).String() + rt.StrInt(q.Copy(q.A, q.B, "z", q.L, q.E).B.Ptr())
 }
 
 //line default_arg_type_parameters_nullable.kt:27:1
@@ -587,281 +581,253 @@ func main() {
 	_t7 := NewN(rt.Ptr("a"), rt.Ptr("b"), []*string{rt.Ptr("b")}, "b")
 //line default_arg_type_parameters_nullable.kt:29:13
 	_t8 := _t6 + _t7.Copy(nil, _t7.B, _t7.L, _t7.S).String()
-//line default_arg_type_parameters_nullable.kt:29:137
-	_t9 := NewC(1)
 //line default_arg_type_parameters_nullable.kt:29:131
-	_t10 := NewN(_t9, nil, []*C{nil}, "null")
+	_t9 := NewN(NewC(1), nil, []*C{nil}, "null")
 //line default_arg_type_parameters_nullable.kt:29:13
-	_t11 := _t8 + _t10.Copy(_t10.A, NewC(2), _t10.L, _t10.S).String()
+	_t10 := _t8 + _t9.Copy(_t9.A, NewC(2), _t9.L, _t9.S).String()
 //line default_arg_type_parameters_nullable.kt:29:180
-	_t12 := EA
+	_t11 := EA
 //line default_arg_type_parameters_nullable.kt:29:166
-	_t13 := NewN(nil, rt.Ptr(_t12), []*E{rt.Ptr(_t12)}, _t12.String())
+	_t12 := NewN(nil, rt.Ptr(_t11), []*E{rt.Ptr(_t11)}, _t11.String())
 //line default_arg_type_parameters_nullable.kt:29:13
-	_t14 := _t11 + _t13.Copy(_t13.A, _t13.B, _t13.L, _t13.S).String()
-//line default_arg_type_parameters_nullable.kt:29:198
-	_t15 := NewV("a")
+	_t13 := _t10 + _t12.Copy(_t12.A, _t12.B, _t12.L, _t12.S).String()
 //line default_arg_type_parameters_nullable.kt:29:192
-	_t16 := NewN(rt.Ptr(_t15), nil, []*V{nil}, "null")
+	_t14 := NewN(rt.Ptr(NewV("a")), nil, []*V{nil}, "null")
 //line default_arg_type_parameters_nullable.kt:29:5
-	fmt.Println(_t14 + _t16.Copy(_t16.A, rt.Ptr(NewV("b")), _t16.L, _t16.S).String())
+	fmt.Println(_t13 + _t14.Copy(_t14.A, rt.Ptr(NewV("b")), _t14.L, _t14.S).String())
 	fmt.Println(IntQ(NewQ[int](rt.Some[int](1), rt.None[int](), "null", []any{nil}, true)))
 //line default_arg_type_parameters_nullable.kt:30:32
 	fmt.Println(IntQ(NewQ[int](rt.None[int](), rt.Some[int](2), "2", []any{2}, false)))
 	s := NewSrc(rt.Some[int](3), 4)
 //line default_arg_type_parameters_nullable.kt:31:32
-	_t17 := rt.StrInt(s.Self(rt.OptBox(s.V().Ptr())).Ptr()) + s.Hand(1, rt.OptBox(s.Self(rt.OptBox(s.V().Ptr())).Ptr())) + s.Hand(2, rt.OptBox(s.Self(rt.OptBox(s.V().Ptr())).Ptr()))
+	_t15 := rt.StrInt(s.Self(rt.OptBox(s.V().Ptr())).Ptr()) + s.Hand(1, rt.OptBox(s.Self(rt.OptBox(s.V().Ptr())).Ptr())) + s.Hand(2, rt.OptBox(s.Self(rt.OptBox(s.V().Ptr())).Ptr()))
 //line default_arg_type_parameters_nullable.kt:31:79
-	_t18 := s.V().Ptr()
+	_t16 := s.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:31:79
-	var _t19 int
+	var _t17 int
 //line default_arg_type_parameters_nullable.kt:31:79
-	if _t18 == nil {
+	if _t16 == nil {
 //line default_arg_type_parameters_nullable.kt:31:79
-		_t19 = s.D()
+		_t17 = s.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:31:79
-		_t19 = *_t18
+		_t17 = *_t16
 	}
 //line default_arg_type_parameters_nullable.kt:31:32
-	_t20 := _t17 + strconv.Itoa(s.Elv(_t19)) + s.Isn(s.V().Ptr() == nil, "<"+rt.StrInt(s.V().Ptr())+">", []any{rt.AnyOrNil(s.V().Ptr()), s.D()})
+	_t18 := _t15 + strconv.Itoa(s.Elv(_t17)) + s.Isn(s.V().Ptr() == nil, "<"+rt.StrInt(s.V().Ptr())+">", []any{rt.AnyOrNil(s.V().Ptr()), s.D()})
 //line default_arg_type_parameters_nullable.kt:31:99
-	_t21 := rt.Ptr(5)
+	_t19 := 5
 //line default_arg_type_parameters_nullable.kt:31:32
-	_t22 := _t20 + s.Par(rt.Some[int](5), rt.Some[int](5), "5", *_t21) + s.Par(rt.None[int](), rt.None[int](), "null", s.D())
+	_t20 := _t18 + s.Par(rt.Some[int](5), rt.Some[int](5), "5", _t19) + s.Par(rt.None[int](), rt.None[int](), "null", s.D())
 //line default_arg_type_parameters_nullable.kt:31:124
-	_t23 := s.V().Ptr()
+	_t21 := s.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:31:124
-	_t24 := s.V().Ptr()
+	var _t22 int
 //line default_arg_type_parameters_nullable.kt:31:124
-	var _t25 int
+	if _t21 == nil {
 //line default_arg_type_parameters_nullable.kt:31:124
-	if _t24 == nil {
-//line default_arg_type_parameters_nullable.kt:31:124
-		_t25 = s.D()
+		_t22 = s.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:31:124
-		_t25 = *_t24
+		_t22 = *_t21
 	}
 //line default_arg_type_parameters_nullable.kt:31:24
-	fmt.Println(_t22 + Src_ext(s, rt.OptBox(_t23), _t25, rt.StrInt(s.V().Ptr())))
+	fmt.Println(_t20 + Src_ext(s, rt.OptBox(s.V().Ptr()), _t22, rt.StrInt(s.V().Ptr())))
 	z := NewSrc(rt.None[int](), 4)
 //line default_arg_type_parameters_nullable.kt:32:40
-	_t26 := rt.StrInt(z.Self(rt.OptBox(z.V().Ptr())).Ptr()) + z.Hand(1, rt.OptBox(z.Self(rt.OptBox(z.V().Ptr())).Ptr()))
+	_t23 := rt.StrInt(z.Self(rt.OptBox(z.V().Ptr())).Ptr()) + z.Hand(1, rt.OptBox(z.Self(rt.OptBox(z.V().Ptr())).Ptr()))
 //line default_arg_type_parameters_nullable.kt:32:75
-	_t27 := z.V().Ptr()
+	_t24 := z.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:32:75
-	var _t28 int
+	var _t25 int
 //line default_arg_type_parameters_nullable.kt:32:75
-	if _t27 == nil {
+	if _t24 == nil {
 //line default_arg_type_parameters_nullable.kt:32:75
-		_t28 = z.D()
+		_t25 = z.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:32:75
-		_t28 = *_t27
+		_t25 = *_t24
 	}
 //line default_arg_type_parameters_nullable.kt:32:40
-	_t29 := _t26 + strconv.Itoa(z.Elv(_t28)) + z.Isn(z.V().Ptr() == nil, "<"+rt.StrInt(z.V().Ptr())+">", []any{rt.AnyOrNil(z.V().Ptr()), z.D()}) + z.Par(rt.None[int](), rt.None[int](), "null", z.D())
+	_t26 := _t23 + strconv.Itoa(z.Elv(_t25)) + z.Isn(z.V().Ptr() == nil, "<"+rt.StrInt(z.V().Ptr())+">", []any{rt.AnyOrNil(z.V().Ptr()), z.D()}) + z.Par(rt.None[int](), rt.None[int](), "null", z.D())
 //line default_arg_type_parameters_nullable.kt:32:109
-	_t30 := z.V().Ptr()
+	_t27 := z.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:32:109
-	_t31 := z.V().Ptr()
+	var _t28 int
 //line default_arg_type_parameters_nullable.kt:32:109
-	var _t32 int
+	if _t27 == nil {
 //line default_arg_type_parameters_nullable.kt:32:109
-	if _t31 == nil {
-//line default_arg_type_parameters_nullable.kt:32:109
-		_t32 = z.D()
+		_t28 = z.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:32:109
-		_t32 = *_t31
+		_t28 = *_t27
 	}
 //line default_arg_type_parameters_nullable.kt:32:32
-	fmt.Println(_t29 + Src_ext(z, rt.OptBox(_t30), _t32, rt.StrInt(z.V().Ptr())))
+	fmt.Println(_t26 + Src_ext(z, rt.OptBox(z.V().Ptr()), _t28, rt.StrInt(z.V().Ptr())))
 	u := NewSub(rt.Ptr(1))
 //line default_arg_type_parameters_nullable.kt:33:29
-	_t33 := rt.StrInt(u.Self(u.V()).Ptr()) + u.Hand(1, rt.OptBox(u.Self(rt.OptBox(u.V().Ptr())).Ptr()))
+	_t29 := rt.StrInt(u.Self(u.V()).Ptr()) + u.Hand(1, rt.OptBox(u.Self(rt.OptBox(u.V().Ptr())).Ptr()))
 //line default_arg_type_parameters_nullable.kt:33:64
-	_t34 := u.V().Ptr()
+	_t30 := u.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:33:64
-	var _t35 int
+	var _t31 int
 //line default_arg_type_parameters_nullable.kt:33:64
-	if _t34 == nil {
+	if _t30 == nil {
 //line default_arg_type_parameters_nullable.kt:33:64
-		_t35 = u.D()
+		_t31 = u.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:33:64
-		_t35 = *_t34
+		_t31 = *_t30
 	}
 //line default_arg_type_parameters_nullable.kt:33:29
-	_t36 := _t33 + strconv.Itoa(u.Elv(_t35)) + u.Isn(u.V().Ptr() == nil, "<"+rt.StrInt(u.V().Ptr())+">", []any{rt.AnyOrNil(u.V().Ptr()), u.D()})
+	_t32 := _t29 + strconv.Itoa(u.Elv(_t31)) + u.Isn(u.V().Ptr() == nil, "<"+rt.StrInt(u.V().Ptr())+">", []any{rt.AnyOrNil(u.V().Ptr()), u.D()})
 //line default_arg_type_parameters_nullable.kt:33:84
-	_t37 := u.V().Ptr()
+	_t33 := u.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:33:84
-	_t38 := u.V().Ptr()
+	var _t34 int
 //line default_arg_type_parameters_nullable.kt:33:84
-	var _t39 int
+	if _t33 == nil {
 //line default_arg_type_parameters_nullable.kt:33:84
-	if _t38 == nil {
-//line default_arg_type_parameters_nullable.kt:33:84
-		_t39 = u.D()
+		_t34 = u.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:33:84
-		_t39 = *_t38
+		_t34 = *_t33
 	}
 //line default_arg_type_parameters_nullable.kt:33:29
-	_t40 := _t36 + Src_ext(u, rt.OptBox(_t37), _t39, rt.StrInt(u.V().Ptr()))
+	_t35 := _t32 + Src_ext(u, rt.OptBox(u.V().Ptr()), _t34, rt.StrInt(u.V().Ptr()))
 //line default_arg_type_parameters_nullable.kt:33:93
-	_t41 := rt.As[Src[int]](u, "Src")
+	_t36 := rt.As[Src[int]](u, "Src")
 //line default_arg_type_parameters_nullable.kt:33:21
-	fmt.Println(_t40 + rt.StrInt(_t41.Self(rt.OptBox(_t41.V().Ptr())).Ptr()))
+	fmt.Println(_t35 + rt.StrInt(_t36.Self(rt.OptBox(_t36.V().Ptr())).Ptr()))
 //line default_arg_type_parameters_nullable.kt:33:130
-	_t42 := NewSubG(rt.Some[string]("k"), "d")
-//line default_arg_type_parameters_nullable.kt:33:125
-	_t43 := rt.StrString(_t42.Self(rt.OptBox(_t42.V().Ptr())).Ptr())
+	_t37 := NewSubG(rt.Some[string]("k"), "d")
 //line default_arg_type_parameters_nullable.kt:33:154
-	_t44 := NewSubG(rt.None[string](), "d")
+	_t38 := NewSubG(rt.None[string](), "d")
 //line default_arg_type_parameters_nullable.kt:33:178
-	_t45 := _t44.V().Ptr()
+	_t39 := _t38.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:33:178
-	_t46 := _t44.V().Ptr()
+	var _t40 string
 //line default_arg_type_parameters_nullable.kt:33:178
-	var _t47 string
+	if _t39 == nil {
 //line default_arg_type_parameters_nullable.kt:33:178
-	if _t46 == nil {
-//line default_arg_type_parameters_nullable.kt:33:178
-		_t47 = _t44.D()
+		_t40 = _t38.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:33:178
-		_t47 = *_t46
+		_t40 = *_t39
 	}
 //line default_arg_type_parameters_nullable.kt:33:125
-	_t48 := _t43 + Src_ext(_t44, rt.OptBox(_t45), _t47, rt.StrString(_t44.V().Ptr()))
+	_t41 := rt.StrString(_t37.Self(rt.OptBox(_t37.V().Ptr())).Ptr()) + Src_ext(_t38, rt.OptBox(_t38.V().Ptr()), _t40, rt.StrString(_t38.V().Ptr()))
 //line default_arg_type_parameters_nullable.kt:33:186
-	_t49 := NewSubG(rt.Some(EA), EB)
+	_t42 := NewSubG(rt.Some(EA), EB)
 //line default_arg_type_parameters_nullable.kt:33:117
-	fmt.Println(_t48 + rt.Str(_t49.Self(rt.OptBox(_t49.V().Ptr())).Ptr()))
-	_t50 := NewQ[string](rt.Some[string]("a"), rt.None[string](), "null", []any{nil}, true)
+	fmt.Println(_t41 + rt.Str(_t42.Self(rt.OptBox(_t42.V().Ptr())).Ptr()))
+	_t43 := NewQ[string](rt.Some[string]("a"), rt.None[string](), "null", []any{nil}, true)
 //line default_arg_type_parameters_nullable.kt:34:13
-	_t51 := _t50.Copy(rt.Some[string]("b"), _t50.B, _t50.S, _t50.L, _t50.E).String()
+	_t44 := _t43.Copy(rt.Some[string]("b"), _t43.B, _t43.S, _t43.L, _t43.E).String()
 //line default_arg_type_parameters_nullable.kt:34:47
-	_t52 := NewQ[string](rt.Some[string]("a"), rt.Some[string]("x"), "x", []any{"x"}, false)
+	_t45 := NewQ[string](rt.Some[string]("a"), rt.Some[string]("x"), "x", []any{"x"}, false)
 //line default_arg_type_parameters_nullable.kt:34:13
-	_t53 := _t51 + _t52.Copy(_t52.A, _t52.B, _t52.S, _t52.L, _t52.E).String()
+	_t46 := _t44 + _t45.Copy(_t45.A, _t45.B, _t45.S, _t45.L, _t45.E).String()
 //line default_arg_type_parameters_nullable.kt:34:68
-	_t54 := NewQ[string](rt.None[string](), rt.Some[string]("c"), "c", []any{"c"}, false)
+	_t47 := NewQ[string](rt.None[string](), rt.Some[string]("c"), "c", []any{"c"}, false)
 //line default_arg_type_parameters_nullable.kt:34:5
-	fmt.Println(_t53 + _t54.Copy(_t54.A, rt.None[string](), _t54.S, _t54.L, _t54.E).String())
-	_t55 := NewC(1)
-//line default_arg_type_parameters_nullable.kt:35:18
-	_t56 := NewQ[*C](rt.OptNil(_t55), rt.None[*C](), "null", []any{nil}, true)
+	fmt.Println(_t46 + _t47.Copy(_t47.A, rt.None[string](), _t47.S, _t47.L, _t47.E).String())
+	_t48 := NewQ[*C](rt.OptNil(NewC(1)), rt.None[*C](), "null", []any{nil}, true)
 //line default_arg_type_parameters_nullable.kt:35:13
-	_t57 := _t56.Copy(rt.OptNil(NewC(2)), _t56.B, _t56.S, _t56.L, _t56.E).String()
-//line default_arg_type_parameters_nullable.kt:35:51
-	_t58 := NewC(1)
+	_t49 := _t48.Copy(rt.OptNil(NewC(2)), _t48.B, _t48.S, _t48.L, _t48.E).String()
 //line default_arg_type_parameters_nullable.kt:35:57
-	_t59 := NewC(3)
+	_t50 := NewC(3)
 //line default_arg_type_parameters_nullable.kt:35:49
-	_t60 := NewQ[*C](rt.OptNil(_t58), rt.OptNil(_t59), _t59.String(), []any{_t59}, _t59 == nil)
+	_t51 := NewQ[*C](rt.OptNil(NewC(1)), rt.OptNil(_t50), _t50.String(), []any{_t50}, _t50 == nil)
 //line default_arg_type_parameters_nullable.kt:35:13
-	_t61 := _t57 + _t60.Copy(_t60.A, _t60.B, _t60.S, _t60.L, _t60.E).String()
+	_t52 := _t49 + _t51.Copy(_t51.A, _t51.B, _t51.S, _t51.L, _t51.E).String()
 //line default_arg_type_parameters_nullable.kt:35:72
-	_t62 := NewQ[E](rt.Some(EA), rt.None[E](), "null", []any{nil}, true)
+	_t53 := NewQ[E](rt.Some(EA), rt.None[E](), "null", []any{nil}, true)
 //line default_arg_type_parameters_nullable.kt:35:13
-	_t63 := _t61 + _t62.Copy(_t62.A, rt.Some(EB), _t62.S, _t62.L, _t62.E).String()
+	_t54 := _t52 + _t53.Copy(_t53.A, rt.Some(EB), _t53.S, _t53.L, _t53.E).String()
 //line default_arg_type_parameters_nullable.kt:35:110
-	_t64 := EB
+	_t55 := EB
 //line default_arg_type_parameters_nullable.kt:35:101
-	_t65 := NewQ[E](rt.Some(EA), rt.Some(_t64), _t64.String(), []any{_t64}, false)
+	_t56 := NewQ[E](rt.Some(EA), rt.Some(_t55), _t55.String(), []any{_t55}, false)
 //line default_arg_type_parameters_nullable.kt:35:5
-	fmt.Println(_t63 + _t65.Copy(rt.None[E](), _t65.B, _t65.S, _t65.L, _t65.E).String())
-	_t66 := NewV("a")
-//line default_arg_type_parameters_nullable.kt:36:18
-	_t67 := NewQ[V](rt.Some(_t66), rt.None[V](), "null", []any{nil}, true)
+	fmt.Println(_t54 + _t56.Copy(rt.None[E](), _t56.B, _t56.S, _t56.L, _t56.E).String())
+	_t57 := NewQ[V](rt.Some(NewV("a")), rt.None[V](), "null", []any{nil}, true)
 //line default_arg_type_parameters_nullable.kt:36:13
-	_t68 := _t67.Copy(_t67.A, rt.Some(NewV("b")), _t67.S, _t67.L, _t67.E).String()
-//line default_arg_type_parameters_nullable.kt:36:55
-	_t69 := NewV("a")
+	_t58 := _t57.Copy(_t57.A, rt.Some(NewV("b")), _t57.S, _t57.L, _t57.E).String()
 //line default_arg_type_parameters_nullable.kt:36:63
-	_t70 := NewV("q")
+	_t59 := NewV("q")
 //line default_arg_type_parameters_nullable.kt:36:53
-	_t71 := NewQ[V](rt.Some(_t69), rt.Some(_t70), _t70.String(), []any{_t70}, false)
+	_t60 := NewQ[V](rt.Some(NewV("a")), rt.Some(_t59), _t59.String(), []any{_t59}, false)
 //line default_arg_type_parameters_nullable.kt:36:13
-	_t72 := _t68 + _t71.Copy(rt.None[V](), _t71.B, _t71.S, _t71.L, _t71.E).String()
-//line default_arg_type_parameters_nullable.kt:36:90
-	_t73 := NewV2([]int{1})
+	_t61 := _t58 + _t60.Copy(rt.None[V](), _t60.B, _t60.S, _t60.L, _t60.E).String()
 //line default_arg_type_parameters_nullable.kt:36:88
-	_t74 := NewQ[V2](rt.Some(_t73), rt.None[V2](), "null", []any{nil}, true)
+	_t62 := NewQ[V2](rt.Some(NewV2([]int{1})), rt.None[V2](), "null", []any{nil}, true)
 //line default_arg_type_parameters_nullable.kt:36:13
-	_t75 := _t72 + _t74.Copy(_t74.A, _t74.B, _t74.S, _t74.L, _t74.E).String()
-//line default_arg_type_parameters_nullable.kt:36:122
-	_t76 := NewV2([]int{1})
+	_t63 := _t61 + _t62.Copy(_t62.A, _t62.B, _t62.S, _t62.L, _t62.E).String()
 //line default_arg_type_parameters_nullable.kt:36:137
-	_t77 := NewV2([]int{2})
+	_t64 := NewV2([]int{2})
 //line default_arg_type_parameters_nullable.kt:36:120
-	_t78 := NewQ[V2](rt.Some(_t76), rt.Some(_t77), _t77.String(), []any{_t77}, false)
+	_t65 := NewQ[V2](rt.Some(NewV2([]int{1})), rt.Some(_t64), _t64.String(), []any{_t64}, false)
 //line default_arg_type_parameters_nullable.kt:36:5
-	fmt.Println(_t75 + _t78.Copy(rt.None[V2](), _t78.B, _t78.S, _t78.L, _t78.E).String())
-	_t79 := NewQ[*int](rt.Some(rt.Ptr(1)), rt.None[*int](), "null", []any{nil}, true)
+	fmt.Println(_t63 + _t65.Copy(rt.None[V2](), _t65.B, _t65.S, _t65.L, _t65.E).String())
+	_t66 := NewQ[*int](rt.Some(rt.Ptr(1)), rt.None[*int](), "null", []any{nil}, true)
 //line default_arg_type_parameters_nullable.kt:37:13
-	_t80 := _t79.Copy(rt.None[*int](), _t79.B, _t79.S, _t79.L, _t79.E).String()
+	_t67 := _t66.Copy(rt.None[*int](), _t66.B, _t66.S, _t66.L, _t66.E).String()
 //line default_arg_type_parameters_nullable.kt:37:52
-	_t81 := NewQ[*int](rt.Some(rt.Ptr(1)), rt.Some(rt.Ptr(2)), "2", []any{2}, false)
+	_t68 := NewQ[*int](rt.Some(rt.Ptr(1)), rt.Some(rt.Ptr(2)), "2", []any{2}, false)
 //line default_arg_type_parameters_nullable.kt:37:13
-	_t82 := _t80 + _t81.Copy(_t81.A, _t81.B, _t81.S, _t81.L, _t81.E).String()
+	_t69 := _t67 + _t68.Copy(_t68.A, _t68.B, _t68.S, _t68.L, _t68.E).String()
 //line default_arg_type_parameters_nullable.kt:37:75
-	_t83 := NewQ[*string](rt.Some(rt.Ptr("a")), rt.Some(rt.Ptr("b")), "b", []any{"b"}, false)
+	_t70 := NewQ[*string](rt.Some(rt.Ptr("a")), rt.Some(rt.Ptr("b")), "b", []any{"b"}, false)
 //line default_arg_type_parameters_nullable.kt:37:13
-	_t84 := _t82 + _t83.Copy(rt.None[*string](), _t83.B, _t83.S, _t83.L, _t83.E).String()
-//line default_arg_type_parameters_nullable.kt:37:126
-	_t85 := []int{1}
+	_t71 := _t69 + _t70.Copy(rt.None[*string](), _t70.B, _t70.S, _t70.L, _t70.E).String()
 //line default_arg_type_parameters_nullable.kt:37:113
-	_t86 := NewQ[[]int](rt.Some(_t85), rt.None[[]int](), "null", []any{nil}, true)
+	_t72 := NewQ[[]int](rt.Some([]int{1}), rt.None[[]int](), "null", []any{nil}, true)
 //line default_arg_type_parameters_nullable.kt:37:13
-	_t87 := _t84 + _t86.Copy(_t86.A, _t86.B, _t86.S, _t86.L, _t86.E).String()
+	_t73 := _t71 + _t72.Copy(_t72.A, _t72.B, _t72.S, _t72.L, _t72.E).String()
 //line default_arg_type_parameters_nullable.kt:37:171
-	_t88 := []int{1}
+	_t74 := []int{1}
 //line default_arg_type_parameters_nullable.kt:37:152
-	_t89 := NewQ[[]int](rt.None[[]int](), rt.Some(_t88), rt.ToString(_t88), []any{_t88}, _t88 == nil)
+	_t75 := NewQ[[]int](rt.None[[]int](), rt.Some(_t74), rt.ToString(_t74), []any{_t74}, _t74 == nil)
 //line default_arg_type_parameters_nullable.kt:37:5
-	fmt.Println(_t87 + _t89.Copy(_t89.A, _t89.B, _t89.S, _t89.L, _t89.E).String())
-	_t90 := NewTwo[int, string](rt.Some[int](1), rt.Some[string]("a"), 2)
+	fmt.Println(_t73 + _t75.Copy(_t75.A, _t75.B, _t75.S, _t75.L, _t75.E).String())
+	_t76 := NewTwo[int, string](rt.Some[int](1), rt.Some[string]("a"), 2)
 //line default_arg_type_parameters_nullable.kt:38:13
-	_t91 := _t90.Copy(_t90.A, _t90.B, 3).String()
+	_t77 := _t76.Copy(_t76.A, _t76.B, 3).String()
 //line default_arg_type_parameters_nullable.kt:38:47
-	_t92 := NewTwo[int, string](rt.None[int](), rt.None[string](), 2)
+	_t78 := NewTwo[int, string](rt.None[int](), rt.None[string](), 2)
 //line default_arg_type_parameters_nullable.kt:38:13
-	_t93 := _t91 + _t92.Copy(rt.Some[int](5), _t92.B, _t92.C).String()
+	_t79 := _t77 + _t78.Copy(rt.Some[int](5), _t78.B, _t78.C).String()
 //line default_arg_type_parameters_nullable.kt:38:93
-	_t94 := NewTwo[*C, E](rt.OptNil(NewC(1)), rt.Some(EA), NewC(2))
+	_t80 := NewTwo[*C, E](rt.OptNil(NewC(1)), rt.Some(EA), NewC(2))
 //line default_arg_type_parameters_nullable.kt:38:13
-	_t95 := _t93 + _t94.Copy(_t94.A, rt.None[E](), _t94.C).String()
+	_t81 := _t79 + _t80.Copy(_t80.A, rt.None[E](), _t80.C).String()
 //line default_arg_type_parameters_nullable.kt:38:131
-	_t96 := NewTwo[*Q[int], float64](rt.OptNil(NewQ[int](rt.Some[int](1), rt.Some[int](2), "2", []any{2}, false)), rt.Some[float64](1.5), NewQ[int](rt.Some[int](3), rt.None[int](), "null", []any{nil}, true))
+	_t82 := NewTwo[*Q[int], float64](rt.OptNil(NewQ[int](rt.Some[int](1), rt.Some[int](2), "2", []any{2}, false)), rt.Some[float64](1.5), NewQ[int](rt.Some[int](3), rt.None[int](), "null", []any{nil}, true))
 //line default_arg_type_parameters_nullable.kt:38:5
-	fmt.Println(_t95 + _t96.Copy(_t96.A, _t96.B, _t96.C).String())
-	_t97 := NewCt(rt.Some[int](1), rt.Some[int](1), "1|1", NewQ[int](rt.Some[int](1), rt.Some[int](1), "1", []any{1}, false)).Z + NewCt(rt.None[int](), rt.None[int](), "null|null", NewQ[int](rt.None[int](), rt.None[int](), "null", []any{nil}, true)).Z + NewCt(rt.Some[string]("s"), rt.None[string](), "s|null", NewQ[string](rt.Some[string]("s"), rt.None[string](), "null", []any{nil}, true)).Z
+	fmt.Println(_t81 + _t82.Copy(_t82.A, _t82.B, _t82.C).String())
+	_t83 := NewCt(rt.Some[int](1), rt.Some[int](1), "1|1", NewQ[int](rt.Some[int](1), rt.Some[int](1), "1", []any{1}, false)).Z + NewCt(rt.None[int](), rt.None[int](), "null|null", NewQ[int](rt.None[int](), rt.None[int](), "null", []any{nil}, true)).Z + NewCt(rt.Some[string]("s"), rt.None[string](), "s|null", NewQ[string](rt.Some[string]("s"), rt.None[string](), "null", []any{nil}, true)).Z
 //line default_arg_type_parameters_nullable.kt:39:67
-	_t98 := NewC(1)
+	_t84 := NewC(1)
 //line default_arg_type_parameters_nullable.kt:39:13
-	_t99 := _t97 + NewCt(rt.OptNil(_t98), rt.OptNil(_t98), _t98.String()+"|"+_t98.String(), NewQ[*C](rt.OptNil(_t98), rt.OptNil(_t98), _t98.String(), []any{_t98}, _t98 == nil)).Q.String() + NewCt(rt.Some[int](1), rt.Some[int](1), "1|1", NewQ[int](rt.Some[int](1), rt.Some[int](1), "1", []any{1}, false)).Q.String()
+	_t85 := _t83 + NewCt(rt.OptNil(_t84), rt.OptNil(_t84), _t84.String()+"|"+_t84.String(), NewQ[*C](rt.OptNil(_t84), rt.OptNil(_t84), _t84.String(), []any{_t84}, _t84 == nil)).Q.String() + NewCt(rt.Some[int](1), rt.Some[int](1), "1|1", NewQ[int](rt.Some[int](1), rt.Some[int](1), "1", []any{1}, false)).Q.String()
 //line default_arg_type_parameters_nullable.kt:39:90
-	_t100 := NewV("v")
+	_t86 := NewV("v")
 //line default_arg_type_parameters_nullable.kt:39:5
-	fmt.Println(_t99 + NewCt(rt.Some(_t100), rt.Some(_t100), _t100.String()+"|"+_t100.String(), NewQ[V](rt.Some(_t100), rt.Some(_t100), _t100.String(), []any{_t100}, false)).Q.String() + NewCt(rt.Some(rt.Ptr(3)), rt.Some(rt.Ptr(3)), "3|3", NewQ[*int](rt.Some(rt.Ptr(3)), rt.Some(rt.Ptr(3)), "3", []any{3}, false)).Q.String())
-	_t101 := Fn(rt.Some[int](1), rt.Some[int](1), false, NewQ[int](rt.Some[int](1), rt.Some[int](1), "1", []any{1}, false)) + Fn(rt.None[int](), rt.None[int](), true, NewQ[int](rt.None[int](), rt.None[int](), "null", []any{nil}, true)) + Fn(rt.Some[string]("a"), rt.Some[string]("b"), false, NewQ[string](rt.Some[string]("a"), rt.Some[string]("b"), "b", []any{"b"}, false))
+	fmt.Println(_t85 + NewCt(rt.Some(_t86), rt.Some(_t86), _t86.String()+"|"+_t86.String(), NewQ[V](rt.Some(_t86), rt.Some(_t86), _t86.String(), []any{_t86}, false)).Q.String() + NewCt(rt.Some(rt.Ptr(3)), rt.Some(rt.Ptr(3)), "3|3", NewQ[*int](rt.Some(rt.Ptr(3)), rt.Some(rt.Ptr(3)), "3", []any{3}, false)).Q.String())
+	_t87 := Fn(rt.Some[int](1), rt.Some[int](1), false, NewQ[int](rt.Some[int](1), rt.Some[int](1), "1", []any{1}, false)) + Fn(rt.None[int](), rt.None[int](), true, NewQ[int](rt.None[int](), rt.None[int](), "null", []any{nil}, true)) + Fn(rt.Some[string]("a"), rt.Some[string]("b"), false, NewQ[string](rt.Some[string]("a"), rt.Some[string]("b"), "b", []any{"b"}, false))
 //line default_arg_type_parameters_nullable.kt:40:55
-	_t102 := NewC(4)
+	_t88 := NewC(4)
 //line default_arg_type_parameters_nullable.kt:40:13
-	_t103 := _t101 + Fn(rt.OptNil(_t102), rt.OptNil(_t102), _t102 == nil, NewQ[*C](rt.OptNil(_t102), rt.OptNil(_t102), _t102.String(), []any{_t102}, _t102 == nil))
+	_t89 := _t87 + Fn(rt.OptNil(_t88), rt.OptNil(_t88), _t88 == nil, NewQ[*C](rt.OptNil(_t88), rt.OptNil(_t88), _t88.String(), []any{_t88}, _t88 == nil))
 //line default_arg_type_parameters_nullable.kt:40:68
-	_t104 := EA
+	_t90 := EA
 //line default_arg_type_parameters_nullable.kt:40:13
-	_t105 := _t103 + Fn(rt.Some(_t104), rt.None[E](), true, NewQ[E](rt.Some(_t104), rt.None[E](), "null", []any{nil}, true)) + Fn(rt.Some(rt.Ptr(1)), rt.Some(rt.Ptr(1)), false, NewQ[*int](rt.Some(rt.Ptr(1)), rt.Some(rt.Ptr(1)), "1", []any{1}, false))
+	_t91 := _t89 + Fn(rt.Some(_t90), rt.None[E](), true, NewQ[E](rt.Some(_t90), rt.None[E](), "null", []any{nil}, true)) + Fn(rt.Some(rt.Ptr(1)), rt.Some(rt.Ptr(1)), false, NewQ[*int](rt.Some(rt.Ptr(1)), rt.Some(rt.Ptr(1)), "1", []any{1}, false))
 //line default_arg_type_parameters_nullable.kt:40:96
-	_t106 := NewV("v")
+	_t92 := NewV("v")
 //line default_arg_type_parameters_nullable.kt:40:5
-	fmt.Println(_t105 + Fn(rt.Some(_t106), rt.Some(_t106), false, NewQ[V](rt.Some(_t106), rt.Some(_t106), _t106.String(), []any{_t106}, false)))
+	fmt.Println(_t91 + Fn(rt.Some(_t92), rt.Some(_t92), false, NewQ[V](rt.Some(_t92), rt.Some(_t92), _t92.String(), []any{_t92}, false)))
 	fmt.Println(All(rt.Some[int](1), 2, rt.Some[int](3)))
 //line default_arg_type_parameters_nullable.kt:41:28
 	fmt.Println(All(rt.None[int](), 2, rt.None[int]()))
@@ -877,59 +843,55 @@ func main() {
 	fmt.Println(All[*int](rt.None[*int](), rt.Ptr(2), rt.Some(rt.Ptr(3))))
 	r := NewSrc(rt.Some(NewV("a")), NewV("b"))
 //line default_arg_type_parameters_nullable.kt:42:42
-	_t107 := rt.Str(r.Self(rt.OptBox(r.V().Ptr())).Ptr()) + r.Hand(1, rt.OptBox(r.Self(rt.OptBox(r.V().Ptr())).Ptr()))
+	_t93 := rt.Str(r.Self(rt.OptBox(r.V().Ptr())).Ptr()) + r.Hand(1, rt.OptBox(r.Self(rt.OptBox(r.V().Ptr())).Ptr()))
 //line default_arg_type_parameters_nullable.kt:42:77
-	_t108 := r.V().Ptr()
+	_t94 := r.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:42:77
-	var _t109 V
+	var _t95 V
 //line default_arg_type_parameters_nullable.kt:42:77
-	if _t108 == nil {
+	if _t94 == nil {
 //line default_arg_type_parameters_nullable.kt:42:77
-		_t109 = r.D()
+		_t95 = r.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:42:77
-		_t109 = *_t108
+		_t95 = *_t94
 	}
 //line default_arg_type_parameters_nullable.kt:42:42
-	_t110 := _t107 + r.Elv(_t109).String() + r.Isn(r.V().Ptr() == nil, "<"+rt.Str(r.V().Ptr())+">", []any{rt.AnyOrNil(r.V().Ptr()), r.D()}) + r.Par(rt.None[V](), rt.None[V](), "null", r.D())
+	_t96 := _t93 + r.Elv(_t95).String() + r.Isn(r.V().Ptr() == nil, "<"+rt.Str(r.V().Ptr())+">", []any{rt.AnyOrNil(r.V().Ptr()), r.D()}) + r.Par(rt.None[V](), rt.None[V](), "null", r.D())
 //line default_arg_type_parameters_nullable.kt:42:111
-	_t111 := r.V().Ptr()
+	_t97 := r.V().Ptr()
 //line default_arg_type_parameters_nullable.kt:42:111
-	_t112 := r.V().Ptr()
+	var _t98 V
 //line default_arg_type_parameters_nullable.kt:42:111
-	var _t113 V
+	if _t97 == nil {
 //line default_arg_type_parameters_nullable.kt:42:111
-	if _t112 == nil {
-//line default_arg_type_parameters_nullable.kt:42:111
-		_t113 = r.D()
+		_t98 = r.D()
 	} else {
 //line default_arg_type_parameters_nullable.kt:42:111
-		_t113 = *_t112
+		_t98 = *_t97
 	}
 //line default_arg_type_parameters_nullable.kt:42:34
-	fmt.Println(_t110 + Src_ext(r, rt.OptBox(_t111), _t113, rt.Str(r.V().Ptr())))
+	fmt.Println(_t96 + Src_ext(r, rt.OptBox(r.V().Ptr()), _t98, rt.Str(r.V().Ptr())))
 //line default_arg_type_parameters_nullable.kt:42:119
 	t := NewSrc(rt.OptNil(NewC(1)), NewC(2))
 //line default_arg_type_parameters_nullable.kt:42:152
-	_t114 := rt.ToString(rt.IfaceOrNil[any](t.Self(rt.OptNil(t.V().Value())).Value())) + t.Hand(1, rt.OptNil(t.Self(rt.OptNil(t.V().Value())).Value()))
+	_t99 := rt.ToString(rt.IfaceOrNil[any](t.Self(rt.OptNil(t.V().Value())).Value())) + t.Hand(1, rt.OptNil(t.Self(rt.OptNil(t.V().Value())).Value()))
 //line default_arg_type_parameters_nullable.kt:42:187
-	_t115 := t.V().Value()
+	_t100 := t.V().Value()
 //line default_arg_type_parameters_nullable.kt:42:187
-	if _t115 == nil {
+	if _t100 == nil {
 //line default_arg_type_parameters_nullable.kt:42:187
-		_t115 = t.D()
+		_t100 = t.D()
 	}
 //line default_arg_type_parameters_nullable.kt:42:152
-	_t116 := _t114 + t.Elv(_t115).String() + t.Isn(t.V().Value() == nil, "<"+rt.ToString(rt.IfaceOrNil[any](t.V().Value()))+">", []any{rt.IfaceOrNil[any](t.V().Value()), t.D()}) + t.Par(rt.None[*C](), rt.None[*C](), "null", t.D())
+	_t101 := _t99 + t.Elv(_t100).String() + t.Isn(t.V().Value() == nil, "<"+rt.ToString(rt.IfaceOrNil[any](t.V().Value()))+">", []any{rt.IfaceOrNil[any](t.V().Value()), t.D()}) + t.Par(rt.None[*C](), rt.None[*C](), "null", t.D())
 //line default_arg_type_parameters_nullable.kt:42:221
-	_t117 := t.V().Value()
+	_t102 := t.V().Value()
 //line default_arg_type_parameters_nullable.kt:42:221
-	_t118 := t.V().Value()
+	if _t102 == nil {
 //line default_arg_type_parameters_nullable.kt:42:221
-	if _t118 == nil {
-//line default_arg_type_parameters_nullable.kt:42:221
-		_t118 = t.D()
+		_t102 = t.D()
 	}
 //line default_arg_type_parameters_nullable.kt:42:144
-	fmt.Println(_t116 + Src_ext(t, rt.OptNil(_t117), _t118, rt.ToString(rt.IfaceOrNil[any](t.V().Value()))))
+	fmt.Println(_t101 + Src_ext(t, rt.OptNil(t.V().Value()), _t102, rt.ToString(rt.IfaceOrNil[any](t.V().Value()))))
 }

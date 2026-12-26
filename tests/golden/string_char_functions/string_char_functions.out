@@ -1,0 +1,79 @@
+null
+b
+a
+null
+c
+a
+b
+null
+b
+null
+?
+z
+2
+5
+2
+3
+b
+b
+b
+null
+b
+true
+4
+many
+none
+none
+none
+ab
+cdef
+def
+abc
+äb€
+def
+abc
+ace
+[97, 98, 99]
+[A, Ä, €]
+[0a, 1b, 2c]
+[a, a, b, b, c, c]
+0a 1b 2c 
+294
+cba
+296
+c
+c
+c
+a
+c
+(def, abc)
+[abcd, ef]
+[ab!, cd!, ef!]
+[ab, bc, cd]
+[abc, cd]
+[(a, x), (b, y), (c, z)]
+[ax, by]
+[(a, b), (b, c), (c, d)]
+[0a, 1b, 2c]
+0ä 1b 
+3
+3
+[a, b, c, a]
+abc
+[a, b, c]
+[a, b, c]
+3
+3
+3
+2
+2
+3
+abcabc
+[0, 97, 195, 294]
+[, a, ab, abc]
+eval [b, c]
+C
+eval 2
+true
+0
+0

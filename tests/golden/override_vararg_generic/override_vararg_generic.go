@@ -39,11 +39,9 @@ func (i *IC) All(xs ...int) int {
 //line override_vararg_generic.kt:3:64
 	total := 0
 //line override_vararg_generic.kt:3:64
-	_t1 := len(xs)
+	for _, element := range xs {
 //line override_vararg_generic.kt:3:64
-	for i_ := 0; i_ < _t1; i_++ {
-//line override_vararg_generic.kt:3:64
-		total += xs[i_]
+		total += element
 	}
 //line override_vararg_generic.kt:3:69
 	return total
@@ -149,22 +147,8 @@ func (s *SE) El(xs ...string) int {
 
 //line override_vararg_generic.kt:6:127
 func (s *SE) Mid(xs []string, k int) string {
-//line override_vararg_generic.kt:6:175
-	joined := new(strings.Builder)
-//line override_vararg_generic.kt:6:175
-	_t1 := len(xs)
-//line override_vararg_generic.kt:6:175
-	for i := 0; i < _t1; i++ {
-//line override_vararg_generic.kt:6:175
-		if i > 0 {
-//line override_vararg_generic.kt:6:175
-			joined.WriteString(",")
-		}
-//line override_vararg_generic.kt:6:175
-		joined.WriteString(xs[i])
-	}
 //line override_vararg_generic.kt:6:196
-	return joined.String() + strconv.Itoa(k)
+	return strings.Join(xs, ",") + strconv.Itoa(k)
 }
 
 //line override_vararg_generic.kt:6:1
@@ -258,18 +242,11 @@ func NewLE[A any]() *LE[A] {
 //line override_vararg_generic.kt:10:37
 func (l *LE[A]) El(xs ...[]A) int {
 //line override_vararg_generic.kt:10:74
-	result := make([]int, 0, len(xs))
+	total := 0
 //line override_vararg_generic.kt:10:74
 	for _, it := range xs {
-//line override_vararg_generic.kt:10:74
-		result = append(result, len(it))
-	}
 //line override_vararg_generic.kt:10:90
-	total := 0
-//line override_vararg_generic.kt:10:90
-	for _, element := range result {
-//line override_vararg_generic.kt:10:90
-		total += element
+		total += len(it)
 	}
 //line override_vararg_generic.kt:10:95
 	return total

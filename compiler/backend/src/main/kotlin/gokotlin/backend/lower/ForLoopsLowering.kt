@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.Builtins
 import gokotlin.backend.GoConstants
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostic
@@ -214,8 +215,8 @@ class ForLoopsLowering : GoktLowering {
             val loop = block.statements.getOrNull(1) as? IrWhileLoop ?: return null
             val iterCall = iterVar.initializer as? IrCall ?: return null
             val iterated = iterCall.arguments.getOrNull(0) ?: return null
-            // P-498: `walk()` of a sequence is the sequence itself
-            val source = IterableSources.walked(iterated) ?: iterated
+            // P-498: `walk()` of a sequence is the sequence itself; P-500: `walkChars()` of a string is the string
+            val source = IterableSources.walked(iterated) ?: IterableSources.chars(iterated) ?: iterated
             IterableSources.retypeRead(source)
             val body = loop.body as? IrContainerExpression ?: return null
             val loopVar = body.statements.getOrNull(0) as? IrVariable ?: return null
@@ -695,7 +696,7 @@ class ForLoopsLowering : GoktLowering {
             val next = element.initializer as? IrCall ?: return null
             val p = parts(owner, element, userBody(body), "index" to "value", ctx.irBuiltIns.intType to type, lib.indexedValue, listOf(type)) ?: return null
             val fq = inner.type.fq()
-            if (fq != null && fq.startsWith("kotlin.collections.") && fq.removePrefix("kotlin.collections.") in LISTS && IterableSources.mapOfView(inner) == null) {
+            if (fq != null && (fq.startsWith("kotlin.collections.") && fq.removePrefix("kotlin.collections.") in LISTS || Builtins.isArrayClass(fq)) && IterableSources.mapOfView(inner) == null) {
                 val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
                 for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
                 return rangeLoop(block, owner, loop, body, inner, GoktOrigins.RANGE_PAIR, vars, p.body)

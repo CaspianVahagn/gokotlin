@@ -201,13 +201,11 @@ func FirstBig(xs []int) int {
 
 //line list_reading_functions.kt:30:1
 func SeqReturn() int {
-	_t1 := slices.Values([]int{1, 2, 3})
-//line list_reading_functions.kt:31:25
 	{
 //line list_reading_functions.kt:31:25
 		groups := map[int][]int{}
 //line list_reading_functions.kt:31:25
-		for it := range _t1 {
+		for it := range slices.Values([]int{1, 2, 3}) {
 //line list_reading_functions.kt:31:39
 			if it == 2 {
 //line list_reading_functions.kt:31:48
@@ -944,23 +942,21 @@ func main() {
 //line list_reading_functions.kt:70:17
 	if len(set) == 1 {
 //line list_reading_functions.kt:70:17
-		var _t13 int
-//line list_reading_functions.kt:70:17
-	loop:
-//line list_reading_functions.kt:70:17
-		for {
-//line list_reading_functions.kt:70:17
-			for element := range set {
-//line list_reading_functions.kt:70:17
-				_t13 = element
-//line list_reading_functions.kt:70:17
-				break loop
-			}
+		if len(set) == 0 {
 //line list_reading_functions.kt:70:17
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line list_reading_functions.kt:70:17
-		_t12 = rt.Ptr(_t13)
+		var first_1 int
+//line list_reading_functions.kt:70:17
+		for element := range set {
+//line list_reading_functions.kt:70:17
+			first_1 = element
+//line list_reading_functions.kt:70:17
+			break
+		}
+//line list_reading_functions.kt:70:17
+		_t12 = rt.Ptr(first_1)
 	}
 //line list_reading_functions.kt:70:5
 	fmt.Println(rt.StrInt(_t12))
@@ -1067,17 +1063,17 @@ func main() {
 	}
 //line list_reading_functions.kt:75:5
 	fmt.Println(rt.StrString(found_6))
-	var _t14 int
+	var _t13 int
 //line list_reading_functions.kt:76:19
 	if 0 < len(empty) {
 //line list_reading_functions.kt:76:19
-		_t14 = empty[0]
+		_t13 = empty[0]
 	} else {
 //line list_reading_functions.kt:76:40
-		_t14 = 0 + 10
+		_t13 = 0 + 10
 	}
 //line list_reading_functions.kt:76:5
-	fmt.Println(_t14)
+	fmt.Println(_t13)
 	var found_7 *int = nil
 //line list_reading_functions.kt:77:20
 	count_1 := 0
@@ -1201,19 +1197,19 @@ func main() {
 //line list_reading_functions.kt:85:16
 	for {
 //line list_reading_functions.kt:85:16
-		var _t15 bool
+		var _t14 bool
 //line list_reading_functions.kt:85:16
 		if start_11 > 0 {
 //line list_reading_functions.kt:85:16
 			_ = xs[start_11-1]
 //line list_reading_functions.kt:85:32
-			_t15 = true
+			_t14 = true
 		} else {
 //line list_reading_functions.kt:85:16
-			_t15 = false
+			_t14 = false
 		}
 //line list_reading_functions.kt:85:16
-		if !_t15 {
+		if !_t14 {
 //line list_reading_functions.kt:85:16
 			break
 		}
@@ -1254,9 +1250,9 @@ func main() {
 //line list_reading_functions.kt:89:16
 	result_23 := make([]int, 0, len(xs))
 //line list_reading_functions.kt:89:16
-	_t16 := len(xs)
+	_t15 := len(xs)
 //line list_reading_functions.kt:89:16
-	for i_9 := 0; i_9 < _t16; i_9++ {
+	for i_9 := 0; i_9 < _t15; i_9++ {
 //line list_reading_functions.kt:89:16
 		result_23 = append(result_23, xs[len(xs)-1-i_9])
 	}
@@ -1389,14 +1385,14 @@ func main() {
 //line list_reading_functions.kt:101:16
 		mid := (low + high) / 2
 //line list_reading_functions.kt:101:16
-		_t17 := xs[mid]
+		_t16 := xs[mid]
 //line list_reading_functions.kt:101:16
 		var order int
 //line list_reading_functions.kt:101:16
-		if _t17 < 100 {
+		if _t16 < 100 {
 //line list_reading_functions.kt:101:16
 			order = -1
-		} else if _t17 > 100 {
+		} else if _t16 > 100 {
 //line list_reading_functions.kt:101:16
 			order = 1
 		} else {
@@ -1418,17 +1414,17 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:101:16
-	var _t18 int
+	var _t17 int
 //line list_reading_functions.kt:101:16
 	if found_12 >= 0 {
 //line list_reading_functions.kt:101:16
-		_t18 = found_12
+		_t17 = found_12
 	} else {
 //line list_reading_functions.kt:101:16
-		_t18 = -(low + 1)
+		_t17 = -(low + 1)
 	}
 //line list_reading_functions.kt:101:5
-	fmt.Println(_t18)
+	fmt.Println(_t17)
 	sorted := []int{1, 3, 3, 3, 7, 9}
 	toIndex_2 := len(sorted)
 //line list_reading_functions.kt:103:20
@@ -1444,14 +1440,14 @@ func main() {
 //line list_reading_functions.kt:103:20
 		mid := (low_1 + high_1) / 2
 //line list_reading_functions.kt:103:20
-		_t19 := sorted[mid]
+		_t18 := sorted[mid]
 //line list_reading_functions.kt:103:20
 		var order int
 //line list_reading_functions.kt:103:20
-		if _t19 < 3 {
+		if _t18 < 3 {
 //line list_reading_functions.kt:103:20
 			order = -1
-		} else if _t19 > 3 {
+		} else if _t18 > 3 {
 //line list_reading_functions.kt:103:20
 			order = 1
 		} else {
@@ -1473,17 +1469,17 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:103:20
-	var _t20 int
+	var _t19 int
 //line list_reading_functions.kt:103:20
 	if found_13 >= 0 {
 //line list_reading_functions.kt:103:20
-		_t20 = found_13
+		_t19 = found_13
 	} else {
 //line list_reading_functions.kt:103:20
-		_t20 = -(low_1 + 1)
+		_t19 = -(low_1 + 1)
 	}
 //line list_reading_functions.kt:103:5
-	fmt.Println(_t20)
+	fmt.Println(_t19)
 	toIndex_3 := len(sorted)
 //line list_reading_functions.kt:104:20
 	rt.CheckSearchRange(0, toIndex_3, len(sorted))
@@ -1498,14 +1494,14 @@ func main() {
 //line list_reading_functions.kt:104:20
 		mid := (low_2 + high_2) / 2
 //line list_reading_functions.kt:104:20
-		_t21 := sorted[mid]
+		_t20 := sorted[mid]
 //line list_reading_functions.kt:104:20
 		var order int
 //line list_reading_functions.kt:104:20
-		if _t21 < 0 {
+		if _t20 < 0 {
 //line list_reading_functions.kt:104:20
 			order = -1
-		} else if _t21 > 0 {
+		} else if _t20 > 0 {
 //line list_reading_functions.kt:104:20
 			order = 1
 		} else {
@@ -1527,17 +1523,17 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:104:20
-	var _t22 int
+	var _t21 int
 //line list_reading_functions.kt:104:20
 	if found_14 >= 0 {
 //line list_reading_functions.kt:104:20
-		_t22 = found_14
+		_t21 = found_14
 	} else {
 //line list_reading_functions.kt:104:20
-		_t22 = -(low_2 + 1)
+		_t21 = -(low_2 + 1)
 	}
 //line list_reading_functions.kt:104:5
-	fmt.Println(_t22)
+	fmt.Println(_t21)
 	toIndex_4 := len(sorted)
 //line list_reading_functions.kt:105:20
 	rt.CheckSearchRange(0, toIndex_4, len(sorted))
@@ -1552,14 +1548,14 @@ func main() {
 //line list_reading_functions.kt:105:20
 		mid := (low_3 + high_3) / 2
 //line list_reading_functions.kt:105:20
-		_t23 := sorted[mid]
+		_t22 := sorted[mid]
 //line list_reading_functions.kt:105:20
 		var order int
 //line list_reading_functions.kt:105:20
-		if _t23 < 8 {
+		if _t22 < 8 {
 //line list_reading_functions.kt:105:20
 			order = -1
-		} else if _t23 > 8 {
+		} else if _t22 > 8 {
 //line list_reading_functions.kt:105:20
 			order = 1
 		} else {
@@ -1581,17 +1577,17 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:105:20
-	var _t24 int
+	var _t23 int
 //line list_reading_functions.kt:105:20
 	if found_15 >= 0 {
 //line list_reading_functions.kt:105:20
-		_t24 = found_15
+		_t23 = found_15
 	} else {
 //line list_reading_functions.kt:105:20
-		_t24 = -(low_3 + 1)
+		_t23 = -(low_3 + 1)
 	}
 //line list_reading_functions.kt:105:5
-	fmt.Println(_t24)
+	fmt.Println(_t23)
 	rt.CheckSearchRange(0, 2, len(sorted))
 //line list_reading_functions.kt:106:20
 	low_4 := 0
@@ -1604,14 +1600,14 @@ func main() {
 //line list_reading_functions.kt:106:20
 		mid := (low_4 + high_4) / 2
 //line list_reading_functions.kt:106:20
-		_t25 := sorted[mid]
+		_t24 := sorted[mid]
 //line list_reading_functions.kt:106:20
 		var order int
 //line list_reading_functions.kt:106:20
-		if _t25 < 8 {
+		if _t24 < 8 {
 //line list_reading_functions.kt:106:20
 			order = -1
-		} else if _t25 > 8 {
+		} else if _t24 > 8 {
 //line list_reading_functions.kt:106:20
 			order = 1
 		} else {
@@ -1633,17 +1629,17 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:106:20
-	var _t26 int
+	var _t25 int
 //line list_reading_functions.kt:106:20
 	if found_16 >= 0 {
 //line list_reading_functions.kt:106:20
-		_t26 = found_16
+		_t25 = found_16
 	} else {
 //line list_reading_functions.kt:106:20
-		_t26 = -(low_4 + 1)
+		_t25 = -(low_4 + 1)
 	}
 //line list_reading_functions.kt:106:5
-	fmt.Println(_t26)
+	fmt.Println(_t25)
 	toIndex := len(sorted)
 //line list_reading_functions.kt:107:20
 	rt.CheckSearchRange(0, toIndex, len(sorted))
@@ -1674,24 +1670,24 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:107:20
-	var _t27 int
+	var _t26 int
 //line list_reading_functions.kt:107:20
 	if found_17 >= 0 {
 //line list_reading_functions.kt:107:20
-		_t27 = found_17
+		_t26 = found_17
 	} else {
 //line list_reading_functions.kt:107:20
-		_t27 = -(low_5 + 1)
+		_t26 = -(low_5 + 1)
 	}
 //line list_reading_functions.kt:107:5
-	fmt.Println(_t27)
-	_t28 := []float64{1.0, 2.0, math.NaN()}
+	fmt.Println(_t26)
+	_t27 := []float64{1.0, 2.0, math.NaN()}
 //line list_reading_functions.kt:108:42
-	_t29 := math.NaN()
+	_t28 := math.NaN()
 //line list_reading_functions.kt:108:42
-	toIndex_6 := len(_t28)
+	toIndex_6 := len(_t27)
 //line list_reading_functions.kt:108:42
-	rt.CheckSearchRange(0, toIndex_6, len(_t28))
+	rt.CheckSearchRange(0, toIndex_6, len(_t27))
 //line list_reading_functions.kt:108:42
 	low_6 := 0
 //line list_reading_functions.kt:108:42
@@ -1703,7 +1699,7 @@ func main() {
 //line list_reading_functions.kt:108:42
 		mid := (low_6 + high_6) / 2
 //line list_reading_functions.kt:108:42
-		order := rt.Compare(_t28[mid], _t29)
+		order := rt.Compare(_t27[mid], _t28)
 //line list_reading_functions.kt:108:42
 		if order < 0 {
 //line list_reading_functions.kt:108:42
@@ -1719,24 +1715,24 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:108:42
-	var _t30 int
+	var _t29 int
 //line list_reading_functions.kt:108:42
 	if found_18 >= 0 {
 //line list_reading_functions.kt:108:42
-		_t30 = found_18
+		_t29 = found_18
 	} else {
 //line list_reading_functions.kt:108:42
-		_t30 = -(low_6 + 1)
+		_t29 = -(low_6 + 1)
 	}
 //line list_reading_functions.kt:108:5
-	fmt.Println(_t30)
-	_t31 := []*int{nil, rt.Ptr(1), rt.Ptr(2)}
+	fmt.Println(_t29)
+	_t30 := []*int{nil, rt.Ptr(1), rt.Ptr(2)}
 //line list_reading_functions.kt:109:32
-	var _t32 *int = nil
+	var _t31 *int = nil
 //line list_reading_functions.kt:109:32
-	toIndex_7 := len(_t31)
+	toIndex_7 := len(_t30)
 //line list_reading_functions.kt:109:32
-	rt.CheckSearchRange(0, toIndex_7, len(_t31))
+	rt.CheckSearchRange(0, toIndex_7, len(_t30))
 //line list_reading_functions.kt:109:32
 	low_7 := 0
 //line list_reading_functions.kt:109:32
@@ -1748,7 +1744,7 @@ func main() {
 //line list_reading_functions.kt:109:32
 		mid := (low_7 + high_7) / 2
 //line list_reading_functions.kt:109:32
-		order := rt.ComparePtrs(_t31[mid], _t32)
+		order := rt.ComparePtrs(_t30[mid], _t31)
 //line list_reading_functions.kt:109:32
 		if order < 0 {
 //line list_reading_functions.kt:109:32
@@ -1764,27 +1760,27 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:109:32
-	var _t33 int
+	var _t32 int
 //line list_reading_functions.kt:109:32
 	if found_19 >= 0 {
 //line list_reading_functions.kt:109:32
-		_t33 = found_19
+		_t32 = found_19
 	} else {
 //line list_reading_functions.kt:109:32
-		_t33 = -(low_7 + 1)
+		_t32 = -(low_7 + 1)
 	}
 //line list_reading_functions.kt:109:5
-	fmt.Println(_t33)
-	_t34 := []string{"b", "a"}
+	fmt.Println(_t32)
+	_t33 := []string{"b", "a"}
 //line list_reading_functions.kt:110:30
-	_t35 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t34 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line list_reading_functions.kt:110:48
 		return cmp.Compare(b, a)
 	})
 //line list_reading_functions.kt:110:30
-	toIndex_8 := len(_t34)
+	toIndex_8 := len(_t33)
 //line list_reading_functions.kt:110:30
-	rt.CheckSearchRange(0, toIndex_8, len(_t34))
+	rt.CheckSearchRange(0, toIndex_8, len(_t33))
 //line list_reading_functions.kt:110:30
 	low_8 := 0
 //line list_reading_functions.kt:110:30
@@ -1796,7 +1792,7 @@ func main() {
 //line list_reading_functions.kt:110:30
 		mid := (low_8 + high_8) / 2
 //line list_reading_functions.kt:110:30
-		order := _t35.Compare(_t34[mid], "a")
+		order := _t34.Compare(_t33[mid], "a")
 //line list_reading_functions.kt:110:30
 		if order < 0 {
 //line list_reading_functions.kt:110:30
@@ -1812,22 +1808,22 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:110:30
-	var _t36 int
+	var _t35 int
 //line list_reading_functions.kt:110:30
 	if found_20 >= 0 {
 //line list_reading_functions.kt:110:30
-		_t36 = found_20
+		_t35 = found_20
 	} else {
 //line list_reading_functions.kt:110:30
-		_t36 = -(low_8 + 1)
+		_t35 = -(low_8 + 1)
 	}
 //line list_reading_functions.kt:110:5
-	fmt.Println(_t36)
-	_t37 := []*P{NewP("a", 1), NewP("b", 5)}
+	fmt.Println(_t35)
+	_t36 := []*P{NewP("a", 1), NewP("b", 5)}
 //line list_reading_functions.kt:111:42
-	toIndex_9 := len(_t37)
+	toIndex_9 := len(_t36)
 //line list_reading_functions.kt:111:42
-	rt.CheckSearchRange(0, toIndex_9, len(_t37))
+	rt.CheckSearchRange(0, toIndex_9, len(_t36))
 //line list_reading_functions.kt:111:42
 	low_9 := 0
 //line list_reading_functions.kt:111:42
@@ -1839,7 +1835,7 @@ func main() {
 //line list_reading_functions.kt:111:42
 		mid := (low_9 + high_9) / 2
 //line list_reading_functions.kt:111:42
-		order := cmp.Compare(_t37[mid].Age, 5)
+		order := cmp.Compare(_t36[mid].Age, 5)
 //line list_reading_functions.kt:111:42
 		if order < 0 {
 //line list_reading_functions.kt:111:42
@@ -1855,17 +1851,17 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:111:42
-	var _t38 int
+	var _t37 int
 //line list_reading_functions.kt:111:42
 	if found_21 >= 0 {
 //line list_reading_functions.kt:111:42
-		_t38 = found_21
+		_t37 = found_21
 	} else {
 //line list_reading_functions.kt:111:42
-		_t38 = -(low_9 + 1)
+		_t37 = -(low_9 + 1)
 	}
 //line list_reading_functions.kt:111:5
-	fmt.Println(_t38)
+	fmt.Println(_t37)
 	toIndex_10 := len(empty)
 //line list_reading_functions.kt:112:19
 	rt.CheckSearchRange(0, toIndex_10, len(empty))
@@ -1880,14 +1876,14 @@ func main() {
 //line list_reading_functions.kt:112:19
 		mid := (low_10 + high_10) / 2
 //line list_reading_functions.kt:112:19
-		_t39 := empty[mid]
+		_t38 := empty[mid]
 //line list_reading_functions.kt:112:19
 		var order int
 //line list_reading_functions.kt:112:19
-		if _t39 < 1 {
+		if _t38 < 1 {
 //line list_reading_functions.kt:112:19
 			order = -1
-		} else if _t39 > 1 {
+		} else if _t38 > 1 {
 //line list_reading_functions.kt:112:19
 			order = 1
 		} else {
@@ -1909,17 +1905,17 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:112:19
-	var _t40 int
+	var _t39 int
 //line list_reading_functions.kt:112:19
 	if found_22 >= 0 {
 //line list_reading_functions.kt:112:19
-		_t40 = found_22
+		_t39 = found_22
 	} else {
 //line list_reading_functions.kt:112:19
-		_t40 = -(low_10 + 1)
+		_t39 = -(low_10 + 1)
 	}
 //line list_reading_functions.kt:112:5
-	fmt.Println(_t40)
+	fmt.Println(_t39)
 	Attempt(func() any {
 //line list_reading_functions.kt:113:22
 		rt.CheckSearchRange(3, 2, len(sorted))
@@ -2081,11 +2077,11 @@ func main() {
 //line list_reading_functions.kt:118:17
 	count_5 := 0
 //line list_reading_functions.kt:118:17
-	_t41 := own.Iterator()
+	_t40 := own.Iterator()
 //line list_reading_functions.kt:118:17
-	for _t41.HasNext() {
+	for _t40.HasNext() {
 //line list_reading_functions.kt:118:17
-		element := _t41.Next()
+		element := _t40.Next()
 //line list_reading_functions.kt:118:17
 		if count_5 == 1 {
 //line list_reading_functions.kt:118:17
@@ -2115,11 +2111,11 @@ func main() {
 	fmt.Println(rt.StrInt(single_3))
 	var found_27 *int = nil
 //line list_reading_functions.kt:120:17
-	_t42 := own.Iterator()
+	_t41 := own.Iterator()
 //line list_reading_functions.kt:120:17
-	for _t42.HasNext() {
+	for _t41.HasNext() {
 //line list_reading_functions.kt:120:17
-		it := _t42.Next()
+		it := _t41.Next()
 //line list_reading_functions.kt:120:17
 		var value *int
 //line list_reading_functions.kt:120:44
@@ -2143,11 +2139,11 @@ func main() {
 //line list_reading_functions.kt:121:17
 		count := 0
 //line list_reading_functions.kt:121:17
-		_t43 := own.Iterator()
+		_t42 := own.Iterator()
 //line list_reading_functions.kt:121:17
-		for _t43.HasNext() {
+		for _t42.HasNext() {
 //line list_reading_functions.kt:121:17
-			element := _t43.Next()
+			element := _t42.Next()
 //line list_reading_functions.kt:121:17
 			count++
 //line list_reading_functions.kt:121:17
@@ -2177,11 +2173,11 @@ func main() {
 //line list_reading_functions.kt:122:17
 	var previous int
 //line list_reading_functions.kt:122:17
-	_t44 := own.Iterator()
+	_t43 := own.Iterator()
 //line list_reading_functions.kt:122:17
-	for _t44.HasNext() {
+	for _t43.HasNext() {
 //line list_reading_functions.kt:122:17
-		b_1 := _t44.Next()
+		b_1 := _t43.Next()
 //line list_reading_functions.kt:122:17
 		if found_28 {
 //line list_reading_functions.kt:122:17
@@ -2208,11 +2204,9 @@ func main() {
 	})
 //line list_reading_functions.kt:128:5
 	li := rt.ListIteratorOf(xs, 6)
-	_t45 := li
-//line list_reading_functions.kt:129:5
-	for _t45.HasNext() {
+	for li.HasNext() {
 //line list_reading_functions.kt:129:10
-		x := _t45.Next()
+		x := li.Next()
 //line list_reading_functions.kt:129:19
 		fmt.Print(strconv.Itoa(x) + " ")
 	}
@@ -2241,17 +2235,17 @@ func main() {
 		return result_28
 	})
 //line list_reading_functions.kt:134:26
-	_t46 := []int{1, 2}
+	_t44 := []int{1, 2}
 //line list_reading_functions.kt:134:26
-	result_29 := make([]int, 0, len(_t46))
+	result_29 := make([]int, 0, len(_t44))
 //line list_reading_functions.kt:134:26
-	for _, _t47 := range _t46 {
+	for _, _t45 := range _t44 {
 //line list_reading_functions.kt:134:26
-		element := rt.Ptr(_t47)
+		element := rt.Ptr(_t45)
 //line list_reading_functions.kt:134:26
 		if element == nil {
 //line list_reading_functions.kt:134:26
-			panic(rt.NewIllegalArgumentException(rt.Ptr("null element found in "+rt.ToString(_t46)+"."), nil))
+			panic(rt.NewIllegalArgumentException(rt.Ptr("null element found in "+rt.ToString(_t44)+"."), nil))
 		}
 //line list_reading_functions.kt:134:26
 		result_29 = append(result_29, rt.Deref(element))
@@ -2303,7 +2297,7 @@ func main() {
 //line list_reading_functions.kt:145:5
 	fmt.Println(rt.ToString(result_32))
 	words := []string{"apple", "banana", "avocado", "cherry", "blueberry"}
-	_t48 := rt.NewGrouping(words, func(it string) rune {
+	_t46 := rt.NewGrouping(words, func(it string) rune {
 //line list_reading_functions.kt:147:35
 		var _t1 rune
 //line list_reading_functions.kt:147:35
@@ -2326,24 +2320,22 @@ func main() {
 //line list_reading_functions.kt:147:45
 	result_33 := map[rune]int{}
 //line list_reading_functions.kt:147:45
-	for _, element := range _t48.Elements {
+	for _, element := range _t46.Elements {
 //line list_reading_functions.kt:147:45
-		key := _t48.KeyOf(element)
+		key := _t46.KeyOf(element)
 //line list_reading_functions.kt:147:45
 		result_33[key] = result_33[key] + 1
 	}
-//line list_reading_functions.kt:147:45
-	_t49 := result_33
 //line list_reading_functions.kt:147:65
-	result_34 := make([]string, 0, len(_t49))
+	result_34 := make([]string, 0, len(result_33))
 //line list_reading_functions.kt:147:65
-	for key_2, value_1 := range _t49 {
+	for key_2, value_1 := range result_33 {
 //line list_reading_functions.kt:147:65
 		result_34 = append(result_34, string(key_2)+strconv.Itoa(value_1))
 	}
 //line list_reading_functions.kt:147:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_34)))
-	_t50 := rt.NewGrouping(words, func(it string) rune {
+	_t47 := rt.NewGrouping(words, func(it string) rune {
 //line list_reading_functions.kt:148:35
 		var _t1 rune
 //line list_reading_functions.kt:148:35
@@ -2366,9 +2358,9 @@ func main() {
 //line list_reading_functions.kt:148:45
 	result_35 := map[rune]int{}
 //line list_reading_functions.kt:148:45
-	for _, w := range _t50.Elements {
+	for _, w := range _t47.Elements {
 //line list_reading_functions.kt:148:45
-		key := _t50.KeyOf(w)
+		key := _t47.KeyOf(w)
 //line list_reading_functions.kt:148:45
 		var a int
 //line list_reading_functions.kt:148:45
@@ -2382,18 +2374,16 @@ func main() {
 //line list_reading_functions.kt:148:45
 		result_35[key] = a + len(w)
 	}
-//line list_reading_functions.kt:148:45
-	_t51 := result_35
 //line list_reading_functions.kt:148:86
-	result_36 := make([]string, 0, len(_t51))
+	result_36 := make([]string, 0, len(result_35))
 //line list_reading_functions.kt:148:86
-	for key_3, value_2 := range _t51 {
+	for key_3, value_2 := range result_35 {
 //line list_reading_functions.kt:148:86
 		result_36 = append(result_36, string(key_3)+strconv.Itoa(value_2))
 	}
 //line list_reading_functions.kt:148:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_36)))
-	_t52 := rt.NewGrouping(words, func(it string) rune {
+	_t48 := rt.NewGrouping(words, func(it string) rune {
 //line list_reading_functions.kt:149:35
 		var _t1 rune
 //line list_reading_functions.kt:149:35
@@ -2416,9 +2406,9 @@ func main() {
 //line list_reading_functions.kt:149:45
 	result_37 := map[rune]string{}
 //line list_reading_functions.kt:149:45
-	for _, w := range _t52.Elements {
+	for _, w := range _t48.Elements {
 //line list_reading_functions.kt:149:45
-		unused_var := _t52.KeyOf(w)
+		unused_var := _t48.KeyOf(w)
 //line list_reading_functions.kt:149:45
 		if _, ok := result_37[unused_var]; ok {
 //line list_reading_functions.kt:149:45
@@ -2430,36 +2420,36 @@ func main() {
 	}
 //line list_reading_functions.kt:149:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(rt.Values(result_37))))
-	_t53 := rt.NewGrouping(words, func(it string) int {
+	_t49 := rt.NewGrouping(words, func(it string) int {
 //line list_reading_functions.kt:150:41
 		return len(it)
 	})
 //line list_reading_functions.kt:150:44
 	result_38 := map[int]string{}
 //line list_reading_functions.kt:150:44
-	for _, e := range _t53.Elements {
+	for _, e := range _t49.Elements {
 //line list_reading_functions.kt:150:44
-		k := _t53.KeyOf(e)
+		k := _t49.KeyOf(e)
 //line list_reading_functions.kt:150:44
 		first := !rt.HasKey(result_38, k)
 //line list_reading_functions.kt:150:44
-		_t54 := rt.Lookup(result_38, k)
+		_t50 := rt.Lookup(result_38, k)
 //line list_reading_functions.kt:150:85
-		var _t55 string
+		var _t51 string
 //line list_reading_functions.kt:150:89
 		if first {
 //line list_reading_functions.kt:150:96
-			_t55 = strconv.Itoa(k) + ":" + e
+			_t51 = strconv.Itoa(k) + ":" + e
 		} else {
 //line list_reading_functions.kt:150:109
-			_t55 = rt.StrString(_t54) + "," + e
+			_t51 = rt.StrString(_t50) + "," + e
 		}
 //line list_reading_functions.kt:150:44
-		result_38[k] = _t55
+		result_38[k] = _t51
 	}
 //line list_reading_functions.kt:150:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(rt.Values(result_38))))
-	_t56 := rt.NewGrouping(words, func(it string) rune {
+	_t52 := rt.NewGrouping(words, func(it string) rune {
 //line list_reading_functions.kt:151:35
 		var _t1 rune
 //line list_reading_functions.kt:151:35
@@ -2482,9 +2472,9 @@ func main() {
 //line list_reading_functions.kt:151:45
 	result_39 := map[rune]string{}
 //line list_reading_functions.kt:151:45
-	for _, w := range _t56.Elements {
+	for _, w := range _t52.Elements {
 //line list_reading_functions.kt:151:45
-		unused_var := _t56.KeyOf(w)
+		unused_var := _t52.KeyOf(w)
 //line list_reading_functions.kt:151:45
 		var a string
 //line list_reading_functions.kt:151:45
@@ -2500,25 +2490,25 @@ func main() {
 	}
 //line list_reading_functions.kt:151:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(rt.Values(result_39))))
-	_t57 := map[string]struct{}{"x": {}}
+	_t53 := map[string]struct{}{"x": {}}
 //line list_reading_functions.kt:152:24
-	result_40 := make([]string, 0, len(_t57))
+	result_40 := make([]string, 0, len(_t53))
 //line list_reading_functions.kt:152:24
-	for element := range _t57 {
+	for element := range _t53 {
 //line list_reading_functions.kt:152:24
 		result_40 = append(result_40, element)
 	}
 //line list_reading_functions.kt:152:42
-	_t58 := rt.NewGrouping(result_40, func(it string) string {
+	_t54 := rt.NewGrouping(result_40, func(it string) string {
 //line list_reading_functions.kt:152:39
 		return it
 	})
 //line list_reading_functions.kt:152:42
 	result_41 := map[string]int{}
 //line list_reading_functions.kt:152:42
-	for _, element := range _t58.Elements {
+	for _, element := range _t54.Elements {
 //line list_reading_functions.kt:152:42
-		key := _t58.KeyOf(element)
+		key := _t54.KeyOf(element)
 //line list_reading_functions.kt:152:42
 		result_41[key] = result_41[key] + 1
 	}
@@ -2531,16 +2521,16 @@ func main() {
 		result_42 = append(result_42, element)
 	}
 //line list_reading_functions.kt:153:47
-	_t59 := rt.NewGrouping(result_42, func(it int) bool {
+	_t55 := rt.NewGrouping(result_42, func(it int) bool {
 //line list_reading_functions.kt:153:44
 		return it%2 == 0
 	})
 //line list_reading_functions.kt:153:47
 	result_43 := map[bool]int{}
 //line list_reading_functions.kt:153:47
-	for _, element := range _t59.Elements {
+	for _, element := range _t55.Elements {
 //line list_reading_functions.kt:153:47
-		key := _t59.KeyOf(element)
+		key := _t55.KeyOf(element)
 //line list_reading_functions.kt:153:47
 		result_43[key] = result_43[key] + 1
 	}
@@ -2550,23 +2540,23 @@ func main() {
 //line list_reading_functions.kt:154:19
 	for _, it := range words {
 //line list_reading_functions.kt:154:32
-		var _t60 rune
+		var _t56 rune
 //line list_reading_functions.kt:154:32
-	loop2:
+	loop:
 //line list_reading_functions.kt:154:32
 		for {
 //line list_reading_functions.kt:154:32
 			for _, c := range it {
 //line list_reading_functions.kt:154:32
-				_t60 = c
+				_t56 = c
 //line list_reading_functions.kt:154:32
-				break loop2
+				break loop
 			}
 //line list_reading_functions.kt:154:32
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line list_reading_functions.kt:154:19
-		key := _t60
+		key := _t56
 //line list_reading_functions.kt:154:19
 		groups[key] = append(groups[key], len(it))
 	}
@@ -2576,23 +2566,23 @@ func main() {
 //line list_reading_functions.kt:155:19
 	for _, it := range words {
 //line list_reading_functions.kt:155:36
-		var _t61 rune
+		var _t57 rune
 //line list_reading_functions.kt:155:36
-	loop3:
+	loop2:
 //line list_reading_functions.kt:155:36
 		for {
 //line list_reading_functions.kt:155:36
 			for _, c := range it {
 //line list_reading_functions.kt:155:36
-				_t61 = c
+				_t57 = c
 //line list_reading_functions.kt:155:36
-				break loop3
+				break loop2
 			}
 //line list_reading_functions.kt:155:36
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line list_reading_functions.kt:155:19
-		result_44[_t61] = len(it)
+		result_44[_t57] = len(it)
 	}
 //line list_reading_functions.kt:155:5
 	fmt.Println(rt.StrInt(rt.Lookup(result_44, 'b')))
@@ -2602,23 +2592,23 @@ func main() {
 //line list_reading_functions.kt:156:19
 	for _, it := range words {
 //line list_reading_functions.kt:156:35
-		var _t62 rune
+		var _t58 rune
 //line list_reading_functions.kt:156:35
-	loop4:
+	loop3:
 //line list_reading_functions.kt:156:35
 		for {
 //line list_reading_functions.kt:156:35
 			for _, c := range it {
 //line list_reading_functions.kt:156:35
-				_t62 = c
+				_t58 = c
 //line list_reading_functions.kt:156:35
-				break loop4
+				break loop3
 			}
 //line list_reading_functions.kt:156:35
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line list_reading_functions.kt:156:19
-		key := _t62
+		key := _t58
 //line list_reading_functions.kt:156:19
 		if _, ok := seen[key]; !ok {
 //line list_reading_functions.kt:156:19
@@ -2629,124 +2619,120 @@ func main() {
 	}
 //line list_reading_functions.kt:156:5
 	fmt.Println(rt.ToString(result_45))
-	_t63 := map[rune]*[]string{}
+	_t59 := map[rune]*[]string{}
 //line list_reading_functions.kt:157:19
 	for _, it := range words {
 //line list_reading_functions.kt:157:77
-		var _t64 rune
+		var _t60 rune
 //line list_reading_functions.kt:157:77
-	loop5:
+	loop4:
 //line list_reading_functions.kt:157:77
 		for {
 //line list_reading_functions.kt:157:77
 			for _, c := range it {
 //line list_reading_functions.kt:157:77
-				_t64 = c
+				_t60 = c
 //line list_reading_functions.kt:157:77
-				break loop5
+				break loop4
 			}
 //line list_reading_functions.kt:157:77
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line list_reading_functions.kt:157:19
-		key_1 := _t64
+		key_1 := _t60
 //line list_reading_functions.kt:157:19
-		if _, ok := _t63[key_1]; !ok {
+		if _, ok := _t59[key_1]; !ok {
 //line list_reading_functions.kt:157:19
-			_t63[key_1] = &[]string{}
+			_t59[key_1] = &[]string{}
 		}
 //line list_reading_functions.kt:157:19
-		_t65 := _t63[key_1]
+		_t61 := _t59[key_1]
 //line list_reading_functions.kt:157:19
-		*_t65 = append(*_t65, it)
+		*_t61 = append(*_t61, it)
 	}
 //line list_reading_functions.kt:157:5
-	fmt.Println(rt.ToStringNull(_t63['b']))
-	_t66 := map[string]int{}
+	fmt.Println(rt.ToStringNull(_t59['b']))
+	_t62 := map[string]int{}
 //line list_reading_functions.kt:158:19
 	for _, it := range words {
 //line list_reading_functions.kt:158:19
-		_t66[it] = len(it)
+		_t62[it] = len(it)
 	}
 //line list_reading_functions.kt:158:5
-	fmt.Println(rt.StrInt(rt.Lookup(_t66, "apple")))
-	_t67 := map[int]struct{}{}
+	fmt.Println(rt.StrInt(rt.Lookup(_t62, "apple")))
+	_t63 := map[int]struct{}{}
 //line list_reading_functions.kt:159:20
 	for it := 1; it <= 3; it++ {
 //line list_reading_functions.kt:159:20
-		_t67[it%2] = struct{}{}
+		_t63[it%2] = struct{}{}
 	}
 //line list_reading_functions.kt:159:5
-	fmt.Println(rt.ToString(rt.SortedKeys(_t67)))
-	_t68 := []int{}
+	fmt.Println(rt.ToString(rt.SortedKeys(_t63)))
+	_t64 := []int{}
 //line list_reading_functions.kt:160:20
 	for it := 1; it <= 6; it++ {
 //line list_reading_functions.kt:160:20
 		if it%2 == 0 {
 //line list_reading_functions.kt:160:20
-			_t68 = append(_t68, it)
+			_t64 = append(_t64, it)
 		}
 	}
 //line list_reading_functions.kt:160:5
-	fmt.Println(rt.ToString(_t68))
-	_t69 := []int{}
+	fmt.Println(rt.ToString(_t64))
+	_t65 := []int{}
 //line list_reading_functions.kt:161:17
 	for it := range set {
 //line list_reading_functions.kt:161:17
 		if it <= 1 {
 //line list_reading_functions.kt:161:17
-			_t69 = append(_t69, it)
+			_t65 = append(_t65, it)
 		}
 	}
 //line list_reading_functions.kt:161:5
-	fmt.Println(rt.ToString(_t69))
-	_t70 := []*int{rt.Ptr(1), nil, rt.Ptr(2)}
+	fmt.Println(rt.ToString(_t65))
+	_t66 := []int{}
 //line list_reading_functions.kt:162:32
-	_t71 := []int{}
-//line list_reading_functions.kt:162:32
-	for _, element := range _t70 {
+	for _, element := range []*int{rt.Ptr(1), nil, rt.Ptr(2)} {
 //line list_reading_functions.kt:162:32
 		if element != nil {
 //line list_reading_functions.kt:162:32
-			_t71 = append(_t71, *element)
+			_t66 = append(_t66, *element)
 		}
 	}
 //line list_reading_functions.kt:162:5
-	fmt.Println(rt.ToString(_t71))
-	_t72 := []rune{}
+	fmt.Println(rt.ToString(_t66))
+	_t67 := []rune{}
 //line list_reading_functions.kt:163:19
 	for _, it := range words {
 //line list_reading_functions.kt:163:64
-		var _t73 rune
+		var _t68 rune
 //line list_reading_functions.kt:163:64
-	loop6:
+	loop5:
 //line list_reading_functions.kt:163:64
 		for {
 //line list_reading_functions.kt:163:64
 			for _, c := range it {
 //line list_reading_functions.kt:163:64
-				_t73 = c
+				_t68 = c
 //line list_reading_functions.kt:163:64
-				break loop6
+				break loop5
 			}
 //line list_reading_functions.kt:163:64
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line list_reading_functions.kt:163:54
-		_t74 := []rune{_t73}
+		_t69 := []rune{_t68}
 //line list_reading_functions.kt:163:19
-		for _, inner := range _t74 {
+		for _, inner := range _t69 {
 //line list_reading_functions.kt:163:19
-			_t72 = append(_t72, inner)
+			_t67 = append(_t67, inner)
 		}
 	}
 //line list_reading_functions.kt:163:5
-	fmt.Println(rt.ToString(_t72))
-	_t75 := []int{1, 2}
-//line list_reading_functions.kt:164:26
+	fmt.Println(rt.ToString(_t67))
 	result_46 := []int{}
 //line list_reading_functions.kt:164:26
-	for _, it := range _t75 {
+	for _, it := range []int{1, 2} {
 //line list_reading_functions.kt:164:26
 		for inner := range map[int]struct{}{it: {}, it: {}} {
 //line list_reading_functions.kt:164:26
@@ -2760,22 +2746,20 @@ func main() {
 //line list_reading_functions.kt:166:23
 	for _, it := range iterables {
 //line list_reading_functions.kt:166:23
-		_t76 := it.Iterator()
+		_t70 := it.Iterator()
 //line list_reading_functions.kt:166:23
-		for _t76.HasNext() {
+		for _t70.HasNext() {
 //line list_reading_functions.kt:166:23
-			inner := _t76.Next()
+			inner := _t70.Next()
 //line list_reading_functions.kt:166:23
 			result_47 = append(result_47, inner)
 		}
 	}
 //line list_reading_functions.kt:166:5
 	fmt.Println(rt.ToString(result_47))
-	_t77 := []int{1, 2}
-//line list_reading_functions.kt:167:26
 	result_48 := []int{}
 //line list_reading_functions.kt:167:26
-	for i, x := range _t77 {
+	for i, x := range []int{1, 2} {
 //line list_reading_functions.kt:167:26
 		for inner := range map[int]struct{}{i: {}, x: {}} {
 //line list_reading_functions.kt:167:26
@@ -2784,33 +2768,27 @@ func main() {
 	}
 //line list_reading_functions.kt:167:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_48)))
-	_t78 := []*rt.Pair[string, int]{&rt.Pair[string, int]{First: "a", Second: 1}, &rt.Pair[string, int]{First: "a", Second: 2}}
-//line list_reading_functions.kt:168:40
 	result_49 := map[string]int{}
 //line list_reading_functions.kt:168:40
-	for _, pair := range _t78 {
+	for _, pair := range []*rt.Pair[string, int]{&rt.Pair[string, int]{First: "a", Second: 1}, &rt.Pair[string, int]{First: "a", Second: 2}} {
 //line list_reading_functions.kt:168:40
 		result_49[pair.First] = pair.Second
 	}
 //line list_reading_functions.kt:168:5
 	fmt.Println(rt.ToString(result_49))
-	_t79 := []*rt.Pair[string, int]{&rt.Pair[string, int]{First: "a", Second: 1}}
+	_t71 := map[string]int{}
 //line list_reading_functions.kt:169:30
-	_t80 := map[string]int{}
+	for _, pair := range []*rt.Pair[string, int]{&rt.Pair[string, int]{First: "a", Second: 1}} {
 //line list_reading_functions.kt:169:30
-	for _, pair := range _t79 {
-//line list_reading_functions.kt:169:30
-		_t80[pair.First] = pair.Second
+		_t71[pair.First] = pair.Second
 	}
 //line list_reading_functions.kt:169:5
-	fmt.Println(rt.ToString(_t80))
-	_t81 := []*P{NewP("a", 1), NewP("a", 1), NewP("b", 1)}
-//line list_reading_functions.kt:170:53
+	fmt.Println(rt.ToString(_t71))
 	seen_1 := map[PKey]struct{}{}
 //line list_reading_functions.kt:170:53
 	result_50 := []*P{}
 //line list_reading_functions.kt:170:53
-	for _, it := range _t81 {
+	for _, it := range []*P{NewP("a", 1), NewP("a", 1), NewP("b", 1)} {
 //line list_reading_functions.kt:170:53
 		key := it
 //line list_reading_functions.kt:170:53
@@ -2851,14 +2829,14 @@ func main() {
 		found_29 = true
 	}
 //line list_reading_functions.kt:172:31
-	var _t82 *float64
+	var _t72 *float64
 //line list_reading_functions.kt:172:31
 	if found_29 {
 //line list_reading_functions.kt:172:31
-		_t82 = rt.Ptr(best)
+		_t72 = rt.Ptr(best)
 	}
 //line list_reading_functions.kt:172:5
-	fmt.Println(rt.StrDouble(_t82))
+	fmt.Println(rt.StrDouble(_t72))
 	found_30 := false
 //line list_reading_functions.kt:173:19
 	var best_1 int
@@ -2875,115 +2853,115 @@ func main() {
 		}
 	}
 //line list_reading_functions.kt:173:19
-	var _t83 *int
+	var _t73 *int
 //line list_reading_functions.kt:173:19
 	if found_30 {
 //line list_reading_functions.kt:173:19
-		_t83 = rt.Ptr(best_1)
+		_t73 = rt.Ptr(best_1)
 	}
 //line list_reading_functions.kt:173:5
-	fmt.Println(rt.StrInt(_t83))
+	fmt.Println(rt.StrInt(_t73))
 	fmt.Println(rt.EqDouble(math.NaN(), math.NaN()))
 	fmt.Println(rt.EqDouble(0.0, math.Copysign(0, -1)))
 	fmt.Println(rt.EqFloat(1.5, 1.5))
 	fmt.Println(- -1)
 	arr := []int{1, 2, 3}
-	var _t84 *int
+	var _t74 *int
 //line list_reading_functions.kt:179:17
 	if 5 < len(arr) {
 //line list_reading_functions.kt:179:17
-		_t84 = rt.Ptr(arr[5])
+		_t74 = rt.Ptr(arr[5])
 	}
 //line list_reading_functions.kt:179:5
-	fmt.Println(rt.StrInt(_t84))
-	_t85 := []float64{1.5}
+	fmt.Println(rt.StrInt(_t74))
+	_t75 := []float64{1.5}
 //line list_reading_functions.kt:180:32
-	var _t86 *float64
+	var _t76 *float64
 //line list_reading_functions.kt:180:32
-	if 0 < len(_t85) {
+	if 0 < len(_t75) {
 //line list_reading_functions.kt:180:32
-		_t86 = rt.Ptr(_t85[0])
+		_t76 = rt.Ptr(_t75[0])
 	}
 //line list_reading_functions.kt:180:5
-	fmt.Println(rt.StrDouble(_t86))
-//line list_reading_functions.kt:182:17
-	var _t87 *int
+	fmt.Println(rt.StrDouble(_t76))
+	// arrays (no zipWithNext of an array on the JVM: an addition of gokotlin)
+	var _t77 *int
 //line list_reading_functions.kt:182:17
 	if 1 < len(arr) {
 //line list_reading_functions.kt:182:17
-		_t87 = rt.Ptr(arr[1])
+		_t77 = rt.Ptr(arr[1])
 	}
 //line list_reading_functions.kt:182:5
-	fmt.Println(rt.StrInt(_t87))
+	fmt.Println(rt.StrInt(_t77))
 	result_51 := []*rt.Pair[int, int]{}
 //line list_reading_functions.kt:183:17
-	var _t88 int
+	var _t78 int
 //line list_reading_functions.kt:183:17
 	if len(arr) > 1 {
 //line list_reading_functions.kt:183:17
-		_t88 = len(arr) - 1
+		_t78 = len(arr) - 1
 	} else {
 //line list_reading_functions.kt:183:17
-		_t88 = 0
+		_t78 = 0
 	}
 //line list_reading_functions.kt:183:17
-	result_51 = slices.Grow(result_51, _t88)
+	result_51 = slices.Grow(result_51, _t78)
 //line list_reading_functions.kt:183:17
-	_t89 := len(arr) - 1
+	_t79 := len(arr) - 1
 //line list_reading_functions.kt:183:17
-	for i_10 := 0; i_10 < _t89; i_10++ {
+	for i_10 := 0; i_10 < _t79; i_10++ {
 //line list_reading_functions.kt:183:17
 		result_51 = append(result_51, &rt.Pair[int, int]{First: arr[i_10], Second: arr[i_10+1]})
 	}
 //line list_reading_functions.kt:183:5
 	fmt.Println(rt.ToString(result_51))
-	_t90 := []int{4, 7, 9}
+	_t80 := []int{4, 7, 9}
 //line list_reading_functions.kt:184:33
 	result_52 := []int{}
 //line list_reading_functions.kt:184:33
-	var _t91 int
+	var _t81 int
 //line list_reading_functions.kt:184:33
-	if len(_t90) > 1 {
+	if len(_t80) > 1 {
 //line list_reading_functions.kt:184:33
-		_t91 = len(_t90) - 1
+		_t81 = len(_t80) - 1
 	} else {
 //line list_reading_functions.kt:184:33
-		_t91 = 0
+		_t81 = 0
 	}
 //line list_reading_functions.kt:184:33
-	result_52 = slices.Grow(result_52, _t91)
+	result_52 = slices.Grow(result_52, _t81)
 //line list_reading_functions.kt:184:33
-	_t92 := len(_t90) - 1
+	_t82 := len(_t80) - 1
 //line list_reading_functions.kt:184:33
-	for i_11 := 0; i_11 < _t92; i_11++ {
+	for i_11 := 0; i_11 < _t82; i_11++ {
 //line list_reading_functions.kt:184:33
-		_t93 := _t90[i_11]
+		_t83 := _t80[i_11]
 //line list_reading_functions.kt:184:33
-		result_52 = append(result_52, _t90[i_11+1]-_t93)
+		result_52 = append(result_52, _t80[i_11+1]-_t83)
 	}
 //line list_reading_functions.kt:184:5
 	fmt.Println(rt.ToString(result_52))
-	_t94 := []rune{'a'}
+	_t84 := []rune{'a'}
 //line list_reading_functions.kt:185:30
 	result_53 := []*rt.Pair[rune, rune]{}
 //line list_reading_functions.kt:185:30
-	var _t95 int
+	var _t85 int
 //line list_reading_functions.kt:185:30
-	if len(_t94) > 1 {
+	if len(_t84) > 1 {
 //line list_reading_functions.kt:185:30
-		_t95 = len(_t94) - 1
+		_t85 = len(_t84) - 1
 	} else {
 //line list_reading_functions.kt:185:30
-		_t95 = 0
+		_t85 = 0
 	}
 //line list_reading_functions.kt:185:30
-	result_53 = slices.Grow(result_53, _t95)
+	result_53 = slices.Grow(result_53, _t85)
 //line list_reading_functions.kt:185:30
-	_t96 := len(_t94) - 1
+	_t86 := len(_t84) - 1
 //line list_reading_functions.kt:185:30
-	for i_12 := 0; i_12 < _t96; i_12++ {
+	for i_12 := 0; i_12 < _t86; i_12++ {
 //line list_reading_functions.kt:185:30
-		result_53 = append(result_53, &rt.Pair[rune, rune]{First: _t94[i_12], Second: _t94[i_12+1]})
+		result_53 = append(result_53, &rt.Pair[rune, rune]{First: _t84[i_12], Second: _t84[i_12+1]})
 	}
 //line list_reading_functions.kt:185:5
 	fmt.Println(rt.ToString(result_53))
@@ -2998,7 +2976,7 @@ type iteratorObj1 struct {
 //line list_reading_functions.kt:2:46
 func newIteratorObj1(outer *Count) *iteratorObj1 {
 //line list_reading_functions.kt:2:46
-	return &iteratorObj1{outer: outer, I: 0}
+	return &iteratorObj1{outer: outer}
 }
 
 //line list_reading_functions.kt:4:18

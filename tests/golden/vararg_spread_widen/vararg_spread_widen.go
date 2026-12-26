@@ -446,11 +446,9 @@ func Sum(xs ...int) int {
 //line vararg_spread_widen.kt:60:35
 	total := 0
 //line vararg_spread_widen.kt:60:35
-	_t1 := len(xs)
+	for _, element := range xs {
 //line vararg_spread_widen.kt:60:35
-	for i := 0; i < _t1; i++ {
-//line vararg_spread_widen.kt:60:35
-		total += xs[i]
+		total += element
 	}
 //line vararg_spread_widen.kt:60:40
 	return total

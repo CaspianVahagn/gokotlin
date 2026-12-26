@@ -496,3 +496,9 @@ func LastIndexFrom(s, sub string, start int) int {
 	}
 	return strings.LastIndex(s[:end], sub)
 }
+
+// LastRuneWidth is the number of bytes of the last code point of s, 0 for an empty string and 1 for an invalid last byte.
+func LastRuneWidth(s string) int {
+	_, n := utf8.DecodeLastRuneInString(s)
+	return n
+}

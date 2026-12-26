@@ -670,10 +670,10 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-497 | One set of collection functions for lists, sets, map views and ranges (`setOf(1).first()`, `map.keys.joinToString()`, `(1..5).fold`) | P-496 | major |
 | [x] | P-498 | Missing reading functions of `List` and `Sequence` (`elementAt`, `singleOrNull`, `zipWithNext`, `scan`, `groupingBy`, `distinctBy`, `toMap`, `joinToString(limit)`, ...) | P-497 | scout |
 | [x] | P-499 | Changing collections: `removeFirst`, `reverse`, `putAll`, `map += pair`, `merge`, iterator `remove`, `ArrayDeque` (MQ-022) | P-497 | scout |
-| [ ] | P-500 | `String` functions: characters (`map`, `filter`, `getOrNull`, `firstOrNull`, `chunked`, ...), `ignoreCase`, `split(limit)`, ranges, `toBoolean`, `isNullOrEmpty` | P-497, P-516 | scout |
+| [x] | P-500 | `String` functions: characters (`map`, `filter`, `getOrNull`, `firstOrNull`, `chunked`, ...), `ignoreCase`, `split(limit)`, ranges, `toBoolean`, `isNullOrEmpty` | P-497, P-516 | scout |
 | [x] | P-501 | `StringBuilder` (`insert`, `delete`, `reverse`, `sb[i]`) and `Char` (`digitToInt`, `'a' + "b"`, `Char(97)`) (Q1102) | — | scout |
 | [x] | P-502 | Comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `compareBy(a, b)`, `maxWith`, a nullable key of `sortedBy` | — | scout |
-| [ ] | P-503 | Numbers (`roundToInt`, `absoluteValue`, `mod`, `coerceIn(range)`), `kotlin.random`, functions of `IntArray` and the other arrays (Q664, Q592) | P-497 | scout |
+| [x] | P-503 | Numbers (`roundToInt`, `absoluteValue`, `mod`, `coerceIn(range)`), `kotlin.random`, functions of `IntArray` and the other arrays (Q664, Q592) | P-497 | scout |
 | [x] | P-504 | `String.format` with a constant format, translated at compile time (ADR-0063) | — | scout |
 | [x] | P-505 | `sequence { yield(x) }` on Go's `iter.Seq` (without `iterator { }`) | — | major |
 | [x] | P-506 | `LinkedHashMap` / `linkedMapOf` / `LinkedHashSet` keep insertion order, as types of their own (ADR-0060) | P-497 | major |
@@ -706,6 +706,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-571 | Make a defined Go string or bool in Kotlin (`Name("a")`), print one without `String()` in a template (found by P-540) | P-540 | scout |
 | [x] | P-572 | **Silently wrong.** A constant key after a variable key in a map literal loses its value when both are equal: `mapOf(k to "x", 1 to "y")[1]` (found by P-540) | P-540 | scout |
 | [x] | P-560 | `list.addAll(set)` on a `MutableList` (0.20.0-alpha) | P-499 | scout |
+| [ ] | P-610 | Leftovers of P-503 / P-500 / P-531: in-place sorting and `isSorted` of arrays, three readability points (0.20.0-alpha) | P-503 | scout |
 | [x] | P-580 | An anonymous object whose type is inferred as a type argument, `List(2) { object : P { .. } }`: a message about compiler internals (found by P-550) | P-550 | major |
 | [x] | P-581 | An anonymous object in a default argument that reads a parameter or `this` (a diagnostic since P-550) | P-550, P-551 | major |
 | [x] | P-582 | **Silently wrong.** `x as T?` in a declaration that uses `T?` as a type argument throws for a `String` or an `Int` (found by P-550) | P-510 | scout |
@@ -718,7 +719,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-621 | `count()`, `any()`, `none()` of a map without a predicate; `for (e in map)` (found by P-506) | P-506 | scout |
 | [ ] | P-630 | `it.value` of the entry of a map lambda (`m.forEach { e -> }`) does not follow a write of its key in the lambda (found by P-621) | P-621 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
-| [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
+| [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
 | [x] | P-445 | **Silently wrong.** A member `fun string()` becomes Go `String()`, so `println(x)` / `"$x"` call it (MQ-002) | — | major |
 | [x] | P-441 | Binder: stubs that do not compile (nats.go `Result` twins need `noinline`, **blocker**; `math/rand/v2` generic `N`) + `Result` twins of interface methods (NG-012, NG-008, MQ-011) | — | major |

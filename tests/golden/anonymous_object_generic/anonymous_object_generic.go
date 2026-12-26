@@ -470,15 +470,13 @@ func main() {
 		fmt.Println(x)
 	}
 //line anonymous_object_generic.kt:97:159
-	_t4 := Iterable([]int{1, 2, 3})
-//line anonymous_object_generic.kt:97:159
 	result := []int{}
 //line anonymous_object_generic.kt:97:159
-	_t5 := _t4.Iterator()
+	_t4 := Iterable([]int{1, 2, 3}).Iterator()
 //line anonymous_object_generic.kt:97:159
-	for _t5.HasNext() {
+	for _t4.HasNext() {
 //line anonymous_object_generic.kt:97:159
-		it := _t5.Next()
+		it := _t4.Next()
 //line anonymous_object_generic.kt:97:159
 		result = append(result, it*2)
 	}
@@ -497,9 +495,9 @@ func main() {
 	fmt.Println(rt.Equals(any_, o1))
 	var any2 any = Box_pair(b, 1)
 //line anonymous_object_generic.kt:99:40
-	_, _t6 := any2.(Named)
+	_, _t5 := any2.(Named)
 //line anonymous_object_generic.kt:99:32
-	fmt.Println(_t6)
+	fmt.Println(_t5)
 }
 
 //line anonymous_object_generic.kt:8:33
@@ -815,7 +813,7 @@ type namesObj1[T Named] struct {
 //line anonymous_object_generic.kt:53:49
 func newNamesObj1[T Named](xs []T) *namesObj1[T] {
 //line anonymous_object_generic.kt:53:49
-	return &namesObj1[T]{xs: xs, I: 0}
+	return &namesObj1[T]{xs: xs}
 }
 
 //line anonymous_object_generic.kt:53:90
@@ -940,7 +938,7 @@ type nulListObj1[T any] struct {
 //line anonymous_object_generic.kt:60:45
 func newNulListObj1[T any](xs []T, d T) *nulListObj1[T] {
 //line anonymous_object_generic.kt:60:45
-	return &nulListObj1[T]{xs: xs, d: d, I: 0}
+	return &nulListObj1[T]{xs: xs, d: d}
 }
 
 //line anonymous_object_generic.kt:60:81
@@ -1152,7 +1150,7 @@ type iterObj1[T any] struct {
 //line anonymous_object_generic.kt:81:42
 func newIterObj1[T any](xs []T) *iterObj1[T] {
 //line anonymous_object_generic.kt:81:42
-	return &iterObj1[T]{xs: xs, I: 0}
+	return &iterObj1[T]{xs: xs}
 }
 
 //line anonymous_object_generic.kt:81:85

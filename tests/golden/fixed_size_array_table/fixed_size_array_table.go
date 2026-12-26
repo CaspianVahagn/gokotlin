@@ -129,11 +129,9 @@ func Total(xs []int) int {
 //line fixed_size_array_table.kt:38:35
 	total := 0
 //line fixed_size_array_table.kt:38:35
-	_t1 := len(xs)
+	for _, element := range xs {
 //line fixed_size_array_table.kt:38:35
-	for i := 0; i < _t1; i++ {
-//line fixed_size_array_table.kt:38:35
-		total += xs[i]
+		total += element
 	}
 //line fixed_size_array_table.kt:38:40
 	return total

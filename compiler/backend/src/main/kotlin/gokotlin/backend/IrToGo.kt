@@ -716,7 +716,7 @@ class IrToGo(
             TypeMapper.map(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy`, `rt.Pair` ... need the import of rt
                 ?: run {
                     if (FuncTypes.isSuspendReference(t)) unsuspendedReference(e, "")
-                    else unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: if (t.isMarkedNullable() && TypeMapper.fqName(t.makeNotNull()) == "kotlin.Unit") "a value of type `Unit?` (write an `if`: `if (x != null) f(x) else g()` for `x?.let { f(it) } ?: g()`)" else "type ${TypeMapper.describe(t)}")
+                    else unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: if (t.isMarkedNullable() && TypeMapper.fqName(t.makeNotNull()) == "kotlin.Unit") "a value of type `Unit?` (write an `if`: `if (x != null) f(x) else g()` for `x?.let { f(it) } ?: g()`)" else if (TypeMapper.fqName(t.makeNotNull()) == "kotlin.CharSequence") "type ${TypeMapper.describe(t)} (the only text type here is `String`: write `String`)" else "type ${TypeMapper.describe(t)}")
                     null
                 }
 
@@ -5382,7 +5382,7 @@ class IrToGo(
                 }
             }
             // P-146 (Q493): `a.slice(1..2)` / `a.slice(0 until n)` read the two bounds of the range written at the call (a range is no value): `rt.SliceRange(a, 1, 2)`
-            if (callee.name.asString() == "slice" && args.size == 2 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin" &&
+            if ((callee.name.asString() == "slice" || callee.name.asString() == "sliceArray") && args.size == 2 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin" &&
                 TypeMapper.fqName(args[1]?.type ?: return null) == "kotlin.ranges.IntRange") {
                 val range = args[1]?.let { simpleRange(it) } ?: run { unsupported(c, "slice() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the bounds, or use `drop` / `take`)"); return null }
                 val recv = expr(args[0] ?: return null) ?: return null
@@ -7993,6 +7993,7 @@ class IrToGo(
         private fun primitive(c: IrCall, kind: CalleeKind.Primitive, p: SourcePos?): GoExpr? {
             // `300.toByte()` of a literal is written as `int8(44)`; any other constant expression stays as written where Go computes Kotlin's value
             if (c.arguments.size == 1) foldedConversion(c, kind.name, p)?.let { return it }
+            if (kind.name == "equals" && c.arguments.size == 2) return primitiveEquals(c, kind.owner, p)
             GoConstants.folded(c)?.let { return constant(it, p) }
             val operands = c.arguments.mapIndexed { i, a ->
                 val g = a?.let { expr(it) } ?: return null
@@ -8001,13 +8002,27 @@ class IrToGo(
                     // P-243: the `else` of that test, where the box is known to be there: `*n.Name`
                     if (knownNonNull(a)) Star(g, p) else Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p)
                 } else g
-                // a nullable argument of `equals` is a box, not the value: no form of its own
-                Operand(value, TypeMapper.fqName(a.type).takeUnless { i > 0 && kind.name == "equals" && a.type.isMarkedNullable() }, a is IrConst, a is IrConst || a is IrGetValue, GoConstants.of(a))
+                Operand(value, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue, GoConstants.of(a))
             }
             return when (val r = Operators.member(kind.owner, kind.name, TypeMapper.fqName(c.type), operands, p, imports)) {
                 is OpResult.Ok -> r.expr
                 is OpResult.Fail -> { unsupported(c, r.message); null }
             }
+        }
+
+        /**
+         * P-531: `a.equals(b)` of a primitive or a `String` is Kotlin's boxed equality: `a == b` for a [b] of the same type (NaN equals NaN and 0.0 is not -0.0 for
+         * `Double` / `Float`, `rt.EqDouble`), `rt.Equals(a, b)` for any other (null, a nullable value, `Any`: false unless it holds a value of the type of `a`).
+         */
+        private fun primitiveEquals(c: IrCall, owner: String, p: SourcePos?): GoExpr? {
+            val left = c.arguments[0] ?: return null
+            val right = c.arguments[1] ?: return null
+            val a = expr(left) ?: return null
+            val b = expr(right) ?: return null
+            val rt = Ident(imports.use(Templates.RT))
+            if (TypeMapper.fqName(right.type) != owner || right.type.isMarkedNullable() || left.type.isMarkedNullable()) return Call(Selector(rt, "Equals", p), listOf(typedForAny(left, a), typedForAny(right, b)), pos = p) // a constant keeps its Kotlin type in an `any`
+            if (owner == "kotlin.Double" || owner == "kotlin.Float") return Call(Selector(rt, if (owner == "kotlin.Float") "EqFloat" else "EqDouble", p), listOf(a, b), pos = p)
+            return Binary("==", a, b, p)
         }
 
         /**

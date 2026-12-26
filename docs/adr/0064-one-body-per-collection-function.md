@@ -65,3 +65,7 @@ A third way, Go generics over `iter.Seq[T]` in `rt`, was not followed: the lambd
 - **(b)**: see the table; more functions in every build is what the cost study argues against.
 - **`rt.Iterable[T]` for all receivers but lists:** an allocation per call and two dynamic calls per element; unreadable next to a hand-written loop.
 - **`slices.Collect(maps.Keys(m))` and the list function:** a copy for each call, and `first()` or `any()` would walk everything.
+
+## Amendment 2026-12-26 (P-503): arrays
+
+`Array<T>`, `IntArray` and the other array classes have the common supertype `ArraySource<out E>`, which Kotlin does not have. A function that reads an array is written once, over `ArraySource<T>.asList()` (the same memory, no copy), instead of once per array class. The supertype has no members and is visible to user code only because the stdlib has no other way to share a receiver; `docs/dialect.md` says not to use it.

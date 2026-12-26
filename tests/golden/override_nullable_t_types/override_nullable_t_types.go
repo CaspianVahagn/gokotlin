@@ -731,11 +731,9 @@ func (s *SA) Put(x rt.Opt[[]int]) string {
 //line override_nullable_t_types.kt:24:143
 		total := 0
 //line override_nullable_t_types.kt:24:143
-		_t3 := len(x.Value())
+		for _, element := range x.Value() {
 //line override_nullable_t_types.kt:24:143
-		for i := 0; i < _t3; i++ {
-//line override_nullable_t_types.kt:24:143
-			total += x.Value()[i]
+			total += element
 		}
 //line override_nullable_t_types.kt:24:143
 		_t2 = rt.Ptr(total)
@@ -1050,11 +1048,9 @@ func main() {
 //line override_nullable_t_types.kt:45:42
 		total := 0
 //line override_nullable_t_types.kt:45:42
-		_t17 := len(_t15)
+		for _, element := range _t15 {
 //line override_nullable_t_types.kt:45:42
-		for i := 0; i < _t17; i++ {
-//line override_nullable_t_types.kt:45:42
-			total += _t15[i]
+			total += element
 		}
 //line override_nullable_t_types.kt:45:42
 		_t16 = rt.Ptr(total)
@@ -1074,46 +1070,46 @@ func main() {
 	fmt.Println(NewSAny(3).Put(rt.Some[any](3)))
 	fmt.Println(Both[*rt.Pair[int, string]](NewSPr(&rt.Pair[int, string]{First: 1, Second: "a"}), rt.OptNil(&rt.Pair[int, string]{First: 2, Second: "b"}), rt.None[*rt.Pair[int, string]]()))
 //line override_nullable_t_types.kt:47:73
-	_t18 := NewSPr(&rt.Pair[int, string]{First: 1, Second: "a"}).Next().Value()
+	_t17 := NewSPr(&rt.Pair[int, string]{First: 1, Second: "a"}).Next().Value()
 //line override_nullable_t_types.kt:47:81
-	var _t19 *string
+	var _t18 *string
 //line override_nullable_t_types.kt:47:81
-	if _t18 != nil {
+	if _t17 != nil {
 //line override_nullable_t_types.kt:47:81
-		_t19 = rt.Ptr(_t18.Second)
+		_t18 = rt.Ptr(_t17.Second)
 	}
 //line override_nullable_t_types.kt:47:51
-	fmt.Println(rt.StrString(_t19))
+	fmt.Println(rt.StrString(_t18))
 //line override_nullable_t_types.kt:47:90
 	fmt.Println(rt.ToString(NewSPr(nil).Next().Value()))
 	fmt.Println(Both[*int](NewSN(rt.Ptr(3)), rt.Some(rt.Ptr(4)), rt.None[*int]()))
 //line override_nullable_t_types.kt:48:36
 	fmt.Println(rt.StrInt(NewSN(nil).Next().Value()))
 //line override_nullable_t_types.kt:48:76
-	_t20 := NewSN(rt.Ptr(5)).Next().Value()
+	_t19 := NewSN(rt.Ptr(5)).Next().Value()
 //line override_nullable_t_types.kt:48:84
-	var _t21 *int
+	var _t20 *int
 //line override_nullable_t_types.kt:48:84
-	if _t20 != nil {
+	if _t19 != nil {
 //line override_nullable_t_types.kt:48:84
-		_t21 = rt.Ptr(*_t20 + 1)
+		_t20 = rt.Ptr(*_t19 + 1)
 	}
 //line override_nullable_t_types.kt:48:62
-	fmt.Println(rt.StrInt(_t21))
+	fmt.Println(rt.StrInt(_t20))
 //line override_nullable_t_types.kt:48:94
 	fmt.Println(NewSN(rt.Ptr(5)).Put(rt.Some(rt.Ptr(6))))
 //line override_nullable_t_types.kt:48:117
 	fmt.Println(NewSN(rt.Ptr(5)).Put(rt.None[*int]()))
-	_t22 := NewSEx(rt.NewIllegalStateException(rt.Ptr("x"), nil)).Next().Value()
+	_t21 := NewSEx(rt.NewIllegalStateException(rt.Ptr("x"), nil)).Next().Value()
 //line override_nullable_t_types.kt:49:53
-	var _t23 *string
+	var _t22 *string
 //line override_nullable_t_types.kt:49:53
-	if _t22 != nil {
+	if _t21 != nil {
 //line override_nullable_t_types.kt:49:53
-		_t23 = _t22.Message()
+		_t22 = _t21.Message()
 	}
 //line override_nullable_t_types.kt:49:5
-	fmt.Println(rt.StrString(_t23))
+	fmt.Println(rt.StrString(_t22))
 //line override_nullable_t_types.kt:49:63
 	fmt.Println(rt.ToString(NewSEx(nil).Next().Value()))
 //line override_nullable_t_types.kt:49:90

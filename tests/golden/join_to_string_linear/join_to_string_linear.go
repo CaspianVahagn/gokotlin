@@ -397,37 +397,21 @@ func main() {
 	}
 //line join_to_string_linear.kt:46:5
 	fmt.Println(joined_15.String())
-	_t35 := []string{"a", "b"}
-//line join_to_string_linear.kt:47:31
+	fmt.Println(strings.Join([]string{"a", "b"}, ", "))
+	_t35 := []int{4, 5}
+//line join_to_string_linear.kt:48:30
 	joined_16 := new(strings.Builder)
-//line join_to_string_linear.kt:47:31
+//line join_to_string_linear.kt:48:30
+	joined_16.WriteString("#")
+//line join_to_string_linear.kt:48:30
 	_t36 := len(_t35)
-//line join_to_string_linear.kt:47:31
+//line join_to_string_linear.kt:48:30
 	for i := 0; i < _t36; i++ {
-//line join_to_string_linear.kt:47:31
-		if i > 0 {
-//line join_to_string_linear.kt:47:31
-			joined_16.WriteString(", ")
-		}
-//line join_to_string_linear.kt:47:31
-		joined_16.WriteString(_t35[i])
-	}
-//line join_to_string_linear.kt:47:5
-	fmt.Println(joined_16.String())
-	_t37 := []int{4, 5}
 //line join_to_string_linear.kt:48:30
-	joined_17 := new(strings.Builder)
-//line join_to_string_linear.kt:48:30
-	joined_17.WriteString("#")
-//line join_to_string_linear.kt:48:30
-	_t38 := len(_t37)
-//line join_to_string_linear.kt:48:30
-	for i := 0; i < _t38; i++ {
-//line join_to_string_linear.kt:48:30
-		joined_17.WriteString(strconv.Itoa(_t37[i]))
+		joined_16.WriteString(strconv.Itoa(_t35[i]))
 	}
 //line join_to_string_linear.kt:48:5
-	fmt.Println(joined_17.String())
+	fmt.Println(joined_16.String())
 //line join_to_string_linear.kt:50:5
 	items := []*Item{NewItem("i", 1), NewItem("j", 2)}
 	result := new(strings.Builder)
@@ -476,21 +460,21 @@ func main() {
 		}
 	}
 //line join_to_string_linear.kt:53:42
-	joined_18 := new(strings.Builder)
+	joined_17 := new(strings.Builder)
 //line join_to_string_linear.kt:53:42
-	_t39 := len(result_2)
+	_t37 := len(result_2)
 //line join_to_string_linear.kt:53:42
-	for i := 0; i < _t39; i++ {
+	for i := 0; i < _t37; i++ {
 //line join_to_string_linear.kt:53:42
 		if i > 0 {
 //line join_to_string_linear.kt:53:42
-			joined_18.WriteString(", ")
+			joined_17.WriteString(", ")
 		}
 //line join_to_string_linear.kt:53:42
-		joined_18.WriteString(result_2[i].String())
+		joined_17.WriteString(result_2[i].String())
 	}
 //line join_to_string_linear.kt:53:5
-	fmt.Println(joined_18.String())
+	fmt.Println(joined_17.String())
 	result_3 := new(strings.Builder)
 //line join_to_string_linear.kt:54:19
 	result_3.WriteString("!")

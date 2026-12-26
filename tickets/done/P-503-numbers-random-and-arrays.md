@@ -99,3 +99,8 @@ arrayOf(arrayOf(1), arrayOf(2)).flatten()
 ```
 
 ## Completion note
+- Date: 2026-12-26
+- Summary: `ArraySource<out E>` is the common supertype of the array classes and each reading function of a list is declared once on it (`collections/ArrayFunctions.kt`, `asList()` is the same memory), so ADR-0064's one body per function holds; functions that give an array are in `Array.kt`. `Numbers.kt`, `math/Math.kt` (rounding, `absoluteValue`, `sign`, logarithms), `rt/bits.go`; `kotlin.random.Random` is `*rt.Random` (`rt/random.go`, `math/rand/v2`; `RandomDefaultLowering` for the object). Closed ranges of `Double`, `Float`, `String` and any `Comparable` (also `x in a..b` of a `T : Comparable<T>`) are comparisons (`ClosedRangeLowering`). Goldens `array_functions`, `numbers_random_ranges`. Closes Q664, Q592.
+- Probes: 67 of 69 give the JVM result; the other 2 print an array (`arr + x`), where gokotlin prints the elements and the JVM an identity.
+- Deviations: seeded `Random` gives other numbers than Kotlin/JVM (named in the ticket); `ArraySource` is visible to user code (documented as no type to use); `sortedArrayWith`, `sortBy`, `isSorted*`, `allEqual*` of arrays are left (P-610); no `not-supported.md` exists in the repo (the docs site text is in the hand-over).
+- Verification: JVM Kotlin comparison of the golden programs, normal and `--prod`; `:compiler:backend:test`, `:compiler:driver:test`, `:compiler:frontend-bridge:test`, `:stdlib:checkStdlib`, 324 related golden cases (the changed ones rewritten: array and vararg loops are `range` loops and `slices` / `strings` calls now), `go vet` / `go test` of `rt`: pass. `collection_changing` differs on this branch before the change as well (fixed on master by ccdba589). Full gate: not run here.

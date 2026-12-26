@@ -194,15 +194,16 @@ func main() {
 //line body_comments.kt:121:25
 	fmt.Println(Classify([]int{1, 2, 3, 4}))
 	// calls twice
+//line body_comments.kt:124:13
 	fmt.Println("x")
-//line body_comments.kt:123:13
+//line body_comments.kt:124:13
 	fmt.Println("x")
 	c := NewCounter(3)
 	fmt.Println(c.Next())
-//line body_comments.kt:125:24
+//line body_comments.kt:126:24
 	fmt.Println(c.Half())
-//line body_comments.kt:125:41
+//line body_comments.kt:126:41
 	fmt.Println(rt.ToString(Table))
-//line body_comments.kt:125:57
+//line body_comments.kt:126:57
 	fmt.Println(Raw())
 }

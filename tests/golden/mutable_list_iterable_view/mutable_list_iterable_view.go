@@ -209,7 +209,7 @@ func main() {
 	fmt.Println(asIt.Iterator().HasNext())
 	*ml = append(*ml, 7)
 	fmt.Println(rt.ToString(asIt))
-	// a later add while an iterator walks the list: hasNext reads the current size, as ArrayList's does
+	// a later add while an iterator walks the list: the walk ends at the length it began with, so that a loop that appends ends (JVM: hasNext is true, next throws)
 //line mutable_list_iterable_view.kt:72:5
 	growing := &[]int{1}
 	view := rt.PtrIterable[int](growing)

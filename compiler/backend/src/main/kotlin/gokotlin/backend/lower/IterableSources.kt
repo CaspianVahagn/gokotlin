@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.Builtins
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -46,6 +47,7 @@ internal object IterableSources {
     private val RANGES = listOf("Int", "Long", "Char", "UInt", "ULong").flatMap { listOf("kotlin.ranges.${it}Range", "kotlin.ranges.${it}Progression") }.toSet()
     /** The ranges whose elements `rt.RangeCap` counts. */
     private val COUNTED = listOf("Int", "Long").flatMap { listOf("kotlin.ranges.${it}Range", "kotlin.ranges.${it}Progression") }.toSet()
+    private const val ARRAY_SOURCE = "kotlin.ArraySource"
     private val VIEWS = setOf("<get-keys>", "<get-values>", "<get-entries>")
 
     fun isRange(t: IrType): Boolean = t.fq() in RANGES
@@ -62,6 +64,8 @@ internal object IterableSources {
         val g = given.fq() ?: return null
         if (given.isMarkedNullable() && !declared.isMarkedNullable()) return null
         // P-499: an `ArrayDeque` keeps its type, a nullable one that is smart cast is no `Iterable` value to assert
+        // P-503: a function written once for every array (`ArraySource<T>.map`) walks the array it is given
+        if (d == ARRAY_SOURCE) return given.takeIf { Builtins.isArrayClass(g) }
         val narrower = d in ITERABLES && (g in LISTS || g in SETS || g in COLLECTION || g == COLLECTIONS + "ArrayDeque") || d in COLLECTION && g in SETS
         return if (narrower) given else null
     }
@@ -102,8 +106,8 @@ internal object IterableSources {
     fun indexed(e: IrExpression): IrExpression? {
         val c = e as? IrCall ?: return null
         val f = c.symbol.owner
-        if (f.name.asString() != "withIndex" || c.arguments.size != 1 || (f.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.collections") return null
-        return c.arguments[0].takeIf { f.parameters[0].type.fq() in ITERABLES }
+        if (f.name.asString() != "withIndex" || c.arguments.size != 1 || (f.parent as? IrPackageFragment)?.packageFqName?.asString().let { it != "kotlin.collections" && it != "kotlin" }) return null
+        return c.arguments[0].takeIf { f.parameters[0].type.fq().let { it in ITERABLES || Builtins.isArrayClass(it) } } // P-503: and the one of an array
     }
 
     /**
@@ -117,8 +121,16 @@ internal object IterableSources {
         return c.arguments[0]
     }
 
+    /** The string of [e] when it is the call `walkChars()` of the stdlib (P-500): the source of the `Iterable` bodies for a `String`, so they are `for (c in s)`. */
+    fun chars(e: IrExpression): IrExpression? {
+        val c = e as? IrCall ?: return null
+        val f = c.symbol.owner
+        if (f.name.asString() != "walkChars" || c.arguments.size != 1 || (f.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text") return null
+        return c.arguments[0]
+    }
+
     /** An expression that a loop walks without making it: the view of a map, `withIndex()` of an `Iterable` or the walk of a sequence. */
-    fun isView(e: IrExpression): Boolean = mapOfView(e) != null || indexed(e) != null || walked(e) != null
+    fun isView(e: IrExpression): Boolean = mapOfView(e) != null || indexed(e) != null || walked(e) != null || chars(e) != null
 
     /** `sizeHint(source)` of the stdlib: the number of elements when it is known without a walk. */
     fun isSizeHint(c: IrCall): Boolean = c.symbol.owner.let { it.name.asString() == "sizeHint" && (it.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.ranges" }
@@ -178,7 +190,7 @@ internal object IterableSources {
     private fun root(e: IrExpression?): IrGetValue? = when (e) {
         is IrGetValue -> e
         is IrTypeOperatorCall -> null
-        is IrCall -> root(mapOfView(e) ?: indexed(e) ?: walked(e))
+        is IrCall -> root(mapOfView(e) ?: indexed(e) ?: walked(e) ?: chars(e))
         else -> null
     }
 
@@ -207,7 +219,9 @@ internal object IterableSources {
         private fun unknown(st: IrStatement): Boolean {
             val c = (if (st is IrTypeOperatorCall) st.argument else st) as? IrCall ?: return false
             if (c.symbol.owner.name.asString() != "ensureCapacity") return false
-            val hint = (c.arguments.getOrNull(1) as? IrCall)?.takeIf(::isSizeHint) ?: return false
+            val room = c.arguments.getOrNull(1) as? IrCall ?: return false
+            // `sizeHint(this)`, or `sizeHint(this) + 1` (`runningFold`, P-500: a string has no size without a walk)
+            val hint = room.takeIf(::isSizeHint) ?: (room.arguments.getOrNull(0) as? IrCall)?.takeIf(::isSizeHint) ?: return false
             val source = source(hint.arguments[0] ?: return false)
             return source.type.fq() !in COUNTED && size(source, hint) == null
         }

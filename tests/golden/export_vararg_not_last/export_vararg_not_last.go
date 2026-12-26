@@ -12,33 +12,19 @@ import (
 
 //line export_vararg_not_last.kt:6:1
 func Row(tokens []string, onClick func(), block func()) {
-	joined := new(strings.Builder)
-//line export_vararg_not_last.kt:7:29
-	_t1 := len(tokens)
-//line export_vararg_not_last.kt:7:29
-	for i := 0; i < _t1; i++ {
-//line export_vararg_not_last.kt:7:29
-		if i > 0 {
-//line export_vararg_not_last.kt:7:29
-			joined.WriteString(",")
-		}
-//line export_vararg_not_last.kt:7:29
-		joined.WriteString(tokens[i])
-	}
-//line export_vararg_not_last.kt:7:13
-	_t2 := "row " + joined.String()
+	_t1 := "row " + strings.Join(tokens, ",")
 //line export_vararg_not_last.kt:7:50
-	var _t3 string
+	var _t2 string
 //line export_vararg_not_last.kt:7:54
 	if onClick == nil {
 //line export_vararg_not_last.kt:7:71
-		_t3 = ""
+		_t2 = ""
 	} else {
 //line export_vararg_not_last.kt:7:79
-		_t3 = " +click"
+		_t2 = " +click"
 	}
 //line export_vararg_not_last.kt:7:5
-	fmt.Println(_t2 + _t3)
+	fmt.Println(_t1 + _t2)
 	block()
 }
 
@@ -47,11 +33,9 @@ func Tail(prefix string, rest ...int) int {
 //line export_vararg_not_last.kt:11:72
 	total := 0
 //line export_vararg_not_last.kt:11:72
-	_t1 := len(rest)
+	for _, element := range rest {
 //line export_vararg_not_last.kt:11:72
-	for i := 0; i < _t1; i++ {
-//line export_vararg_not_last.kt:11:72
-		total += rest[i]
+		total += element
 	}
 //line export_vararg_not_last.kt:11:77
 	return len(prefix) + total
@@ -66,23 +50,7 @@ func Styled(styles []string, width int, height int) string {
 	}
 //line export_vararg_not_last.kt:15:5
 	a := styles
-	_t1 := rt.NotNilSlice(a)
-//line export_vararg_not_last.kt:16:16
-	joined := new(strings.Builder)
-//line export_vararg_not_last.kt:16:16
-	_t2 := len(_t1)
-//line export_vararg_not_last.kt:16:16
-	for i := 0; i < _t2; i++ {
-//line export_vararg_not_last.kt:16:16
-		if i > 0 {
-//line export_vararg_not_last.kt:16:16
-			joined.WriteString("+")
-		}
-//line export_vararg_not_last.kt:16:16
-		joined.WriteString(_t1[i])
-	}
-//line export_vararg_not_last.kt:16:5
-	return joined.String() + "@" + strconv.Itoa(width) + "x" + strconv.Itoa(height)
+	return strings.Join(rt.NotNilSlice(a), "+") + "@" + strconv.Itoa(width) + "x" + strconv.Itoa(height)
 }
 
 //line export_vararg_not_last.kt:14:1

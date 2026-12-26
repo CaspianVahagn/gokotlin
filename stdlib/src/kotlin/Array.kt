@@ -12,14 +12,20 @@ import kotlin.collections.*
 // initializer (`Array(n) { }`, `IntArray(n) { }`: inline functions of the same name), `arrayOfNulls`, `copyOf`, `copyOfRange`, `fill`,
 // `contentEquals`, `contentToString` and `toList` (Q69); the rest of the array API is Q53.
 
-public class Array<T> private constructor() {
+/**
+ * P-503: what `Array<T>`, `IntArray`, ... have in common, so that each function that reads an array is written once (kotlin/collections/ArrayFunctions.kt).
+ * An array is not an `Iterable`; do not use this type in a program.
+ */
+public interface ArraySource<out E>
+
+public class Array<T> private constructor() : ArraySource<T> {
     public val size: Int
     public operator fun get(index: Int): T
     public operator fun set(index: Int, value: T)
     public operator fun iterator(): Iterator<T>
 }
 
-public class BooleanArray {
+public class BooleanArray : ArraySource<Boolean> {
     public val size: Int
     public operator fun get(index: Int): Boolean
     public operator fun set(index: Int, value: Boolean)
@@ -28,7 +34,7 @@ public class BooleanArray {
     public constructor(size: Int)
 }
 
-public class CharArray {
+public class CharArray : ArraySource<Char> {
     public val size: Int
     public operator fun get(index: Int): Char
     public operator fun set(index: Int, value: Char)
@@ -37,7 +43,7 @@ public class CharArray {
     public constructor(size: Int)
 }
 
-public class ByteArray {
+public class ByteArray : ArraySource<Byte> {
     public val size: Int
     public operator fun get(index: Int): Byte
     public operator fun set(index: Int, value: Byte)
@@ -46,7 +52,7 @@ public class ByteArray {
     public constructor(size: Int)
 }
 
-public class ShortArray {
+public class ShortArray : ArraySource<Short> {
     public val size: Int
     public operator fun get(index: Int): Short
     public operator fun set(index: Int, value: Short)
@@ -55,7 +61,7 @@ public class ShortArray {
     public constructor(size: Int)
 }
 
-public class IntArray {
+public class IntArray : ArraySource<Int> {
     public val size: Int
     public operator fun get(index: Int): Int
     public operator fun set(index: Int, value: Int)
@@ -64,7 +70,7 @@ public class IntArray {
     public constructor(size: Int)
 }
 
-public class LongArray {
+public class LongArray : ArraySource<Long> {
     public val size: Int
     public operator fun get(index: Int): Long
     public operator fun set(index: Int, value: Long)
@@ -73,7 +79,7 @@ public class LongArray {
     public constructor(size: Int)
 }
 
-public class FloatArray {
+public class FloatArray : ArraySource<Float> {
     public val size: Int
     public operator fun get(index: Int): Float
     public operator fun set(index: Int, value: Float)
@@ -82,7 +88,7 @@ public class FloatArray {
     public constructor(size: Int)
 }
 
-public class DoubleArray {
+public class DoubleArray : ArraySource<Double> {
     public val size: Int
     public operator fun get(index: Int): Double
     public operator fun set(index: Int, value: Double)
@@ -457,146 +463,6 @@ public fun DoubleArray.toList(): List<Double>
 // `first`, `last`, `firstOrNull`, `lastOrNull`, `drop`, `take`, `dropLast` and `takeLast` run the `List` code over `asList()`
 // (the same memory), so `drop` / `take` return a copy as the `List` forms do; a negative count drops or takes nothing, as the `List` forms.
 
-public inline fun <T> Array<T>.first(): T = asList().first()
-public inline fun <T> Array<T>.last(): T = asList().last()
-public inline fun <T> Array<T>.firstOrNull(): T? = asList().firstOrNull()
-public inline fun <T> Array<T>.lastOrNull(): T? = asList().lastOrNull()
-public inline fun <T> Array<T>.drop(n: Int): List<T> = asList().drop(n)
-public inline fun <T> Array<T>.take(n: Int): List<T> = asList().take(n)
-public inline fun <T> Array<T>.dropLast(n: Int): List<T> = asList().dropLast(n)
-public inline fun <T> Array<T>.takeLast(n: Int): List<T> = asList().takeLast(n)
-
-// ------------------------------------------------------------ collection operations (P-263, GK-103)
-// The `List` operations of an `Array<out T>` (a `vararg` parameter is one) run the `List` code over `asList()` (the same memory):
-// the inlined body is a `for range` over the slice, no copy first. The result is a `List`, as in Kotlin.
-
-public inline fun <T, R> Array<out T>.map(transform: (T) -> R): List<R> = asList().map(transform)
-public inline fun <T, R> Array<out T>.mapIndexed(transform: (index: Int, T) -> R): List<R> = asList().mapIndexed(transform)
-public inline fun <T, R : Any> Array<out T>.mapNotNull(transform: (T) -> R?): List<R> = asList().mapNotNull(transform)
-public inline fun <T> Array<out T>.filter(predicate: (T) -> Boolean): List<T> = asList().filter(predicate)
-public inline fun <T> Array<out T>.filterNot(predicate: (T) -> Boolean): List<T> = asList().filterNot(predicate)
-public inline fun <T> Array<out T>.forEach(action: (T) -> Unit) = asList().forEach(action)
-public inline fun <T> Array<out T>.forEachIndexed(action: (index: Int, T) -> Unit) = asList().forEachIndexed(action)
-public inline fun <T> Array<out T>.any(): Boolean = size > 0
-public inline fun <T> Array<out T>.any(predicate: (T) -> Boolean): Boolean = asList().any(predicate)
-public inline fun <T> Array<out T>.none(): Boolean = size == 0
-public inline fun <T> Array<out T>.none(predicate: (T) -> Boolean): Boolean = asList().none(predicate)
-public inline fun <T> Array<out T>.all(predicate: (T) -> Boolean): Boolean = asList().all(predicate)
-public inline fun <T> Array<out T>.count(): Int = size
-public inline fun <T> Array<out T>.count(predicate: (T) -> Boolean): Int = asList().count(predicate)
-public inline fun <T> Array<out T>.find(predicate: (T) -> Boolean): T? = asList().find(predicate)
-public inline fun <T> Array<out T>.firstOrNull(predicate: (T) -> Boolean): T? = asList().firstOrNull(predicate)
-public inline fun <T> Array<out T>.lastOrNull(predicate: (T) -> Boolean): T? = asList().lastOrNull(predicate)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Array<out T>.sumOf(selector: (T) -> Int): Int = asList().sumOf(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Array<out T>.sumOf(selector: (T) -> Long): Long = asList().sumOf(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Array<out T>.sumOf(selector: (T) -> Double): Double = asList().sumOf(selector)
-public inline fun <T, K, V> Array<out T>.associate(transform: (T) -> Pair<K, V>): Map<K, V> = asList().associate(transform)
-public inline fun <T, K> Array<out T>.associateBy(keySelector: (T) -> K): Map<K, T> = asList().associateBy(keySelector)
-public inline fun <T, V> Array<out T>.associateWith(valueSelector: (T) -> V): Map<T, V> = asList().associateWith(valueSelector)
-public inline fun <T, K> Array<out T>.groupBy(keySelector: (T) -> K): Map<K, List<T>> = asList().groupBy(keySelector)
-public inline fun <T, R> Array<out T>.flatMap(transform: (T) -> List<R>): List<R> = asList().flatMap(transform)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Array<out T>.sortedBy(crossinline selector: (T) -> K): List<T> = asList().sortedBy(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Array<out T>.sortedBy(crossinline selector: (T) -> K?): List<T> = asList().sortedBy(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Array<out T>.sortedBy(crossinline selector: (T) -> Double): List<T> = asList().sortedBy(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Array<out T>.sortedBy(crossinline selector: (T) -> Float): List<T> = asList().sortedBy(selector)
-public inline fun <T> Array<out T>.toSet(): Set<T> = asList().toSet()
-public inline fun <T> Array<out T>.toMutableList(): MutableList<T> = asList().toMutableList()
-public inline fun <T> Array<out T>.reversed(): List<T> = asList().reversed()
-public inline fun BooleanArray.first(): Boolean = asList().first()
-public inline fun BooleanArray.last(): Boolean = asList().last()
-public inline fun BooleanArray.firstOrNull(): Boolean? = asList().firstOrNull()
-public inline fun BooleanArray.lastOrNull(): Boolean? = asList().lastOrNull()
-public inline fun BooleanArray.drop(n: Int): List<Boolean> = asList().drop(n)
-public inline fun BooleanArray.take(n: Int): List<Boolean> = asList().take(n)
-public inline fun BooleanArray.dropLast(n: Int): List<Boolean> = asList().dropLast(n)
-public inline fun BooleanArray.takeLast(n: Int): List<Boolean> = asList().takeLast(n)
-public inline fun CharArray.first(): Char = asList().first()
-public inline fun CharArray.last(): Char = asList().last()
-public inline fun CharArray.firstOrNull(): Char? = asList().firstOrNull()
-public inline fun CharArray.lastOrNull(): Char? = asList().lastOrNull()
-public inline fun CharArray.drop(n: Int): List<Char> = asList().drop(n)
-public inline fun CharArray.take(n: Int): List<Char> = asList().take(n)
-public inline fun CharArray.dropLast(n: Int): List<Char> = asList().dropLast(n)
-public inline fun CharArray.takeLast(n: Int): List<Char> = asList().takeLast(n)
-public inline fun ByteArray.first(): Byte = asList().first()
-public inline fun ByteArray.last(): Byte = asList().last()
-public inline fun ByteArray.firstOrNull(): Byte? = asList().firstOrNull()
-public inline fun ByteArray.lastOrNull(): Byte? = asList().lastOrNull()
-public inline fun ByteArray.drop(n: Int): List<Byte> = asList().drop(n)
-public inline fun ByteArray.take(n: Int): List<Byte> = asList().take(n)
-public inline fun ByteArray.dropLast(n: Int): List<Byte> = asList().dropLast(n)
-public inline fun ByteArray.takeLast(n: Int): List<Byte> = asList().takeLast(n)
-public inline fun ShortArray.first(): Short = asList().first()
-public inline fun ShortArray.last(): Short = asList().last()
-public inline fun ShortArray.firstOrNull(): Short? = asList().firstOrNull()
-public inline fun ShortArray.lastOrNull(): Short? = asList().lastOrNull()
-public inline fun ShortArray.drop(n: Int): List<Short> = asList().drop(n)
-public inline fun ShortArray.take(n: Int): List<Short> = asList().take(n)
-public inline fun ShortArray.dropLast(n: Int): List<Short> = asList().dropLast(n)
-public inline fun ShortArray.takeLast(n: Int): List<Short> = asList().takeLast(n)
-public inline fun IntArray.first(): Int = asList().first()
-public inline fun IntArray.last(): Int = asList().last()
-public inline fun IntArray.firstOrNull(): Int? = asList().firstOrNull()
-public inline fun IntArray.lastOrNull(): Int? = asList().lastOrNull()
-public inline fun IntArray.drop(n: Int): List<Int> = asList().drop(n)
-public inline fun IntArray.take(n: Int): List<Int> = asList().take(n)
-public inline fun IntArray.dropLast(n: Int): List<Int> = asList().dropLast(n)
-public inline fun IntArray.takeLast(n: Int): List<Int> = asList().takeLast(n)
-public inline fun LongArray.first(): Long = asList().first()
-public inline fun LongArray.last(): Long = asList().last()
-public inline fun LongArray.firstOrNull(): Long? = asList().firstOrNull()
-public inline fun LongArray.lastOrNull(): Long? = asList().lastOrNull()
-public inline fun LongArray.drop(n: Int): List<Long> = asList().drop(n)
-public inline fun LongArray.take(n: Int): List<Long> = asList().take(n)
-public inline fun LongArray.dropLast(n: Int): List<Long> = asList().dropLast(n)
-public inline fun LongArray.takeLast(n: Int): List<Long> = asList().takeLast(n)
-public inline fun FloatArray.first(): Float = asList().first()
-public inline fun FloatArray.last(): Float = asList().last()
-public inline fun FloatArray.firstOrNull(): Float? = asList().firstOrNull()
-public inline fun FloatArray.lastOrNull(): Float? = asList().lastOrNull()
-public inline fun FloatArray.drop(n: Int): List<Float> = asList().drop(n)
-public inline fun FloatArray.take(n: Int): List<Float> = asList().take(n)
-public inline fun FloatArray.dropLast(n: Int): List<Float> = asList().dropLast(n)
-public inline fun FloatArray.takeLast(n: Int): List<Float> = asList().takeLast(n)
-public inline fun DoubleArray.first(): Double = asList().first()
-public inline fun DoubleArray.last(): Double = asList().last()
-public inline fun DoubleArray.firstOrNull(): Double? = asList().firstOrNull()
-public inline fun DoubleArray.lastOrNull(): Double? = asList().lastOrNull()
-public inline fun DoubleArray.drop(n: Int): List<Double> = asList().drop(n)
-public inline fun DoubleArray.take(n: Int): List<Double> = asList().take(n)
-public inline fun DoubleArray.dropLast(n: Int): List<Double> = asList().dropLast(n)
-public inline fun DoubleArray.takeLast(n: Int): List<Double> = asList().takeLast(n)
-
-// `joinToString` (P-161, GK-020): the `List` forms over `asList()` (the same memory), so the text of an array is the text of its list.
-public inline fun <T> Array<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun <T> Array<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (T) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun BooleanArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun BooleanArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Boolean) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun CharArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun CharArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Char) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun ByteArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun ByteArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Byte) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun ShortArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun ShortArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Short) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun IntArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun IntArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Int) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun LongArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun LongArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Long) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun FloatArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun FloatArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Float) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-public inline fun DoubleArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
-public inline fun DoubleArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Double) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
-
-// `slice(indices)` takes a range that is written at the call (`a.slice(1..2)`, `a.slice(0 until n)`, `a.slice(1..<n)`): the backend reads the two bounds
-// (a range is no value) and calls `rt.SliceRange` / `rt.SliceRangeUntil`, a new list; an empty range gives an empty list, a bound outside the array a
-// Go slice-bounds panic (Kotlin: an exception). A range in a variable (`a.slice(r)`) is a diagnostic (P-146, Q493).
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
 public fun <T> Array<T>.slice(indices: kotlin.ranges.IntRange): List<T>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
@@ -719,10 +585,6 @@ public fun <T : Comparable<T>> Array<T>.sort()
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun <T : Comparable<T>> Array<T>.sorted(): List<T>
 
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun <T> Array<T>.asList(): List<T>
-
 public inline fun <T> Array<T>.copyInto(destination: Array<T>, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): Array<T> =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
 
@@ -733,30 +595,8 @@ public fun <T> Collection<T>.toTypedArray(): Array<T>
 /** The elements of the set, in the order of a walk (P-497). */
 public inline fun <T> Set<T>.toTypedArray(): Array<T> = toList().asOwnArray()
 
-public inline fun Array<Int>.sum(): Int {
-    var total = 0
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
-public inline fun Array<Long>.sum(): Long {
-    var total = 0L
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
-public inline fun Array<Double>.sum(): Double {
-    var total = 0.0
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
 public inline fun BooleanArray.copyInto(destination: BooleanArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): BooleanArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
-
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun BooleanArray.asList(): List<Boolean>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
@@ -767,10 +607,6 @@ public inline fun Set<Boolean>.toBooleanArray(): BooleanArray = toList().asOwnAr
 
 public inline fun CharArray.copyInto(destination: CharArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): CharArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
-
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun CharArray.asList(): List<Char>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
@@ -790,10 +626,6 @@ public fun CharArray.sorted(): List<Char>
 public inline fun ByteArray.copyInto(destination: ByteArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): ByteArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
 
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun ByteArray.asList(): List<Byte>
-
 /** Sorts the array in place. */
 @GoIntrinsic("slices.Sort(\$0)", statement = true)
 public fun ByteArray.sort()
@@ -802,18 +634,8 @@ public fun ByteArray.sort()
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
 public fun ByteArray.sorted(): List<Byte>
 
-public inline fun ByteArray.sum(): Int {
-    var total = 0
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
 public inline fun ShortArray.copyInto(destination: ShortArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): ShortArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
-
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun ShortArray.asList(): List<Short>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
@@ -830,18 +652,8 @@ public fun ShortArray.sort()
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
 public fun ShortArray.sorted(): List<Short>
 
-public inline fun ShortArray.sum(): Int {
-    var total = 0
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
 public inline fun IntArray.copyInto(destination: IntArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): IntArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
-
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun IntArray.asList(): List<Int>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
@@ -858,18 +670,8 @@ public fun IntArray.sort()
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
 public fun IntArray.sorted(): List<Int>
 
-public inline fun IntArray.sum(): Int {
-    var total = 0
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
 public inline fun LongArray.copyInto(destination: LongArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): LongArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
-
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun LongArray.asList(): List<Long>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
@@ -886,18 +688,8 @@ public fun LongArray.sort()
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
 public fun LongArray.sorted(): List<Long>
 
-public inline fun LongArray.sum(): Long {
-    var total = 0L
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
 public inline fun FloatArray.copyInto(destination: FloatArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): FloatArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
-
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun FloatArray.asList(): List<Float>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
@@ -914,18 +706,8 @@ public fun FloatArray.sort()
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun FloatArray.sorted(): List<Float>
 
-public inline fun FloatArray.sum(): Float {
-    var total = 0.0f
-    for (i in 0 until size) total += this[i]
-    return total
-}
-
 public inline fun DoubleArray.copyInto(destination: DoubleArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): DoubleArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
-
-/** The array as a list over the same memory. */
-@GoIntrinsic("\$0")
-public fun DoubleArray.asList(): List<Double>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
@@ -941,12 +723,6 @@ public fun DoubleArray.sort()
 /** A sorted copy as a list; the array is not changed. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun DoubleArray.sorted(): List<Double>
-
-public inline fun DoubleArray.sum(): Double {
-    var total = 0.0
-    for (i in 0 until size) total += this[i]
-    return total
-}
 
 // ------------------------------------------------------------ reverse, sortDescending, min, max (P-24, Q207)
 // `reverse` is `slices.Reverse`; `sortDescending` sorts, then reverses (a Go ordered element) or is `rt.SortDescendingFunc` (Double / Float / a class: Compare, NaN first);
@@ -1192,13 +968,6 @@ public val BooleanArray.lastIndex: Int get() = size - 1
 public inline fun BooleanArray.any(): Boolean = size > 0
 public inline fun BooleanArray.none(): Boolean = size == 0
 public inline fun BooleanArray.count(): Int = size
-public inline fun BooleanArray.any(predicate: (Boolean) -> Boolean): Boolean = asList().any(predicate)
-public inline fun BooleanArray.none(predicate: (Boolean) -> Boolean): Boolean = asList().none(predicate)
-public inline fun BooleanArray.all(predicate: (Boolean) -> Boolean): Boolean = asList().all(predicate)
-public inline fun BooleanArray.count(predicate: (Boolean) -> Boolean): Int = asList().count(predicate)
-public inline fun BooleanArray.forEach(action: (Boolean) -> Unit) = asList().forEach(action)
-public inline fun BooleanArray.forEachIndexed(action: (index: Int, Boolean) -> Unit) = asList().forEachIndexed(action)
-public inline fun BooleanArray.indexOfFirst(predicate: (Boolean) -> Boolean): Int = asList().indexOfFirst(predicate)
 public inline operator fun BooleanArray.contains(element: Boolean): Boolean = asList().contains(element)
 
 @get:GoIntrinsic("len(\$0) - 1")
@@ -1206,13 +975,6 @@ public val CharArray.lastIndex: Int get() = size - 1
 public inline fun CharArray.any(): Boolean = size > 0
 public inline fun CharArray.none(): Boolean = size == 0
 public inline fun CharArray.count(): Int = size
-public inline fun CharArray.any(predicate: (Char) -> Boolean): Boolean = asList().any(predicate)
-public inline fun CharArray.none(predicate: (Char) -> Boolean): Boolean = asList().none(predicate)
-public inline fun CharArray.all(predicate: (Char) -> Boolean): Boolean = asList().all(predicate)
-public inline fun CharArray.count(predicate: (Char) -> Boolean): Int = asList().count(predicate)
-public inline fun CharArray.forEach(action: (Char) -> Unit) = asList().forEach(action)
-public inline fun CharArray.forEachIndexed(action: (index: Int, Char) -> Unit) = asList().forEachIndexed(action)
-public inline fun CharArray.indexOfFirst(predicate: (Char) -> Boolean): Int = asList().indexOfFirst(predicate)
 public inline operator fun CharArray.contains(element: Char): Boolean = asList().contains(element)
 
 @get:GoIntrinsic("len(\$0) - 1")
@@ -1220,13 +982,6 @@ public val ByteArray.lastIndex: Int get() = size - 1
 public inline fun ByteArray.any(): Boolean = size > 0
 public inline fun ByteArray.none(): Boolean = size == 0
 public inline fun ByteArray.count(): Int = size
-public inline fun ByteArray.any(predicate: (Byte) -> Boolean): Boolean = asList().any(predicate)
-public inline fun ByteArray.none(predicate: (Byte) -> Boolean): Boolean = asList().none(predicate)
-public inline fun ByteArray.all(predicate: (Byte) -> Boolean): Boolean = asList().all(predicate)
-public inline fun ByteArray.count(predicate: (Byte) -> Boolean): Int = asList().count(predicate)
-public inline fun ByteArray.forEach(action: (Byte) -> Unit) = asList().forEach(action)
-public inline fun ByteArray.forEachIndexed(action: (index: Int, Byte) -> Unit) = asList().forEachIndexed(action)
-public inline fun ByteArray.indexOfFirst(predicate: (Byte) -> Boolean): Int = asList().indexOfFirst(predicate)
 /** `x in bytes` (P-382): `bytes.IndexByte` over the same memory (SIMD). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexByte(\$0, \$1) >= 0")
 public operator fun ByteArray.contains(element: Byte): Boolean
@@ -1236,13 +991,6 @@ public val ShortArray.lastIndex: Int get() = size - 1
 public inline fun ShortArray.any(): Boolean = size > 0
 public inline fun ShortArray.none(): Boolean = size == 0
 public inline fun ShortArray.count(): Int = size
-public inline fun ShortArray.any(predicate: (Short) -> Boolean): Boolean = asList().any(predicate)
-public inline fun ShortArray.none(predicate: (Short) -> Boolean): Boolean = asList().none(predicate)
-public inline fun ShortArray.all(predicate: (Short) -> Boolean): Boolean = asList().all(predicate)
-public inline fun ShortArray.count(predicate: (Short) -> Boolean): Int = asList().count(predicate)
-public inline fun ShortArray.forEach(action: (Short) -> Unit) = asList().forEach(action)
-public inline fun ShortArray.forEachIndexed(action: (index: Int, Short) -> Unit) = asList().forEachIndexed(action)
-public inline fun ShortArray.indexOfFirst(predicate: (Short) -> Boolean): Int = asList().indexOfFirst(predicate)
 public inline operator fun ShortArray.contains(element: Short): Boolean = asList().contains(element)
 
 @get:GoIntrinsic("len(\$0) - 1")
@@ -1250,13 +998,6 @@ public val IntArray.lastIndex: Int get() = size - 1
 public inline fun IntArray.any(): Boolean = size > 0
 public inline fun IntArray.none(): Boolean = size == 0
 public inline fun IntArray.count(): Int = size
-public inline fun IntArray.any(predicate: (Int) -> Boolean): Boolean = asList().any(predicate)
-public inline fun IntArray.none(predicate: (Int) -> Boolean): Boolean = asList().none(predicate)
-public inline fun IntArray.all(predicate: (Int) -> Boolean): Boolean = asList().all(predicate)
-public inline fun IntArray.count(predicate: (Int) -> Boolean): Int = asList().count(predicate)
-public inline fun IntArray.forEach(action: (Int) -> Unit) = asList().forEach(action)
-public inline fun IntArray.forEachIndexed(action: (index: Int, Int) -> Unit) = asList().forEachIndexed(action)
-public inline fun IntArray.indexOfFirst(predicate: (Int) -> Boolean): Int = asList().indexOfFirst(predicate)
 public inline operator fun IntArray.contains(element: Int): Boolean = asList().contains(element)
 
 @get:GoIntrinsic("len(\$0) - 1")
@@ -1264,13 +1005,6 @@ public val LongArray.lastIndex: Int get() = size - 1
 public inline fun LongArray.any(): Boolean = size > 0
 public inline fun LongArray.none(): Boolean = size == 0
 public inline fun LongArray.count(): Int = size
-public inline fun LongArray.any(predicate: (Long) -> Boolean): Boolean = asList().any(predicate)
-public inline fun LongArray.none(predicate: (Long) -> Boolean): Boolean = asList().none(predicate)
-public inline fun LongArray.all(predicate: (Long) -> Boolean): Boolean = asList().all(predicate)
-public inline fun LongArray.count(predicate: (Long) -> Boolean): Int = asList().count(predicate)
-public inline fun LongArray.forEach(action: (Long) -> Unit) = asList().forEach(action)
-public inline fun LongArray.forEachIndexed(action: (index: Int, Long) -> Unit) = asList().forEachIndexed(action)
-public inline fun LongArray.indexOfFirst(predicate: (Long) -> Boolean): Int = asList().indexOfFirst(predicate)
 public inline operator fun LongArray.contains(element: Long): Boolean = asList().contains(element)
 
 @get:GoIntrinsic("len(\$0) - 1")
@@ -1278,13 +1012,6 @@ public val FloatArray.lastIndex: Int get() = size - 1
 public inline fun FloatArray.any(): Boolean = size > 0
 public inline fun FloatArray.none(): Boolean = size == 0
 public inline fun FloatArray.count(): Int = size
-public inline fun FloatArray.any(predicate: (Float) -> Boolean): Boolean = asList().any(predicate)
-public inline fun FloatArray.none(predicate: (Float) -> Boolean): Boolean = asList().none(predicate)
-public inline fun FloatArray.all(predicate: (Float) -> Boolean): Boolean = asList().all(predicate)
-public inline fun FloatArray.count(predicate: (Float) -> Boolean): Int = asList().count(predicate)
-public inline fun FloatArray.forEach(action: (Float) -> Unit) = asList().forEach(action)
-public inline fun FloatArray.forEachIndexed(action: (index: Int, Float) -> Unit) = asList().forEachIndexed(action)
-public inline fun FloatArray.indexOfFirst(predicate: (Float) -> Boolean): Int = asList().indexOfFirst(predicate)
 public inline operator fun FloatArray.contains(element: Float): Boolean = asList().contains(element)
 
 @get:GoIntrinsic("len(\$0) - 1")
@@ -1292,41 +1019,164 @@ public val DoubleArray.lastIndex: Int get() = size - 1
 public inline fun DoubleArray.any(): Boolean = size > 0
 public inline fun DoubleArray.none(): Boolean = size == 0
 public inline fun DoubleArray.count(): Int = size
-public inline fun DoubleArray.any(predicate: (Double) -> Boolean): Boolean = asList().any(predicate)
-public inline fun DoubleArray.none(predicate: (Double) -> Boolean): Boolean = asList().none(predicate)
-public inline fun DoubleArray.all(predicate: (Double) -> Boolean): Boolean = asList().all(predicate)
-public inline fun DoubleArray.count(predicate: (Double) -> Boolean): Int = asList().count(predicate)
-public inline fun DoubleArray.forEach(action: (Double) -> Unit) = asList().forEach(action)
-public inline fun DoubleArray.forEachIndexed(action: (index: Int, Double) -> Unit) = asList().forEachIndexed(action)
-public inline fun DoubleArray.indexOfFirst(predicate: (Double) -> Boolean): Int = asList().indexOfFirst(predicate)
 public inline operator fun DoubleArray.contains(element: Double): Boolean = asList().contains(element)
 
 // P-498 (PH-014, PH-017): `getOrNull` and `zipWithNext` of an array, the `List` code over `asList()`.
 
-public inline fun <T> Array<out T>.getOrNull(index: Int): T? = asList().getOrNull(index)
 public inline fun <T> Array<out T>.zipWithNext(): List<Pair<T, T>> = asList().zipWithNext()
 public inline fun <T, R> Array<out T>.zipWithNext(transform: (a: T, b: T) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun BooleanArray.getOrNull(index: Int): Boolean? = asList().getOrNull(index)
 public inline fun BooleanArray.zipWithNext(): List<Pair<Boolean, Boolean>> = asList().zipWithNext()
 public inline fun <R> BooleanArray.zipWithNext(transform: (a: Boolean, b: Boolean) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun CharArray.getOrNull(index: Int): Char? = asList().getOrNull(index)
 public inline fun CharArray.zipWithNext(): List<Pair<Char, Char>> = asList().zipWithNext()
 public inline fun <R> CharArray.zipWithNext(transform: (a: Char, b: Char) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun ByteArray.getOrNull(index: Int): Byte? = asList().getOrNull(index)
 public inline fun ByteArray.zipWithNext(): List<Pair<Byte, Byte>> = asList().zipWithNext()
 public inline fun <R> ByteArray.zipWithNext(transform: (a: Byte, b: Byte) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun ShortArray.getOrNull(index: Int): Short? = asList().getOrNull(index)
 public inline fun ShortArray.zipWithNext(): List<Pair<Short, Short>> = asList().zipWithNext()
 public inline fun <R> ShortArray.zipWithNext(transform: (a: Short, b: Short) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun IntArray.getOrNull(index: Int): Int? = asList().getOrNull(index)
 public inline fun IntArray.zipWithNext(): List<Pair<Int, Int>> = asList().zipWithNext()
 public inline fun <R> IntArray.zipWithNext(transform: (a: Int, b: Int) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun LongArray.getOrNull(index: Int): Long? = asList().getOrNull(index)
 public inline fun LongArray.zipWithNext(): List<Pair<Long, Long>> = asList().zipWithNext()
 public inline fun <R> LongArray.zipWithNext(transform: (a: Long, b: Long) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun FloatArray.getOrNull(index: Int): Float? = asList().getOrNull(index)
 public inline fun FloatArray.zipWithNext(): List<Pair<Float, Float>> = asList().zipWithNext()
 public inline fun <R> FloatArray.zipWithNext(transform: (a: Float, b: Float) -> R): List<R> = asList().zipWithNext(transform)
-public inline fun DoubleArray.getOrNull(index: Int): Double? = asList().getOrNull(index)
 public inline fun DoubleArray.zipWithNext(): List<Pair<Double, Double>> = asList().zipWithNext()
 public inline fun <R> DoubleArray.zipWithNext(transform: (a: Double, b: Double) -> R): List<R> = asList().zipWithNext(transform)
+
+// ------------------------------------------------------------ functions that give an array (P-503)
+
+/** The array as a list over the same memory (`IntArray.asList()`, `Array<T>.asList()`, ...). */
+@GoIntrinsic("\$0")
+public fun <T> ArraySource<T>.asList(): List<T>
+
+/** A copy in the reverse order. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ReversedArray(\$0)")
+public fun <A : ArraySource<*>> A.reversedArray(): A
+
+/** The elements at [indices] as a new array; the range is written at the call, as for [slice]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun <A : ArraySource<*>> A.sliceArray(indices: kotlin.ranges.IntRange): A
+
+/** The elements in a new array of type [Array]. */
+public inline fun <T> ArraySource<T>.toTypedArray(): Array<T> = asList().toTypedArray()
+
+/** The lists of an array of arrays, one after the other. */
+public inline fun <T> ArraySource<ArraySource<T>>.flatten(): List<T> = asList().flatMap { it.asList() }
+
+/** Pairs with the elements of another array, as many as the shorter one has. */
+public inline fun <T, R> ArraySource<T>.zip(other: ArraySource<R>): List<Pair<T, R>> = asList().zip(other.asList())
+public inline fun <T, R, V> ArraySource<T>.zip(other: ArraySource<R>, transform: (a: T, b: R) -> V): List<V> = asList().zip(other.asList(), transform)
+public inline fun <T, R> Iterable<T>.zip(other: ArraySource<R>): List<Pair<T, R>> = zip(other.asList())
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun BooleanArray.plus(element: Boolean): BooleanArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun BooleanArray.plus(elements: BooleanArray): BooleanArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun BooleanArray.plus(elements: Collection<Boolean>): BooleanArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun CharArray.plus(element: Char): CharArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun CharArray.plus(elements: CharArray): CharArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun CharArray.plus(elements: Collection<Char>): CharArray
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
+public fun CharArray.sortedArray(): CharArray
+public inline fun CharArray.sortedArrayDescending(): CharArray {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun ByteArray.plus(elements: Collection<Byte>): ByteArray
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
+public fun ByteArray.sortedArray(): ByteArray
+public inline fun ByteArray.sortedArrayDescending(): ByteArray {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun ShortArray.plus(element: Short): ShortArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun ShortArray.plus(elements: ShortArray): ShortArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun ShortArray.plus(elements: Collection<Short>): ShortArray
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
+public fun ShortArray.sortedArray(): ShortArray
+public inline fun ShortArray.sortedArrayDescending(): ShortArray {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun IntArray.plus(element: Int): IntArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun IntArray.plus(elements: IntArray): IntArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun IntArray.plus(elements: Collection<Int>): IntArray
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
+public fun IntArray.sortedArray(): IntArray
+public inline fun IntArray.sortedArrayDescending(): IntArray {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun LongArray.plus(element: Long): LongArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun LongArray.plus(elements: LongArray): LongArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun LongArray.plus(elements: Collection<Long>): LongArray
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)")
+public fun LongArray.sortedArray(): LongArray
+public inline fun LongArray.sortedArrayDescending(): LongArray {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun FloatArray.plus(element: Float): FloatArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun FloatArray.plus(elements: FloatArray): FloatArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun FloatArray.plus(elements: Collection<Float>): FloatArray
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
+public fun FloatArray.sortedArray(): FloatArray
+public inline fun FloatArray.sortedArrayDescending(): FloatArray {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun DoubleArray.plus(element: Double): DoubleArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun DoubleArray.plus(elements: DoubleArray): DoubleArray
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun DoubleArray.plus(elements: Collection<Double>): DoubleArray
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
+public fun DoubleArray.sortedArray(): DoubleArray
+public inline fun DoubleArray.sortedArrayDescending(): DoubleArray {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}
+
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun <T> Array<T>.plus(element: T): Array<T>
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun <T> Array<T>.plus(elements: Array<T>): Array<T>
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun <T> Array<T>.plus(elements: Collection<T>): Array<T>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
+public fun <T : Comparable<T>> Array<T>.sortedArray(): Array<T>
+public inline fun <T : Comparable<T>> Array<T>.sortedArrayDescending(): Array<T> {
+    val result = copyOf()
+    result.sortDescending()
+    return result
+}

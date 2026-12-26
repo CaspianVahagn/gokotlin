@@ -55,3 +55,33 @@ internal fun <T : Comparable<T>> checkRange(minimumValue: T, maximumValue: T)
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckRangeOf(\$0, \$1)", statement = true)
 @PublishedApi
 internal fun <T : Comparable<T>> checkComparableRange(minimumValue: T, maximumValue: T)
+
+// P-503: the forms that take a range. The range is written at the call or is a local `val` (a range is no value).
+
+public inline fun Int.coerceIn(range: IntRange): Int {
+    if (range.isEmpty()) {
+        throw IllegalArgumentException("Cannot coerce value to an empty range: $range.")
+    }
+    return if (this < range.first) range.first else if (this > range.last) range.last else this
+}
+
+public inline fun Long.coerceIn(range: LongRange): Long {
+    if (range.isEmpty()) {
+        throw IllegalArgumentException("Cannot coerce value to an empty range: $range.")
+    }
+    return if (this < range.first) range.first else if (this > range.last) range.last else this
+}
+
+public inline fun <T : Comparable<T>> T.coerceIn(range: ClosedFloatingPointRange<T>): T {
+    if (range.isEmpty()) {
+        throw IllegalArgumentException("Cannot coerce value to an empty range: $range.")
+    }
+    return if (this < range.start) range.start else if (this > range.endInclusive) range.endInclusive else this
+}
+
+public inline fun <T : Comparable<T>> T.coerceIn(range: ClosedRange<T>): T {
+    if (range.isEmpty()) {
+        throw IllegalArgumentException("Cannot coerce value to an empty range: $range.")
+    }
+    return if (this < range.start) range.start else if (this > range.endInclusive) range.endInclusive else this
+}
