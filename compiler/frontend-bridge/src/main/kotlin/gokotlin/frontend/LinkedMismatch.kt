@@ -11,7 +11,7 @@ import org.jetbrains.kotlin.fir.types.ConeClassLikeType
  * the copy.
  */
 internal object LinkedMismatch {
-    private val LINKED = setOf("LinkedHashMap", "LinkedHashSet", "LinkedKeys", "LinkedValues")
+    private val LINKED = setOf("LinkedHashMap", "LinkedHashSet", "LinkedKeys", "LinkedValues", "LinkedEntries")
     private val COPIES = mapOf(
         "Map" to "toMap()", "MutableMap" to "toMutableMap()", "Set" to "toSet()", "MutableSet" to "toMutableSet()", "List" to "toList()", "Collection" to "toList()",
         "MutableList" to "toMutableList()", "MutableCollection" to "toMutableList()",

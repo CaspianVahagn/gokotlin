@@ -178,3 +178,35 @@ func TestEqualArrayCollections(t *testing.T) {
 		t.Error("maps of arrays compare the arrays by identity, nil is null")
 	}
 }
+
+// The sets that `plus`, `minus` and `intersect` of the entries give (P-772): each entry once, equal by key and value; a key may be there with two values.
+func TestEntrySetOperations(t *testing.T) {
+	a := EntrySet[string, []int]{{Key: "a", Value: []int{1}}, {Key: "b", Value: []int{2}}}
+	b := []Entry[string, []int]{{Key: "a", Value: []int{3}}, {Key: "b", Value: []int{2}}}
+	u := EntriesPlus(a, b...)
+	if len(u) != 3 || u[2].Key != "a" {
+		t.Errorf("plus %v", u)
+	}
+	if w := EntriesPlus(EntrySet[string, []int](b), a...); !Equals(u, w) || !Equals(w, u) || u.HashCode() != w.HashCode() {
+		t.Errorf("plus in the other order %v", w)
+	}
+	other := EntrySet[string, []int]{a[0], a[1], {Key: "c", Value: []int{3}}}
+	if Equals(u, other) || Equals(other, u) || Equals(u, a) || Equals(a, u) {
+		t.Error("sets of other entries are equal")
+	}
+	if m := EntriesMinus(a, b...); len(m) != 1 || m[0].Key != "a" {
+		t.Errorf("minus %v", m)
+	}
+	if i := EntriesIntersect(a, b...); len(i) != 1 || i[0].Key != "b" {
+		t.Errorf("intersect %v", i)
+	}
+	if e := EntriesMinus(a, a...); e == nil || len(e) != 0 {
+		t.Errorf("minus of all %v", e)
+	}
+	linked := LinkedMapOf(Entry[string, int]{Key: "a", Value: 1}, Entry[string, int]{Key: "b", Value: 2})
+	view := linked.EntryView()
+	same := EntrySet[string, int]{{Key: "b", Value: 2}, {Key: "a", Value: 1}}
+	if !Equals(same, view) || !Equals(view, same) || Equals(EntriesPlus(same, Entry[string, int]{Key: "a", Value: 3}), view) {
+		t.Error("the entries of a linked map")
+	}
+}

@@ -2404,6 +2404,11 @@ class IrToGo(
             // `rt.Bytes(x)` view under it converts no memory: nor these, the inner expression alone
             if (e is Call && e.targs.isEmpty() && e.args.size == 1 && (e.fn as? Ident)?.name == "string") return discarded(e.args[0], p)
             if (e is Call && e.targs.isEmpty() && e.args.size == 1 && (e.fn as? Selector)?.let { (it.sel == "ValidUTF8" || it.sel == "Bytes") && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
+            // P-776: nor the window that a `transform` does not read (`chunked(2) { 5 }`), `go vet` rejects a `slices.Clone` whose result is not used
+            if (e is Call && (e.fn as? Selector)?.let { it.sel == "Clone" && (it.x as? Ident)?.name == imports.use("slices") } == true) {
+                val source = e.args.singleOrNull()
+                if (source is Slice && pure(source.x) && listOfNotNull(source.lo, source.hi).all { pure(it) }) { dropped = true; return null }
+            }
             val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
             // P-240: `go vet` (unusedresult) rejects a `String()` / `Error()` method call whose result is not used: `_ = b.String()`
             val stringMethod = e is Call && e.args.isEmpty() && (e.fn as? Selector)?.sel.let { it == "String" || it == "Error" }
@@ -2582,7 +2587,7 @@ class IrToGo(
          * P-392 (Q925): the Kotlin type whose Go type the Go of the initializer [e] has, for [needsDeclaredType]: through an upcast to `Any` that is the value itself
          * ([anyUpcastValue]) the type of the value, so `val k = n as Any` of an `Int` is `var k any = n`, not the `int` of `k := n` (on which `k as? Circle` cannot assert).
          */
-        private fun goValueType(e: IrExpression): IrType = (goUpcastValue(e) ?: anyUpcastValue(e) ?: e).type
+        private fun goValueType(e: IrExpression): IrType = (goUpcastValue(e) ?: anyUpcastValue(e) ?: upcastValue(e) ?: e).type
 
         /** P-765: the locals declared by a value with a Go type of its own ([hasOwnGoType]): `c := rt.ComparatorFunc[int](...)`, `it := NewUp(2)`. Lookups only. */
         private val ownTyped = HashSet<org.jetbrains.kotlin.ir.symbols.IrValueSymbol>()
@@ -4028,6 +4033,7 @@ class IrToGo(
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isAny(e.typeOperand) && !e.typeOperand.isMarkedNullable() && arg.type.isMarkedNullable() && TypeMapper.isNilable(arg.type) &&
                 !TypeMapper.isBoxed(arg.type) && !TypeMapper.isOpt(arg.type) && !TypeMapper.isTypeParam(arg.type)) return expr(arg)
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand) && !TypeMapper.hasErasedInterface(e.typeOperand)) {
+                staticUpcast(e)?.let { return it.expr }
                 unsupported(e, typeOperatorProblem(e)); return null
             }
             // `x is Pair<*, *>` (S3-27): Kotlin erases the type arguments of a tuple too, so the test is the class: the marker method of rt (rt/tuples.go)
@@ -4141,10 +4147,51 @@ class IrToGo(
             val arg = e.argument
             if (!TypeMapper.isAny(e.typeOperand)) {
                 finalNullTest(e)?.let { return it.expr }
+                staticUpcast(e)?.let { return it.expr }
                 unsupported(e, typeOperatorProblem(e)); return null
             }
             if (e.operator == IrTypeOperator.IMPLICIT_CAST) return exprAs(arg, e.typeOperand.makeNullable())
             return operandOfAny(e) { exprAs(arg, e.typeOperand.makeNullable()) }
+        }
+
+        /**
+         * P-776: the argument of an `as` / `as?` [e] to a supertype of its static type, which always succeeds (`listOf(1) as Iterable<Int>`); null for any other expression.
+         */
+        private fun upcastValue(e: IrExpression): IrExpression? {
+            if (e !is IrTypeOperatorCall || e.operator != IrTypeOperator.CAST && e.operator != IrTypeOperator.SAFE_CAST) return null
+            return e.argument.takeIf { isUpcast(it.type.makeNotNull(), e.typeOperand.makeNotNull()) }
+        }
+
+        /** True when a value of the Kotlin type [from] is one of [to] by the declarations alone: the class or a supertype of it, the type arguments by their variance. */
+        private fun isUpcast(from: IrType, to: IrType): Boolean {
+            if (from == to) return true
+            if (from.isMarkedNullable() && !to.isMarkedNullable()) return false
+            val target = to.classOrNull?.takeIf { it.isBound }?.owner ?: return false
+            if (TypeMapper.isAny(to)) return true
+            val own = generics.supertypeOf(from.makeNotNull(), target) as? IrSimpleType ?: return false
+            val wanted = (to as? IrSimpleType)?.arguments ?: return false
+            return own.arguments.size == wanted.size && wanted.indices.all { i ->
+                val w = wanted[i] as? IrTypeProjection ?: return@all true
+                val a = (own.arguments[i] as? IrTypeProjection)?.type ?: return@all false
+                when (if (w.variance != Variance.INVARIANT) w.variance else target.typeParameters[i].variance) {
+                    Variance.OUT_VARIANCE -> isUpcast(a, w.type)
+                    Variance.IN_VARIANCE -> isUpcast(w.type, a)
+                    else -> a == w.type
+                }
+            }
+        }
+
+        /**
+         * P-776: a cast to a supertype that the types decide is the value as a variable of that type ([exprAs]), evaluated once; `null as Iterable<Int>` is the
+         * NullPointerException of `x!!`. Null when [e] is no such cast: the caller reports it.
+         */
+        private fun staticUpcast(e: IrTypeOperatorCall): Decided? {
+            val arg = upcastValue(e) ?: return null
+            val target = e.typeOperand.makeNotNull()
+            if (e.operator == IrTypeOperator.SAFE_CAST || e.typeOperand.isMarkedNullable()) return Decided(exprAs(arg, target.makeNullable()))
+            if (!arg.type.isMarkedNullable()) return Decided(exprAs(arg, target))
+            val value = exprAs(arg, target.makeNullable()) ?: return Decided(null)
+            return Decided(Call(Selector(Ident(imports.use(Templates.RT)), notNilHelper(target.makeNullable())), listOf(value), pos = pos(e)))
         }
 
         /**

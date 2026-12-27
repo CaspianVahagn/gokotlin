@@ -4,6 +4,12 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-772, P-776)
+
+- P-772 (**silently wrong**): `plus` of the entries of a map (also of a `LinkedHashMap`) gave a list, so an entry that both sides have was there twice and the result was not equal to the entries. `plus`, `minus`, `union`, `intersect`, `subtract`, `plusElement`, `minusElement` and `distinct` of `m.entries` give the set that Kotlin gives (`EntrySet`); `union`, `intersect` and `subtract` were diagnostics.
+- P-776: `chunked(n) { }` and `windowed(..) { }` whose transform does not read the window copy nothing (`go vet` rejected the unused `slices.Clone`).
+- P-776: a cast to a supertype that is known at compile time (`listOf(1) as Iterable<Int>`, `as? Collection<Int>`, `as Iterator<Int>`, `as Comparator<Int>`) was a diagnostic; it is the conversion of a variable of that type.
+
 ### Changed
 
 - **Breaking** (P-741, P-755): a generic declaration that uses its `T` as a map key or set element is reported for `T` = `Any`, `Any?`, `Comparable<*>` and `Number`, and for a stdlib exception type when an exception class below it has its own `equals` / `hashCode`. These compiled to a Go map of `T`, which was **silently wrong** (data classes counted twice, `equals` not called) or panicked (lists). Some programs that were right are refused too, e.g. `count<Any>(listOf(1, "a"))`. Write the declaration without `T` (`linkedSetOf<Any>()`, `List<Exception>`) or search a list with `in`. Also reported now, where it was silently wrong: such a type argument, a data class or a list given to a generic supertype (`class Seen : Base<P>()`), and a generic of a library compiled against its header.

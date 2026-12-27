@@ -1473,7 +1473,7 @@ object TypeMapper {
     private val LINKED = setOf("LinkedHashMap", LINKED_SET)
     /** What the bodies of the stdlib are declared for (`MapLike`), which has no Go type; Kotlin infers it for `if (c) mutableMapOf() else linkedMapOf()`. */
     private val LIKE = setOf("MapLike", "MutableMapLike", "SetLike", "MutableSetLike")
-    private val LINKED_VIEWS = setOf("LinkedKeys", "LinkedValues")
+    private val LINKED_VIEWS = setOf("LinkedKeys", "LinkedValues", "LinkedEntries")
 
     /** The key types of a Go `map` that keep Kotlin's `equals` (Q11): primitives that compare by value, and `String`. `Float`/`Double` differ for NaN and `-0.0`. */
     private val KEY_TYPES: Set<String> = linkedSetOf(

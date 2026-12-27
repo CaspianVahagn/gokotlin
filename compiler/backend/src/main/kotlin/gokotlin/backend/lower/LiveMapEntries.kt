@@ -186,7 +186,7 @@ internal class MapWrites(private val walked: IrType) {
         private const val ANY = 3
         private val REMOVALS = setOf("remove", "removeAll", "removeIf", "retainAll", "clear", "minusAssign")
         /** The views of a map and their iterators, through which a key is removed. */
-        private val CHANGEABLE = setOf("MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues", "MutableCollection", "MutableIterable", "MutableIterator", "LinkedCollection", "MutableSetLike")
+        private val CHANGEABLE = setOf("MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues", "LinkedEntries", "MutableCollection", "MutableIterable", "MutableIterator", "LinkedCollection", "MutableSetLike")
             .map { "kotlin.collections.$it" }.toSet()
         private val MAPS = setOf("kotlin.collections.Map", "kotlin.collections.MutableMap", "kotlin.collections.LinkedHashMap")
         /** The writes of a map that give a key another value; what is inline (`getOrPut`, `+=`) is one of them after the inliner. */

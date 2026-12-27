@@ -87,7 +87,7 @@ class ForLoopsLowering : GoktLowering {
         /** `maxRangeCap` of rt: the most room that is reserved for the elements of a range, which may be left early. */
         const val MAX_CAP = 1L shl 16
         val MAPS = setOf("Map", "MutableMap", "LinkedHashMap")
-        val SETS = setOf("Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues")
+        val SETS = setOf("Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues", "LinkedEntries")
         val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection", "EntrySet")
         val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan", "kotlin.RecvValChan")
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
