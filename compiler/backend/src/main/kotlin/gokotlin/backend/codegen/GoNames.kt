@@ -251,10 +251,12 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     private val isLibrary: Boolean = !libraryMode && projectFiles.none { f -> f !in testFiles && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
 
-    private companion object {
-        const val SELF_GUARD = "selfOrPanic"
+    companion object {
+        private const val SELF_GUARD = "selfOrPanic"
+        /** The [ObjectPart] of [companionStart]; no part of [OBJECT_PARTS], as a header records it only when the function is made (role `start`). */
+        const val START = "start"
         /** The [ObjectPart]s of a class, as [headerNames] lists them. */
-        val OBJECT_PARTS = listOf("global", "instance", "clinit", "key", "base", "setself", "samfunc", "wtype", "wvalue", "clinitfn")
+        private val OBJECT_PARTS = listOf("global", "instance", "clinit", "key", "base", "setself", "samfunc", "wtype", "wvalue", "clinitfn")
     }
 
     private val renamed = ArrayList<Rename>()
@@ -507,6 +509,12 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** The `rt.ClassInit` variable of the lazy companion [comp]. */
     fun companionInitVar(comp: IrClass): String? = objectParts[ObjectPart(comp, "clinit")]
+
+    /**
+     * P-654: the exported function `StartConfigCompanion` that runs the initialisers of the lazy companion [comp] for a use in another Go package (`configClassInit` is unexported).
+     * Null in a project of one package, and for a companion of a library header whose compile was not asked for it.
+     */
+    fun companionStart(comp: IrClass): String? = q(comp, objectParts[ObjectPart(comp, START)])
 
     /** The function that runs the initialisers of the lazy companion [comp] in order. */
     fun companionInitFunc(comp: IrClass): String? = objectParts[ObjectPart(comp, "clinitfn")]
@@ -871,6 +879,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         if (lazy) {
             lazyCompanions += comp
             out += Entry(ObjectPart(comp, "clinit"), false, base + "ClassInit", GoNameRules.withCase(base + "ClassInit", false), emptyList())
+            // P-654: another Go package starts the companion with the exported `StartConfigCompanion`, made only where one does ([IrToGo]); the name never depends on that
+            if (packages != null) out += Entry(ObjectPart(comp, START), false, "Start" + base + "Companion", GoNameRules.withCase("Start" + base.replaceFirstChar { it.uppercaseChar() } + "Companion", true), emptyList())
             out += Entry(ObjectPart(comp, "clinitfn"), true, "init" + base.replaceFirstChar { it.uppercaseChar() } + "Companion", "init" + base.replaceFirstChar { it.uppercaseChar() } + "Companion", emptyList())
         }
         for (d in comp.declarations) when (d) {
@@ -1100,6 +1110,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                     for (part in OBJECT_PARTS) r[part]?.let { objectParts[ObjectPart(d, part)] = it; pkg(it) }
                     r["names"]?.let { enumNameTables[d] = it; pkg(it) }
                     if (d.isCompanion && r["clinit"] != null) lazyCompanions += d
+                    r[START]?.let { objectParts[ObjectPart(d, START)] = it; pkg(it) }
                 }
                 is IrConstructor -> {
                     r["new"]?.let { constructors[d] = it; pkg(it) }
@@ -1394,7 +1405,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun clashRank(e: Entry): Int = when (val d = e.decl) {
         is IrClass -> 0
         // P-198d (ADR-0045 B'): in library mode the key struct, made only on demand, yields like a default-argument helper, so a demand never renames a declaration of the source
-        is ObjectPart -> when (d.part) { "key" -> if (libraryMode) 3 else 0; "base", "samfunc", "wtype" -> 0; "setself", "clinitfn" -> 2; else -> 1 }
+        is ObjectPart -> when (d.part) { "key" -> if (libraryMode) 3 else 0; "base", "samfunc", "wtype" -> 0; "setself", "clinitfn" -> 2; START -> 3; else -> 1 }
         is IrSimpleFunction -> if (d.origin == GoktOrigins.DEFAULT_ARGUMENT) 3 else 2 // the helper of a default argument (P-230) yields to every declaration of the source
         is IrConstructor, is ThrowsBody, is InitKey -> 2
         else -> if (e.isFunction) 2 else 1

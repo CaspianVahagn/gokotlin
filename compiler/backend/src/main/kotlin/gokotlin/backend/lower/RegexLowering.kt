@@ -149,7 +149,8 @@ class RegexLowering : GoktLowering {
         private fun range(call: IrCall, prefix: String): IrExpression {
             var receiver = call.arguments[0]!!
             var temp: IrVariable? = null
-            if (!kit.isStable(receiver)) {
+            val cast = receiver as? IrTypeOperatorCall // the smart cast of a match that may be null
+            if (!kit.isStable(if (cast?.operator == IrTypeOperator.IMPLICIT_CAST) cast.argument else receiver)) {
                 temp = buildVariable(parent, receiver.startOffset, receiver.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), receiver.type, isVar = false)
                 temp.initializer = receiver
                 receiver = kit.read(temp, receiver)

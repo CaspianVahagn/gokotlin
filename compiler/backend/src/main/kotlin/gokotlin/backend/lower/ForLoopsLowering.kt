@@ -192,13 +192,38 @@ class ForLoopsLowering : GoktLowering {
             // inner loops first: the body is rewritten before it is moved
             expression.transformChildrenVoid(this)
             if (expression.origin != IrStatementOrigin.FOR_LOOP) return expression
-            lowerFor(expression)?.let { return it }
+            val before = hoisted(expression)
+            val lowered = lowerFor(expression)
+            if (before.isNotEmpty()) {
+                val loop = if (lowered is IrBlock && lowered.origin == IrStatementOrigin.FOR_LOOP) lowered.statements else listOf(lowered ?: expression)
+                return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, IrStatementOrigin.FOR_LOOP, before + loop)
+            }
+            if (lowered != null) return lowered
             // a `for` that stays a Go `for` over the methods of an iterator (S3-11, S3-19): its element is an ordinary variable of the body, not a
             // header variable of a Go `range` (IrToGo declares only the header ones)
             ((expression.statements.getOrNull(1) as? IrWhileLoop)?.body as? IrContainerExpression)?.statements?.firstOrNull()?.let { first ->
                 if (first is IrVariable && first.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) first.origin = IrDeclarationOrigin.DEFINED
             }
             return expression
+        }
+
+        /**
+         * P-673: `for (i in (s ?: return).indices)` of a string, whose `indices` is inlined: the range (or that of `(s ?: return).indices.reversed()`) is the value of a block that
+         * first evaluates the receiver. Takes those statements, which run before anything else of the loop, out of the loop [block]; they stand in front of it.
+         */
+        private fun hoisted(block: IrBlock): List<IrStatement> {
+            val before = ArrayList<IrStatement>()
+            var user = (block.statements.getOrNull(0) as? IrVariable)?.initializer as? IrCall ?: return before
+            while (true) {
+                val range = user.arguments.getOrNull(0) ?: return before
+                if (!IterableSources.isRange(range.type)) return before
+                if (range is IrBlock) {
+                    val value = range.statements.lastOrNull() as? IrCall ?: return before
+                    before += range.statements.dropLast(1)
+                    user.arguments[0] = value
+                }
+                user = user.arguments[0] as? IrCall ?: return before
+            }
         }
 
         private fun report(at: IrElement, message: String) {

@@ -636,7 +636,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-462 | **Silently wrong.** A null function value stored in an `Any?` is not `null` (noticed in P-461, confirmed; after 0.18.0-alpha) | P-461 | scout, then major (owner, 2026-12-24) |
 | [x] | P-463 | Readable Go: a close in `finally` of a value that the binding declares non-null is `defer x.Close()` (found in the 0.18.0-alpha gate) | P-451 | scout |
 | [x] | P-464 | IntelliJ plugin: one Gradle run and one re-import per build after a sync, limited by the available memory (44 daemons at once, owner report) | P-101, P-436 | sentinel |
-| [ ] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request) | P-464, P-435, P-223 | research, then scout |
+| [x] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request); checked by the owner 2026-12-27 | P-464, P-435, P-223 | research, then scout |
 | [x] | P-466 | **Silently wrong.** `list + args` of a `vararg` adds the array as one element (nats-gokt NG-018, confirmed); `assertContains` | — | scout |
 | [x] | P-467 | **Silently wrong.** `getOrPut` keeps a null value where Kotlin puts the default (found in the smell analysis, confirmed) | P-452, P-455 | scout |
 | [x] | P-468 | `compareBy` / `thenBy` compare typed keys (sort of 200: 3972 → 1 allocations) (smell analysis A1) | — | scout |
@@ -747,17 +747,19 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-670 | `go mod tidy` before the first build: the type check warns that `rt` cannot be imported (GG-013, from P-645) | — | scout |
 | [x] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
 | [x] | P-672 | Refused: `arr.iterator()`, `arr.withIndex()` as a value, `xs?.indices` of a nullable list or array (Q1421) | — | scout |
-| [ ] | P-673 | `xs?.indices` is refused: a range that may be null, ranges as Go values (Q1422) | — | major |
+| [x] | P-673 | `xs?.indices` is refused: a range that may be null, ranges as Go values (Q1422) | — | major |
 | [x] | P-674 | `for (x in iterator)` and `Iterator.asSequence()` are missing (Q1423) | — | scout |
 | [x] | P-675 | A companion used as a value (`take(H)`, `va(H)`) is not initialised: silently wrong (Q1424) | — | scout |
 | [x] | P-680 | Valid Kotlin that is refused: an enum entry for an unread inline parameter, `xs as Any?` of a `List?`, `x?.isEmpty()` of an `Array?` (Q667, Q810, Q1241) | — | scout |
 | [x] | P-681 | A top-level name of a test file renames receivers of the main code under `gokt test` (found in the review of P-645) | P-336 | scout |
 | [x] | P-682 | `gokt bind --out <dir>` (part a of P-465; ADR-0067) | — | scout |
 | [x] | P-683 | IntelliJ plugin: a module for a gokotlin project without Gradle (part b of P-465; ADR-0067) | P-682 | major |
-| [ ] | P-684 | IntelliJ plugin: refresh of a module without Gradle (part c of P-465; ADR-0067) | P-683, P-653 | scout |
-| [ ] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067) | P-684 | scout |
-| [ ] | P-654 | A companion of a library of `dependencies:` used as a value is not initialised: silently wrong | P-675 | scout |
+| [x] | P-654 | A companion of a library of `dependencies:` used as a value is not initialised: silently wrong | P-675 | scout |
+| [x] | P-684 | IntelliJ plugin: refresh of a module without Gradle (part c of P-465; ADR-0067) | P-683, P-653 | scout |
+| [x] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067); checked by the owner 2026-12-27 | P-684 | scout |
 | [x] | P-690 | `goldenTest` and `goldenProdTest` over several processes (owner) | S0-06, P-401 | sentinel |
+| [ ] | P-691 | `o?.size` and `o ?: return` of an `Array<T>?` that is already smart-cast are refused (`operator EQEQ on kotlin.Array`; found by P-673; 0.21.0-alpha) | — | scout |
+| [ ] | P-692 | **Silently wrong.** `"$xs ${xs.add(2)}"`: the text of a collection is made after a later part has changed it (found by P-673; 0.21.0-alpha) | — | major |
 | [ ] | P-695 | `a() && b()` as a statement is refused (`when with origin ANDAND`; found by P-666; 0.21.0-alpha) | — | drone |
 | [ ] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

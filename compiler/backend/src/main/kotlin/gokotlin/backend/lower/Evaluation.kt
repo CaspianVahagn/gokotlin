@@ -130,8 +130,8 @@ private fun isInertValue(e: IrExpression): Boolean = e is IrConst ||
 
 /** P-680: a read of the object [c] runs nothing: `Unit`, an object of the library, one whose constructor stores constants, a companion that is made of constants. */
 internal fun isInertObject(c: IrClass): Boolean = inLibraryPackage(c) ||
-    // (a companion of a library compiled alone cannot be started from outside: its members do that)
-    if (c.isCompanion) gokotlin.backend.HeaderDeclarations.inHeader(c) || isInertCompanion(c, hashSetOf(c)) else gokotlin.backend.codegen.objectHasConstInit(c) || storesConstants(c)
+    // P-654: the header of a library names the `rt.ClassInit` of a companion that runs code (role `clinit`)
+    if (c.isCompanion) { if (gokotlin.backend.HeaderDeclarations.inHeader(c)) gokotlin.backend.HeaderDeclarations.recordedName(c, "clinit") == null else isInertCompanion(c, hashSetOf(c)) } else gokotlin.backend.codegen.objectHasConstInit(c) || storesConstants(c)
 
 /** P-671: [objectHasConstInit] through the superclasses of the program: `object Dot : Shape()` of a `Shape` that does nothing when constructed. */
 private fun storesConstants(c: IrClass): Boolean {

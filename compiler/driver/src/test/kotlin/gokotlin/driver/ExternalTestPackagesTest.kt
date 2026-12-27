@@ -41,6 +41,16 @@ class ExternalTestPackagesTest {
     }
 
     @Test
+    fun `an external test starts a companion that it uses as a value (P-654)`(@TempDir dir: Path) {
+        val main = "A.kt" to "package a\n\ninterface Named {\n    val name: String\n}\n\nclass L {\n    companion object : Named {\n        init { println(\"L\") }\n        override val name = \"l\"\n    }\n}\n\nfun nameOf(x: Named): String = x.name\n"
+        val test = "ATest.kt" to external + "@Test\nfun names() {\n    check(nameOf(L) == \"l\")\n}\n"
+        val (r, gen) = compile(dir, mapOf(main, test))
+        assertEquals(0, r.exitCode, r.diagnostics.toString())
+        assertTrue("func StartLCompanion() {" in Files.readString(gen.resolve("a/A.go")))
+        assertTrue("a.StartLCompanion()" in Files.readString(gen.resolve("a/ATest_test.go")))
+    }
+
+    @Test
     fun `an internal declaration of a one-package project is not for the external test`(@TempDir dir: Path) {
         fails(
             dir,

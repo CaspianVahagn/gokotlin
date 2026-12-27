@@ -77,6 +77,9 @@ interface ClassHost {
     fun warn(e: IrElement, what: String)
     fun goType(e: IrElement, t: IrType): GoType?
 
+    /** P-654: the function of another Go package that starts the lazy companion [e] (`store.StartLCompanion`), which that package then has; null after a diagnostic. */
+    fun companionStart(e: IrGetObjectValue): String?
+
     /** P-348: the Go type of the declaration [d] (a field, parameter, local or the result of a function): `rt.Opt[X]` for a nullable struct value where it is one ([gokotlin.backend.TypeMapper.optField] ...), else [goType] of its type. */
     fun declType(e: IrElement, d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): GoType?
 
@@ -667,7 +670,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val p = host.pos(e)
         // an object of the library (`Unit` first of all) has nothing to run
         if (!c.isCompanion && !isUserClass(c)) return null
-        if (c.isCompanion) return if (names.lazyCompanion(c) && !gokotlin.backend.HeaderDeclarations.inHeader(c)) classInitTrigger(c, p) else null
+        if (c.isCompanion) return when {
+            !names.lazyCompanion(c) -> null
+            names.inCurrentPackage(c) -> classInitTrigger(c, p)
+            // P-654: the variable is unexported in the package of the class: its `StartLCompanion()`
+            else -> host.companionStart(e)?.let { ExprStmt(Call(QualifiedName.expr(it, p), emptyList(), pos = p), p) }
+        }
         if (names.objectInstance(c) == null) return null
         return objectValue(e)?.let { if (it is Call) ExprStmt(it, p) else null }
     }

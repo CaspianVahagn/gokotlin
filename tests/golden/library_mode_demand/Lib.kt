@@ -44,3 +44,16 @@ class Cart(val owner: String = defaultOwner) {
         return qty
     }
 }
+
+// P-654: the program uses the companion of Started as a value, the one of Idle stays in the library
+class Started {
+    companion object {
+        init { println("started") }
+    }
+}
+
+class Idle {
+    companion object {
+        init { println("idle") }
+    }
+}

@@ -21,7 +21,10 @@ class VariantDemand {
     /** P-507: the functions ([function]) that may write to their `vararg` array or keep it: a call `f(*xs)` in a file that every selection has copies the array. */
     val varargWrites: MutableSet<String> = java.util.TreeSet()
 
-    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty()
+    /** P-654: the classes whose lazy companion a file of another Go package starts ([gokotlin.backend.codegen.GoNaming.companionStart]). */
+    val companionStarts: MutableSet<String> = java.util.TreeSet()
+
+    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty()
 
     companion object {
         fun name(c: IrClass): String = c.kotlinFqName.asString()
