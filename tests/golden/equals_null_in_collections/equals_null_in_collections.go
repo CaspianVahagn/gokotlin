@@ -556,11 +556,15 @@ func main() {
 //line equals_null_in_collections.kt:57:5
 	T("minus", func() any {
 //line equals_null_in_collections.kt:57:18
+		_t1 := []Yes{nil, z}
+//line equals_null_in_collections.kt:57:18
 		result := &[]Yes{}
+//line equals_null_in_collections.kt:57:18
+		*result = slices.Grow(*result, len(_t1))
 //line equals_null_in_collections.kt:57:18
 		removed := false
 //line equals_null_in_collections.kt:57:18
-		for _, x := range []Yes{nil, z} {
+		for _, x := range _t1 {
 //line equals_null_in_collections.kt:57:18
 			if !removed && rt.Equals(x, y) {
 //line equals_null_in_collections.kt:57:18
@@ -576,11 +580,15 @@ func main() {
 //line equals_null_in_collections.kt:58:5
 	T("minus null", func() any {
 //line equals_null_in_collections.kt:58:23
+		_t1 := []Yes{y, z, nil}
+//line equals_null_in_collections.kt:58:23
 		result_1 := &[]Yes{}
+//line equals_null_in_collections.kt:58:23
+		*result_1 = slices.Grow(*result_1, len(_t1))
 //line equals_null_in_collections.kt:58:23
 		removed_1 := false
 //line equals_null_in_collections.kt:58:23
-		for _, x := range []Yes{y, z, nil} {
+		for _, x := range _t1 {
 //line equals_null_in_collections.kt:58:23
 			if !removed_1 && rt.Equals(x, n1) {
 //line equals_null_in_collections.kt:58:23

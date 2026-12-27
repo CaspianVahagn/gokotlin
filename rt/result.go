@@ -24,6 +24,43 @@ func (r *Result[T]) Value() T { return r.value }
 // Exception is `exceptionOrNull()`: the failure, nil for a success. It is a Throwable, so a nil one is a nil interface.
 func (r *Result[T]) Exception() Throwable { return r.err }
 
+// anyResult is a Result of any type argument, as Equals reads the other side.
+type anyResult interface {
+	parts() (value any, err Throwable, ok bool)
+}
+
+// parts is not ok for the nil pointer, the null of a `Result<T>?`.
+func (r *Result[T]) parts() (any, Throwable, bool) {
+	if r == nil {
+		return nil, nil, false
+	}
+	return r.value, r.err, true
+}
+
+// Equals is Kotlin's `equals` (P-715): two successes with equal values, or two failures with equal exceptions, whatever their type arguments are.
+func (r *Result[T]) Equals(other any) bool {
+	o, ok := unOpt(other).(anyResult)
+	if !ok {
+		return false
+	}
+	value, err, ok := o.parts()
+	switch {
+	case !ok:
+		return false
+	case r.err != nil || err != nil:
+		return r.err != nil && err != nil && Equals(r.err, err)
+	}
+	return Equals(r.value, value)
+}
+
+// HashCode is Kotlin's `hashCode`: that of the value of a success, or of the exception of a failure.
+func (r *Result[T]) HashCode() int {
+	if r.err != nil {
+		return HashCode(r.err)
+	}
+	return HashCode(r.value)
+}
+
 // String is Kotlin's `toString`: `Success(5)` or `Failure(ArithmeticException: / by zero)`, the text of the value or the exception.
 func (r *Result[T]) String() string {
 	if r.err != nil {

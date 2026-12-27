@@ -214,7 +214,7 @@ object TypeMapper {
      * P-491: a function type is a Go func whose nil is `null`; a type parameter whose own `T?` is the Go type `T` ([legacyNullable]: every instantiation has a nil, ADR-0021)
      * holds its null itself too.
      */
-    fun hasNil(u: IrType): Boolean = isNilable(u) || isCollection(u) || (!u.isMarkedNullable() && arrayType(u) != null) || FuncTypes.isFunctionType(u) || typeParameter(u)?.let(::legacyNullable) == true
+    fun hasNil(u: IrType): Boolean = isNilable(u) || fqName(u) in NIL_POINTER_STDLIB || isCollection(u) || (!u.isMarkedNullable() && arrayType(u) != null) || FuncTypes.isFunctionType(u) || typeParameter(u)?.let(::legacyNullable) == true
 
     /**
      * The Go type argument for a Kotlin type argument [type] of a Go generic whose `typeParams` token is [token] (P-26): a class is its pointer `*Config` (what Kotlin holds, right where the Go
@@ -1309,6 +1309,7 @@ object TypeMapper {
     /**
      * P-365 (MK-36): the stdlib classes whose Go type is a pointer that already has a nil, so their nullable form is the same pointer, nil being null (the
      * `StringBuilder?` rule of [boxedElem], not a box). `ByteBuilder?` is `*rt.ByteBuilder`: `var buf: ByteBuilder? = null`, `buf == null`, a smart cast.
+     * `StringBuilder?` is the `*strings.Builder` (P-718); its text of null is `rt.ToString`'s "null", never its `String()` method.
      */
     private val REGEX_TYPES: Map<String, String> = linkedMapOf(
         "kotlin.text.Regex" to "Regex", "kotlin.text.MatchResult" to "MatchResult", "kotlin.text.MatchGroup" to "MatchGroup",
@@ -1317,10 +1318,13 @@ object TypeMapper {
 
     private fun regexQualifier(): String = goPackage("github.com/CaspianVahagn/gokotlin/rt/regex")
 
-    private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder" + "kotlin.random.Random"
+    private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder" + "kotlin.text.StringBuilder" + "kotlin.random.Random"
 
     /** True for a nullable [NIL_POINTER_STDLIB] class, whose Go type is nil-able ([isNilable]). */
     fun isNilablePointerStdlib(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && fqName(type.makeNotNull()) in NIL_POINTER_STDLIB
+
+    /** True for a `StringBuilder`, nullable or not: the `*strings.Builder` (P-718). */
+    fun isStringBuilder(type: IrType): Boolean = fqName(if (type.isMarkedNullable()) type.makeNotNull() else type) == "kotlin.text.StringBuilder"
 
     private fun nullablePointerType(type: IrType): GoType? = if (isNilablePointerStdlib(type)) mapFq(fqName(type.makeNotNull())!!) else null
 
@@ -1404,7 +1408,7 @@ object TypeMapper {
         if (isEnum(key) || MapKeys.dataKey(key) != null || MapKeys.tupleKey(key) != null || identityKey(key)) return false
         if (fq == "kotlin.Float" || fq == "kotlin.Double") return true
         if (fq != null && fq.startsWith(COLLECTIONS) && fq.removePrefix(COLLECTIONS) in SLICE_TYPES) return true
-        if (isTuple(key)) return true
+        if (isTuple(key) || isResult(key)) return true // a Result is compared by what it holds (P-715)
         val c = userClass(key) ?: return false
         // P-347: a value class with its own equals, or with several properties of which one is no Go key (a Double, a class, a list), is hashed by its members
         if (c.isValue && (declaresEquals(c) || isMultiFieldValueClass(c))) return !isValueKey(c)

@@ -29,5 +29,13 @@ A program with a class whose `equals` does something for null already has the ri
 - out: a program without such a class: its Go stays
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, or the decision in CHANGELOG
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, or the decision in CHANGELOG
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: in a program with a class that writes its own `equals`, the walks marked `@AsksArgument` turn their operands round after the inliner (`EqualsOrderLowering`), only where the static type reaches such an `equals`; `list - element` there is `gokotlin.internal.minusAsked` (also for the programs of P-712, which called the `Iterable` form).
+- Deviations: the restriction is "classes with their own equals", not "not provably symmetric": no symmetry proof. Walks of numbers, strings and identity classes keep their Go.
+- Limits: an `equals` of a precompiled library's class does not turn the order in the program's code.
+- Findings: none.
+- Verification: golden `equals_operand_order` (new), JVM comparison normal and `--prod`.

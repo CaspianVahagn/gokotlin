@@ -527,3 +527,17 @@ func TestIteratorWithIndex(t *testing.T) {
 		})
 	}
 }
+
+func TestUnwiden(t *testing.T) {
+	c := &cursor{n: 2}
+	inner := WidenIterator[any, int](c)
+	if got := Unwiden[*cursor](WidenIterator[any, int](c)); got != c {
+		t.Errorf("behind a view: %v", got)
+	}
+	if got := Unwiden[*cursor](c); got != c {
+		t.Errorf("no view: %v", got)
+	}
+	if got := Unwiden[Iterator[any]](inner); got != inner {
+		t.Errorf("a view that is the wanted type stays: %v", got)
+	}
+}

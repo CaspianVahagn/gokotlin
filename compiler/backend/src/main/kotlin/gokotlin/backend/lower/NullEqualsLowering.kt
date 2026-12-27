@@ -60,6 +60,9 @@ internal var IrCall.comparesValue: Boolean? by irAttribute(copyByDefault = true)
 /** P-704: the `equals` of a class of [GoktContext.nullEquals], also in the copies that the inliner makes of an anonymous object. The Go file of such a class imports `rt/nullequals` (P-712). */
 internal var IrSimpleFunction.runsForNull: Boolean? by irAttribute(copyByDefault = true)
 
+/** P-716: the `x == element` of a stdlib walk marked `@AsksArgument`: Kotlin's asks `element`, which [EqualsOrderLowering] sees to once the types are known. */
+internal var IrCall.asksArgument: Boolean? by irAttribute(copyByDefault = true)
+
 /**
  * P-704: on the JVM `a == b` calls `a.equals(b)` for every `a` that is not null, for a null `b` too (only a literal `null` in the source is a test and no call). Go answers `false`
  * without the call, which no program can see when its `equals` is `false` for null and does nothing else. This pass, the first one, finds the classes of the program for which that is
@@ -73,19 +76,25 @@ internal var IrSimpleFunction.runsForNull: Boolean? by irAttribute(copyByDefault
 class NullEqualsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val called = ArrayList<IrClass>()
+        val written = ArrayList<IrClass>()
         for (file in module.files) if (UserCode.isUser(file)) file.acceptVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitClass(declaration: IrClass) {
                 val equals = ownEquals(declaration)
+                if (equals != null) written += declaration
                 if (equals != null && !declaration.isValue && equals.body != null && !NullArgument(ctx).isHarmless(equals)) { called += declaration; equals.runsForNull = true }
                 super.visitClass(declaration)
             }
         })
         ctx.nullEqualsClasses += called
         val recorded = (ctx.variantDemand?.nullEquals.orEmpty() + module.files.flatMap { HeaderDeclarations.effects(it) }.filter { it.startsWith(RECORD) }.map { it.removePrefix(RECORD) }).toSet()
-        if (called.isEmpty() && recorded.isEmpty()) return
+        for (c in written) addWithSupertypes(c, ctx.ownEquals)
+        if (called.isEmpty() && recorded.isEmpty()) {
+            if (written.isNotEmpty()) askArgumentLater(module, ctx)
+            return
+        }
         for (c in called) addWithSupertypes(c, ctx.nullEquals)
-        val iterableMinus = ArrayList<IrSimpleFunction>()
+        val asked = ArrayList<IrSimpleFunction>()
         module.acceptVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitClass(declaration: IrClass) {
@@ -94,23 +103,54 @@ class NullEqualsLowering : GoktLowering {
             }
             override fun visitSimpleFunction(declaration: IrSimpleFunction) {
                 if (declaration.hasAnnotation(ASKS_ARGUMENT)) askArgument(declaration, ctx)
-                if (declaration.name.asString() == "minus" && declaration.parameters.size == 2 && declaration.parameters[0].type.fq() == "kotlin.collections.Iterable" &&
-                    declaration.parameters[1].type.classifierOrNull?.owner is IrTypeParameter && UserCode.isLibrary(declaration.file)) iterableMinus += declaration
+                if (isMinusAsked(declaration)) asked += declaration
                 super.visitSimpleFunction(declaration)
             }
         })
         if ("kotlin.Any" in recorded) ctx.nullEquals += ctx.irBuiltIns.anyClass.owner
-        val minus = iterableMinus.single().symbol
+        val minus = asked.single().symbol
         module.acceptVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitCall(expression: IrCall) {
                 if (expression.symbol == ctx.irBuiltIns.eqeqSymbol && expression.arguments[1].let { it !is IrConst || it.value != null }) expression.comparesValue = true
-                // `xs - x` over `indexOf` asks x, Kotlin asks the elements: the form for an Iterable does
+                // `xs - x` over `indexOf` asks x, Kotlin asks the elements
                 if (expression.symbol.owner.hasAnnotation(ASKS_ELEMENTS)) expression.symbol = minus
                 super.visitCall(expression)
             }
         })
     }
+
+    /**
+     * P-716: a program with an `equals` of its own, which need not be symmetric, asks the operand that Kotlin asks. The walks of the stdlib are marked here, before the inliner; the operands
+     * are turned round after it ([EqualsOrderLowering]) where their type is known to reach such an `equals`, so a lookup of numbers or strings stays as it is. `xs - x` of such a
+     * `List` is `minusAsked`, which asks the elements.
+     */
+    private fun askArgumentLater(module: IrModuleFragment, ctx: GoktContext) {
+        val asked = ArrayList<IrSimpleFunction>()
+        module.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) {
+                if (declaration.hasAnnotation(ASKS_ARGUMENT)) declaration.acceptVoid(object : IrVisitorVoid() {
+                    override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+                    override fun visitCall(expression: IrCall) {
+                        val (l, r) = expression.arguments.takeIf { expression.symbol == ctx.irBuiltIns.eqeqSymbol } ?: return super.visitCall(expression)
+                        if (l is IrGetValue && r is IrGetValue && r.symbol.owner in declaration.parameters) expression.asksArgument = true
+                    }
+                })
+                if (isMinusAsked(declaration)) asked += declaration
+                super.visitSimpleFunction(declaration)
+            }
+        })
+        module.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+            override fun visitCall(expression: IrCall) {
+                if (expression.symbol.owner.hasAnnotation(ASKS_ELEMENTS) && expression.typeArguments.singleOrNull()?.let { reachesOwnEquals(it, ctx.ownEquals) } == true) expression.symbol = asked.single().symbol
+                super.visitCall(expression)
+            }
+        })
+    }
+
+    private fun isMinusAsked(f: IrSimpleFunction): Boolean = f.kotlinFqName.asString() == "gokotlin.internal.minusAsked"
 
     /**
      * P-712: [f], a stdlib function that looks for its parameter `element` with `x == element` in a walk, compares `element == x` as Kotlin's own: whose `equals` runs shows only in a
@@ -155,6 +195,13 @@ class NullEqualsLowering : GoktLowering {
 
         internal fun superclass(c: IrClass): IrClass? = c.superTypes.mapNotNull { it.classOrNull?.owner }.firstOrNull { it.kind != ClassKind.INTERFACE }
 
+        /** P-716: true when `==` of a value of the type [t] may run an `equals` that the program wrote ([ownEquals] with their supertypes). */
+        internal fun reachesOwnEquals(t: IrType, ownEquals: Set<IrClass>): Boolean = when (val c = (t as? IrSimpleType)?.classifierOrNull?.owner) {
+            is IrClass -> c in ownEquals || generateSequence(c, ::superclass).any { UserCode.isUser(it.file) && ownEquals(it) != null }
+            is IrTypeParameter -> c.superTypes.any { reachesOwnEquals(it, ownEquals) }
+            else -> false
+        }
+
         /** True when a value of the type [t] may be of a class whose `equals` must run for a null argument. */
         internal fun mayBeCalled(t: IrType, nullEquals: Set<IrClass>): Boolean {
             if (nullEquals.isEmpty()) return false
@@ -164,6 +211,23 @@ class NullEqualsLowering : GoktLowering {
                 else -> false
             }
         }
+    }
+}
+
+/** P-716: after the inliner, `x == element` of a walk marked by [NullEqualsLowering] is `element == x` where that runs an `equals` of the program. Both operands are reads. */
+class EqualsOrderLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        if (ctx.ownEquals.isEmpty()) return
+        for (file in module.files) file.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+            override fun visitCall(expression: IrCall) {
+                expression.acceptChildrenVoid(this)
+                if (expression.asksArgument != true) return
+                val l = expression.arguments[0] ?: return
+                val r = expression.arguments[1] ?: return
+                if (listOf(l, r).any { NullEqualsLowering.reachesOwnEquals(it.type, ctx.ownEquals) }) { expression.arguments[0] = r; expression.arguments[1] = l }
+            }
+        })
     }
 }
 

@@ -26,5 +26,12 @@ With a data class as the key `hashMapOf(D(1) to "a")` and `linkedMapOf(D(1) to 2
 - out: new members of maps
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod` (print no order of a hashed map)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod` (print no order of a hashed map)
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `hashMapOf` was missing in the factory table of the hashed map (`HashedCollections`), so its entries were written as a composite literal of `rt.HashMap`; `hashSetOf`, `hashMapOf`, `HashSet`, `HashMap` were missing in `MapKeys.KNOWN_OPERATIONS` (data class keys). `HashMap(original)` of a hashed map was made as an empty map: it is `original.Clone()` (new in `rt`). `sortedMapOf` does not exist.
+- Deviations: none. Keys of type `Any` stay refused, as with `mutableMapOf`; a generic function cannot be given a class with `equals` for its key type parameter (P-25, unchanged).
+- Findings: none.
+- Verification: golden `hashed_map_factories` (new), JVM comparison normal and `--prod`.

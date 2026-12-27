@@ -10,8 +10,16 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-645: shorter Go. `find(x)?.t ?: d` needs no pointer, `val h = f() ?: continue` no temporary, `g[0, 1] += x` and `a[2]++` write their constant indices out, `flatMap` inside `mapOf` appends to a plain slice, `PI` is `math.Pi` (was `(math.Pi)`), a receiver that a parameter displaces is two letters (`ve`, was `v_`), and a function named `×` is `U00D7` (was `__V`, with a warning for a second one such as `·`).
 - P-661: `xs.map(::User)` with a constructor or function with default values is `append(result, NewUser(p0, 3))` in the loop (was a func variable in front of it).
 
+### Fixed
+
+- P-715 (**silently wrong**): `Result.success(1) == Result.success(1)` was false. `equals` and `hashCode` of a `Result` are those of its value or exception, in `==`, collections, sets, map keys and data classes.
+- P-716 (silently different): with an `equals` of the program that is not symmetric, `contains`, `indexOf`, `lastIndexOf` of an `Iterable` or `Sequence`, `containsValue` and `list - element` asked the other operand than JVM Kotlin.
+- P-717: `hashMapOf(k to v)` with keys compared by `equals` was Go that does not compile; `hashMapOf`, `hashSetOf`, `HashMap()`, `HashSet()` of data class keys were refused; `HashMap(original)` of a map with such keys did not copy it (an empty map, or Go that does not compile).
+- P-718: `StringBuilder?` was refused.
+
 ### New
 
+- P-722: an `Iterable` whose `iterator()` returns a `ListIterator`, `MutableIterator` or `MutableListIterator`, or an iterator of a subtype of its element type, is an `Iterable` (was Go that did not compile).
 - P-725: `+` of a `String?` (`e.message + "!"`, `v += "z"`); `get` of a property reference (`Person::name.get(p)`, `p::name.get()`).
 - P-709: an enum that implements an interface with `val name: String` / `val ordinal: Int`; an entry body reads its own `override val`.
 - P-714: ranges of two integer types (`1..n` with `n: Long`, `until`, `downTo`, `in`), every pair of `Byte`, `Short`, `Int` and `Long` (were type errors).
@@ -42,6 +50,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - P-726: `super.toString()` in an exception class, and `super.toString()`, `super.equals()`, `super.hashCode()`, `super.message`, `super.cause` wherever no class of the program above has the member (ordinary classes, enum classes, objects), compile and print what JVM Kotlin prints (were diagnostics).
+- P-721: `==` of two ranges over the same bounds is Go that `go vet` accepts (was `redundant and`).
 - P-708: an `override fun toString()` of an exception was ignored by `println(e)`, `Failure(...)`, stack traces, `Caused by:` and the uncaught report; `Error()` in Go gives it too.
 - P-711: `gokt test` runs an inherited `@Test` for each concrete subclass, as JUnit does (it ran for the declaring class only); a `@Test` of an abstract class was Go that did not compile. A nested test class makes its file a test file. `f(null)` of a `T` with an interface bound was Go that did not compile (P-720).
 - P-706: an exception class that overrides `message` as a `String`, or `cause` with a narrower type, compiles (was an internal error).

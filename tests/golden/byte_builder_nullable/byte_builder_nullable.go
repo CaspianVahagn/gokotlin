@@ -95,4 +95,39 @@ func main() {
 		p.AppendByte(int8(int('z')))
 		fmt.Println(p.Len())
 	}
+	SmartCast(rt.NewByteBuilder(0))
+	SmartCast(nil)
+}
+
+//line byte_builder_nullable.kt:43:1
+func SmartCast(b *rt.ByteBuilder) {
+	if b != nil {
+		var _t1 *int
+//line byte_builder_nullable.kt:45:20
+		if b != nil {
+//line byte_builder_nullable.kt:45:20
+			_t1 = rt.Ptr(b.Len())
+		}
+//line byte_builder_nullable.kt:45:9
+		fmt.Println(rt.StrInt(_t1))
+		var _t2 int
+//line byte_builder_nullable.kt:46:20
+		if b == nil {
+//line byte_builder_nullable.kt:46:30
+			_t2 = 7
+		} else {
+//line byte_builder_nullable.kt:46:20
+			_t2 = b.Len()
+		}
+//line byte_builder_nullable.kt:46:9
+		fmt.Println(_t2)
+	}
+	var _t3 *int
+//line byte_builder_nullable.kt:48:16
+	if b != nil {
+//line byte_builder_nullable.kt:48:16
+		_t3 = rt.Ptr(b.Len())
+	}
+//line byte_builder_nullable.kt:48:5
+	fmt.Println(rt.StrInt(_t3))
 }
