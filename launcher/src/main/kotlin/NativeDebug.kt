@@ -122,12 +122,13 @@ fun delveReplyError(reply: String): String? {
  * the breakpoints of `--break`, the lines that say how to attach (stderr), and the wait until Delve ends. Delve's and the program's output go to stdout; an interrupt or a
  * termination request reaches Delve. The exit code is Delve's (130 when it ended on a signal), 1 for a problem before Delve listens.
  */
-fun debugProgram(project: ResolvedProject, program: String?, p: ParsedCommand, tags: List<String>): Int {
+fun debugProgram(project: ResolvedProject, program: String?, p: ParsedCommand, tags: List<String>, lock: ProjectLock): Int {
     if (program == null) {
         note("nothing to debug: no file declares fun main")
         return 1
     }
     val binary = debugBinary(project, program, tags) ?: return 1
+    lock.release() // Delve runs the binary; the debug session may be long
     val dlv = findDlv()
     if (dlv == null) {
         note(NO_DLV)

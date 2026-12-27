@@ -15,6 +15,8 @@ fun clean(cwd: String, all: Boolean): Int {
     val gen = join(root, "gen")
     val work = join(root, "build", "gokt")
     val removed = mutableListOf<String>()
+    // P-761: not under a command that is building or testing
+    val lock = if (exists(gen) || isDirectory(work)) lockProject(root) else null
     if (exists(gen)) {
         removeAll(gen)
         removed.add("gen")
@@ -28,6 +30,7 @@ fun clean(cwd: String, all: Boolean): Int {
         }
         if (all || entries.all { it !in KEPT }) removeAll(work)
     }
+    lock?.release()
     println(if (removed.isEmpty()) "gokt: nothing to clean" else "gokt: removed ${removed.joinToString(", ")}")
     return 0
 }

@@ -45,6 +45,12 @@ S8-06: a gokotlin project outside this repository needs the ADR-0010 IDE analysi
 - **Running the compiler in-process in a Gradle worker:** the Kotlin compiler embeddable would load next to Gradle's own Kotlin; a separate JVM per command keeps the classpaths apart and is the same code path as the CLI. (Amendment P-49, ADR-0032: `goktBuild` and `goktStubs` now run in a warm compiler *process* that the plugin keeps for the life of the Gradle daemon, still a separate JVM with its own class path and the same `gokotlin.cli` code as the CLI; the Worker API itself was rejected because its processes end with the build session.)
 - **`idea-ext` sync triggers for `goktStubs`:** a third-party plugin the user would have to apply (Q223).
 
+## Amendment 2026-12-27 (P-761): one project's output, one task
+
+- Every task that runs `gokt` uses a shared build service of its project (`maxParallelUsages = 1`), so none of them overlaps another, and Gradle's snapshot of an output (build cache) is not taken while another task writes `gen/`. `goktRun` and `goktDebug` additionally `mustRunAfter` the other `gokt*` tasks, because they hold the service as long as the program runs.
+- Ordering alone was rejected: it does not stop two tasks from overlapping with `--parallel`. A `gen/` of its own for the tests was rejected: `gokt test` and `go test ./...` read `gen/`, and the `//line` paths are those of `gen/`.
+- Between processes (two shells, two Gradle builds) the native `gokt` takes `build/gokt.lock`: a file created exclusively, with the process number, touched every second, taken over when the process is gone or the file is 15 s old. Not `flock`: the launcher is one source for Linux, macOS and Windows.
+
 ## Amendment 2026-12-03 (P-03, owner decision 1): `gokt.yaml` is the config home
 
 - Project settings live in `gokt.yaml` next to `go.mod`: `source` (Kotlin sources), `bind.transitive`, `bind.extra`. The CLI reads it (`ProjectLayout.load`), and the plugin reads **the same file** (never the reverse): the tasks run `gokt` in the project directory, which reads it, and the plugin reads it too for the analysis' source root and as a task input. Reason: `gokt build` from the shell, `goktBuild` and the native launcher of P-51 (which calls the JVM CLI directly) must generate the same `gen/`; a TestKit test builds one project with both and compares `gen/`.

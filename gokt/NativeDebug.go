@@ -364,7 +364,7 @@ func DelveReplyError(reply string) *string {
 // `gokt debug` after the debug build: [program] with `-N -l`, then `dlv exec <binary> --headless --api-version=2 --accept-multiclient --listen <listen> -- args` in the project,
 // the breakpoints of `--break`, the lines that say how to attach (stderr), and the wait until Delve ends. Delve's and the program's output go to stdout; an interrupt or a
 // termination request reaches Delve. The exit code is Delve's (130 when it ended on a signal), 1 for a problem before Delve listens.
-func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, tags []string) int {
+func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, tags []string, lock *ProjectLock) int {
 	if program == nil {
 		Note("nothing to debug: no file declares fun main")
 		return 1
@@ -377,6 +377,9 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:130:5
 	binary := *_t1
+	// Delve runs the binary; the debug session may be long
+//line ../../../src/main/kotlin/NativeDebug.kt:131:10
+	lock.Release()
 	dlv := FindDlv()
 	if dlv == nil {
 		Note(NO_DLV)
@@ -384,106 +387,106 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	}
 	// the program's own sources and its libraries' (`ProjectLayout.sources` of a build without the tests)
 	result := make([]string, 0, len(project.MainSources)+len(project.FixtureSources))
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	for _, x := range project.MainSources {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	for _, x_1 := range project.FixtureSources {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	result_1 := make([]string, 0, len(result)+len(project.TestSources))
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	for _, x := range result {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 		result_1 = append(result_1, x)
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	for _, x_2 := range project.TestSources {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 		result_1 = append(result_1, x_2)
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:137:106
+//line ../../../src/main/kotlin/NativeDebug.kt:138:106
 	result_2 := []string{}
-//line ../../../src/main/kotlin/NativeDebug.kt:137:106
+//line ../../../src/main/kotlin/NativeDebug.kt:138:106
 	for _, it := range project.Libraries {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:106
+//line ../../../src/main/kotlin/NativeDebug.kt:138:106
 		for _, inner := range it.Sources {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:106
+//line ../../../src/main/kotlin/NativeDebug.kt:138:106
 			result_2 = append(result_2, inner)
 		}
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	sources := make([]string, 0, len(result_1)+len(result_2))
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	for _, x := range result_1 {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 		sources = append(sources, x)
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 	for _, x_3 := range result_2 {
-//line ../../../src/main/kotlin/NativeDebug.kt:137:19
+//line ../../../src/main/kotlin/NativeDebug.kt:138:19
 		sources = append(sources, x_3)
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:138:35
+//line ../../../src/main/kotlin/NativeDebug.kt:139:35
 	_t2 := p.All("--break")
-//line ../../../src/main/kotlin/NativeDebug.kt:138:35
+//line ../../../src/main/kotlin/NativeDebug.kt:139:35
 	breaks := make([]*rt.Pair[string, int], 0, len(_t2))
-//line ../../../src/main/kotlin/NativeDebug.kt:138:35
+//line ../../../src/main/kotlin/NativeDebug.kt:139:35
 	for _, it := range _t2 {
-//line ../../../src/main/kotlin/NativeDebug.kt:138:35
+//line ../../../src/main/kotlin/NativeDebug.kt:139:35
 		breaks = append(breaks, rt.MakePair[string, int](ResolveBreak(project.Root, sources, it)))
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:139:18
+//line ../../../src/main/kotlin/NativeDebug.kt:140:18
 	_t3, ok := p.Flags["--listen"]
-//line ../../../src/main/kotlin/NativeDebug.kt:139:5
+//line ../../../src/main/kotlin/NativeDebug.kt:140:5
 	var listen string
-//line ../../../src/main/kotlin/NativeDebug.kt:139:18
+//line ../../../src/main/kotlin/NativeDebug.kt:140:18
 	if !ok {
-//line ../../../src/main/kotlin/NativeDebug.kt:139:41
+//line ../../../src/main/kotlin/NativeDebug.kt:140:41
 		listen = DEFAULT_LISTEN
 	} else {
-//line ../../../src/main/kotlin/NativeDebug.kt:139:18
+//line ../../../src/main/kotlin/NativeDebug.kt:140:18
 		listen = _t3
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:140:16
+//line ../../../src/main/kotlin/NativeDebug.kt:141:16
 	_t4 := []string{"exec", binary, "--headless", "--api-version=2", "--accept-multiclient", "--listen", listen}
 	var _t5 []string
-//line ../../../src/main/kotlin/NativeDebug.kt:141:13
+//line ../../../src/main/kotlin/NativeDebug.kt:142:13
 	if len(p.Program) == 0 {
-//line ../../../src/main/kotlin/NativeDebug.kt:141:34
+//line ../../../src/main/kotlin/NativeDebug.kt:142:34
 		_t5 = []string{}
 	} else {
-//line ../../../src/main/kotlin/NativeDebug.kt:141:51
+//line ../../../src/main/kotlin/NativeDebug.kt:142:51
 		_t6 := []string{"--"}
-//line ../../../src/main/kotlin/NativeDebug.kt:141:51
+//line ../../../src/main/kotlin/NativeDebug.kt:142:51
 		result_5 := make([]string, 0, len(_t6)+len(p.Program))
-//line ../../../src/main/kotlin/NativeDebug.kt:141:51
+//line ../../../src/main/kotlin/NativeDebug.kt:142:51
 		for _, x := range _t6 {
-//line ../../../src/main/kotlin/NativeDebug.kt:141:51
+//line ../../../src/main/kotlin/NativeDebug.kt:142:51
 			result_5 = append(result_5, x)
 		}
-//line ../../../src/main/kotlin/NativeDebug.kt:141:51
+//line ../../../src/main/kotlin/NativeDebug.kt:142:51
 		for _, x_4 := range p.Program {
-//line ../../../src/main/kotlin/NativeDebug.kt:141:51
+//line ../../../src/main/kotlin/NativeDebug.kt:142:51
 			result_5 = append(result_5, x_4)
 		}
-//line ../../../src/main/kotlin/NativeDebug.kt:141:51
+//line ../../../src/main/kotlin/NativeDebug.kt:142:51
 		_t5 = result_5
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:140:16
+//line ../../../src/main/kotlin/NativeDebug.kt:141:16
 	args := make([]string, 0, len(_t4)+len(_t5))
-//line ../../../src/main/kotlin/NativeDebug.kt:140:16
+//line ../../../src/main/kotlin/NativeDebug.kt:141:16
 	for _, x := range _t4 {
-//line ../../../src/main/kotlin/NativeDebug.kt:140:16
+//line ../../../src/main/kotlin/NativeDebug.kt:141:16
 		args = append(args, x)
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:140:16
+//line ../../../src/main/kotlin/NativeDebug.kt:141:16
 	for _, x_5 := range _t5 {
-//line ../../../src/main/kotlin/NativeDebug.kt:140:16
+//line ../../../src/main/kotlin/NativeDebug.kt:141:16
 		args = append(args, x_5)
 	}
 	cmd := exec.Command(*dlv, append([]string{}, args...)...)
@@ -494,80 +497,80 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	writer := rt.NotNilPtr(pipe.Second)
 	cmd.Stdout = writer
 	cmd.Stderr = writer
-//line ../../../src/main/kotlin/NativeDebug.kt:151:13
+//line ../../../src/main/kotlin/NativeDebug.kt:152:13
 	if err := cmd.Start(); err != nil {
-//line ../../../src/main/kotlin/NativeDebug.kt:151:13
+//line ../../../src/main/kotlin/NativeDebug.kt:152:13
 		e := rt.Catch[rt.GoError](err)
-//line ../../../src/main/kotlin/NativeDebug.kt:153:16
+//line ../../../src/main/kotlin/NativeDebug.kt:154:16
 		rt.Check(reader.Close())
 		rt.Check(writer.Close())
 		Note("cannot start dlv: " + e.Err().Error())
 		return 1
 	}
 	// the child has its copy: the reader ends when Delve does
-//line ../../../src/main/kotlin/NativeDebug.kt:158:12
+//line ../../../src/main/kotlin/NativeDebug.kt:159:12
 	rt.Check(writer.Close())
 	signals := make(chan os.Signal, 4)
 	signal.Notify(signals, rt.NotNil(os.Interrupt), syscall.SIGTERM)
 	go func() {
 		for sig := range signals {
-//line ../../../src/main/kotlin/NativeDebug.kt:162:44
+//line ../../../src/main/kotlin/NativeDebug.kt:163:44
 			_ = rt.NotNilPtr(cmd.Process).Signal(rt.NotNil(sig))
 		}
-//line ../../../src/main/kotlin/NativeDebug.kt:161:8
+//line ../../../src/main/kotlin/NativeDebug.kt:162:8
 	}()
-//line ../../../src/main/kotlin/NativeDebug.kt:164:5
+//line ../../../src/main/kotlin/NativeDebug.kt:165:5
 	defer func() {
-//line ../../../src/main/kotlin/NativeDebug.kt:201:9
+//line ../../../src/main/kotlin/NativeDebug.kt:202:9
 		signal.Stop(signals)
 		rt.Check(reader.Close())
-//line ../../../src/main/kotlin/NativeDebug.kt:164:5
+//line ../../../src/main/kotlin/NativeDebug.kt:165:5
 	}()
 	lines := bufio.NewScanner(reader)
 	var address *string = nil
 	early := []string{}
 	for address == nil {
 		if !lines.Scan() {
-//line ../../../src/main/kotlin/NativeDebug.kt:169:32
+//line ../../../src/main/kotlin/NativeDebug.kt:170:32
 			break
 		}
-//line ../../../src/main/kotlin/NativeDebug.kt:170:13
+//line ../../../src/main/kotlin/NativeDebug.kt:171:13
 		line := lines.Text()
 		early = append(early, line)
 		m := delveListening.FindStringSubmatch(line)
 		if len(m) >= 2 {
-//line ../../../src/main/kotlin/NativeDebug.kt:173:30
+//line ../../../src/main/kotlin/NativeDebug.kt:174:30
 			address = rt.Ptr(m[1])
 		}
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:175:13
+//line ../../../src/main/kotlin/NativeDebug.kt:176:13
 	if address == nil {
 		for _, l := range early {
-//line ../../../src/main/kotlin/NativeDebug.kt:176:30
+//line ../../../src/main/kotlin/NativeDebug.kt:177:30
 			Eprintln(l)
 		}
-//line ../../../src/main/kotlin/NativeDebug.kt:177:13
+//line ../../../src/main/kotlin/NativeDebug.kt:178:13
 		Note("dlv exited before it listened")
 		endDelve(cmd)
 		return 1
 	}
 	for _, l := range early {
-//line ../../../src/main/kotlin/NativeDebug.kt:181:26
+//line ../../../src/main/kotlin/NativeDebug.kt:182:26
 		fmt.Println(l)
 	}
 	// what Delve and the program print from now on, while the session lives
-//line ../../../src/main/kotlin/NativeDebug.kt:183:9
+//line ../../../src/main/kotlin/NativeDebug.kt:184:9
 	copied := make(chan bool, 1)
 	go func() {
 		for lines.Scan() {
-//line ../../../src/main/kotlin/NativeDebug.kt:185:34
+//line ../../../src/main/kotlin/NativeDebug.kt:186:34
 			fmt.Println(lines.Text())
 		}
-//line ../../../src/main/kotlin/NativeDebug.kt:186:20
+//line ../../../src/main/kotlin/NativeDebug.kt:187:20
 		copied <- true
-//line ../../../src/main/kotlin/NativeDebug.kt:184:12
+//line ../../../src/main/kotlin/NativeDebug.kt:185:12
 	}()
-//line ../../../src/main/kotlin/NativeDebug.kt:188:9
+//line ../../../src/main/kotlin/NativeDebug.kt:189:9
 	problem := SetBreakpoints(*address, breaks)
 	if problem != nil {
 		Note(*problem)
@@ -576,29 +579,29 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		return 1
 	}
 	_t7 := *address
-//line ../../../src/main/kotlin/NativeDebug.kt:195:53
+//line ../../../src/main/kotlin/NativeDebug.kt:196:53
 	result_7 := make([]string, 0, len(breaks))
-//line ../../../src/main/kotlin/NativeDebug.kt:195:53
+//line ../../../src/main/kotlin/NativeDebug.kt:196:53
 	for _, it := range breaks {
-//line ../../../src/main/kotlin/NativeDebug.kt:195:53
+//line ../../../src/main/kotlin/NativeDebug.kt:196:53
 		result_7 = append(result_7, filepath.Base(it.First)+":"+strconv.Itoa(it.Second))
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:195:9
+//line ../../../src/main/kotlin/NativeDebug.kt:196:9
 	Eprintln(AttachInstructions(_t7, result_7))
 	_ = cmd.Wait()
 	awaitCopy(copied)
 	code := rt.NotNilPtr(cmd.ProcessState).ExitCode()
 	// -1: Delve was ended by a signal
-//line ../../../src/main/kotlin/NativeDebug.kt:199:20
+//line ../../../src/main/kotlin/NativeDebug.kt:200:20
 	if code < 0 {
-//line ../../../src/main/kotlin/NativeDebug.kt:199:30
+//line ../../../src/main/kotlin/NativeDebug.kt:200:30
 		return 130
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:199:39
+//line ../../../src/main/kotlin/NativeDebug.kt:200:39
 	return code
 }
 
-//line ../../../src/main/kotlin/NativeDebug.kt:207:1
+//line ../../../src/main/kotlin/NativeDebug.kt:208:1
 
 // Waits until the last lines of Delve and the program are printed: the copy ends when every holder of the pipe is gone, which a program that outlives Delve may delay, so at
 // most a second.
@@ -609,7 +612,7 @@ func awaitCopy(copied chan bool) {
 	}
 }
 
-//line ../../../src/main/kotlin/NativeDebug.kt:216:1
+//line ../../../src/main/kotlin/NativeDebug.kt:217:1
 
 // Ends Delve and waits for it (`DebugSession.close`).
 func endDelve(cmd *exec.Cmd) {
@@ -617,57 +620,57 @@ func endDelve(cmd *exec.Cmd) {
 	_ = cmd.Wait()
 }
 
-//line ../../../src/main/kotlin/NativeDebug.kt:224:1
+//line ../../../src/main/kotlin/NativeDebug.kt:225:1
 
 // Sets [breaks] through Delve's JSON-RPC v2 API at [address] (one request at a time, one reply per line); they stay for every client that attaches later. Null when all were
 // set, else the line to print.
 func SetBreakpoints(address string, breaks []*rt.Pair[string, int]) *string {
 	// no connection without a breakpoint: Delve checks the user of a local connection after accepting it, and one that is closed at once is reported as another user's
 	if len(breaks) == 0 {
-//line ../../../src/main/kotlin/NativeDebug.kt:229:27
+//line ../../../src/main/kotlin/NativeDebug.kt:230:27
 		return nil
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 	var _t1 net.Conn
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 	var _t2 bool
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 	var _t3 *string
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 	func() {
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 		defer func() {
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 			if _t4 := recover(); _t4 != nil {
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
-//line ../../../src/main/kotlin/NativeDebug.kt:233:9
+//line ../../../src/main/kotlin/NativeDebug.kt:234:9
 					_t3 = rt.Ptr("cannot talk to dlv at " + address + ": " + e.Err().Error())
-//line ../../../src/main/kotlin/NativeDebug.kt:233:9
+//line ../../../src/main/kotlin/NativeDebug.kt:234:9
 					_t2 = true
 				default:
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 					panic(_t4)
 				}
 			}
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 		}()
 		_t1 = rt.NonNil(rt.Must(net.Dial("tcp", address)), "net.Dial")
-//line ../../../src/main/kotlin/NativeDebug.kt:230:16
+//line ../../../src/main/kotlin/NativeDebug.kt:231:16
 	}()
-//line ../../../src/main/kotlin/NativeDebug.kt:233:9
+//line ../../../src/main/kotlin/NativeDebug.kt:234:9
 	if _t2 {
-//line ../../../src/main/kotlin/NativeDebug.kt:233:9
+//line ../../../src/main/kotlin/NativeDebug.kt:234:9
 		return _t3
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:230:5
+//line ../../../src/main/kotlin/NativeDebug.kt:231:5
 	conn := _t1
-//line ../../../src/main/kotlin/NativeDebug.kt:235:5
+//line ../../../src/main/kotlin/NativeDebug.kt:236:5
 	defer func() {
-//line ../../../src/main/kotlin/NativeDebug.kt:252:14
+//line ../../../src/main/kotlin/NativeDebug.kt:253:14
 		rt.Check(conn.Close())
-//line ../../../src/main/kotlin/NativeDebug.kt:235:5
+//line ../../../src/main/kotlin/NativeDebug.kt:236:5
 	}()
 	replies := bufio.NewScanner(conn)
 	id := 0
@@ -675,47 +678,47 @@ func SetBreakpoints(address string, breaks []*rt.Pair[string, int]) *string {
 		id++
 		request := `{"method":"RPCServer.CreateBreakpoint","params":[{"Breakpoint":{"file":` + JsonString(b.First) + `,"line":` + strconv.Itoa(b.Second) + `}}],"id":` + strconv.Itoa(id) + "}"
 		var _t5 bool
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 		var _t6 *string
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 		func() {
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 			defer func() {
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 				if _t7 := recover(); _t7 != nil {
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 					switch e := rt.ToThrowable(_t7).(type) {
 					case rt.GoError:
-//line ../../../src/main/kotlin/NativeDebug.kt:244:17
+//line ../../../src/main/kotlin/NativeDebug.kt:245:17
 						_t6 = rt.Ptr("cannot talk to dlv at " + address + ": " + e.Err().Error())
-//line ../../../src/main/kotlin/NativeDebug.kt:244:17
+//line ../../../src/main/kotlin/NativeDebug.kt:245:17
 						_t5 = true
 					default:
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 						panic(_t7)
 					}
 				}
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 			}()
 			rt.Must(conn.Write([]byte(request)))
-//line ../../../src/main/kotlin/NativeDebug.kt:241:13
+//line ../../../src/main/kotlin/NativeDebug.kt:242:13
 		}()
-//line ../../../src/main/kotlin/NativeDebug.kt:244:17
+//line ../../../src/main/kotlin/NativeDebug.kt:245:17
 		if _t5 {
-//line ../../../src/main/kotlin/NativeDebug.kt:244:17
+//line ../../../src/main/kotlin/NativeDebug.kt:245:17
 			return _t6
 		}
 		if !replies.Scan() {
-//line ../../../src/main/kotlin/NativeDebug.kt:246:34
+//line ../../../src/main/kotlin/NativeDebug.kt:247:34
 			return rt.Ptr("cannot talk to dlv at " + address + ": dlv closed the connection")
 		}
-//line ../../../src/main/kotlin/NativeDebug.kt:247:13
+//line ../../../src/main/kotlin/NativeDebug.kt:248:13
 		error := DelveReplyError(replies.Text())
 		if error != nil {
-//line ../../../src/main/kotlin/NativeDebug.kt:248:32
+//line ../../../src/main/kotlin/NativeDebug.kt:249:32
 			return rt.Ptr("dlv refused the breakpoint " + b.First + ":" + strconv.Itoa(b.Second) + ": " + *error)
 		}
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:250:9
+//line ../../../src/main/kotlin/NativeDebug.kt:251:9
 	return nil
 }

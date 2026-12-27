@@ -42,6 +42,14 @@ func Clean(cwd string, all bool) int {
 	gen := filepath.Join(*root, "gen")
 	work := filepath.Join(*root, "build", "gokt")
 	removed := []string{}
+	// P-761: not under a command that is building or testing
+	var lock *ProjectLock
+//line ../../../src/main/kotlin/Clean.kt:19:20
+	if Exists(gen) || IsDirectory(work) {
+//line ../../../src/main/kotlin/Clean.kt:19:54
+		lock = LockProject(*root)
+	}
+//line ../../../src/main/kotlin/Clean.kt:20:9
 	if Exists(gen) {
 		rt.Check(os.RemoveAll(gen))
 		removed = append(removed, "gen")
@@ -50,51 +58,56 @@ func Clean(cwd string, all bool) int {
 		entries := ListNames(work)
 		for _, e := range entries {
 			if !all && slices.Contains(kept, e) {
-//line ../../../src/main/kotlin/Clean.kt:25:36
+//line ../../../src/main/kotlin/Clean.kt:27:36
 				continue
 			}
-//line ../../../src/main/kotlin/Clean.kt:26:13
+//line ../../../src/main/kotlin/Clean.kt:28:13
 			rt.Check(os.RemoveAll(filepath.Join(work, e)))
 			removed = append(removed, filepath.Join("build", "gokt", e))
 		}
 		var _t3 bool
-//line ../../../src/main/kotlin/Clean.kt:29:13
+//line ../../../src/main/kotlin/Clean.kt:31:13
 		if all {
-//line ../../../src/main/kotlin/Clean.kt:29:13
+//line ../../../src/main/kotlin/Clean.kt:31:13
 			_t3 = true
 		} else {
-//line ../../../src/main/kotlin/Clean.kt:29:28
+//line ../../../src/main/kotlin/Clean.kt:31:28
 			holds := true
-//line ../../../src/main/kotlin/Clean.kt:29:28
+//line ../../../src/main/kotlin/Clean.kt:31:28
 			for _, it := range entries {
-//line ../../../src/main/kotlin/Clean.kt:29:28
+//line ../../../src/main/kotlin/Clean.kt:31:28
 				if slices.Contains(kept, it) {
-//line ../../../src/main/kotlin/Clean.kt:29:28
+//line ../../../src/main/kotlin/Clean.kt:31:28
 					holds = false
-//line ../../../src/main/kotlin/Clean.kt:29:28
+//line ../../../src/main/kotlin/Clean.kt:31:28
 					break
 				}
 			}
-//line ../../../src/main/kotlin/Clean.kt:29:28
+//line ../../../src/main/kotlin/Clean.kt:31:28
 			_t3 = holds
 		}
-//line ../../../src/main/kotlin/Clean.kt:29:13
+//line ../../../src/main/kotlin/Clean.kt:31:13
 		if _t3 {
-//line ../../../src/main/kotlin/Clean.kt:29:49
+//line ../../../src/main/kotlin/Clean.kt:31:49
 			rt.Check(os.RemoveAll(work))
 		}
 	}
-//line ../../../src/main/kotlin/Clean.kt:31:13
+//line ../../../src/main/kotlin/Clean.kt:33:11
+	if lock != nil {
+//line ../../../src/main/kotlin/Clean.kt:33:11
+		lock.Release()
+	}
+//line ../../../src/main/kotlin/Clean.kt:34:13
 	var _t4 string
-//line ../../../src/main/kotlin/Clean.kt:31:17
+//line ../../../src/main/kotlin/Clean.kt:34:17
 	if len(removed) == 0 {
-//line ../../../src/main/kotlin/Clean.kt:31:36
+//line ../../../src/main/kotlin/Clean.kt:34:36
 		_t4 = "gokt: nothing to clean"
 	} else {
-//line ../../../src/main/kotlin/Clean.kt:31:66
+//line ../../../src/main/kotlin/Clean.kt:34:66
 		_t4 = "gokt: removed " + strings.Join(removed, ", ")
 	}
-//line ../../../src/main/kotlin/Clean.kt:31:5
+//line ../../../src/main/kotlin/Clean.kt:34:5
 	fmt.Println(_t4)
 	return 0
 }

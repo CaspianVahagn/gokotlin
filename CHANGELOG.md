@@ -4,6 +4,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-761)
+
+- P-761 (**silently wrong**, also in 0.20.0-alpha and before): `./gradlew goktRun goktTest` in one call could run `go test` without the tests (`? .../gen/cmd/app [no test files]`, `BUILD SUCCESSFUL`): `goktRun` rebuilt `gen/` without them. The `gokt*` tasks of one project now run one at a time, `goktRun` and `goktDebug` after the others of that project; other projects still run beside it. Two `gokt` commands in one project (two shells, the IDE beside a shell) take turns on `build/gokt.lock`; `gokt run` and `gokt debug` give it up before the program or Delve starts. `gokt test` of a project with test sources and no `_test.go` in `gen/` fails.
+
 ### Fixed (P-750, P-751)
 
 - P-750 (**silently wrong**): `println(e)` and `print(e)` of a `GoError` held as `GoError`, `Exception` or `Throwable` printed the Go text (`EOF`), also through `forEach(::println)`, `onFailure(::println)` and type inference; they print `GoError: EOF` as `"$e"` does. A Go function given the value still gets the Go error.

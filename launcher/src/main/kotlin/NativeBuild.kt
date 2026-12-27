@@ -320,9 +320,9 @@ fun fetchModules(root: String) {
 
 /**
  * `gokt run args` (`Gokt.run`, P-167): the program is built with `go build` (the tags of the build) to `build/gokt/run/<name>` and started directly with the stdio of this process;
- * the exit code is the program's. 1 is a build that failed or nothing to run, 127 is `go` or the program that cannot be started.
+ * the exit code is the program's. The project's [lock] (P-761) is given up before the program starts. 1 is a build that failed or nothing to run, 127 is `go` or the program that cannot be started.
  */
-fun runProgram(project: ResolvedProject, program: String?, args: List<String>, tags: List<String>): Int {
+fun runProgram(project: ResolvedProject, program: String?, args: List<String>, tags: List<String>, lock: ProjectLock): Int {
     if (program == null) {
         note("nothing to run: no file declares fun main")
         return 1
@@ -337,6 +337,7 @@ fun runProgram(project: ResolvedProject, program: String?, args: List<String>, t
         return 127
     }
     if (built != 0) return 1
+    lock.release() // the program may run for long; it does not need gen/
     val code = runForeground(binary, args, emptyList(), project.root, why)
     if (code == null) {
         note("cannot start $binary: ${why.toString()}")
@@ -363,6 +364,7 @@ fun runGoTest(project: ResolvedProject, args: List<String>, tags: List<String>):
  * and exit 2; a project problem `gokt: <message>` and exit 1.
  */
 fun requestCommand(s: Settings, version: String, classpath: String, c: Command, args: List<String>, tui: gokotlin.tui.Tui?): Int {
+    var lock: ProjectLock? = null
     try {
         val p = parseCommandLine(c, args)
         val cwd = try {
@@ -370,6 +372,9 @@ fun requestCommand(s: Settings, version: String, classpath: String, c: Command, 
         } catch (e: NoNativeDecision) {
             throw GoktException(e.message ?: "the working directory cannot be resolved")
         }
+        // P-761: one command at a time writes and reads gen/ of a project (`api-check --dir` may run outside one)
+        val root = try { findBuildRoot(cwd) } catch (e: GoktException) { null }
+        if (root != null && "--dir" !in p.flags) lock = lockProject(root) // `--dir` reads that directory and writes nothing here
         // P-252b: the commands that do more than a build
         if (c.name == "export") return exportCommand(s, version, classpath, p, cwd, tui)
         if (c.name == "api-dump" || c.name == "api-check") return apiCommand(s, version, classpath, c.name, p, cwd, tui)
@@ -377,9 +382,17 @@ fun requestCommand(s: Settings, version: String, classpath: String, c: Command, 
         val built = buildThroughRequest(s, version, classpath, p, c.name == "test" || p.has("--tests"), cwd, tui, debug)
         if (built.code != 0) return built.code
         val project = built.project!!
-        if (c.name == "run") return runProgram(project, built.program, p.program, built.tags)
-        if (c.name == "test") return runGoTest(project, p.program, built.tags)
-        if (c.name == "debug") return debugProgram(project, built.program, p, built.tags)
+        if (c.name == "run") return runProgram(project, built.program, p.program, built.tags, lock!!)
+        if (c.name == "test") {
+            val missing = missingTestFiles(project)
+            if (missing != null) {
+                forgetBuildRecord(project) // the next run compiles again
+                note(missing)
+                return 1
+            }
+            return runGoTest(project, p.program, built.tags)
+        }
+        if (c.name == "debug") return debugProgram(project, built.program, p, built.tags, lock!!)
         if (debug) {
             // `gokt build --debug`: the binary of the program, built for stepping
             if (built.program == null) {
@@ -394,7 +407,20 @@ fun requestCommand(s: Settings, version: String, classpath: String, c: Command, 
         note(e.message ?: "usage")
         eprintln("usage: gokt ${c.name} ${c.synopsis}  (gokt ${c.name} --help)")
         return 2
+    } finally {
+        lock?.release()
     }
+}
+
+/**
+ * P-761: every test source becomes a `_test.go` file; a `gen/` without one, before `go test`, is a build that lost the tests, which `go test` would report as
+ * `[no test files]` and pass.
+ */
+fun missingTestFiles(project: ResolvedProject): String? {
+    if (project.testSources.isEmpty() || regularFilesBelow(project.gen) { false }.any { it.endsWith("_test.go") }) return null
+    val count = project.testSources.size
+    return "no tests to run: the project has $count test source file${if (count == 1) "" else "s"} below ${project.config.testSource}, but gen/ holds no _test.go file " +
+        "(was it changed while this command ran?); run the command again"
 }
 
 /**

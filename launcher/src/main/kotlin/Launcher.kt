@@ -332,7 +332,14 @@ fun nativeBind(s: Settings, version: String, classpath: String, c: Command, args
         } catch (e: NoNativeDecision) {
             throw GoktException(e.message ?: "the working directory cannot be resolved")
         }
-        return bindCommand(s, version, classpath, p, cwd)
+        // P-761: a build beside this one reads the stubs that are written here
+        val root = try { findBuildRoot(cwd) } catch (e: GoktException) { null }
+        val lock = if (root == null || "--out" in p.flags) null else lockProject(root) // `--out` writes nothing into the project
+        try {
+            return bindCommand(s, version, classpath, p, cwd)
+        } finally {
+            lock?.release()
+        }
     } catch (e: UsageProblem) {
         note(e.message ?: "usage")
         eprintln("usage: gokt ${c.name} ${c.synopsis}  (gokt ${c.name} --help)")
