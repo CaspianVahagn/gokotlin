@@ -49,15 +49,22 @@ const val QUALIFIERS_FILE = "qualifiers.txt"
 /** A compiler-shipped extension source (P-98, ADR-0038, `ExtSources.Source`): [name] (`http`), [path] below `gokotlin-ext/`, the text and the Go packages of its header. */
 class ExtSource(val name: String, val path: String, val text: String, val goPackages: List<String>)
 
+/** The extension sources of the toolchain on [classpath] ([toolchainSources]), sorted by path; none when no entry has them. */
+fun extSourcesOf(classpath: String): List<ExtSource> =
+    toolchainSources(classpath, "gokotlin-ext").map { ExtSource(it.path.substringBefore("/"), it.path, it.text, extGoPackages(it.text)) }
+
+/** A Kotlin source that the toolchain's jars carry: [path] below its resource directory and the text. */
+class ToolchainSource(val path: String, val text: String)
+
 /**
- * The extension sources of the toolchain on [classpath]: the resources `gokotlin-ext/` of the jar (or the resource directory, a test's class path) that has them, sorted by path;
- * none when no entry has them.
+ * The Kotlin sources in the resource directory [name] (`gokotlin-ext`, `gokotlin-stdlib`) of the jar on [classpath] (or the resource directory, a test's class path) that has them,
+ * sorted by path; none when no entry has them.
  */
-fun extSourcesOf(classpath: String): List<ExtSource> {
+fun toolchainSources(classpath: String, name: String): List<ToolchainSource> {
     for (entry in classpath.split(pathListSeparator())) {
         if (entry.isEmpty()) continue
-        val index = join(entry, "gokotlin-ext", "index.txt")
-        if (isRegularFile(index)) return extSourcesFrom(readText(index)) { p -> readOrNullText(join(entry, "gokotlin-ext", p)) }
+        val index = join(entry, name, "index.txt")
+        if (isRegularFile(index)) return indexedSources(name, readText(index)) { p -> readOrNullText(join(entry, name, p)) }
         if (!entry.endsWith(".jar") || !isRegularFile(entry)) continue
         val z = try {
             openReader(entry)
@@ -67,16 +74,16 @@ fun extSourcesOf(classpath: String): List<ExtSource> {
         try {
             val texts = HashMap<String, String>()
             for (f in z.file) {
-                if (!f.name.startsWith("gokotlin-ext/") || f.name.endsWith("/")) continue
+                if (!f.name.startsWith("$name/") || f.name.endsWith("/")) continue
                 val rc = f.open()
                 try {
-                    texts[f.name.removePrefix("gokotlin-ext/")] = readAll(rc).decodeToString()
+                    texts[f.name.removePrefix("$name/")] = readAll(rc).decodeToString()
                 } finally {
                     rc.close()
                 }
             }
             val index = texts["index.txt"] ?: continue
-            return extSourcesFrom(index) { p -> texts[p] }
+            return indexedSources(name, index) { p -> texts[p] }
         } catch (e: GoError) {
             continue
         } finally {
@@ -86,12 +93,12 @@ fun extSourcesOf(classpath: String): List<ExtSource> {
     return emptyList()
 }
 
-/** The sources that [index] (`gokotlin-ext/index.txt`, one path per line) lists, read with [read], sorted by path (`ExtSources.sources`). */
-private fun extSourcesFrom(index: String, read: (String) -> String?): List<ExtSource> {
-    val out = ArrayList<ExtSource>()
+/** The sources that [index] (`<name>/index.txt`, one path per line) lists, read with [read], sorted by path (`ExtSources.sources`). */
+private fun indexedSources(name: String, index: String, read: (String) -> String?): List<ToolchainSource> {
+    val out = ArrayList<ToolchainSource>()
     for (p in index.lines().map { it.trim() }.filter { it.isNotEmpty() }.sortedWith { a, b -> a.compareTo(b) }) {
-        val text = read(p) ?: throw GoktException("extension resource missing: $p")
-        out.add(ExtSource(p.substringBefore("/"), p, text, extGoPackages(text)))
+        val text = read(p) ?: throw GoktException("toolchain resource missing: $name/$p")
+        out.add(ToolchainSource(p, text))
     }
     return out
 }
@@ -220,7 +227,11 @@ class GoBinder(
     val log: (String) -> Unit,
     /** P-435: the stubs for the IDE of the required modules ([IdeStubs]); null: none. */
     val ide: IdeStubs? = null,
+    /** P-682: the copy of `go.mod` that the Go commands in [root] read and write instead of the project's ([ModuleCopy]); null: the project's own. */
+    val modFile: String? = null,
 ) {
+    /** The `go.mod` of this binder; its `go.sum` is next to it. */
+    private val goMod = modFile ?: join(root, "go.mod")
     private val verbose = envValue("GOKT_VERBOSE") == "1"
     private val shownCacheLines = mutableSetOf<String>()
     private val shownWarnings = mutableSetOf<String>()
@@ -256,10 +267,11 @@ class GoBinder(
         if (verbose && shownCacheLines.add(line.substringAfterLast(" "))) message(line)
     }
 
-    /** The environment of a Go tool of the binder: module mode without a workspace, `-mod=mod`, the local toolchain (`GoBindings.go`). */
-    private fun goEnv(): List<String> = environ() + bindEnv + listOf("GOWORK=off", "GOFLAGS=-mod=mod", "GOTOOLCHAIN=local")
+    /** The environment of a Go tool of the binder in [dir]: module mode without a workspace, `-mod=mod` (in the project with its [modFile]), the local toolchain (`GoBindings.go`). */
+    private fun goEnv(dir: String): List<String> =
+        environ() + bindEnv + listOf("GOWORK=off", "GOFLAGS=" + (if (modFile != null && dir == root) modFileGoFlags("", modFile) else "-mod=mod"), "GOTOOLCHAIN=local")
 
-    private fun go(dir: String, args: List<String>): ToolRun = runTool(dir, "go", args, goEnv())
+    private fun go(dir: String, args: List<String>): ToolRun = runTool(dir, "go", args, goEnv(dir))
 
     private fun tagFlag(): List<String> = if (tags.isEmpty()) emptyList() else listOf("-tags=" + tags.joinToString(","))
 
@@ -402,7 +414,6 @@ class GoBinder(
     }
 
     private fun moduleListing(module: String): List<String> {
-        val goMod = join(root, "go.mod")
         val state = if (isRegularFile(goMod)) sha256Hex(readFile(goMod)) else ""
         val key = "$module\n$state"
         val known = listings[key]
@@ -739,7 +750,6 @@ class GoBinder(
 
     /** The bind JSON file of each of [packages], binding only the ones without an entry; sorted by file name (`BindingCache.bind`). */
     fun bind(packages: List<String>): List<String> {
-        val goMod = join(root, "go.mod")
         if (!isRegularFile(goMod)) throw BindProblem("no go.mod in $root")
         if (goVersion == null) throw BindProblem("cannot run go env GOVERSION")
         val modHash = sha256Hex(readFile(goMod))
@@ -879,7 +889,7 @@ class GoBinder(
         val args = listOf("-dir", root, "-out", outDir) + (if (tags.isEmpty()) emptyList() else listOf("-tags", tags.joinToString(","))) + packages
         val extra = ArrayList<String>()
         extra.add("GOWORK=off")
-        if (!envSet("GOFLAGS")) extra.add("GOFLAGS=-mod=mod")
+        if (modFile != null) extra.add("GOFLAGS=" + modFileGoFlags(envValue("GOFLAGS"), modFile)) else if (!envSet("GOFLAGS")) extra.add("GOFLAGS=-mod=mod")
         val cmd = command(exe, *args.toTypedArray())
         cmd.dir = root
         cmd.env = (environ() + bindEnv + extra).toMutableList()
@@ -924,7 +934,6 @@ class GoBinder(
     fun closureKeys(packages: List<String>): Map<String, String> {
         val flags = envValue("GOFLAGS").split(" ", "\t").filter { it.isNotBlank() }
         if (flags.any { it != "-mod=mod" && it != "-mod=readonly" } || exists(join(root, "vendor"))) return HashMap()
-        val goMod = join(root, "go.mod")
         if (!isRegularFile(goMod)) return HashMap()
         val state = sha256Hex(readFile(goMod)) + "\n" + replaceTargets().joinToString(",")
         if (state != closuresOf) {
@@ -959,12 +968,12 @@ class GoBinder(
         val tmp = mkdirTemp(work, "closure-")
         val r: ToolRun
         try {
-            val goMod = readFile(join(root, "go.mod"))
-            go.os.writeFile(join(tmp, "go.mod"), goMod, go.os.ModePerm)
-            val goSum = join(root, "go.sum")
+            val text = readFile(goMod)
+            go.os.writeFile(join(tmp, "go.mod"), text, go.os.ModePerm)
+            val goSum = join(parentOf(goMod), "go.sum")
             if (isRegularFile(goSum)) go.os.writeFile(join(tmp, "go.sum"), readFile(goSum), go.os.ModePerm)
             r = go(root, listOf("list", "-e", "-mod=mod", "-modfile=" + join(tmp, "go.mod"), "-deps") + tagFlag() + listOf("-f", format) + packages)
-            if (!readFile(join(tmp, "go.mod")).contentEquals(goMod)) return HashMap()
+            if (!readFile(join(tmp, "go.mod")).contentEquals(text)) return HashMap()
         } finally {
             removeAll(tmp)
         }
@@ -1056,7 +1065,6 @@ class GoBinder(
 
     /** `LocalReplaces.targets`: the targets of the local replaces of `go.mod`, as written, sorted (JVM order) and distinct. */
     private fun replaceTargets(): List<String> {
-        val goMod = join(root, "go.mod")
         if (!isRegularFile(goMod)) return emptyList()
         val found = ArrayList<String>()
         var inBlock = false

@@ -44,16 +44,22 @@ object GoktSyncMemory {
         }
     }.getOrNull()
 
+    /** What [workersNow] asks; a test replaces it. */
+    @Volatile internal var availableNow: () -> Long? = ::available
+
     private val told = ConcurrentHashMap.newKeySet<String>()
 
-    /** The workers for a run that starts now; null (and one balloon until memory is back) when the memory is too low. */
-    fun workersNow(project: Project, base: String): Int? {
-        val available = available()
+    /** The workers for a run that starts now; null (and one balloon with [title] and [advice], HTML, until memory is back) when the memory is too low. */
+    fun workersNow(
+        project: Project, base: String, title: String = "gokotlin: goktSync skipped",
+        advice: String = "The Go stubs may be out of date: close something and sync Gradle again, or run ./gradlew goktSync.",
+    ): Int? {
+        val available = availableNow()
         val workers = workers(available, Runtime.getRuntime().availableProcessors())
         if (workers != null) { told.remove(base); return workers }
         if (told.add(base)) NotificationGroupManager.getInstance().getNotificationGroup("gokotlin").createNotification(
-            "gokotlin: goktSync skipped",
-            "Only ${"%.1f".format((available ?: 0).toDouble() / GB)} GB of memory is available. The Go stubs may be out of date: close something and sync Gradle again, or run ./gradlew goktSync.",
+            title,
+            "Only ${"%.1f".format((available ?: 0).toDouble() / GB)} GB of memory is available. $advice",
             NotificationType.WARNING,
         ).notify(project)
         return null

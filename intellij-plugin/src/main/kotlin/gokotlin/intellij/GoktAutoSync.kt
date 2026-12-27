@@ -40,6 +40,13 @@ class GoktAutoSync(private val project: Project) : Disposable {
     fun request(dir: Path) {
         if (project.isDisposed || !GoktSettings.getInstance().runSyncOnChange) return
         if (!GoktModuleSdk.isGoktProjectDir(dir) && !java.nio.file.Files.isRegularFile(dir.resolve("go.mod"))) return
+        enqueue(dir)
+    }
+
+    /** P-683: `gokt bind` for [dir], a directory set up without Gradle ([GoktStandalone]), whatever the setting for changes says. */
+    fun bind(dir: Path) { if (!project.isDisposed) enqueue(dir) }
+
+    private fun enqueue(dir: Path) {
         val arm = synchronized(queue) { changed.add(dir); queue.request() }
         if (arm) arm()
     }
@@ -51,8 +58,16 @@ class GoktAutoSync(private val project: Project) : Disposable {
     private fun fire() {
         if (project.isDisposed) return
         val dirs = synchronized(queue) { if (queue.fire()) changed.toList().also { changed.clear() } else return }
-        val started = GoktSyncRunner.runAuto(project, dirs) {
-            if (synchronized(queue) { queue.finished() }) arm()
+        val done = { if (synchronized(queue) { queue.finished() }) arm() }
+        // P-683: a directory without Gradle gets a gokt bind, the others one goktSync after it
+        val standalone = project.service<GoktStandalone>()
+        val (own, gradle) = dirs.partition(standalone::isSetUp)
+        val started = if (own.isEmpty()) GoktSyncRunner.runAuto(project, gradle, done) else standalone.bind(own) {
+            if (gradle.isEmpty()) done()
+            else if (!GoktSyncRunner.runAuto(project, gradle, done)) {
+                synchronized(queue) { changed.addAll(gradle); queue.request() }
+                done()
+            }
         }
         if (!started) { // the sync after a Gradle import is in flight: try again later, not counted as a chain
             synchronized(queue) { changed.addAll(dirs); queue.busy() }

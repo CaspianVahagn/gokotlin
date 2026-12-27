@@ -97,162 +97,34 @@ func main() {
 	d := []float64{1.5, -2.0, 0.5}
 	rt.SortDescendingFunc(d)
 	fmt.Println(rt.ToString(d))
-	var _t3 float64
+	if len(d) == 0 {
 //line sort_descending.kt:29:15
-loop:
-//line sort_descending.kt:29:15
-	for {
-//line sort_descending.kt:29:15
-		if len(d) == 0 {
-//line sort_descending.kt:29:15
-			panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
-		}
-//line sort_descending.kt:29:15
-		best := d[0]
-//line sort_descending.kt:29:15
-		_t4 := len(d)
-//line sort_descending.kt:29:15
-		for i := 1; i < _t4; i++ {
-//line sort_descending.kt:29:15
-			v := d[i]
-//line sort_descending.kt:29:15
-			if v != v {
-//line sort_descending.kt:29:15
-				_t3 = v
-//line sort_descending.kt:29:15
-				break loop
-			}
-//line sort_descending.kt:29:15
-			if v < best {
-//line sort_descending.kt:29:15
-				best = v
-			}
-		}
-//line sort_descending.kt:29:15
-		_t3 = best
-//line sort_descending.kt:29:15
-		break
+		panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
 	}
 //line sort_descending.kt:29:5
-	fmt.Println(rt.FormatDouble(_t3))
-	var _t5 float64
+	fmt.Println(rt.FormatDouble(rt.MinFloats(d)))
+	if len(d) == 0 {
 //line sort_descending.kt:30:15
-loop2:
-//line sort_descending.kt:30:15
-	for {
-//line sort_descending.kt:30:15
-		if len(d) == 0 {
-//line sort_descending.kt:30:15
-			panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
-		}
-//line sort_descending.kt:30:15
-		best := d[0]
-//line sort_descending.kt:30:15
-		_t6 := len(d)
-//line sort_descending.kt:30:15
-		for i := 1; i < _t6; i++ {
-//line sort_descending.kt:30:15
-			v := d[i]
-//line sort_descending.kt:30:15
-			if v != v {
-//line sort_descending.kt:30:15
-				_t5 = v
-//line sort_descending.kt:30:15
-				break loop2
-			}
-//line sort_descending.kt:30:15
-			if v > best {
-//line sort_descending.kt:30:15
-				best = v
-			}
-		}
-//line sort_descending.kt:30:15
-		_t5 = best
-//line sort_descending.kt:30:15
-		break
+		panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
 	}
 //line sort_descending.kt:30:5
-	fmt.Println(rt.FormatDouble(_t5))
-	_t7 := []float64{1.0, nan, 3.0}
+	fmt.Println(rt.FormatDouble(rt.MaxFloats(d)))
+	_t3 := []float64{1.0, nan, 3.0}
 //line sort_descending.kt:31:42
-	var _t8 float64
+	if len(_t3) == 0 {
 //line sort_descending.kt:31:42
-loop3:
-//line sort_descending.kt:31:42
-	for {
-//line sort_descending.kt:31:42
-		if len(_t7) == 0 {
-//line sort_descending.kt:31:42
-			panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
-		}
-//line sort_descending.kt:31:42
-		best := _t7[0]
-//line sort_descending.kt:31:42
-		_t9 := len(_t7)
-//line sort_descending.kt:31:42
-		for i := 1; i < _t9; i++ {
-//line sort_descending.kt:31:42
-			v := _t7[i]
-//line sort_descending.kt:31:42
-			if v != v {
-//line sort_descending.kt:31:42
-				_t8 = v
-//line sort_descending.kt:31:42
-				break loop3
-			}
-//line sort_descending.kt:31:42
-			if v < best {
-//line sort_descending.kt:31:42
-				best = v
-			}
-		}
-//line sort_descending.kt:31:42
-		_t8 = best
-//line sort_descending.kt:31:42
-		break
+		panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
 	}
 //line sort_descending.kt:31:5
-	fmt.Println(rt.FormatDouble(_t8))
-	_t10 := []float64{1.0, nan, 3.0}
+	fmt.Println(rt.FormatDouble(rt.MinFloats(_t3)))
+	_t4 := []float64{1.0, nan, 3.0}
 //line sort_descending.kt:32:42
-	var _t11 float64
+	if len(_t4) == 0 {
 //line sort_descending.kt:32:42
-loop4:
-//line sort_descending.kt:32:42
-	for {
-//line sort_descending.kt:32:42
-		if len(_t10) == 0 {
-//line sort_descending.kt:32:42
-			panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
-		}
-//line sort_descending.kt:32:42
-		best := _t10[0]
-//line sort_descending.kt:32:42
-		_t12 := len(_t10)
-//line sort_descending.kt:32:42
-		for i := 1; i < _t12; i++ {
-//line sort_descending.kt:32:42
-			v := _t10[i]
-//line sort_descending.kt:32:42
-			if v != v {
-//line sort_descending.kt:32:42
-				_t11 = v
-//line sort_descending.kt:32:42
-				break loop4
-			}
-//line sort_descending.kt:32:42
-			if v > best {
-//line sort_descending.kt:32:42
-				best = v
-			}
-		}
-//line sort_descending.kt:32:42
-		_t11 = best
-//line sort_descending.kt:32:42
-		break
+		panic(rt.NewNoSuchElementException(rt.Ptr("Array is empty."), nil))
 	}
 //line sort_descending.kt:32:5
-	fmt.Println(rt.FormatDouble(_t11))
+	fmt.Println(rt.FormatDouble(rt.MaxFloats(_t4)))
 	names := []string{"pear", "apple", "fig"}
 	slices.Reverse(names)
 	fmt.Println(rt.ToString(names))
@@ -265,9 +137,9 @@ loop4:
 //line sort_descending.kt:38:19
 	best_2 := names[0]
 //line sort_descending.kt:38:19
-	_t13 := len(names)
+	_t5 := len(names)
 //line sort_descending.kt:38:19
-	for i := 1; i < _t13; i++ {
+	for i := 1; i < _t5; i++ {
 //line sort_descending.kt:38:19
 		v := names[i]
 //line sort_descending.kt:38:19
@@ -285,9 +157,9 @@ loop4:
 //line sort_descending.kt:39:19
 	best_3 := names[0]
 //line sort_descending.kt:39:19
-	_t14 := len(names)
+	_t6 := len(names)
 //line sort_descending.kt:39:19
-	for i := 1; i < _t14; i++ {
+	for i := 1; i < _t6; i++ {
 //line sort_descending.kt:39:19
 		v := names[i]
 //line sort_descending.kt:39:19
@@ -306,9 +178,9 @@ loop4:
 //line sort_descending.kt:41:19
 	best_4 := longs[0]
 //line sort_descending.kt:41:19
-	_t15 := len(longs)
+	_t7 := len(longs)
 //line sort_descending.kt:41:19
-	for i := 1; i < _t15; i++ {
+	for i := 1; i < _t7; i++ {
 //line sort_descending.kt:41:19
 		v := longs[i]
 //line sort_descending.kt:41:19

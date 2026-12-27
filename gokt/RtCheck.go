@@ -130,7 +130,7 @@ func RestoreRtRequire(root string, compiler string, gowork string) {
 		return
 	}
 //line ../../../src/main/kotlin/RtCheck.kt:49:5
-	r := rt.MakePair[int, string](RunGo(root, []string{"mod", "edit", "-require=" + RT_MODULE + "@" + compiler}))
+	r := rt.MakePair[int, string](RunGo(root, []string{"mod", "edit", "-require=" + RT_MODULE + "@" + compiler}, nil))
 	if r.First == 0 {
 //line ../../../src/main/kotlin/RtCheck.kt:50:23
 		Note("go.mod now requires " + RT_MODULE + " " + compiler + " (the generated Go imports it)")

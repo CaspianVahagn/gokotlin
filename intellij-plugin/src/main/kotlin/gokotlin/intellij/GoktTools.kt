@@ -57,6 +57,7 @@ object GoktTools {
 
     private fun dir(p: Path) = Step(p.toString()) { listOf(p) }
 
+    /** [projectDir] null: a `gokt-jvm` in the project's own tree (a checkout of gokotlin) is not looked for: a repository must not name the program that a `gokt bind` starts (P-683). */
     fun findGokt(setting: String, projectDir: Path?, ctx: ToolContext): ToolLookup {
         val steps = listOf(
             pathStep(ctx),
@@ -64,9 +65,7 @@ object GoktTools {
             dir(ctx.home.resolve(".local/bin")),
             ctx.env["GOBIN"]?.takeIf { it.isNotBlank() }?.let { dir(Path.of(it)) },
             goPathBinStep(ctx),
-            Step("cli/build/install/gokt/bin/gokt-jvm above the project", "gokt-jvm") {
-                generateSequence(projectDir) { it.parent }.map { it.resolve("cli/build/install/gokt/bin") }.toList()
-            },
+            projectDir?.let { dir -> Step("cli/build/install/gokt/bin/gokt-jvm above the project", "gokt-jvm") { generateSequence(dir) { it.parent }.map { it.resolve("cli/build/install/gokt/bin") }.toList() } },
         )
         return find(GOKT, setting, steps.filterNotNull(), ctx)
     }

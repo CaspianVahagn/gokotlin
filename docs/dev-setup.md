@@ -70,6 +70,7 @@ gokt build [--debug] [--no-cache] [--bind-transitive=<0|1>]   Kotlin to Go below
 gokt run [--no-cache] [--bind-transitive=<0|1>] [-- args...]  build, then go run
 gokt debug [--listen host:port] [--break File.kt:line]... [-- args...]   debug build and headless Delve
 gokt bind  [--sources <dir>... --work <dir>]    write the Go binding stubs (alias: stubs)
+gokt bind  --out <dir>                          the stubs and the stdlib sources to a directory outside the project, nothing into it (P-682)
 gokt test [--no-cache] [--bind-transitive=<0|1>] [-- go test flags and packages...]  build with src/test/kotlin (kotlin.test, _test.go), then go test ./... (or the packages after --)
 gokt clean [--all]                              remove gen/ and build/gokt (--all: also gokt-bind and the binding cache)
 gokt --version | --help | <command> --help

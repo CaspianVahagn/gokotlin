@@ -543,7 +543,7 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 //line ../../../src/main/kotlin/NativeBuild.kt:166:5
 	project := ResolveProject(cwd, tests, func(m string, v string, by string) string {
 //line ../../../src/main/kotlin/NativeBuild.kt:166:106
-		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by)
+		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by, nil)
 	})
 //line ../../../src/main/kotlin/NativeBuild.kt:167:9
 	if project.Root != filepath.Clean(cwd) || VerboseOutput() {
@@ -665,7 +665,7 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 	}
 	ForgetBuildRecord(project)
 	// P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
-	if !PrepareGoMod(project) {
+	if !PrepareGoMod(project, nil) {
 //line ../../../src/main/kotlin/NativeBuild.kt:205:33
 		return NewBuiltProject(1, project, nil, tags)
 	}
@@ -676,10 +676,10 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 		return NewBuiltProject(1, project, nil, tags)
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:208:5
-	WriteSourceRoots(project)
+	WriteSourceRoots(project, nil)
 	// P-253: the Go packages are bound and their stubs written here; the request names the stubs, so the JVM runs no go list and no gokt-bind. P-260: a toolchain of another
 	// version is refused here, before a JVM starts (it would refuse a request without stubs, and the stubs of this gokt do not fit its compiler)
-	binder := ProjectBinder(s, version, classpath, project, transitive, tags, goVersion)
+	binder := ProjectBinder(s, version, classpath, project, transitive, tags, goVersion, nil)
 	stubs := CompileStubs(binder, project)
 //line ../../../src/main/kotlin/NativeBuild.kt:212:17
 	if stubs == nil {
@@ -1287,7 +1287,7 @@ func BuildRequestCommand(args []string) (result int) {
 	tests := p.Has("--tests")
 	project := ResolveProject(cwd, tests, func(m string, v string, by string) string {
 //line ../../../src/main/kotlin/NativeBuild.kt:410:110
-		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by)
+		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by, nil)
 	})
 //line ../../../src/main/kotlin/NativeBuild.kt:411:9
 	transitiveFlag := TransitiveFlagOf(p)

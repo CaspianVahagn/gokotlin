@@ -34,174 +34,183 @@ const COMPILE_STUBS = "compile-stubs"
 // The binder of [project] for a build with the toolchain of [version] on [classpath]: its binding cache ([bindCacheDir], said with `GOKT_VERBOSE=1` when it is a workspace's), the
 // binder of that version ([bindEnvironment]) and the extension sources of the toolchain. The stubs follow the stdlib of their compiler, so [version] must be this `gokt`'s;
 // another one is refused in one line, exit 2 ([otherVersionStubs]; P-260: the toolchain has no binder of its own; a build is refused here, after the no-op decision and before a JVM starts).
-func ProjectBinder(s *Settings, version string, classpath string, project *ResolvedProject, transitive bool, tags []string, goVersion *string) *GoBinder {
+// With [out] (P-682) everything it writes goes there: the work files, a binding cache of its own, the copies of `go.mod` and `go.sum`.
+func ProjectBinder(s *Settings, version string, classpath string, project *ResolvedProject, transitive bool, tags []string, goVersion *string, out *BindOut) *GoBinder {
+//line ../../../src/main/kotlin/NativeBind.kt:26:9
 	if version != GOKT_VERSION {
-//line ../../../src/main/kotlin/NativeBind.kt:23:34
+//line ../../../src/main/kotlin/NativeBind.kt:26:34
 		panic(NewGoktException(OtherVersionStubs(version), 2))
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:24:5
+//line ../../../src/main/kotlin/NativeBind.kt:27:9
+	if out != nil {
+		return NewGoBinder(project.Root, out.Dir, filepath.Join(out.Dir, "cache"), transitive, project.Config.BindExtra, tags, project.BindNonNull(), BindEnvironment(s, version), goVersion, ExtSourcesOf(classpath), func(line string) {
+//line ../../../src/main/kotlin/NativeBind.kt:30:23
+			Eprintln(line)
+		}, IdeStubsOf(project), rt.Ptr(out.Module.GoMod))
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:34:5
 	cache := BindCacheDir(project.Root)
 	if VerboseOutput() && cache != filepath.Join(project.Root, "build", "gokt", "cache") {
 		Note("binding cache " + cache + " (shared by the projects of " + filepath.Join(ParentOf(ParentOf(ParentOf(cache))), "go.work") + ")")
 	}
 	return NewGoBinder(project.Root, project.Work(), cache, transitive, project.Config.BindExtra, tags, project.BindNonNull(), BindEnvironment(s, version), goVersion, ExtSourcesOf(classpath), func(line string) {
-//line ../../../src/main/kotlin/NativeBind.kt:30:19
+//line ../../../src/main/kotlin/NativeBind.kt:40:19
 		Eprintln(line)
-	}, IdeStubsOf(project))
+	}, IdeStubsOf(project), nil)
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:36:1
+//line ../../../src/main/kotlin/NativeBind.kt:46:1
 
 // P-435: the policy of the stubs for the IDE of the required modules: on unless `bind.ide: false` in `gokt.yaml` or `GOKT_IDE_STUBS=0`; the modules of the gokotlin libraries
 // (`dependencies:`, followed ones included) are left out, their Kotlin API is the one to use.
 func IdeStubsOf(project *ResolvedProject) *IdeStubs {
 	if !project.Config.BindIde || os.Getenv("GOKT_IDE_STUBS") == "0" {
-//line ../../../src/main/kotlin/NativeBind.kt:40:69
+//line ../../../src/main/kotlin/NativeBind.kt:50:69
 		return nil
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:41:39
+//line ../../../src/main/kotlin/NativeBind.kt:51:39
 	result := make([]string, 0, len(project.Libraries))
-//line ../../../src/main/kotlin/NativeBind.kt:41:39
+//line ../../../src/main/kotlin/NativeBind.kt:51:39
 	for _, it := range project.Libraries {
-//line ../../../src/main/kotlin/NativeBind.kt:41:39
+//line ../../../src/main/kotlin/NativeBind.kt:51:39
 		result = append(result, it.Module)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:41:57
+//line ../../../src/main/kotlin/NativeBind.kt:51:57
 	seen := map[string]struct{}{}
-//line ../../../src/main/kotlin/NativeBind.kt:41:57
+//line ../../../src/main/kotlin/NativeBind.kt:51:57
 	result_1 := []string{}
-//line ../../../src/main/kotlin/NativeBind.kt:41:57
+//line ../../../src/main/kotlin/NativeBind.kt:51:57
 	for _, element := range result {
-//line ../../../src/main/kotlin/NativeBind.kt:41:57
+//line ../../../src/main/kotlin/NativeBind.kt:51:57
 		if _, ok := seen[element]; !ok {
-//line ../../../src/main/kotlin/NativeBind.kt:41:57
+//line ../../../src/main/kotlin/NativeBind.kt:51:57
 			seen[element] = struct{}{}
-//line ../../../src/main/kotlin/NativeBind.kt:41:57
+//line ../../../src/main/kotlin/NativeBind.kt:51:57
 			result_1 = append(result_1, element)
 		}
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:41:68
+//line ../../../src/main/kotlin/NativeBind.kt:51:68
 	_t1 := rt.SortedOrdered(result_1)
-//line ../../../src/main/kotlin/NativeBind.kt:41:5
+//line ../../../src/main/kotlin/NativeBind.kt:51:5
 	return NewIdeStubs(_t1, IDE_PACKAGE_CAP)
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:43:1
+//line ../../../src/main/kotlin/NativeBind.kt:53:1
 
 // The files the compile reads, in the order of `ProjectLayout.sources`: the project's sources, its compiled tests, the libraries' sources.
 func CompiledSources(project *ResolvedProject) []string {
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	result := make([]string, 0, len(project.MainSources)+len(project.FixtureSources))
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	for _, x := range project.MainSources {
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	for _, x_1 := range project.FixtureSources {
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	result_1 := make([]string, 0, len(result)+len(project.TestSources))
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	for _, x := range result {
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 		result_1 = append(result_1, x)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	for _, x_2 := range project.TestSources {
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 		result_1 = append(result_1, x_2)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:45:150
+//line ../../../src/main/kotlin/NativeBind.kt:55:150
 	result_2 := []string{}
-//line ../../../src/main/kotlin/NativeBind.kt:45:150
+//line ../../../src/main/kotlin/NativeBind.kt:55:150
 	for _, it := range project.Libraries {
-//line ../../../src/main/kotlin/NativeBind.kt:45:150
+//line ../../../src/main/kotlin/NativeBind.kt:55:150
 		for _, inner := range it.Sources {
-//line ../../../src/main/kotlin/NativeBind.kt:45:150
+//line ../../../src/main/kotlin/NativeBind.kt:55:150
 			result_2 = append(result_2, inner)
 		}
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	result_3 := make([]string, 0, len(result_1)+len(result_2))
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	for _, x := range result_1 {
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 		result_3 = append(result_3, x)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 	for _, x_3 := range result_2 {
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
+//line ../../../src/main/kotlin/NativeBind.kt:55:63
 		result_3 = append(result_3, x_3)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:45:172
+//line ../../../src/main/kotlin/NativeBind.kt:55:172
 	return result_3
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:46:1
+//line ../../../src/main/kotlin/NativeBind.kt:56:1
 
 // True when the tests that this build does not compile need Go packages or extensions that the sources do not (P-173); false when that cannot be told.
 func testsBindMore(binder *GoBinder, sources []string, tests []string) (result_1 bool) {
 	if len(tests) == 0 {
-//line ../../../src/main/kotlin/NativeBind.kt:49:26
+//line ../../../src/main/kotlin/NativeBind.kt:59:26
 		return false
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:50:12
+//line ../../../src/main/kotlin/NativeBind.kt:60:12
 	defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:50:12
+//line ../../../src/main/kotlin/NativeBind.kt:60:12
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:50:12
+//line ../../../src/main/kotlin/NativeBind.kt:60:12
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line ../../../src/main/kotlin/NativeBind.kt:58:9
+//line ../../../src/main/kotlin/NativeBind.kt:68:9
 				result_1 = false
 			default:
-//line ../../../src/main/kotlin/NativeBind.kt:50:12
+//line ../../../src/main/kotlin/NativeBind.kt:60:12
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:50:12
+//line ../../../src/main/kotlin/NativeBind.kt:60:12
 	}()
 	func() {
-//line ../../../src/main/kotlin/NativeBind.kt:51:9
+//line ../../../src/main/kotlin/NativeBind.kt:61:9
 		defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:51:9
+//line ../../../src/main/kotlin/NativeBind.kt:61:9
 			if _t2 := recover(); _t2 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:51:9
+//line ../../../src/main/kotlin/NativeBind.kt:61:9
 				switch rt.ToThrowable(_t2).(type) {
 				case rt.Exception:
 				default:
-//line ../../../src/main/kotlin/NativeBind.kt:51:9
+//line ../../../src/main/kotlin/NativeBind.kt:61:9
 					panic(_t2)
 				}
 			}
-//line ../../../src/main/kotlin/NativeBind.kt:51:9
+//line ../../../src/main/kotlin/NativeBind.kt:61:9
 		}()
 		// P-229: one go list for the names of both; a problem shows in the requests
-//line ../../../src/main/kotlin/NativeBind.kt:52:33
+//line ../../../src/main/kotlin/NativeBind.kt:62:33
 		result := make([]string, 0, len(sources)+len(tests))
-//line ../../../src/main/kotlin/NativeBind.kt:52:33
+//line ../../../src/main/kotlin/NativeBind.kt:62:33
 		for _, x := range sources {
-//line ../../../src/main/kotlin/NativeBind.kt:52:33
+//line ../../../src/main/kotlin/NativeBind.kt:62:33
 			result = append(result, x)
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:52:33
+//line ../../../src/main/kotlin/NativeBind.kt:62:33
 		for _, x_1 := range tests {
-//line ../../../src/main/kotlin/NativeBind.kt:52:33
+//line ../../../src/main/kotlin/NativeBind.kt:62:33
 			result = append(result, x_1)
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:52:20
+//line ../../../src/main/kotlin/NativeBind.kt:62:20
 		binder.ResolveNames(result)
-//line ../../../src/main/kotlin/NativeBind.kt:51:9
+//line ../../../src/main/kotlin/NativeBind.kt:61:9
 	}()
-//line ../../../src/main/kotlin/NativeBind.kt:55:9
+//line ../../../src/main/kotlin/NativeBind.kt:65:9
 	own := binder.Request(sources)
 	return !own.Plus(binder.Request(tests)).Same(own)
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:63:1
+//line ../../../src/main/kotlin/NativeBind.kt:73:1
 
 // The stubs of [project]'s compile (`Gokt.compile` and `stubsOf`): in `build/gokt/bindings` (the IDE's source root), or in `build/gokt/compile-stubs` when the uncompiled tests
 // bind more (the IDE's set is written after the compile, [ideStubsAfterCompile]). Null when they cannot be made: the `@GoBlankImport` problems or `gokt: <message>` are on stderr.
@@ -209,370 +218,435 @@ func CompileStubs(binder *GoBinder, project *ResolvedProject) (result *NativeStu
 	sources := CompiledSources(project)
 	compileDir := filepath.Join(project.Work(), COMPILE_STUBS)
 	var into string
-//line ../../../src/main/kotlin/NativeBind.kt:69:20
+//line ../../../src/main/kotlin/NativeBind.kt:79:20
 	if testsBindMore(binder, sources, project.UncompiledTests) {
 		into = compileDir
 	} else {
 		if Exists(compileDir) {
-//line ../../../src/main/kotlin/NativeBind.kt:72:33
+//line ../../../src/main/kotlin/NativeBind.kt:82:33
 			rt.Check(os.RemoveAll(compileDir))
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:73:9
+//line ../../../src/main/kotlin/NativeBind.kt:83:9
 		into = filepath.Join(project.Work(), "bindings")
 	}
 	defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:75:5
+//line ../../../src/main/kotlin/NativeBind.kt:85:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:75:5
+//line ../../../src/main/kotlin/NativeBind.kt:85:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *BinderUnknown:
-//line ../../../src/main/kotlin/NativeBind.kt:84:14
+//line ../../../src/main/kotlin/NativeBind.kt:94:14
 				_t2 := e.Message()
-//line ../../../src/main/kotlin/NativeBind.kt:84:14
+//line ../../../src/main/kotlin/NativeBind.kt:94:14
 				var _t3 string
-//line ../../../src/main/kotlin/NativeBind.kt:84:14
+//line ../../../src/main/kotlin/NativeBind.kt:94:14
 				if _t2 == nil {
-//line ../../../src/main/kotlin/NativeBind.kt:84:27
+//line ../../../src/main/kotlin/NativeBind.kt:94:27
 					_t3 = "the bind module is unknown"
 				} else {
-//line ../../../src/main/kotlin/NativeBind.kt:84:14
+//line ../../../src/main/kotlin/NativeBind.kt:94:14
 					_t3 = *_t2
 				}
-//line ../../../src/main/kotlin/NativeBind.kt:84:9
+//line ../../../src/main/kotlin/NativeBind.kt:94:9
 				Note(_t3)
 				result = nil
 			case rt.Exception:
 				Note("cannot bind the Go packages: " + rt.StrString(e.Message()))
 				result = nil
 			default:
-//line ../../../src/main/kotlin/NativeBind.kt:75:5
+//line ../../../src/main/kotlin/NativeBind.kt:85:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:75:5
+//line ../../../src/main/kotlin/NativeBind.kt:85:5
 	}()
 	blank := binder.BlankImportProblems(sources, project.Root)
 	if len(blank) > 0 {
 		for _, line := range blank {
-//line ../../../src/main/kotlin/NativeBind.kt:78:33
+//line ../../../src/main/kotlin/NativeBind.kt:88:33
 			Eprintln(line)
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:79:13
+//line ../../../src/main/kotlin/NativeBind.kt:89:13
 		return nil
 	}
 	request := binder.Request(sources)
 	return NewNativeStubs(binder.StubsFor(request, into, testOnlyPackages(binder, request, project.UncompiledTests), into != compileDir))
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:93:1
+//line ../../../src/main/kotlin/NativeBind.kt:103:1
 
 // P-266 (GK-098): the Go packages that only the tests which this build does not compile import, the sources' [request] being the others; empty when there are no such tests or
 // they cannot be resolved (their `bind.nonNull` warnings are then said as before).
 func testOnlyPackages(binder *GoBinder, request *BindRequest, tests []string) (result_1 []string) {
 	if len(tests) == 0 {
-//line ../../../src/main/kotlin/NativeBind.kt:97:26
+//line ../../../src/main/kotlin/NativeBind.kt:107:26
 		return []string{}
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:98:12
+//line ../../../src/main/kotlin/NativeBind.kt:108:12
 	defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:98:12
+//line ../../../src/main/kotlin/NativeBind.kt:108:12
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:98:12
+//line ../../../src/main/kotlin/NativeBind.kt:108:12
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line ../../../src/main/kotlin/NativeBind.kt:101:9
+//line ../../../src/main/kotlin/NativeBind.kt:111:9
 				result_1 = []string{}
 			default:
-//line ../../../src/main/kotlin/NativeBind.kt:98:12
+//line ../../../src/main/kotlin/NativeBind.kt:108:12
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:98:12
+//line ../../../src/main/kotlin/NativeBind.kt:108:12
 	}()
 	_t2 := binder.Request(tests).Packages
-//line ../../../src/main/kotlin/NativeBind.kt:99:40
+//line ../../../src/main/kotlin/NativeBind.kt:109:40
 	result := []string{}
-//line ../../../src/main/kotlin/NativeBind.kt:99:40
+//line ../../../src/main/kotlin/NativeBind.kt:109:40
 	for _, it := range _t2 {
-//line ../../../src/main/kotlin/NativeBind.kt:99:40
+//line ../../../src/main/kotlin/NativeBind.kt:109:40
 		if !slices.Contains(request.Packages, it) {
-//line ../../../src/main/kotlin/NativeBind.kt:99:40
+//line ../../../src/main/kotlin/NativeBind.kt:109:40
 			result = append(result, it)
 		}
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:99:40
+//line ../../../src/main/kotlin/NativeBind.kt:109:40
 	return result
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:106:1
+//line ../../../src/main/kotlin/NativeBind.kt:116:1
 
 // P-173 (`Gokt.testStubsAfterBuild`): after a compile without the tests, `build/gokt/bindings` gets the stubs of the sources and the tests, when the tests need more. Best effort:
 // a package of the tests that cannot be bound leaves the stubs as they are (said with `GOKT_VERBOSE=1`).
 func IdeStubsAfterCompile(binder *GoBinder, project *ResolvedProject) {
 	tests := project.UncompiledTests
 	if len(tests) == 0 {
-//line ../../../src/main/kotlin/NativeBind.kt:111:26
+//line ../../../src/main/kotlin/NativeBind.kt:121:26
 		return
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:112:5
+//line ../../../src/main/kotlin/NativeBind.kt:122:5
 	defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:112:5
+//line ../../../src/main/kotlin/NativeBind.kt:122:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:112:5
+//line ../../../src/main/kotlin/NativeBind.kt:122:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line ../../../src/main/kotlin/NativeBind.kt:117:13
+//line ../../../src/main/kotlin/NativeBind.kt:127:13
 				if VerboseOutput() {
-//line ../../../src/main/kotlin/NativeBind.kt:117:30
+//line ../../../src/main/kotlin/NativeBind.kt:127:30
 					Note("the stubs of the tests were not written: " + rt.StrString(e.Message()))
 				}
 			default:
-//line ../../../src/main/kotlin/NativeBind.kt:112:5
+//line ../../../src/main/kotlin/NativeBind.kt:122:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:112:5
+//line ../../../src/main/kotlin/NativeBind.kt:122:5
 	}()
 	sources := binder.Request(CompiledSources(project))
 	all := sources.Plus(binder.Request(tests))
 	if !all.Same(sources) {
-//line ../../../src/main/kotlin/NativeBind.kt:115:40
+//line ../../../src/main/kotlin/NativeBind.kt:125:40
 		binder.StubsFor(all, filepath.Join(project.Work(), "bindings"), []string{}, true)
 	}
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:120:1
+//line ../../../src/main/kotlin/NativeBind.kt:130:1
 
 // The binder's failure as `Gokt.stubs` says it: `gokt: <message>` for an unknown binder, `gokt: cannot bind the Go packages: <message>` else.
 func bindFailure(e rt.Exception) int {
 	if rt.Is[*BinderUnknown](e) || rt.Is[*GoktException](e) {
-//line ../../../src/main/kotlin/NativeBind.kt:123:56
+//line ../../../src/main/kotlin/NativeBind.kt:133:56
 		_t1 := e.Message()
-//line ../../../src/main/kotlin/NativeBind.kt:123:56
+//line ../../../src/main/kotlin/NativeBind.kt:133:56
 		var _t2 string
-//line ../../../src/main/kotlin/NativeBind.kt:123:56
+//line ../../../src/main/kotlin/NativeBind.kt:133:56
 		if _t1 == nil {
-//line ../../../src/main/kotlin/NativeBind.kt:123:69
+//line ../../../src/main/kotlin/NativeBind.kt:133:69
 			_t2 = "the bind module is unknown"
 		} else {
-//line ../../../src/main/kotlin/NativeBind.kt:123:56
+//line ../../../src/main/kotlin/NativeBind.kt:133:56
 			_t2 = *_t1
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:123:51
+//line ../../../src/main/kotlin/NativeBind.kt:133:51
 		Note(_t2)
 	} else {
-//line ../../../src/main/kotlin/NativeBind.kt:123:104
+//line ../../../src/main/kotlin/NativeBind.kt:133:104
 		Note("cannot bind the Go packages: " + rt.StrString(e.Message()))
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:124:5
+//line ../../../src/main/kotlin/NativeBind.kt:134:5
 	return 1
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:128:1
+//line ../../../src/main/kotlin/NativeBind.kt:138:1
 
 // `gokt bind` / `gokt stubs` (P-252c; `Gokt.stubs` of the JVM until then): the Go binding stubs of the project in `build/gokt/bindings` without compiling, the IDE's set: the
 // sources' and the tests' (P-173), or the sources' alone with a warning when only the packages of the tests cannot be bound. The directory goes to stdout. With
-// `--sources <dir>... --work <dir>` the stubs of loose sources ([bindLooseSources], the repository's golden cases). [version] and [classpath] are the toolchain's: the stubs are
+// `--out <dir>` (P-682) they go to `<dir>/bindings`, with the stdlib sources and the lists of source directories next to them, and nothing is written into the project
+// ([BindOut]). With `--sources <dir>... --work <dir>` the stubs of loose sources ([bindLooseSources], the repository's golden cases). [version] and [classpath] are the toolchain's: the stubs are
 // this `gokt`'s, so they must be of its version.
 func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand, cwd string) (result_2 int) {
 	transitiveFlag := TransitiveFlagOf(p)
 	tagFlag := TagFlagOf(p)
 	sourceDirs := p.All("--sources")
+	outFlag, ok := p.Flags["--out"]
 	if len(sourceDirs) > 0 {
-		work, ok := p.Flags["--work"]
-//line ../../../src/main/kotlin/NativeBind.kt:138:20
-		if !ok {
-//line ../../../src/main/kotlin/NativeBind.kt:138:41
+		if ok {
+//line ../../../src/main/kotlin/NativeBind.kt:150:30
+			panic(NewUsageProblem("gokt bind --out is for a project; the stubs of --sources go to --work <dir>"))
+		}
+//line ../../../src/main/kotlin/NativeBind.kt:151:20
+		work, ok_1 := p.Flags["--work"]
+//line ../../../src/main/kotlin/NativeBind.kt:151:20
+		if !ok_1 {
+//line ../../../src/main/kotlin/NativeBind.kt:151:41
 			panic(NewUsageProblem("gokt bind --sources needs --work <dir>"))
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:139:67
+//line ../../../src/main/kotlin/NativeBind.kt:152:67
 		result := make([]string, 0, len(sourceDirs))
-//line ../../../src/main/kotlin/NativeBind.kt:139:67
+//line ../../../src/main/kotlin/NativeBind.kt:152:67
 		for _, it := range sourceDirs {
-//line ../../../src/main/kotlin/NativeBind.kt:139:67
+//line ../../../src/main/kotlin/NativeBind.kt:152:67
 			result = append(result, ResolveAgainst(cwd, it))
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:139:9
+//line ../../../src/main/kotlin/NativeBind.kt:152:9
 		return BindLooseSources(s, version, classpath, result, ResolveAgainst(cwd, work), ResolveTransitive(transitiveFlag, NewGoktYaml("src/main/kotlin", "src/test/kotlin", nil, []string{}, []string{}, []string{}, nil, []*GoktDependency{}, nil, 0, true, true), func(k string) string {
-//line ../../../src/main/kotlin/NativeBind.kt:139:189
+//line ../../../src/main/kotlin/NativeBind.kt:152:189
 			return os.Getenv(k)
 		}))
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:141:5
+//line ../../../src/main/kotlin/NativeBind.kt:154:5
+	var out *BindOut
+//line ../../../src/main/kotlin/NativeBind.kt:154:19
+	if ok {
+//line ../../../src/main/kotlin/NativeBind.kt:154:46
+		out = OpenBindOut(FindBuildRoot(cwd), ResolveAgainst(cwd, outFlag))
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:155:24
+	var _t1 *ModuleCopy
+//line ../../../src/main/kotlin/NativeBind.kt:155:24
+	if out != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:155:24
+		_t1 = out.Module
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:155:5
+	var modFile *string
+//line ../../../src/main/kotlin/NativeBind.kt:155:32
+	if _t1 != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:155:32
+		modFile = rt.Ptr(_t1.GoMod)
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:156:9
+	if out != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:156:33
+		out.Module.Open()
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:157:5
 	project := ResolveProject(cwd, false, func(m string, v string, by string) string {
-//line ../../../src/main/kotlin/NativeBind.kt:141:106
-		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by)
+//line ../../../src/main/kotlin/NativeBind.kt:157:115
+		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by, modFile)
 	})
-//line ../../../src/main/kotlin/NativeBind.kt:142:9
+//line ../../../src/main/kotlin/NativeBind.kt:158:9
+	if out != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:158:33
+		out.Module.Settle(project.Libraries)
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:159:9
 	if project.Root != filepath.Clean(cwd) || VerboseOutput() {
-//line ../../../src/main/kotlin/NativeBind.kt:142:56
+//line ../../../src/main/kotlin/NativeBind.kt:159:56
 		Note("project " + project.Root)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:143:5
+//line ../../../src/main/kotlin/NativeBind.kt:160:5
 	tags := BuildTags(tagFlag, project.Config)
 	transitive := ResolveTransitive(transitiveFlag, project.Config, func(k string) string {
-//line ../../../src/main/kotlin/NativeBind.kt:144:88
+//line ../../../src/main/kotlin/NativeBind.kt:161:88
 		return os.Getenv(k)
 	})
-//line ../../../src/main/kotlin/NativeBind.kt:145:5
-	binder := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion())
-	if !PrepareGoMod(project) {
-//line ../../../src/main/kotlin/NativeBind.kt:146:33
+//line ../../../src/main/kotlin/NativeBind.kt:162:5
+	binder := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion(), out)
+	if !PrepareGoMod(project, modFile) {
+//line ../../../src/main/kotlin/NativeBind.kt:163:42
 		return 1
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:147:5
+//line ../../../src/main/kotlin/NativeBind.kt:164:5
 	defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:147:5
-		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:147:5
-			switch e := rt.ToThrowable(_t1).(type) {
+//line ../../../src/main/kotlin/NativeBind.kt:164:5
+		if _t2 := recover(); _t2 != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:164:5
+			switch e := rt.ToThrowable(_t2).(type) {
 			case rt.Exception:
-//line ../../../src/main/kotlin/NativeBind.kt:173:9
+//line ../../../src/main/kotlin/NativeBind.kt:196:9
 				result_2 = bindFailure(e)
 			default:
-//line ../../../src/main/kotlin/NativeBind.kt:147:5
-				panic(_t1)
+//line ../../../src/main/kotlin/NativeBind.kt:164:5
+				panic(_t2)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:147:5
+//line ../../../src/main/kotlin/NativeBind.kt:164:5
 	}()
-	WriteSourceRoots(project)
-	into := filepath.Join(project.Work(), "bindings")
+	var _t3 *string
+//line ../../../src/main/kotlin/NativeBind.kt:165:40
+	if out != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:165:40
+		_t3 = rt.Ptr(out.Dir)
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:165:9
+	WriteSourceRoots(project, _t3)
+	var _t4 string
+//line ../../../src/main/kotlin/NativeBind.kt:166:30
+	if out == nil {
+//line ../../../src/main/kotlin/NativeBind.kt:166:45
+		_t4 = project.Work()
+	} else {
+//line ../../../src/main/kotlin/NativeBind.kt:166:30
+		_t4 = out.Dir
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:166:9
+	into := filepath.Join(_t4, "bindings")
 	sources := CompiledSources(project)
 	tests := project.UncompiledTests
 	if len(tests) > 0 {
 		func() {
-//line ../../../src/main/kotlin/NativeBind.kt:153:13
+//line ../../../src/main/kotlin/NativeBind.kt:170:13
 			defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:153:13
-				if _t2 := recover(); _t2 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:153:13
-					switch rt.ToThrowable(_t2).(type) {
+//line ../../../src/main/kotlin/NativeBind.kt:170:13
+				if _t5 := recover(); _t5 != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:170:13
+					switch rt.ToThrowable(_t5).(type) {
 					case rt.Exception:
 					default:
-//line ../../../src/main/kotlin/NativeBind.kt:153:13
-						panic(_t2)
+//line ../../../src/main/kotlin/NativeBind.kt:170:13
+						panic(_t5)
 					}
 				}
-//line ../../../src/main/kotlin/NativeBind.kt:153:13
+//line ../../../src/main/kotlin/NativeBind.kt:170:13
 			}()
 			// P-229: one go list for the names of both; a problem shows below
-//line ../../../src/main/kotlin/NativeBind.kt:154:37
+//line ../../../src/main/kotlin/NativeBind.kt:171:37
 			result_1 := make([]string, 0, len(sources)+len(tests))
-//line ../../../src/main/kotlin/NativeBind.kt:154:37
+//line ../../../src/main/kotlin/NativeBind.kt:171:37
 			for _, x := range sources {
-//line ../../../src/main/kotlin/NativeBind.kt:154:37
+//line ../../../src/main/kotlin/NativeBind.kt:171:37
 				result_1 = append(result_1, x)
 			}
-//line ../../../src/main/kotlin/NativeBind.kt:154:37
+//line ../../../src/main/kotlin/NativeBind.kt:171:37
 			for _, x_1 := range tests {
-//line ../../../src/main/kotlin/NativeBind.kt:154:37
+//line ../../../src/main/kotlin/NativeBind.kt:171:37
 				result_1 = append(result_1, x_1)
 			}
-//line ../../../src/main/kotlin/NativeBind.kt:154:24
+//line ../../../src/main/kotlin/NativeBind.kt:171:24
 			binder.ResolveNames(result_1)
-//line ../../../src/main/kotlin/NativeBind.kt:153:13
+//line ../../../src/main/kotlin/NativeBind.kt:170:13
 		}()
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:158:9
+//line ../../../src/main/kotlin/NativeBind.kt:175:9
 	own := binder.Request(sources)
 	if len(tests) == 0 {
 		binder.StubsFor(own, into, []string{}, true)
 	} else {
 		func() {
-//line ../../../src/main/kotlin/NativeBind.kt:162:13
+//line ../../../src/main/kotlin/NativeBind.kt:179:13
 			defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:162:13
-				if _t3 := recover(); _t3 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:162:13
-					switch e := rt.ToThrowable(_t3).(type) {
+//line ../../../src/main/kotlin/NativeBind.kt:179:13
+				if _t6 := recover(); _t6 != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:179:13
+					switch e := rt.ToThrowable(_t6).(type) {
 					case rt.Exception:
 						// a problem of the sources themselves fails the command
 						binder.StubsFor(own, into, []string{}, true)
 						Note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: " + rt.StrString(e.Message()))
 					default:
-//line ../../../src/main/kotlin/NativeBind.kt:162:13
-						panic(_t3)
+//line ../../../src/main/kotlin/NativeBind.kt:179:13
+						panic(_t6)
 					}
 				}
-//line ../../../src/main/kotlin/NativeBind.kt:162:13
+//line ../../../src/main/kotlin/NativeBind.kt:179:13
 			}()
 			binder.StubsFor(own.Plus(binder.Request(tests)), into, []string{}, true)
-//line ../../../src/main/kotlin/NativeBind.kt:162:13
+//line ../../../src/main/kotlin/NativeBind.kt:179:13
 		}()
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:169:9
+//line ../../../src/main/kotlin/NativeBind.kt:186:9
 	EnsureDir(into)
+	if out != nil {
+		WriteStdlib(classpath, filepath.Join(out.Dir, "stdlib"))
+		WriteIfChanged(filepath.Join(out.Dir, "sources.txt"), SourcesText(project))
+		lacking := out.Module.Lacking()
+		if lacking != nil {
+//line ../../../src/main/kotlin/NativeBind.kt:191:34
+			Note(*lacking)
+		}
+	}
+//line ../../../src/main/kotlin/NativeBind.kt:193:9
 	fmt.Println(into)
 	return 0
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:176:1
+//line ../../../src/main/kotlin/NativeBind.kt:199:1
 
 // The line for a toolchain of [version] whose stubs this `gokt` cannot write (they follow that compiler's stdlib and its `gokt-bind`).
 func OtherVersionStubs(version string) string {
 	return "this gokt (" + GOKT_GO_VERSION + ") writes the stubs of gokotlin " + GOKT_GO_VERSION + ", the compiler is gokotlin " + GoVersionOf(version) + ": use gokt " + GoVersionOf(version) + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + GoVersionOf(version) + ")"
 }
 
-//line ../../../src/main/kotlin/NativeBind.kt:180:1
+//line ../../../src/main/kotlin/NativeBind.kt:203:1
 
 // The scratch Go module of loose sources (`GoBindings` without a module): an empty module, so that the standard library resolves offline.
 const LOOSE_MODULE = "module goldencase\n\ngo 1.26\n"
 
-//line ../../../src/main/kotlin/NativeBind.kt:185:1
+//line ../../../src/main/kotlin/NativeBind.kt:208:1
 
 // `gokt bind --sources <dir>... --work <dir>`: the stubs of the Kotlin files below [dirs] (each sorted, in the order given) in `<work>/bindings`, bound in the scratch module
 // `<work>/module` ([LOOSE_MODULE], rewritten when it differs) with the cache `<work>/cache`. Loose sources have no `gokt.yaml`: no `bind.extra`, `bind.nonNull` or tags.
 func BindLooseSources(s *Settings, version string, classpath string, dirs []string, work string, transitive bool) (result int) {
 	if version != GOKT_VERSION {
-//line ../../../src/main/kotlin/NativeBind.kt:189:34
+//line ../../../src/main/kotlin/NativeBind.kt:212:34
 		panic(NewGoktException(OtherVersionStubs(version), 1))
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:190:5
+//line ../../../src/main/kotlin/NativeBind.kt:213:5
 	for _, d := range dirs {
-//line ../../../src/main/kotlin/NativeBind.kt:190:25
+//line ../../../src/main/kotlin/NativeBind.kt:213:25
 		if !IsDirectory(d) {
-//line ../../../src/main/kotlin/NativeBind.kt:190:42
+//line ../../../src/main/kotlin/NativeBind.kt:213:42
 			panic(NewGoktException("--sources "+d+" is not a directory", 1))
 		}
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:191:24
+//line ../../../src/main/kotlin/NativeBind.kt:214:24
 	sources := []string{}
-//line ../../../src/main/kotlin/NativeBind.kt:191:24
+//line ../../../src/main/kotlin/NativeBind.kt:214:24
 	for _, it := range dirs {
-//line ../../../src/main/kotlin/NativeBind.kt:191:24
+//line ../../../src/main/kotlin/NativeBind.kt:214:24
 		for _, inner := range KotlinFiles(it) {
-//line ../../../src/main/kotlin/NativeBind.kt:191:24
+//line ../../../src/main/kotlin/NativeBind.kt:214:24
 			sources = append(sources, inner)
 		}
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:192:5
+//line ../../../src/main/kotlin/NativeBind.kt:215:5
 	module := filepath.Join(work, "module")
 	EnsureDir(module)
 	goMod := filepath.Join(module, "go.mod")
 	if !IsRegularFile(goMod) || ReadText(goMod) != LOOSE_MODULE {
-//line ../../../src/main/kotlin/NativeBind.kt:195:67
+//line ../../../src/main/kotlin/NativeBind.kt:218:67
 		WriteText(goMod, LOOSE_MODULE)
 	}
-//line ../../../src/main/kotlin/NativeBind.kt:196:5
+//line ../../../src/main/kotlin/NativeBind.kt:219:5
 	binder := NewGoBinder(module, work, filepath.Join(work, "cache"), transitive, []string{}, []string{}, []string{}, BindEnvironment(s, version), GoToolchainVersion(), ExtSourcesOf(classpath), func(line string) {
-//line ../../../src/main/kotlin/NativeBind.kt:198:19
+//line ../../../src/main/kotlin/NativeBind.kt:221:19
 		Eprintln(line)
-	}, nil)
+	}, nil, nil)
 	defer func() {
-//line ../../../src/main/kotlin/NativeBind.kt:200:5
+//line ../../../src/main/kotlin/NativeBind.kt:223:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBind.kt:200:5
+//line ../../../src/main/kotlin/NativeBind.kt:223:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line ../../../src/main/kotlin/NativeBind.kt:207:9
+//line ../../../src/main/kotlin/NativeBind.kt:230:9
 				result = bindFailure(e)
 			default:
-//line ../../../src/main/kotlin/NativeBind.kt:200:5
+//line ../../../src/main/kotlin/NativeBind.kt:223:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBind.kt:200:5
+//line ../../../src/main/kotlin/NativeBind.kt:223:5
 	}()
 	into := filepath.Join(work, "bindings")
 	binder.StubsFor(binder.Request(sources), into, []string{}, false)

@@ -64,8 +64,11 @@ class GoktContext(
     /** P-483: what the other selections of a program with `@file:GoBuild` files need from the files of this one. */
     var variantDemand: VariantDemand? = null
 
-    /** P-497: the constants that [gokotlin.backend.lower.RangeValueLowering] put for `isEmpty()` in inlined bodies; [InlinedConstantConditions] drops the branches they decide. Lookups only. */
-    val decidedByRanges: MutableSet<org.jetbrains.kotlin.ir.expressions.IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+    /**
+     * The constants that a pass put in inlined bodies: [gokotlin.backend.lower.RangeValueLowering] for `isEmpty()` (P-497), the first [InlinedConstantConditions] for type tests
+     * (P-663). The second [InlinedConstantConditions] drops the branches they decide. Lookups only.
+     */
+    val decidedInInlinedBody: MutableSet<org.jetbrains.kotlin.ir.expressions.IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
     /** P-453: there is an external test package and `internal` is not exported ([ExternalTests.apply]). */
     var internalUnexported = false

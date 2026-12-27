@@ -297,6 +297,9 @@ public inline fun <K, V> MapLike<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Long
 public inline fun <K, V> MapLike<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().maxOf(selector)
 
 @OverloadResolutionByLambdaReturnType
+public inline fun <K, V> MapLike<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Float): Float = entryWalk().maxOf(selector)
+
+@OverloadResolutionByLambdaReturnType
 public inline fun <K, V> MapLike<K, V>.minOf(selector: (Map.Entry<K, V>) -> Int): Int = entryWalk().minOf(selector)
 
 @OverloadResolutionByLambdaReturnType
@@ -306,6 +309,9 @@ public inline fun <K, V> MapLike<K, V>.minOf(selector: (Map.Entry<K, V>) -> Long
 public inline fun <K, V> MapLike<K, V>.minOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().minOf(selector)
 
 @OverloadResolutionByLambdaReturnType
+public inline fun <K, V> MapLike<K, V>.minOf(selector: (Map.Entry<K, V>) -> Float): Float = entryWalk().minOf(selector)
+
+@OverloadResolutionByLambdaReturnType
 public inline fun <K, V> MapLike<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Int): Int? = entryWalk().maxOfOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
@@ -313,3 +319,6 @@ public inline fun <K, V> MapLike<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <K, V> MapLike<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Double): Double? = entryWalk().maxOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> MapLike<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Float): Float? = entryWalk().maxOfOrNull(selector)

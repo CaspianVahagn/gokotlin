@@ -149,3 +149,20 @@ A subclass embeds the instantiated base struct (Go allows `WrapperBase[int]` and
 and the base `init` call (`initWrapper(&i.WrapperBase, n)`, the type arguments are inferred from the first argument) are the non-generic forms. The marker method is declared on the generic base (`func (w *WrapperBase[T]) isWrapper()`)
 and promoted. `x is IntWrapper` / `x as Wrapper<Int>` are `rt.Is[*IntWrapper]` / `rt.As[Wrapper[int]]`; the Go type carries the type argument, so `Sub<String>` is not a `Wrapper<Int>` (stricter than the JVM, as for `Box`).
 `is Wrapper<*>` stays reported (Q113). Generic members of open classes stay reported (Q12).
+
+## Addendum (P-662): `Unit` as a result and as a value
+
+Accepted by the owner on 2026-12-27. P-648 made a list of `Unit` a `[]struct{}`; this settles what else of `Unit` compiles.
+
+Built:
+
+- **A lambda without a value where a function type with a type parameter as its result is expected.** With `fun <T> run2(f: () -> T): T`, `run2 { println() }` has `T = Unit`: the lambda is a `func() struct{}` that ends with
+  `return struct{}{}`. A function value of type `() -> Unit` (a `func()`) in such a place gets an adapter, as for `() -> Any`. A lambda in any other place stays a `func()` without a result, and so does an inlined one.
+  A result that nobody reads makes no variable.
+- **The small gaps of `Unit` as a value:** `==` and `!=`, `toString()` and `hashCode()`, `arrayOf(Unit)`.
+
+Not built; each stays a diagnostic (Won't fix list):
+
+- **`Unit?`.** The box `*struct{}` would fit the rule for `T?`, but Go does not say whether two pointers to a `struct{}` are equal, so every comparison would go through the value, and a `x?.let { println(it) }` that nobody reads has to
+  stay a statement. About 70 places of the compiler ask for `Unit`; code that works today would be at risk for a type that hardly anybody writes on purpose.
+- **A map with `Unit` values.** `map[string]struct{}` is the Go type of a set, and `rt` prints and compares it as one.

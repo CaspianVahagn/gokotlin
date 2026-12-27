@@ -8299,6 +8299,7 @@ class IrToGo(
                     val same = Call(Selector(Ident(imports.use(Templates.RT)), "Same"), listOf(l, r), pos = p)
                     return if (kind.op == "!=") Unary("!", same, p) else same
                 }
+                if (nullIndex < 0 && functionComparison(c, args)) return null
                 if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code)"); return null }
             }
             if (kind.unary) {
@@ -8548,6 +8549,14 @@ class IrToGo(
             unsupported(v, "comparison with a function value that is made here: " +
                 (if (wrapped) "a function value used as another function type is a new Go wrapper" else "a bound or adapted function reference (`obj::method`) is a new Go func value each time") +
                 ", which equals no other value, while Kotlin may find it equal. Keep the function value in a `val` and use that `val` here and where it is stored (P-461)")
+            return true
+        }
+
+        /** P-461: reports and is true for `a == b`, `a === b` of two function values: Go compares no funcs, `rt.Equals` does it for an `Any`. */
+        private fun functionComparison(c: IrCall, args: List<IrExpression>): Boolean {
+            if (args.size != 2 || !args.all { FuncTypes.isFunctionType(it.type) || it.type.classFqName?.asString()?.startsWith("kotlin.reflect.KFunction") == true }) return false
+            unsupported(c, "comparison of two function values: Go has no `==` of funcs. Give one of them the type `Any` (`val x: Any = f; x == g`), or keep them in a list (`g in listOf(f)`): " +
+                "both compare the identity of the function (P-461)")
             return true
         }
 

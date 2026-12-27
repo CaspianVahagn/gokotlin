@@ -20,6 +20,7 @@ dependencies {
     intellijPlatform {
         if (localIde != null) local(localIde) else intellijIdeaUltimate(providers.gradleProperty("platformVersion").get())
         bundledPlugin("org.jetbrains.kotlin")
+        testBundledPlugin("com.intellij.gradle") // a real Gradle sync around a directory without Gradle (P-683)
         testFramework(TestFrameworkType.Platform)
     }
     testImplementation("junit:junit:4.13.2")
@@ -43,4 +44,5 @@ intellijPlatform {
 tasks.test {
     // the scripted Delve test needs the repository root (tests/e2e) and the installed gokt (./gradlew :cli:installDist)
     systemProperty("gokt.repoRoot", rootDir.parentFile.absolutePath)
+    gradle.gradleHomeDir?.let { systemProperty("gokt.gradleHome", it.absolutePath) }
 }

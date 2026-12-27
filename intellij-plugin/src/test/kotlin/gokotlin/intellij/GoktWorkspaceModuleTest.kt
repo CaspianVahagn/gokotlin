@@ -1,54 +1,34 @@
 package gokotlin.intellij
 
-import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.application.runWriteAction
-import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.fileEditor.impl.text.TextEditorProvider
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ex.ProjectManagerEx
-import com.intellij.openapi.projectRoots.ProjectJdkTable
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.ProjectFileIndex
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
-import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.PsiDocumentManager
-import com.intellij.psi.PsiManager
-import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.testFramework.HeavyPlatformTestCase
-import com.intellij.testFramework.IndexingTestUtil
+import com.intellij.openapi.extensions.ExtensionPointName
+import com.intellij.platform.backend.workspace.WorkspaceModel
+import com.intellij.platform.backend.workspace.WorkspaceModelSerializerHook
+import com.intellij.platform.workspace.jps.entities.ModuleEntity
+import com.intellij.platform.workspace.storage.EntityStorage
+import com.intellij.platform.workspace.storage.SerializationResult
+import com.intellij.platform.workspace.storage.impl.serialization.EntityStorageSerializerImpl
+import com.intellij.workspaceModel.ide.impl.WorkspaceModelCacheSerializer
 import com.intellij.testFramework.PlatformTestUtil
-import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
 import com.intellij.ui.EditorNotificationPanel
 import com.intellij.ui.EditorNotificationProvider
-import org.jetbrains.kotlin.analysis.api.permissions.KaAllowAnalysisOnEdt
-import org.jetbrains.kotlin.analysis.api.permissions.allowAnalysisOnEdt
-import org.jetbrains.kotlin.idea.references.mainReference
-import org.jetbrains.kotlin.psi.KtFile
-import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * P-465 spike (ADR-0067): what the IDE model without Gradle rests on. A module made through the workspace model ([addWorkspaceModule]) with the
+ * ADR-0067 (P-465, P-683): what the IDE model without Gradle rests on. A module made through the workspace model ([GoktWorkspaceModules]) with the
  * compiler arguments of ADR-0010 is analysed like a Gradle-imported one, owns its sources inside another module's content, and is not written
  * to the project. The stubs are written by hand in the shape of `gokt bind`, the stdlib is the repository's `stdlib/src`.
  */
-@OptIn(KaAllowAnalysisOnEdt::class)
-class GoktWorkspaceModuleTest : HeavyPlatformTestCase() {
-    override fun tearDown() {
-        try {
-            runWriteAction {
-                val table = ProjectJdkTable.getInstance()
-                table.getSdksOfType(GoktSdkType.getInstance()).forEach { table.removeJdk(it) }
-            }
-        } finally {
-            super.tearDown()
-        }
-    }
-
+class GoktWorkspaceModuleTest : GoktAnalysisTestCase() {
     private val main = """
         import go.os.getgid
         import gokotlin.text.graphemes
@@ -78,7 +58,7 @@ class GoktWorkspaceModuleTest : HeavyPlatformTestCase() {
     /** A project directory with `.genki/`, and its work directory (stubs, stdlib) outside of it. */
     private inner class Fixture {
         val outer: Path = createTempDirectory().toPath()
-        val work: Path = createTempDirectory().toPath()
+        val work: Path = Files.createDirectories(GoktWorkDirectory.parent().resolve(createTempDirectory().name)) // where the plugin knows its modules by
         val sources: Path = write(outer.resolve(".genki/src/main/kotlin/Main.kt"), main).parent
         val stubs: Path = write(work.resolve("bindings/go/os.kt"), stub).parent.parent
         val stdlib: Path = work.resolve("stdlib")
@@ -91,38 +71,12 @@ class GoktWorkspaceModuleTest : HeavyPlatformTestCase() {
             listOf(outer, work).forEach { VfsUtil.markDirtyAndRefresh(false, true, true, vf(it)) }
         }
 
-        fun addModule(p: Project, name: String = "gokt-genki") = addWorkspaceModule(p, name, listOf(sources, stubs, stdlib))
-    }
+        fun spec(name: String = "gokt-genki") = GoktModuleSpec(name, listOf(sources, stubs, stdlib).map { GoktRoot(it) })
 
-    private fun write(path: Path, text: String): Path {
-        Files.createDirectories(path.parent)
-        return Files.writeString(path, text)
-    }
-
-    private fun vf(p: Path): VirtualFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(p) ?: error("no $p")
-
-    private fun settle(p: Project) {
-        PsiDocumentManager.getInstance(p).commitAllDocuments()
-        IndexingTestUtil.waitUntilIndexesAreReady(p)
-    }
-
-    private fun errors(p: Project, path: Path): List<String> {
-        settle(p)
-        val psi = PsiManager.getInstance(p).findFile(vf(path))!!
-        val doc = PsiDocumentManager.getInstance(p).getDocument(psi)!!
-        val editor = EditorFactory.getInstance().createEditor(doc, p)
-        try {
-            val infos = CodeInsightTestFixtureImpl.instantiateAndRun(psi, editor, IntArray(0), false)
-            return infos.filter { it.severity >= HighlightSeverity.ERROR }.sortedBy { it.startOffset }.map { it.description }
-        } finally {
-            EditorFactory.getInstance().releaseEditor(editor)
+        fun addModule(p: Project, arguments: List<String>? = GoktWorkspaceModules.ARGUMENTS): Module {
+            GoktWorkspaceModules.apply(p, listOf(spec()), arguments = arguments)
+            return ModuleManager.getInstance(p).findModuleByName("gokt-genki")!!
         }
-    }
-
-    private fun targets(p: Project, path: Path, name: String): Set<Path?> = allowAnalysisOnEdt {
-        val psi = PsiManager.getInstance(p).findFile(vf(path)) as KtFile
-        PsiTreeUtil.findChildrenOfType(psi, KtNameReferenceExpression::class.java).filter { it.getReferencedName() == name }
-            .map { ref -> ref.mainReference.resolve()?.containingFile?.virtualFile?.toNioPath() }.toSet()
     }
 
     fun testAnalysisAsInAGradleImportedProject() {
@@ -151,7 +105,7 @@ class GoktWorkspaceModuleTest : HeavyPlatformTestCase() {
     /** The control: without the arguments the same module is red, so the facet is what carries them. */
     fun testTheArgumentsComeFromTheFacet() {
         val f = Fixture()
-        addWorkspaceModule(project, "gokt-genki", listOf(f.sources, f.stubs, f.stdlib), arguments = null)
+        f.addModule(project, arguments = null)
         val found = errors(project, f.file)
         assertTrue("$found", found.size > expected.size)
         assertTrue("$found", "[VALUE_CLASS_WITHOUT_JVM_INLINE_ANNOTATION]" in found)
@@ -190,11 +144,31 @@ class GoktWorkspaceModuleTest : HeavyPlatformTestCase() {
     /** Two projects in one window, each with its own copy of the stubs and the stdlib. */
     fun testTwoProjects() {
         val projects = listOf(Fixture(), Fixture())
-        projects.forEachIndexed { i, f -> f.addModule(project, "gokt-$i") }
+        GoktWorkspaceModules.apply(project, projects.mapIndexed { i, f -> f.spec("gokt-$i") })
         projects.forEachIndexed { i, f ->
             assertEquals(expected, errors(project, f.file))
             assertEquals(setOf(f.stdlib.resolve("kotlin/Io.kt")), targets(project, f.file, "println"))
             assertEquals("gokt-$i", ProjectFileIndex.getInstance(project).getModuleForFile(vf(f.stdlib.resolve("kotlin/Io.kt")))?.name)
         }
+    }
+
+    /**
+     * The IDE keeps the model of the whole project in a cache: an entity source that the cache cannot write would cost the project its cache. The platform's hooks take our module
+     * out (so the plugin adds it at every open), and what is left can be written and read.
+     */
+    fun testTheModuleDoesNotKeepTheIdeFromCachingTheProject() {
+        createModule("outer")
+        Fixture().addModule(project)
+        fun modules(s: EntityStorage) = s.entities(ModuleEntity::class.java).map { it.name }.toSet()
+        val model = WorkspaceModel.getInstance(project)
+        assertTrue("gokt-genki" in modules(model.currentSnapshot))
+        val hooks = ExtensionPointName<WorkspaceModelSerializerHook>("com.intellij.workspaceModel.serializerHook").extensionList
+        val snapshot = hooks.fold(model.currentSnapshot) { s, hook -> hook.beforeSerialization(s) }
+        val serializer = EntityStorageSerializerImpl(WorkspaceModelCacheSerializer.PluginAwareEntityTypesResolver, model.getVirtualFileUrlManager(), null, "test")
+        val file = createTempDirectory().toPath().resolve("cache.data")
+        val result = serializer.serializeCache(file, snapshot)
+        if (result is SerializationResult.Fail) throw AssertionError("not written", result.problem)
+        val again = modules(serializer.deserializeCache(file).getOrThrow()!!)
+        assertTrue("$again", "outer" in again && "gokt-genki" !in again)
     }
 }

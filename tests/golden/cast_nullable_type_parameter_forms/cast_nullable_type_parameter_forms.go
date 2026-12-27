@@ -620,12 +620,12 @@ func main() {
 	})
 //line cast_nullable_type_parameter_forms.kt:48:3
 	T("isT", func() any {
-//line cast_nullable_type_parameter_forms.kt:48:146
+//line cast_nullable_type_parameter_forms.kt:48:154
 		NewV("a")
-//line cast_nullable_type_parameter_forms.kt:48:179
+//line cast_nullable_type_parameter_forms.kt:48:187
 		NewD(1)
 //line cast_nullable_type_parameter_forms.kt:48:223
-		return strconv.FormatBool(true) + "truefalse" + strconv.FormatBool(false) + "true" + strconv.FormatBool(true) + "true" + strconv.FormatBool(true) + strconv.FormatBool(true) + strconv.FormatBool(true) + strconv.FormatBool(true) + strconv.FormatBool(true)
+		return "truetruefalsefalsetruetruetruetruetruetruetruetrue"
 	})
 //line cast_nullable_type_parameter_forms.kt:49:3
 	T("asT", func() any {

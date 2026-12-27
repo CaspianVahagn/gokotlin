@@ -332,11 +332,11 @@ fun compareGoVersions(a: String, b: String): Int {
 
 // ---- go commands
 
-/** The exit code (127: `go` cannot be started) and the standard output followed by the standard error of [args] run in [dir] (`GoModDownload.run`): `GOWORK=off`, `GOFLAGS=-mod=mod` unless set. */
-fun runGo(dir: String, args: List<String>): Pair<Int, String> {
+/** The exit code (127: `go` cannot be started) and the standard output followed by the standard error of [args] run in [dir] (`GoModDownload.run`): `GOWORK=off`, `GOFLAGS=-mod=mod` unless set; with [modFile] (P-682) the command uses that copy of `go.mod`. */
+fun runGo(dir: String, args: List<String>, modFile: String? = null): Pair<Int, String> {
     val cmd = command("go", *args.toTypedArray())
     cmd.dir = dir
-    cmd.env = (environ() + goToolEnv(true)).toMutableList()
+    cmd.env = (environ() + goToolEnv(true) + (if (modFile == null) emptyList() else listOf("GOFLAGS=" + modFileGoFlags(getenv("GOFLAGS"), modFile)))).toMutableList()
     val out = Buffer()
     val err = Buffer()
     cmd.stdout = out
@@ -375,10 +375,10 @@ private fun jsonText(body: String): String = try {
 
 /**
  * The directory of [module] at [version] in the Go module cache (`GoModDownload.fetch`): `go mod download -json <module>@<version>` in [root], so that `GOPROXY`, `GOFLAGS`,
- * `GONOSUMDB`, `GOMODCACHE` and the checksum database of the user apply. [by] names who required it.
+ * `GONOSUMDB`, `GOMODCACHE` and the checksum database of the user apply. [by] names who required it; [modFile] as for [runGo].
  */
-fun goModDownloadDir(root: String, module: String, version: String, by: String): String {
-    val r = runGo(root, listOf("mod", "download", "-json", "$module@$version"))
+fun goModDownloadDir(root: String, module: String, version: String, by: String, modFile: String? = null): String {
+    val r = runGo(root, listOf("mod", "download", "-json", "$module@$version"), modFile)
     val out = r.second
     val dirMatch = jsonDir.findStringSubmatch(out)
     val errorMatch = jsonError.findStringSubmatch(out)
@@ -427,10 +427,11 @@ class GoModSync(val direct: List<String>, val indirect: List<String>) {
 /**
  * The `require` lines that the libraries need in the project's `go.mod` (ADR-0045 #5, P-238): a module that every library marks `// indirect` and the project lacks is appended in a
  * block of its own; the others go through one `go mod edit -require=...`. Nothing is written when `go.mod` holds them already.
+ * With [modFile] (P-682) that copy is completed instead of the project's `go.mod`.
  */
-fun syncGoMod(root: String, libraries: List<ResolvedLibrary>): GoModSync {
+fun syncGoMod(root: String, libraries: List<ResolvedLibrary>, modFile: String? = null): GoModSync {
     if (libraries.isEmpty()) return GoModSync(emptyList(), emptyList())
-    val goMod = join(root, "go.mod")
+    val goMod = modFile ?: join(root, "go.mod")
     val text = readText(goMod)
     val have = HashMap<String, String>() // lookups only
     for (r in goModRequirements(text)) have[r.module] = r.version
@@ -443,7 +444,7 @@ fun syncGoMod(root: String, libraries: List<ResolvedLibrary>): GoModSync {
     val appended = append.map { it.module }.toSet()
     val edit = missing.filter { it.module !in appended }
     if (edit.isNotEmpty()) {
-        val r = runGo(root, listOf("mod", "edit") + edit.map { "-require=${it.module}@${it.version}" })
+        val r = runGo(root, listOf("mod", "edit") + edit.map { "-require=${it.module}@${it.version}" }, modFile)
         if (r.first != 0) throw GoktException("cannot add the requirements ${edit.joinToString(", ") { "${it.module}@${it.version}" }} of the dependencies to go.mod: ${r.second.trim()}")
     }
     if (append.isNotEmpty()) {
@@ -488,16 +489,17 @@ fun sumsComplete(goMod: String, goSum: String, modules: List<String>): Boolean {
 /**
  * P-238 (GK-080): the checksums of the libraries' Go modules before any of their packages is named or bound: `go mod download <module>...` when [force] (`go.mod` was just
  * written) or `go.sum` lacks one ([sumsComplete]). True when it ran; a [GoktException] of one line when that fails.
+ * With [modFile] (P-682) that copy and the `go.sum` next to it.
  */
-fun completeSums(root: String, libraries: List<ResolvedLibrary>, force: Boolean): Boolean {
+fun completeSums(root: String, libraries: List<ResolvedLibrary>, force: Boolean, modFile: String? = null): Boolean {
     if (libraries.isEmpty()) return false
-    val goMod = readText(join(root, "go.mod"))
+    val goMod = readText(modFile ?: join(root, "go.mod"))
     val modules = wantedModules(goMod, libraries).map { it.module }
     if (modules.isEmpty()) return false
-    val sumFile = join(root, "go.sum")
+    val sumFile = join(if (modFile == null) root else parentOf(modFile), "go.sum")
     val sum = if (isRegularFile(sumFile)) readText(sumFile) else ""
     if (!force && sumsComplete(goMod, sum, modules)) return false
-    val r = runGo(root, listOf("mod", "download") + modules)
+    val r = runGo(root, listOf("mod", "download") + modules, modFile)
     if (r.first != 0) {
         val lines = r.second.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val first = if (lines.isEmpty()) "go mod download exited with ${r.first}" else lines[0].removePrefix("go: ")
@@ -526,15 +528,16 @@ private fun readOrNull(file: String): String? = try {
 
 /**
  * The libraries' modules in `go.mod` and their checksums in `go.sum` before a compile (`Gokt.prepareGoMod`, P-145, P-238): [syncGoMod], then [completeSums], each change said
- * in one line. False when they cannot be completed (the problem is said).
+ * in one line. False when they cannot be completed (the problem is said). With [modFile] (P-682) the copies are completed; what they got is said at the end ([ModuleCopy.lacking]).
  */
-fun prepareGoMod(project: ResolvedProject): Boolean {
+fun prepareGoMod(project: ResolvedProject, modFile: String? = null): Boolean {
     if (project.libraries.isEmpty()) return true
     try {
-        val sync = syncGoMod(project.root, project.libraries)
+        val sync = syncGoMod(project.root, project.libraries, modFile)
         val goSum = join(project.root, "go.sum")
         val before = readOrNull(goSum)
-        val downloaded = completeSums(project.root, project.libraries, sync.changed)
+        val downloaded = completeSums(project.root, project.libraries, sync.changed, modFile)
+        if (modFile != null) return true
         // said after the download, so that a failure is the one line of its exception
         if (sync.changed) note("go.mod now requires " + goModChange(sync))
         else if (downloaded && readOrNull(goSum) != before) note("go.sum now lists the checksums of the dependencies' Go modules")
@@ -591,9 +594,9 @@ fun completeGoMod(root: String, tests: Boolean, tags: List<String>): String? {
         if (offline) "\n  (offline: the modules must be in the Go module cache; run `go mod tidy` or the build again when the Go proxy can be reached)" else ""
 }
 
-/** `build/gokt/dependencies.txt`: the source directories of the libraries, one per line, for the IDE (`Dependencies.writeSourceRoots`); removed without libraries, written only on a change. */
-fun writeSourceRoots(project: ResolvedProject) {
-    val file = join(project.work, "dependencies.txt")
+/** `build/gokt/dependencies.txt`: the source directories of the libraries, one per line, for the IDE (`Dependencies.writeSourceRoots`); removed without libraries, written only on a change. [into]: another directory (P-682). */
+fun writeSourceRoots(project: ResolvedProject, into: String? = null) {
+    val file = join(into ?: project.work, "dependencies.txt")
     if (project.libraries.isEmpty()) {
         if (exists(file)) remove(file)
         return

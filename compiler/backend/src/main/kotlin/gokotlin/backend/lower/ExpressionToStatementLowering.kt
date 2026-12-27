@@ -1229,8 +1229,10 @@ private class FunctionLowering(
     }
 
     private fun exitIfNot(cond: IrExpression, w: IrDoWhileLoop): IrStatement {
+        val leave = IrBreakImpl(cond.startOffset, cond.endOffset, builtIns.nothingType, w)
+        if (cond is IrConst && cond.value == false) return leave // P-663: `do { } while (x is Int)` of an inlined `String`
         val exit = IrWhenImpl(cond.startOffset, cond.endOffset, builtIns.unitType, IrStatementOrigin.IF)
-        exit.branches += IrBranchImpl(cond.startOffset, cond.endOffset, not(cond), IrBreakImpl(cond.startOffset, cond.endOffset, builtIns.nothingType, w))
+        exit.branches += IrBranchImpl(cond.startOffset, cond.endOffset, not(cond), leave)
         return exit
     }
 

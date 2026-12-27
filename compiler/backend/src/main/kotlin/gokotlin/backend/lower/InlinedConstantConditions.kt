@@ -5,9 +5,11 @@ import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationBase
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -25,11 +27,16 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
+import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.util.isSubclassOf
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import java.util.Collections
@@ -52,6 +59,9 @@ import java.util.IdentityHashMap
  * the literal `null`. Go has no type for `nil` on both sides of `==`, nor as the argument that a type parameter is inferred from. This run decides what a literal `null`
  * decides (`== null`, `===`, `is`, and with them `when`, `?.`, `?:`, `while`), keeps what an operand does as statements before, and gives the operand of `!!`, which must
  * fail at run time, a variable of its type. It folds no other comparison.
+ *
+ * P-663: the first run decides `a is C`, `a !is C`, `a == b` and `a === b` of a type parameter that the inliner replaced, by the types of the values ([instance], [neverEqual]): the smart
+ * casts of a branch that cannot run (`if (a is Double) a + 1.0` with an `Int`) have no Go. An operand that is more than a read is still evaluated.
  */
 class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
@@ -69,10 +79,24 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
 
     private companion object {
         val TEMPORARIES = setOf(IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER)
+        /** The types that a primitive is a value of too. */
+        val WIDER = setOf("kotlin.Any", "kotlin.Number", "kotlin.Comparable", "kotlin.CharSequence")
+        val COLLECTIONS = listOf("List", "Set", "Map", "Collection", "MutableList", "MutableSet", "MutableMap", "MutableCollection").map { "kotlin.collections.$it" }.toSet()
         val NO_NULL = setOf("String", "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char").map { "kotlin.$it" }.toSet()
     }
 
     private class Folder(private val ctx: GoktContext, private val assigned: Set<IrValueSymbol>, private val nulls: Boolean) : IrElementTransformerVoid() {
+        private val kit = IrKit(ctx)
+
+        /** The walk is in the body of an inlined function: a test the user wrote on a value of a known type stays, with its warning (`staticTypeTest` in `IrToGo`). */
+        private var inInlinedBody = false
+
+        override fun visitInlinedFunctionBlock(inlinedBlock: IrInlinedFunctionBlock): IrExpression {
+            val outer = inInlinedBody
+            inInlinedBody = true
+            return super.visitInlinedFunctionBlock(inlinedBlock).also { inInlinedBody = outer }
+        }
+
         /** The function or property initializer the walk is in: the parent of a variable this pass makes. */
         private var parent: IrDeclarationParent? = null
 
@@ -92,6 +116,9 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         /** Constants this pass made (identity): a literal `true` in a branch that is not in the set is the user's, or fir2ir's `else`. */
         private val folded: MutableSet<IrExpression> = Collections.newSetFromMap(IdentityHashMap())
 
+        /** The blocks that this run made of what a decided condition does and the result; [decidedAfter] looks whether that is a constant of [folded]. */
+        private val evaluated: MutableSet<IrExpression> = Collections.newSetFromMap(IdentityHashMap())
+
         /** The results that replaced a decided `when` and never complete (`return`, `break`, `throw`, ...). */
         private val wrappers: MutableSet<IrStatement> = Collections.newSetFromMap(IdentityHashMap())
         /** The subset of [jumps] that never completes because it throws (enclosing code never runs): a `return` of an inlined block still completes the block's call. */
@@ -105,10 +132,27 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             val b = ctx.irBuiltIns
             if (nulls) return nullCall(expression)
             if (symbol == b.booleanNotSymbol) {
-                val v = args.singleOrNull()?.let(::decided) ?: return expression
-                return made(expression, !v)
+                val a = args.singleOrNull() ?: return expression
+                decided(a)?.let { return made(expression, !it) }
+                val (before, value) = decidedAfter(a) ?: return expression
+                return after(expression, before, made(expression, !decided(value)!!))
+            }
+            if (inInlinedBody && args.size == 2 && (symbol == b.eqeqSymbol || symbol == b.eqeqeqSymbol)) {
+                val x = if (isNull(args[0])) args[1]!! else args[0]!!
+                if ((isNull(args[0]) || isNull(args[1])) && isRead(x) && isNonNullCollection(x)) return made(expression, false)
+            }
+            if (inInlinedBody && symbol == b.eqeqeqSymbol && args.size == 2) {
+                val (x, y) = args.map { it!! }
+                if (!neverSame(x, y)) return expression
+                if (valueType(x).isMarkedNullable() && valueType(y).isMarkedNullable()) return if (isRead(x) && isRead(y)) kit.and(isNullCall(x), isNullCall(y), expression) else expression
+                return after(expression, listOf(x, y).filterNot(::isRead), made(expression, false))
             }
             val op = compareOp(expression) ?: return expression
+            if (inInlinedBody && op == ConstCompare.Op.EQ && args.size == 2) {
+                val (x, y) = args.map { it!! }
+                neverEqual(x, y)?.let { return after(expression, it, made(expression, false)) }
+                if (equalAsNulls(x, y)) return kit.and(isNullCall(x), isNullCall(y), expression)
+            }
             if (op == ConstCompare.Op.EQ && args.size == 2 && ((isNull(args[0]) && neverNull(args[1])) || (isNull(args[1]) && neverNull(args[0])))) return made(expression, false)
             val l = args.getOrNull(0)?.let(::resolve) ?: return expression
             val r = args.getOrNull(1)?.let(::resolve) ?: return expression
@@ -132,7 +176,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             // P-488: the first condition is decided, and an operand of it does something first: that runs before the `when`
             expression.branches.firstOrNull()?.condition?.let(::decidedAfter)?.let { (before, value) ->
                 expression.branches[0].condition = value
-                return block(expression, expression.type, before + decideWhen(expression))
+                return block(expression, expression.type, before + decideWhen(expression)).also { wrappers += it; evaluated += it }
             }
             when (expression.origin) {
                 IrStatementOrigin.ANDAND -> return logical(expression, andand = true)
@@ -161,10 +205,9 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             return expression
         }
 
-        /** A `while` over a condition that a literal `null` decides to be false has no body that runs. */
+        /** A `while` over a condition that is decided to be false has no body that runs. */
         override fun visitWhileLoop(loop: IrWhileLoop): IrExpression {
             loop.transformChildrenVoid(this)
-            if (!nulls) return loop
             if (decided(loop.condition) == false) return IrBlockImpl(loop.startOffset, loop.endOffset, loop.type, null)
             // the condition does something and is false: that runs once
             val (before, value) = decidedAfter(loop.condition) ?: return loop
@@ -176,10 +219,126 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             expression.transformChildrenVoid(this)
             // P-496: the smart cast of a value that a test found null (`if (x == null) println(x)`): `null`, no read of a Go pointer as an `any`
             if (expression.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isNull(expression.typeOperand) && isStable(expression.argument)) return IrConstImpl.constNull(expression.startOffset, expression.endOffset, ctx.irBuiltIns.nothingNType)
-            if (!nulls || (expression.operator != IrTypeOperator.INSTANCEOF && expression.operator != IrTypeOperator.NOT_INSTANCEOF) || TypeMapper.isTypeParam(expression.typeOperand)) return expression
+            if ((expression.operator != IrTypeOperator.INSTANCEOF && expression.operator != IrTypeOperator.NOT_INSTANCEOF) || TypeMapper.isTypeParam(expression.typeOperand)) return expression
+            if (!nulls) {
+                if (!inInlinedBody) return expression
+                val holds = instance(valueType(expression.argument), expression.typeOperand) ?: return expression
+                return after(expression, listOf(expression.argument).filterNot(::isRead), made(expression, holds == (expression.operator == IrTypeOperator.INSTANCEOF)))
+            }
             val before = literalNull(expression.argument) ?: return expression
             return after(expression, before, made(expression, expression.typeOperand.isMarkedNullable() == (expression.operator == IrTypeOperator.INSTANCEOF)))
         }
+
+        /** P-663: the type of the value that [e] reads: `Double` of the `a: Any` of an inlined body that was given `1.0`, else the type of [e]. */
+        private fun valueType(e: IrExpression, depth: Int = 0): IrType {
+            val source = when (e) {
+                is IrGetValue -> temporaryValue(e)
+                is IrTypeOperatorCall -> e.argument.takeIf { e.operator == IrTypeOperator.IMPLICIT_CAST }
+                is IrReturnableBlock -> returned(e) // what an inlined lambda gives
+                else -> null
+            }
+            if (source == null || depth > 16 || isPrimitive(e.type)) return e.type
+            return valueType(source, depth + 1).takeIf { it.classFqName != null && it.classFqName?.asString() !in WIDER && !it.isNothing() && !TypeMapper.isNull(it) } ?: e.type
+        }
+
+        private fun isPrimitive(t: IrType): Boolean = !t.isMarkedNullable() && t.classFqName?.asString() in NO_NULL
+
+        /** Whether a value of the type [value] is an instance of [tested], when the two types decide it (P-663); null when only the value does. */
+        private fun instance(value: IrType, tested: IrType): Boolean? {
+            val v = value.classFqName?.asString() ?: return null
+            val t = tested.classFqName?.asString() ?: return null
+            val nullable = value.isMarkedNullable()
+            // an array keeps its element type at run time: `Array<Int>` is no `Array<String>`
+            if (v == "kotlin.Array" && t == v) return null
+            val holds = when {
+                v in NO_NULL -> when (t) {
+                    v, "kotlin.Any", "kotlin.Comparable" -> true
+                    "kotlin.Number" -> v in TypeMapper.NUMBER_CLASSES
+                    "kotlin.CharSequence" -> v == "kotlin.String"
+                    else -> false
+                }
+                t in NO_NULL -> if (v in WIDER || isStub(value)) return null else false
+                isStub(value) || isStub(tested) -> return null
+                else -> {
+                    val from = value.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+                    val to = tested.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+                    if (from.isSubclassOf(to)) true else if (isNever(from, v, to, t)) false else return null
+                }
+            }
+            return if (!nullable) holds else if (!holds && !tested.isMarkedNullable()) false else null
+        }
+
+        /**
+         * No value of the type [from] is a [to]. The classes of the standard library say less about their supertypes than Kotlin's (`ArrayDeque` is a `MutableList` there,
+         * `StringBuilder` a `CharSequence`): of those only what holds in Kotlin too is answered.
+         */
+        private fun isNever(from: IrClass, v: String, to: IrClass, t: String): Boolean = when {
+            // a list, a set and a map are three things
+            v in COLLECTIONS && t in COLLECTIONS -> kindOf(v).intersect(kindOf(t)).isEmpty()
+            // a class has one superclass
+            from.kind != ClassKind.INTERFACE && to.kind != ClassKind.INTERFACE -> !to.isSubclassOf(from)
+            // a class of the program implements no collection
+            !inLibraryPackage(from) -> from.modality == Modality.FINAL || t in COLLECTIONS
+            !inLibraryPackage(to) -> from.modality == Modality.FINAL || v in COLLECTIONS
+            else -> t in COLLECTIONS && (v == "kotlin.Pair" || v == "kotlin.Triple" || from.isSubclassOf(ctx.irBuiltIns.throwableClass.owner))
+        }
+
+        private fun kindOf(collection: String): Set<String> = collection.substringAfterLast('.').removePrefix("Mutable").let { if (it == "Collection") setOf("List", "Set") else setOf(it) }
+
+        /** An enum or a value class: the program cannot give it an `equals`. */
+        private fun hasFixedEquals(t: IrType): Boolean = t.classOrNull?.takeIf { it.isBound }?.owner?.let { (it.kind == ClassKind.ENUM_CLASS || it.isValue) && !GoStub.isStubClass(it) } == true
+
+        /** A type of a Go package: `time.Duration` is a Go integer of its own. */
+        private fun isStub(t: IrType): Boolean = t.classOrNull?.takeIf { it.isBound }?.owner?.let(GoStub::isStubClass) == true
+
+        /**
+         * P-663: `a == b` of two values that are never equal, because one is a primitive and the other a value of another type: what the operands do before the answer `false`.
+         * Null when they may be equal, and when an `equals` of the program would run. Two nullable ones are equal when both are null.
+         */
+        private fun neverEqual(l: IrExpression, r: IrExpression): List<IrStatement>? {
+            val a = valueType(l)
+            val b = valueType(r)
+            val x = a.classFqName?.asString() ?: return null
+            val y = b.classFqName?.asString() ?: return null
+            if (x == y || a.isMarkedNullable() && b.isMarkedNullable() || isNull(l) || isNull(r) || a.isNothing() || b.isNothing()) return null
+            val apart = neverSame(l, r) && comparesIdentityOrClass(a) || x in NO_NULL && (y in NO_NULL || y !in WIDER && y != "kotlin.Nothing" && !isStub(b)) || y in NO_NULL && (x in COLLECTIONS || hasFixedEquals(a))
+            return if (apart) listOf(l, r).filterNot(::isRead) else null
+        }
+
+        /** A collection that the program declared as not null: a nil slice or map from Go is an empty one (ADR-0019), so `x == null` of an inlined `x: Any?` is false. */
+        private fun isNonNullCollection(e: IrExpression): Boolean = valueType(e).let { !it.isMarkedNullable() && it.classFqName?.asString() in COLLECTIONS }
+
+        /** P-663: `a === b` of two values that are never one object, or both null: `o === S` of an `inline fun f(o: Any)` that was given another object. Go has no `==` of two pointer types. */
+        private fun neverSame(l: IrExpression, r: IrExpression): Boolean {
+            if (isNull(l) || isNull(r)) return false
+            val a = valueType(l).makeNotNull()
+            val b = valueType(r).makeNotNull()
+            return !a.isNothing() && !b.isNothing() && (instance(a, b) == false || instance(b, a) == false)
+        }
+
+        /** The `equals` of a value of the final class [t] is that of `Any` or of a data class: false for a value of another class, and nothing of the program runs. */
+        private fun comparesIdentityOrClass(t: IrType): Boolean {
+            val c = t.classOrNull?.takeIf { it.isBound }?.owner ?: return false
+            if (c.modality != Modality.FINAL || inLibraryPackage(c) || GoStub.isStubClass(c)) return false
+            val f = c.declarations.filterIsInstance<IrSimpleFunction>().singleOrNull { f -> f.name.asString() == "equals" && f.overriddenSymbols.isNotEmpty() && f.parameters.size == 2 } ?: return false
+            val real = if (f.isFakeOverride) f.resolveFakeOverride() ?: return false else f
+            return (real.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Any" || real === f && f.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER
+        }
+
+        /** Two nullable primitives of different types (`Int?` and `Long?`), read from variables: equal when both are null. */
+        private fun equalAsNulls(l: IrExpression, r: IrExpression): Boolean {
+            val a = valueType(l)
+            val b = valueType(r)
+            return a.isMarkedNullable() && b.isMarkedNullable() && a.classFqName != b.classFqName && a.classFqName?.asString() in NO_NULL && b.classFqName?.asString() in NO_NULL && isRead(l) && isRead(r)
+        }
+
+        private fun isNullCall(e: IrExpression): IrExpression = IrCallImpl(e.startOffset, e.endOffset, ctx.irBuiltIns.booleanType, ctx.irBuiltIns.eqeqSymbol, 0, IrStatementOrigin.EQEQ, null).also {
+            it.arguments[0] = e
+            it.arguments[1] = IrConstImpl.constNull(e.startOffset, e.endOffset, ctx.irBuiltIns.nothingNType)
+        }
+
+        /** An expression that does nothing: a constant or the read of a variable (one of a `lateinit` may throw). */
+        private fun isRead(e: IrExpression): Boolean = e is IrConst || e is IrGetValue && (e.symbol.owner as? IrVariable)?.isLateinit != true || e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && isRead(e.argument)
 
         override fun visitStringConcatenation(expression: IrStringConcatenation): IrExpression {
             expression.transformChildrenVoid(this)
@@ -224,16 +383,24 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
 
         /** A block that does something and then is a constant this pass made: what it does, and the constant. */
         private fun decidedAfter(e: IrExpression): Pair<List<IrStatement>, IrExpression>? {
-            if (!nulls || e !is IrContainerExpression || e is IrReturnableBlock) return null
-            val last = (e.statements.lastOrNull() as? IrExpression)?.takeIf { it in folded } ?: return null
-            return e.statements.dropLast(1) to last
+            if (e !is IrContainerExpression || e is IrReturnableBlock || !nulls && e !in evaluated) return null
+            val last = e.statements.lastOrNull() as? IrExpression ?: return null
+            if (isFolded(last)) return e.statements.dropLast(1) to last
+            val (before, value) = decidedAfter(last) ?: return null // `val o = make(); { S; false }`
+            return e.statements.dropLast(1) + before to value
         }
 
         /** [value] after [before], what the operands it replaces do. */
-        private fun after(at: IrExpression, before: List<IrStatement>, value: IrExpression): IrExpression = if (before.isEmpty()) value else block(at, value.type, before + value)
+        private fun after(at: IrExpression, before: List<IrStatement>, value: IrExpression): IrExpression = if (before.isEmpty()) value else block(at, value.type, before + value).also { evaluated += it }
 
         private fun block(at: IrExpression, type: IrType, statements: List<IrStatement>): IrExpression =
-            IrBlockImpl(at.startOffset, at.endOffset, type, null).also { it.statements += statements }
+            IrBlockImpl(at.startOffset, at.endOffset, type, null).also { it.statements += flat(statements) }
+
+        /** A block that this pass made, as the last of [statements], is its statements. */
+        private fun flat(statements: List<IrStatement>): List<IrStatement> {
+            val last = statements.lastOrNull()
+            return if (last is IrBlock && (last in evaluated || last in wrappers)) statements.dropLast(1) + flat(last.statements) else statements
+        }
 
         private fun typedNull(at: IrExpression, type: IrType, before: List<IrStatement>): IrExpression? {
             val owner = parent ?: return null
@@ -403,6 +570,11 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             return null
         }
 
+        /** A condition of reads and comparisons: it does nothing and cannot fail (a division could). */
+        private fun comparesReads(e: IrExpression): Boolean = isRead(e) || e is IrCall &&
+            (e.symbol == ctx.irBuiltIns.booleanNotSymbol || e.symbol == ctx.irBuiltIns.eqeqeqSymbol || compareOp(e) != null) &&
+            e.arguments.all { it != null && comparesReads(it) && (isPrimitive(it.type) || isNull(it) || e.arguments.any(::isNull)) }
+
         /** `a && c` is `when { a -> c; true -> false }`, `a || c` is `when { a -> true; true -> c }`. */
         private fun logical(w: IrWhen, andand: Boolean): IrExpression {
             val a = w.branches.firstOrNull()?.condition ?: return w
@@ -410,21 +582,32 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 w.branches[0].condition = value
                 return block(w, w.type, before + logical(w, andand))
             }
-            val aTrue = decided(a) ?: return w
             if (w.branches.size != 2) return w
             // the operand that is still undecided: `c` of `a && c` is the first branch's result, `c` of `a || c` the second's
             val c = (if (andand) w.branches[0] else w.branches[1]).result
+            val aTrue = decided(a) ?: return when (decided(c)) { // P-663: `a && true` is `a`, `a || true` is `true` when `a` does nothing
+                null -> w
+                andand -> a
+                else -> if (comparesReads(a)) made(w, !andand) else w
+            }
             return if (aTrue == andand) c else made(w, !andand)
         }
 
         private fun made(at: IrExpression, v: Boolean): IrExpression {
             val c = IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.booleanType, IrConstKind.Boolean, v)
             folded += c
+            if (!nulls) ctx.decidedInInlinedBody += c // for the second run: what an inlined function returns meets the condition of its caller after [ReturnableBlocks] only
             return c
         }
 
+        private fun isFolded(e: IrExpression): Boolean = e in folded || nulls && e in ctx.decidedInInlinedBody
+
         /** The decided branch's result in place of the whole `when`, typed as the `when` was (a `Unit` `when` takes any statement). */
-        private fun asResult(w: IrWhen, result: IrExpression): IrExpression {
+        private fun asResult(w: IrWhen, branch: IrExpression): IrExpression {
+            // the braces of the branch: a block around one expression is that expression, one of statements joins the statements around the `when`
+            val only = ((branch as? IrBlock)?.takeIf { it !is IrReturnableBlock && it.origin == null }?.statements?.singleOrNull() as? IrExpression)?.takeIf { it.type == branch.type }
+            val result = only ?: branch
+            if (result is IrBlock && result !is IrReturnableBlock && result.origin == null) wrappers += result
             if (result.type.isNothing()) { jumps += result; if (result is IrThrow) throws += result }
             if (result.type == w.type) return result
             return IrBlockImpl(w.startOffset, w.endOffset, w.type, null).also {
@@ -438,7 +621,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
 
         /** The value of a condition this pass has decided: a constant it made, or a read of an inlined parameter that holds a constant. */
         private fun decided(c: IrExpression): Boolean? {
-            if (c is IrConst) return if (c in folded || nulls && c in ctx.decidedByRanges) c.value as? Boolean else null
+            if (c is IrConst) return if (isFolded(c)) c.value as? Boolean else null
             if (c is IrContainerExpression) return decidedBlock(c)
             if (c is IrReturn) return decided(c.value)
             val r = resolve(c) ?: return null
@@ -466,7 +649,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
 
         /**
          * P-448 (NG-010): [e] reads an inlined parameter of a nullable type (`s: String?`) that was given a value of a type that is never null and has no null in Go either
-         * ([noNull]: `f()` with the default `s: String? = DEFAULT`, `f(name)`): `s == null` is decided. The read runs nothing, and what the argument itself does stays with the variable. A class or a collection is compared as it is (`x != nil`).
+         * ([noNull]: `f()` with the default `s: String? = DEFAULT`, `f(name)`): `s == null` is decided. The read runs nothing, and what the argument itself does stays with the variable. A class is compared as it is (`x != nil`), a collection is decided by [isNonNullCollection].
          */
         private fun neverNull(e: IrExpression?): Boolean {
             var cur: IrExpression = e ?: return false

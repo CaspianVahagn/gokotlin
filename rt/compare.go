@@ -77,7 +77,16 @@ func CompareBools(a, b bool) int {
 }
 
 // CompareDoubles is `compareValues(a, b)` of two Doubles (or Floats) without boxing them: -1, 0 or 1 in Kotlin's order, NaN greatest and -0.0 < 0.0 (P-468).
-func CompareDoubles(a, b float64) int { return cmpFloat(a, b) }
+// Go inlines it, so that `CompareDoubles(a, b) < 0` in a loop costs little more than `a < b` (P-664).
+func CompareDoubles(a, b float64) int {
+	if a < b {
+		return -1
+	}
+	if a > b {
+		return 1
+	}
+	return cmpEqualOrNaN(a, b)
+}
 
 // CompareRefs is `compareValues(a, b)` of two keys `T?` of a class whose compareTo takes a T (P-468): null (the zero value, nil) is the least, else the
 // result of CompareTo. The type is known at the call, so nothing is decided at run time.
@@ -125,13 +134,11 @@ func CompareOpts[T any](a, b Opt[T]) int {
 }
 
 // cmpFloat is the order of Kotlin's Double.compareTo: NaN is greater than everything (and equal to itself), -0.0 is less than 0.0.
-func cmpFloat(a, b float64) int {
-	switch {
-	case a < b:
-		return -1
-	case a > b:
-		return 1
-	case a == b && a != 0:
+func cmpFloat(a, b float64) int { return CompareDoubles(a, b) }
+
+// cmpEqualOrNaN is cmpFloat of two numbers of which none is less than the other.
+func cmpEqualOrNaN(a, b float64) int {
+	if a == b && a != 0 {
 		return 0
 	}
 	an, bn := a != a, b != b
@@ -153,18 +160,12 @@ func signbit(f float64) bool { return 1/f < 0 }
 // EqDouble is Kotlin's equals of two Doubles, in the generated equals of a data class (S3-25, Q117) and for an inlined `a == b` of a type parameter (P-650),
 // which Kotlin/JVM compares by bits as Double.compare does: NaN equals NaN (every NaN is the canonical one), and 0.0 is not -0.0. The `==` of two values declared Double stays IEEE (NaN != NaN, 0.0 == -0.0).
 func EqDouble(a, b float64) bool {
-	if a != a || b != b {
-		return a != a && b != b
-	}
-	return math.Float64bits(a) == math.Float64bits(b)
+	return math.Float64bits(a) == math.Float64bits(b) || a != a && b != b
 }
 
 // EqFloat is EqDouble for two Floats.
 func EqFloat(a, b float32) bool {
-	if a != a || b != b {
-		return a != a && b != b
-	}
-	return math.Float32bits(a) == math.Float32bits(b)
+	return math.Float32bits(a) == math.Float32bits(b) || a != a && b != b
 }
 
 func boolInt(b bool) int {
@@ -181,7 +182,7 @@ func Sorted[T any](xs []T) []T {
 	if out == nil {
 		out = []T{}
 	}
-	slices.SortStableFunc(out, Compare[T])
+	SortInPlace(out)
 	return out
 }
 

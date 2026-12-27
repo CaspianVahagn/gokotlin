@@ -96,6 +96,19 @@ public inline fun <T> List<T>.maxOf(selector: (T) -> Double): Double {
     return best
 }
 
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.maxOf(selector: (T) -> Float): Float {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = selector(this[0])
+    for (i in 1 until size) {
+        val v = selector(this[i])
+        best = maxOf(best, v)
+    }
+    return best
+}
+
 /** The largest value of [selector], or `null` for an empty list (P-114, Q468). */
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Int): Int? {
@@ -145,6 +158,21 @@ public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Double): Double? {
     }
 }
 
+/** The largest value of [selector], or `null` for an empty list (P-114, Q468). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Float): Float? {
+    return if (isEmpty()) {
+        null
+    } else {
+        var best = selector(this[0])
+        for (i in 1 until size) {
+            val v = selector(this[i])
+            best = maxOf(best, v)
+        }
+        best
+    }
+}
+
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.minOf(selector: (T) -> Int): Int {
     if (isEmpty()) {
@@ -177,6 +205,19 @@ public inline fun <T> List<T>.minOf(selector: (T) -> Long): Long {
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.minOf(selector: (T) -> Double): Double {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = selector(this[0])
+    for (i in 1 until size) {
+        val v = selector(this[i])
+        best = minOf(best, v)
+    }
+    return best
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.minOf(selector: (T) -> Float): Float {
     if (isEmpty()) {
         panicEmptyCollection("Collection is empty.")
     }

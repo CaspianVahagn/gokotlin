@@ -75,6 +75,7 @@ object CommandTable {
         Command(
             "bind", listOf("stubs"), "[options]", "write the Go binding stubs to build/gokt/bindings without compiling (what the IDE reads); prints the directory",
             listOf(
+                Flag("--out", "<dir>", "write to this directory outside the project and nothing into the project: bindings/ (the stubs), stdlib/ (the stdlib sources), dependencies.txt and sources.txt (the source directories of the dependencies and of the project), copies of go.mod and go.sum, the cache"),
                 Flag("--sources", "<dir>", "loose sources instead of a project (the repository's golden cases), repeatable; needs --work"),
                 Flag("--work", "<dir>", "the work directory of --sources: the offline module, the cache, the stubs"),
                 bindTransitive, tags,

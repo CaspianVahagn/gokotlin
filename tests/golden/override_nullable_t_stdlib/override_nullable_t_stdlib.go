@@ -505,14 +505,7 @@ func (s *S5) Next() rt.Opt[float64] {
 		return rt.None[float64]()
 	}
 //line override_nullable_t_stdlib.kt:19:82
-	best := s.Xs[0]
-//line override_nullable_t_stdlib.kt:19:82
-	for _, element := range s.Xs {
-//line override_nullable_t_stdlib.kt:19:82
-		best = min(best, element)
-	}
-//line override_nullable_t_stdlib.kt:19:82
-	return rt.Some(best)
+	return rt.Some(rt.MinFloats(s.Xs))
 }
 
 //line override_nullable_t_stdlib.kt:19:1
