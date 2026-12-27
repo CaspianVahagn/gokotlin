@@ -299,7 +299,7 @@ func main() {
 	fmt.Println(rt.ToString(result_1))
 	an := rt.As[Animal](NewDog("rex"), "Animal")
 	fmt.Println(an.Name())
-	var nm Named = rt.As[Named](NewN(), "Named")
+	nm := rt.As[Named](NewN(), "Named")
 //line casts_supertype.kt:56:5
 	_ = nm
 	fmt.Println(true)
@@ -325,7 +325,7 @@ func main() {
 	}
 //line casts_supertype.kt:61:5
 	fmt.Println(rt.ToString(result_3))
-	var num any = any(5)
+	num := any(5)
 	fmt.Println(rt.NumberToInt(num))
 	var anyv any = []int{1}
 	fmt.Println(rt.ToString(anyv))
