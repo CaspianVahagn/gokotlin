@@ -299,9 +299,9 @@ class ForLoopsLowering : GoktLowering {
                 stmts += t
                 first = kit.read(t, first)
             }
-            if (limit) return limitLoop(block, owner, prog, op, stmts, first, last, loopVar, loop, body) ?: run { report(block, "for loop over a range of ${TypeMapper.typeText(loopVar.type)} with a bound of another type"); null }
+            if (limit) return limitLoop(block, owner, prog, op, stmts, first, last, loopVar, loop, body) ?: run { report(block, otherBound(loopVar.type)); null }
             val cond = kit.cmp(op, if (guardLast != null) first.deepCopyWithSymbols() else kit.read(loopVar, loop), last, prog.at)
-            if (cond == null) { report(block, "for loop over a range of ${TypeMapper.typeText(loopVar.type)} with a bound of another type"); return null }
+            if (cond == null) { report(block, otherBound(loopVar.type)); return null }
 
             loopVar.initializer = first
             loopVar.isVar = true
@@ -311,7 +311,7 @@ class ForLoopsLowering : GoktLowering {
             val nextTest: IrExpression? = guardLast?.let { (nextOp, bound) ->
                 kit.cmp(nextOp, kit.read(loopVar, loop), bound, prog.at)?.let { IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, it, GoktOrigins.RANGE_NEXT) }
             }
-            if (guardLast != null && nextTest == null) { report(block, "for loop over a range of ${TypeMapper.typeText(loopVar.type)} with a bound of another type"); return null }
+            if (guardLast != null && nextTest == null) { report(block, otherBound(loopVar.type)); return null }
 
             val userStmts = bodyOf(body)
             loop.condition = cond
@@ -915,6 +915,10 @@ class ForLoopsLowering : GoktLowering {
             if (fq == "kotlin.collections.Iterable" || fq == "kotlin.collections.MutableIterable") return !(source is IrCall && source.symbol.owner.name.asString() == "withIndex")
             return !fq.startsWith("kotlin.")
         }
+
+        /** P-780: the elements of `val a: Iterable<Any> = 1..3` are of a wider type than the bounds; a list of the range has them. */
+        private fun otherBound(element: IrType): String =
+            "for loop over a range of ${TypeMapper.typeText(element)} with a bound of another type: make a list of the range first, `(a..b).toList()`"
 
         private fun notSupported(block: IrBlock, source: IrExpression): IrExpression? {
             val rangeType = source.type.classOrNull?.owner?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.ranges.") && it.endsWith("Progression") || it.endsWith("Range") } == true

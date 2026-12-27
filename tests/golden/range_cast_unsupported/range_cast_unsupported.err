@@ -1,0 +1,5 @@
+range_cast_unsupported.kt:6:20: warning: This cast can never succeed.
+range_cast_unsupported.kt:8:20: warning: This cast can never succeed.
+range_cast_unsupported.kt:5:13: error: unsupported: a range cast to `Any`: a range is no Go value. Leave the cast out and read the range (`(a..b).first`, `(a..b).last`, `x in a..b`), or make a value of it: `(a..b).toList()`, `(a..b).toString()`
+range_cast_unsupported.kt:6:13: error: unsupported: a range cast to `ClosedRange<Int>`: a range is no Go value. Leave the cast out and read the range (`(a..b).first`, `(a..b).last`, `x in a..b`), or make a value of it: `(a..b).toList()`, `(a..b).toString()`
+range_cast_unsupported.kt:8:13: error: unsupported: a range cast to `String`: a range is no Go value. Leave the cast out and read the range (`(a..b).first`, `(a..b).last`, `x in a..b`), or make a value of it: `(a..b).toList()`, `(a..b).toString()`
