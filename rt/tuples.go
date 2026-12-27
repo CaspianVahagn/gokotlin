@@ -64,6 +64,15 @@ func (s EntrySet[K, V]) Equals(other any) bool {
 	if m.Len() != len(s) {
 		return false
 	}
+	if equalsForNull { // the keys of other are asked, and the values of s, as on the JVM (P-712)
+		mine := s.hashed()
+		for key, value := range m.All() {
+			if v, ok := mine.Get(key); !ok || !Equals(v, value) {
+				return false
+			}
+		}
+		return true
+	}
 	for _, e := range s {
 		key, value := e.entry()
 		if v, ok := m.Get(key); !ok || !Equals(value, v) {

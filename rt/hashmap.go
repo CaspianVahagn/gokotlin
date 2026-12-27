@@ -28,10 +28,10 @@ func HashMapOf[K, V any](pairs ...Entry[K, V]) *HashMap[K, V] {
 	return m
 }
 
-// find is the index in entries of the live entry of key, or -1.
+// find is the index in entries of the live entry of key, or -1. The key that is looked up is the receiver of equals, as on the JVM.
 func (m *HashMap[K, V]) find(key K, h int) int {
 	for _, i := range m.buckets[h] {
-		if Equals(m.entries[i].key, key) {
+		if Equals(key, m.entries[i].key) {
 			return i
 		}
 	}
@@ -137,13 +137,15 @@ type hashedMap interface {
 	lookup(key any) (any, bool)
 	// equalsMap reports whether the Go map m has the same keys with equal values.
 	equalsMap(m reflect.Value) bool
+	// anyEntries are the keys and their values (Unit's struct{} of a set), in order.
+	anyEntries() iter.Seq2[any, any]
 }
 
 func (m *HashMap[K, V]) isSet() bool { return false }
 
 func (m *HashMap[K, V]) lookup(key any) (any, bool) {
 	for _, i := range m.buckets[HashCode(key)] {
-		if Equals(m.entries[i].key, key) {
+		if Equals(key, m.entries[i].key) {
 			return m.entries[i].val, true
 		}
 	}
@@ -157,12 +159,32 @@ func goMapEquals(h hashedMap, o reflect.Value) bool {
 	if o.Kind() != reflect.Map || isSetType(o.Type()) != h.isSet() || o.Len() != h.Len() {
 		return false
 	}
+	if equalsForNull {
+		return Equals(h, hashedCopy(o))
+	}
 	for _, k := range o.MapKeys() {
 		if v, ok := h.lookup(keyValue(k)); !ok || !EqualsNulls(v, o.MapIndex(k).Interface(), NullsAll, NullsAll) {
 			return false
 		}
 	}
 	return true
+}
+
+// hashedCopy is the Go map o as a HashMap, or a HashSet when it is a set: the comparisons of a program with equalsForNull, where the side that is asked counts (P-712), are
+// written once, for hashed maps.
+func hashedCopy(o reflect.Value) hashedMap {
+	if isSetType(o.Type()) {
+		s := HashSetOf[any]()
+		for _, k := range o.MapKeys() {
+			s.Add(keyValue(k))
+		}
+		return s
+	}
+	m := HashMapOf[any, any]()
+	for _, k := range o.MapKeys() {
+		m.Put(keyValue(k), o.MapIndex(k).Interface())
+	}
+	return m
 }
 
 // Equals is `m == other`: the same keys (by Equals) with equal values, also of a map of other type arguments or of a Go map (P-481).
@@ -222,6 +244,8 @@ func (s *HashSet[E]) String() string { return elementsString(s.All()) }
 func (s *HashSet[E]) isSet() bool { return true }
 
 func (s *HashSet[E]) lookup(key any) (any, bool) { return s.m.lookup(key) }
+
+func (s *HashSet[E]) anyEntries() iter.Seq2[any, any] { return s.m.anyEntries() }
 
 func (s *HashSet[E]) equalsMap(o reflect.Value) bool { return goMapEquals(s, o) }
 

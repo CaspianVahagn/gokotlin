@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	_ "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 )
 
 //line template_text_order_unseen.kt:2:1

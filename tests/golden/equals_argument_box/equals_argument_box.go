@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	_ "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 )
 
 //line equals_argument_box.kt:2:1
@@ -367,13 +368,13 @@ func (b *B3) HashCode() int {
 //line equals_argument_box.kt:17:1
 func Eq[T any](a any, b T) bool {
 //line equals_argument_box.kt:17:34
-	return rt.EqualsNullsWithNull(a, b, rt.NullsAll&^0b1, rt.NullsAll)
+	return rt.EqualsNulls(a, b, rt.NullsAll&^0b1, rt.NullsAll)
 }
 
 //line equals_argument_box.kt:18:1
 func Eqn[T any](a any, b rt.Opt[T]) bool {
 //line equals_argument_box.kt:18:36
-	return rt.EqualsNullsWithNull(a, b, rt.NullsAll&^0b1, rt.NullsAll)
+	return rt.EqualsNulls(a, b, rt.NullsAll&^0b1, rt.NullsAll)
 }
 
 //line equals_argument_box.kt:19:1

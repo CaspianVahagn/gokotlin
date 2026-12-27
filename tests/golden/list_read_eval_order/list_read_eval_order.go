@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	_ "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 )
 
 //line list_read_eval_order.kt:8:1

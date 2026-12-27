@@ -23,8 +23,9 @@ type Equaler interface {
 // of the two sides gave them (P-481).
 func Equals(a, b any) bool {
 	a, b = unOpt(a), unOpt(b)
-	if isNilValue(a) || isNilValue(b) {
-		return isNilValue(a) && isNilValue(b)
+	if an, bn := isNilValue(a), isNilValue(b); an || bn {
+		// a value that is not null decides itself for a null too, in a program where that shows (P-704, P-712)
+		return an && bn || equalsForNull && !an && callEqualsNil(a)
 	}
 	// the box of a value class (`Id?` is a `*Id`, in a list, a map or an `Any`) has the Equals of its value, which reads b through Unboxed (P-475)
 	if e, ok := a.(Equaler); ok {
@@ -42,6 +43,9 @@ func Equals(a, b any) bool {
 		}
 		// a Go map and a HashMap / HashSet of equal keys (P-481)
 		h, ok := b.(hashedMap)
+		if ok && equalsForNull {
+			return Equals(hashedCopy(ca), b)
+		}
 		return ok && h.equalsMap(ca)
 	}
 	// the box of a nullable value type (`Int?` is a `*int`, S3-09) compares by its value, also with the value itself (an `Int?` and an `Any` that hold 5
@@ -62,26 +66,21 @@ func Equals(a, b any) bool {
 	return scalarEqual(a, b)
 }
 
-// EqualsWithNull is `a == b` in a program that has a class whose equals does something for null, or is true for it (P-704): as on the JVM a value a that
-// is not null decides itself for a null b too. Everything else is as in Equals.
-func EqualsWithNull(a, b any) bool {
-	if isNilValue(unOpt(b)) {
-		if e, ok := unOpt(a).(Equaler); ok && !isNilValue(e) {
-			return e.Equals(nil)
-		}
-	}
-	return Equals(a, b)
+// equalsForNull is set when a class of the program, or of one of its libraries, has an equals that does something for null, or is true for it (P-712). On the JVM every value that
+// is not null decides itself in `a == b`, for a null b too; no other equals shows that, so without such a class a comparison with null answers false at once.
+var equalsForNull bool
+
+// CallEqualsForNull sets equalsForNull. Only the init function of the package nullequals calls it, before any code of the program runs.
+func CallEqualsForNull() { equalsForNull = true }
+
+// callEqualsNil is `a.equals(null)` of a value that is not null: false for one without an Equals.
+func callEqualsNil(a any) bool {
+	e, ok := unOpt(a).(Equaler)
+	return ok && e.Equals(nil)
 }
 
-// EqualsNullsWithNull is EqualsWithNull of values whose static types say which nil slices and maps are null, see EqualsNulls.
-func EqualsNullsWithNull(a, b any, na, nb Nulls) bool {
-	if isNullAt(unOpt(b), nb) {
-		if e, ok := unOpt(a).(Equaler); ok && !isNilValue(e) {
-			return e.Equals(nil)
-		}
-	}
-	return EqualsNulls(a, b, na, nb)
-}
+// equalsMissing is the answer of the value v of a map for a key that the other map does not have, whose get gives null there: Java's AbstractMap asks `v.equals(null)`.
+func equalsMissing(v any) bool { return !isNilValue(v) && callEqualsNil(v) }
 
 // Same is Kotlin's `a === b` of two values of a type parameter (P-447, NG-001), whatever the type argument is. Two references are the same when they are one object:
 // one pointer, one list, array or map (the same backing memory and length, as SameArray), one function value. A value type has no identity of its own in Go: numbers,
@@ -195,6 +194,21 @@ func EqualsRef[T interface {
 	var zero T
 	if a == zero || b == zero {
 		return a == b
+	}
+	return a.Equals(b)
+}
+
+// EqualsRefNull is EqualsRef of a class whose equals does something for null (P-712): it decides for a null b too.
+func EqualsRefNull[T interface {
+	comparable
+	Equaler
+}](a, b T) bool {
+	var zero T
+	if a == zero {
+		return b == zero
+	}
+	if b == zero {
+		return a.Equals(nil)
 	}
 	return a.Equals(b)
 }

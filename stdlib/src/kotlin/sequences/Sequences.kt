@@ -2,6 +2,7 @@
 
 package kotlin.sequences
 
+import gokotlin.internal.AsksArgument
 import gokotlin.internal.GoIntrinsic
 import gokotlin.internal.seq
 import kotlin.collections.*
@@ -369,6 +370,7 @@ public inline fun <T> Sequence<T>.all(predicate: (T) -> Boolean): Boolean {
     return true
 }
 
+@AsksArgument
 public inline operator fun <T> Sequence<T>.contains(element: T): Boolean {
     for (candidate in this) {
         if (candidate == element) {
@@ -984,8 +986,10 @@ public inline fun <T> Sequence<T>.indexOfLast(predicate: (T) -> Boolean): Int {
     return found
 }
 
+@AsksArgument
 public inline fun <T> Sequence<T>.indexOf(element: T): Int = indexOfFirst { it == element }
 
+@AsksArgument
 public inline fun <T> Sequence<T>.lastIndexOf(element: T): Int = indexOfLast { it == element }
 
 public inline fun <T, R> Sequence<T>.foldIndexed(initial: R, operation: (index: Int, acc: R, T) -> R): R {

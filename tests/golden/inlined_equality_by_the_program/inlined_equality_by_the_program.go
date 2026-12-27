@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	_ "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 )
 
 //line inlined_equality_by_the_program.kt:2:1

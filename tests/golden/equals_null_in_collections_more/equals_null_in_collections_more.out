@@ -1,0 +1,61 @@
+ 9.eq(null) early true
+1 wide contains: 1.eq(null) -> true
+2 wide contains2: 1.eq(null) -> true
+3 wide contains none: 1.eq(3) -> false
+4 wide indexOf: 1.eq(a) 1.eq(null) -> 1
+5 wide last: 1.eq(null) -> 1
+6 wide remove: 1.eq(a) 1.eq(null) -> true [a]
+7 wide array: 1.eq(a) 1.eq(null) -> true
+8 wide seq: 1.eq(a) 1.eq(null) -> true
+9 wide value: 1.eq(null) -> true
+10 wide nn: 1.eq(a) -> false
+11 wide class: 1.eq(null) -> true
+12 wide yes: 1.eq(null) -> true
+13 wide yes2: -> true
+14 gen null: -> false true false
+15 gen when: -> somesomenull
+16 inl null: -> false false
+17 literal: -> false false false false
+18 box has: 1.eq(null) -> true
+19 box has any: 1.eq(null) -> true
+20 box none: -> false
+21 box int: -> false true
+22 box find: 1.eq(null) -> 0
+23 box find null: -> 1
+24 cnt: 2.eq(Y1) -> 0
+25 cnt null: 1.eq(null) 2.eq(null) -> 2
+26 cnt n1: 1.eq(null) 2.eq(null) -> 2
+27 data list: 1.eq(null) 1.eq(null) -> true
+28 data map missing: 1.eq(null) -> true
+29 data map size: -> false
+30 n: 1.eq(null) 1.eq(null) -> true false false
+31 sealed: 1.eq(null) -> true false false
+32 hidden: obj.eq(null) -> true
+33 hidden contains: obj.eq(null) -> true
+34 deep: -> false
+35 deep nulls: -> true
+36 deep list: 1.eq(null) -> true
+37 shallow list: 1.eq(null) -> true
+38 set of lists: 1.eq(null) 1.eq(null) -> true false true false
+39 map of lists: 1.eq(null) -> 2 3
+40 linked: 1.eq(null) -> true
+41 linked map: 1.eq(null) -> true
+42 map linked: -> false
+43 linked missing: 1.eq(null) -> true
+44 linked values: 1.eq(null) 1.eq(null) -> true true {2=Y2}
+45 linked containsValue: 1.eq(null) -> true
+46 linked entries: 1.eq(null) 1.eq(null) -> true
+47 nullable lists: 1.eq(null) -> true false false
+48 lists of nullable lists: 1.eq(null) -> true
+49 quiet: -> false false 1
+50 when in: 1.eq(null) -> in
+51 !in: 1.eq(null) -> false
+52 mutable list ==: 1.eq(null) -> true
+53 minusElement: 2.eq(Y1) -> [null, Y2]
+54 seq minus: 1.eq(null) -> [Y2]
+55 seq indexOf: 1.eq(null) 1.eq(null) 1.eq(Y2) -> 0 0
+56 minusAssign: 1.eq(null) -> [Y2]
+57 minusAssign var: 1.eq(null) -> [Y2]
+58 !==: -> false true
+59 elvis: 1.eq(null) -> 2
+60 not in map: 1.eq(null) -> false

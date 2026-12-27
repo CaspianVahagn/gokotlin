@@ -4,12 +4,14 @@ import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.HeaderDeclarations
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -40,24 +42,33 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.util.file
+import org.jetbrains.kotlin.ir.util.fileOrNull
+import org.jetbrains.kotlin.ir.util.getAllSuperclasses
+import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
+import org.jetbrains.kotlin.name.FqName
 import java.util.Collections
 import java.util.IdentityHashMap
 
 /** P-704: the `==` whose right operand the program wrote as a value, no literal `null`: it stays one when the inliner puts the `null` of the call there. */
 internal var IrCall.comparesValue: Boolean? by irAttribute(copyByDefault = true)
 
-/** P-704: the `equals` of a class of [GoktContext.nullEquals], also in the copies that the inliner makes of an anonymous object. */
-private var IrSimpleFunction.runsForNull: Boolean? by irAttribute(copyByDefault = true)
+/** P-704: the `equals` of a class of [GoktContext.nullEquals], also in the copies that the inliner makes of an anonymous object. The Go file of such a class imports `rt/nullequals` (P-712). */
+internal var IrSimpleFunction.runsForNull: Boolean? by irAttribute(copyByDefault = true)
 
 /**
  * P-704: on the JVM `a == b` calls `a.equals(b)` for every `a` that is not null, for a null `b` too (only a literal `null` in the source is a test and no call). Go answers `false`
  * without the call, which no program can see when its `equals` is `false` for null and does nothing else. This pass, the first one, finds the classes of the program for which that is
  * not provable ([NullArgument]) and stores them and their supertypes in [GoktContext.nullEquals]; IrToGo then calls the `equals` where a value of such a type is compared with one that
  * may be null. A program without such a class, which is nearly every one, has the Go it had.
+ *
+ * P-712: what a comparison of `rt` finds in a list, a map, a pair, an array or an `Any` is decided at run time: the Go file of such a class imports `rt/nullequals`, which makes `rt.Equals` and
+ * the functions over it call the `equals` for null. That holds for the code of every library of the program too. Three things need the compiler: a literal null that the inliner puts in, a map
+ * whose values Go's `maps.EqualFunc` compares, and which of the two operands is asked ([askArgument]). For them a class of a library header counts by the header's record ([records]).
  */
 class NullEqualsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
@@ -70,16 +81,48 @@ class NullEqualsLowering : GoktLowering {
                 super.visitClass(declaration)
             }
         })
-        if (called.isEmpty()) return
+        ctx.nullEqualsClasses += called
+        val recorded = (ctx.variantDemand?.nullEquals.orEmpty() + module.files.flatMap { HeaderDeclarations.effects(it) }.filter { it.startsWith(RECORD) }.map { it.removePrefix(RECORD) }).toSet()
+        if (called.isEmpty() && recorded.isEmpty()) return
         for (c in called) addWithSupertypes(c, ctx.nullEquals)
+        val iterableMinus = ArrayList<IrSimpleFunction>()
+        module.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+            override fun visitClass(declaration: IrClass) {
+                if (declaration.kotlinFqName.asString() in recorded) ctx.nullEquals += declaration
+                super.visitClass(declaration)
+            }
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) {
+                if (declaration.hasAnnotation(ASKS_ARGUMENT)) askArgument(declaration, ctx)
+                if (declaration.name.asString() == "minus" && declaration.parameters.size == 2 && declaration.parameters[0].type.fq() == "kotlin.collections.Iterable" &&
+                    declaration.parameters[1].type.classifierOrNull?.owner is IrTypeParameter && UserCode.isLibrary(declaration.file)) iterableMinus += declaration
+                super.visitSimpleFunction(declaration)
+            }
+        })
+        if ("kotlin.Any" in recorded) ctx.nullEquals += ctx.irBuiltIns.anyClass.owner
+        val minus = iterableMinus.single().symbol
         module.acceptVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitCall(expression: IrCall) {
                 if (expression.symbol == ctx.irBuiltIns.eqeqSymbol && expression.arguments[1].let { it !is IrConst || it.value != null }) expression.comparesValue = true
+                // `xs - x` over `indexOf` asks x, Kotlin asks the elements: the form for an Iterable does
+                if (expression.symbol.owner.hasAnnotation(ASKS_ELEMENTS)) expression.symbol = minus
                 super.visitCall(expression)
             }
         })
     }
+
+    /**
+     * P-712: [f], a stdlib function that looks for its parameter `element` with `x == element` in a walk, compares `element == x` as Kotlin's own: whose `equals` runs shows only in a
+     * program with such a class. Both operands are reads.
+     */
+    private fun askArgument(f: IrSimpleFunction, ctx: GoktContext) = f.acceptVoid(object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+        override fun visitCall(expression: IrCall) {
+            val (l, r) = expression.arguments.takeIf { expression.symbol == ctx.irBuiltIns.eqeqSymbol } ?: return super.visitCall(expression)
+            if (l is IrGetValue && r is IrGetValue && r.symbol.owner in f.parameters) { expression.arguments[0] = r; expression.arguments[1] = l }
+        }
+    })
 
     private fun addWithSupertypes(c: IrClass, to: MutableSet<IrClass>) {
         if (!to.add(c)) return
@@ -87,6 +130,23 @@ class NullEqualsLowering : GoktLowering {
     }
 
     companion object {
+        private val ASKS_ARGUMENT = FqName("gokotlin.internal.AsksArgument")
+        private val ASKS_ELEMENTS = FqName("gokotlin.internal.AsksElements")
+        private const val RECORD = "null.equals="
+
+        /**
+         * What the header of the library file [file] records in `@GoHeaderEffects`: the classes of [GoktContext.nullEqualsClasses] in it and their supertypes, but no class of the library
+         * that its headers do not have ([kept]). Sorted.
+         */
+        fun records(file: IrFile, ctx: GoktContext, kept: (IrClass) -> Boolean): List<String> {
+            val types = LinkedHashSet<IrClass>()
+            for (c in ctx.nullEqualsClasses) if (c.fileOrNull === file) { types += c; types += c.getAllSuperclasses() }
+            return types.filter { !UserCode.isUser(it.file) || kept(it) }.map { RECORD + it.kotlinFqName.asString() }.sorted()
+        }
+
+        /** The names of the classes of [ctx] and their supertypes, for the compiles of the other selections of `@file:GoBuild` files ([gokotlin.backend.VariantDemand.nullEquals]). */
+        fun names(ctx: GoktContext): List<String> = ctx.nullEqualsClasses.flatMap { listOf(it) + it.getAllSuperclasses() }.map { it.kotlinFqName.asString() }.distinct().sorted()
+
         /** The `equals(other: Any?)` that [c] itself writes; the generated one of a data class compares the type first. */
         internal fun ownEquals(c: IrClass): IrSimpleFunction? = c.declarations.firstOrNull {
             it is IrSimpleFunction && !it.isFakeOverride && it.name.asString() == "equals" && it.origin == IrDeclarationOrigin.DEFINED && it.returnType.fq() == "kotlin.Boolean" &&

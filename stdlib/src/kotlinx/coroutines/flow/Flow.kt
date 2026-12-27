@@ -32,6 +32,14 @@ public interface FlowCollector<T> {
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewFlow(\$0)")
 public fun <T> flow(block: suspend FlowCollector<T>.() -> Unit): Flow<T>
 
+/**
+ * P-710: [block] with an `emit` that remembers an exception it has thrown and refuses every later element (`Flow exception transparency is violated`). The compiler puts it around the
+ * body of a flow that may emit after it has caught one, and around no other: it costs a `defer` for each element.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckedEmit(\$0)")
+@PublishedApi
+internal fun <T> checkedEmit(block: suspend FlowCollector<T>.() -> Unit): suspend FlowCollector<T>.() -> Unit
+
 /** Runs the flow, calling [action] with each value; returns when the flow is done. An exception of [action] goes out of the `emit` that handed over the value. */
 @GoIntrinsic("\$0(ctx, \$1)")
 public suspend fun <T> Flow<T>.collect(action: suspend (T) -> Unit)

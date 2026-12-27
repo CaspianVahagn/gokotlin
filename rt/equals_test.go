@@ -376,6 +376,8 @@ func (e *equalsNothing) Equals(other any) bool {
 	return other == nil
 }
 
+func (e *equalsNothing) HashCode() int { return 0 }
+
 func TestEqualsOther(t *testing.T) {
 	var calls []any
 	a := &equalsNothing{&calls}
@@ -403,48 +405,123 @@ func TestEqualsOther(t *testing.T) {
 	}
 }
 
-func TestEqualsWithNull(t *testing.T) {
+// withEqualsForNull runs f as a program with a class whose equals does something for null (rt/nullequals) does.
+func withEqualsForNull(f func()) {
+	equalsForNull = true
+	defer func() { equalsForNull = false }()
+	f()
+}
+
+func TestEqualsForNull(t *testing.T) {
 	var calls []any
 	a := &equalsNothing{&calls}
 	var none *equalsNothing
 	var box *int
 	var list []int
+	type refs = []*equalsNothing
+	ref := func(a, b any) bool { return EqualsRefNull(a.(*equalsNothing), b.(*equalsNothing)) }
+	deep := func(depth int) func(a, b any) bool {
+		return func(a, b any) bool { return ArraysDeepEqual(a, b, depth) }
+	}
+	of := func(n Nulls) func(a, b any) bool { return func(a, b any) bool { return EqualsNulls(a, b, n, n) } }
 	cases := []struct {
-		name string
-		a, b any
-		want bool
+		name  string
+		eq    func(a, b any) bool
+		a, b  any
+		want  bool // on the JVM, with equalsForNull
+		calls int  // of Equals, with nil
 	}{
-		{"null b is given to Equals", a, nil, true},
-		{"a typed nil b is null", a, box, true},
-		{"another value", a, 1, false},
-		{"null a and null b", none, box, true},
-		{"null a", none, 1, false},
-		{"no Equals", 1, nil, false},
-		{"no Equals, equal", 1, 1, true},
+		{"null b", Equals, a, nil, true, 1},
+		{"a typed nil b", Equals, a, box, true, 1},
+		{"null a and null b", Equals, none, box, true, 0},
+		{"null a", Equals, none, a, false, 0},
+		{"no Equals", Equals, 1, nil, false, 0},
+		{"no Equals, equal", Equals, 1, 1, true, 0},
+		{"nulls", of(NullsAll), a, nil, true, 1},
+		{"nulls, null a", of(NullsAll), nil, a, false, 0},
+		{"nulls, a nil list that is null", of(NullsAll), a, list, true, 1},
+		{"nullable collection", EqualsNull, a, list, true, 1},
+		{"nullable collection, null a", EqualsNull, list, a, false, 0},
+		{"references", ref, a, none, true, 1},
+		{"references, null a", ref, none, a, false, 0},
+		{"references, both null", ref, none, none, true, 0},
+		{"lists", Equals, refs{a, nil}, refs{nil, nil}, true, 1},
+		{"lists, null in a", Equals, refs{nil}, refs{a}, false, 0},
+		{"lists of two types", Equals, refs{a}, []any{nil}, true, 1},
+		{"lists in a list", Equals, []refs{{a}}, []refs{{nil}}, true, 1},
+		{"a pair", Equals, &Pair[int, *equalsNothing]{1, a}, &Pair[int, *equalsNothing]{1, nil}, true, 1},
+		{"a pair, null in a", Equals, &Pair[int, *equalsNothing]{1, nil}, &Pair[int, *equalsNothing]{1, a}, false, 0},
+		{"maps", Equals, map[int]*equalsNothing{1: a}, map[int]*equalsNothing{1: nil}, true, 1},
+		{"maps, null in a", Equals, map[int]*equalsNothing{1: nil}, map[int]*equalsNothing{1: a}, false, 0},
+		{"maps, a missing key", Equals, map[int]*equalsNothing{1: a}, map[int]*equalsNothing{2: a}, true, 1},
+		{"maps, a missing key of a null", Equals, map[int]*equalsNothing{1: nil}, map[int]*equalsNothing{2: nil}, false, 0},
+		{"a map and a linked map", Equals, map[int]*equalsNothing{1: a}, LinkedMapOf(Entry[int, *equalsNothing]{1, nil}), true, 1},
+		{"a map and a linked map, null in a", Equals, map[int]*equalsNothing{1: nil}, LinkedMapOf(Entry[int, *equalsNothing]{1, a}), false, 0},
+		{"a linked map and a map", Equals, LinkedMapOf(Entry[int, *equalsNothing]{1, a}), map[int]*equalsNothing{1: nil}, true, 1},
+		{"a linked map and a map, null in a", Equals, LinkedMapOf(Entry[int, *equalsNothing]{1, nil}), map[int]*equalsNothing{1: a}, false, 0},
+		{"linked maps, a missing key", Equals, LinkedMapOf(Entry[int, *equalsNothing]{1, a}), LinkedMapOf(Entry[int, *equalsNothing]{2, a}), true, 1},
+		{"entries", Equals, EntrySet[int, *equalsNothing]{{1, a}}, EntrySet[int, *equalsNothing]{{1, nil}}, true, 1},
+		{"entries, null in a", Equals, EntrySet[int, *equalsNothing]{{1, nil}}, EntrySet[int, *equalsNothing]{{1, a}}, false, 0},
+		// the elements of the other set are asked
+		{"sets of lists", Equals, HashSetOf(refs{nil}), HashSetOf(refs{a}), true, 1},
+		{"sets of lists, null in the other", Equals, HashSetOf(refs{a}), HashSetOf(refs{nil}), false, 0},
+		{"sets of Go maps", Equals, map[int]struct{}{1: {}}, LinkedSetOf(1), true, 0},
+		{"sets of Go maps that differ", Equals, LinkedSetOf(1), map[int]struct{}{2: {}}, false, 0},
+		{"arrays", deep(1), refs{a}, refs{nil}, false, 0},
+		{"arrays of lists", deep(1), []refs{{a}}, []refs{{nil}}, true, 1},
+		{"arrays of arrays", deep(2), []refs{{a}, {nil}}, []refs{{nil}, {nil}}, false, 0},
+		{"arrays of arrays, equal", deep(2), []refs{{nil}, nil}, []refs{{nil}, nil}, true, 0},
 	}
 	for _, c := range cases {
-		if got := EqualsWithNull(c.a, c.b); got != c.want {
-			t.Errorf("EqualsWithNull, %s: %v, want %v", c.name, got, c.want)
+		calls = nil
+		withEqualsForNull(func() {
+			if got := c.eq(c.a, c.b); got != c.want {
+				t.Errorf("%s: %v, want %v", c.name, got, c.want)
+			}
+		})
+		if len(calls) != c.calls || c.calls == 1 && calls[0] != nil {
+			t.Errorf("%s: Equals was called with %v", c.name, calls)
 		}
-		if got := EqualsNullsWithNull(c.a, c.b, NullsAll, NullsAll); got != c.want {
-			t.Errorf("EqualsNullsWithNull, %s: %v, want %v", c.name, got, c.want)
+		if strings.HasPrefix(c.name, "references") {
+			continue
+		}
+		// without such a class a comparison with null asks nobody
+		calls = nil
+		c.eq(c.a, c.b)
+		if len(calls) != 0 {
+			t.Errorf("%s: without the switch Equals was called with %v", c.name, calls)
 		}
 	}
-	if len(calls) != 6 || calls[0] != nil || calls[1] != nil || calls[3] != nil {
-		t.Errorf("Equals was called with %v", calls)
-	}
-	if got := EqualsNullsWithNull(a, list, NullsAll, NullsAll); !got {
-		t.Errorf("a nil list that is null: false")
-	}
+	calls = nil
+	withEqualsForNull(func() {
+		if i, j := ListIndexOf(refs{nil}, a), ListIndexOf(refs{a}, nil); i != 0 || j != -1 {
+			t.Errorf("ListIndexOf: %d, %d", i, j)
+		}
+		d := NewArrayDeque[*equalsNothing]()
+		d.Add(none)
+		if i := d.IndexOf(a); i != 0 {
+			t.Errorf("ArrayDeque.IndexOf: %d", i)
+		}
+		m := LinkedMapOf(Entry[int, *equalsNothing]{1, nil})
+		if v := m.ValueView(); !v.Has(a) || v.Has(&equalsNothing{&calls}) != true {
+			t.Errorf("values")
+		}
+		m = LinkedMapOf(Entry[int, *equalsNothing]{1, a})
+		if m.ValueView().Has(nil) || !m.EntryView().Has(Entry[int, *equalsNothing]{1, nil}) || m.EntryView().Remove(Entry[int, *equalsNothing]{1, nil}) {
+			t.Errorf("a null value")
+		}
+	})
 }
 
-// The classes of rt that have an Equals answer false for null, which EqualsWithNull gives them.
+// The classes of rt that have an Equals answer false for null, with which equalsForNull calls them.
 func TestEqualsNilOfRuntimeClasses(t *testing.T) {
 	m := LinkedMapOf(Entry[string, int]{"a", 1})
 	for _, a := range []any{new(HashMap[string, int]), new(HashSet[string]), m, new(LinkedSet[string]),
-		m.KeyView(), m.ValueView(), m.EntryView(), Entry[string, int]{}, &Pair[int, int]{}, &Triple[int, int, int]{}, NewGoError(io.EOF)} {
-		if EqualsWithNull(a, nil) || EqualsNullsWithNull(a, nil, NullsAll, NullsAll) || EqualsWithNull(nil, a) {
-			t.Errorf("%T is equal to null", a)
-		}
+		m.KeyView(), m.ValueView(), m.EntryView(), Entry[string, int]{}, &Pair[int, int]{}, &Triple[int, int, int]{}, NewGoError(io.EOF), EntrySet[string, int]{}} {
+		withEqualsForNull(func() {
+			if Equals(a, nil) || EqualsNulls(a, nil, NullsAll, NullsAll) || Equals(nil, a) {
+				t.Errorf("%T is equal to null", a)
+			}
+		})
 	}
 }

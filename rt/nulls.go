@@ -54,7 +54,7 @@ func EqualsNulls(a, b any, na, nb Nulls) bool {
 		}
 	}
 	if an, bn := isNullAt(a, na), isNullAt(b, nb); an || bn {
-		return an && bn
+		return an && bn || equalsForNull && !an && callEqualsNil(a)
 	}
 	if _, ok := a.(Equaler); ok {
 		return Equals(a, b)

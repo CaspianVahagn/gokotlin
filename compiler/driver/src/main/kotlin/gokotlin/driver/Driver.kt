@@ -308,6 +308,8 @@ object Driver {
             collect.varargWrites += toGo.neededVarargWrites()
             collect.companionStarts += toGo.needed.companionStarts
             collect.memberEffects += ctx.memberEffects.records()
+            collect.nullEquals += gokotlin.backend.lower.NullEqualsLowering.names(ctx)
+            collect.catchingFunctions += ctx.catchingFunctions.values.flatten()
             return CompileResult(0, emptyList(), emptyList())
         }
         // P-198c: the demand of the program on each library, by library name (a Kotlin package belongs to one library)
@@ -403,7 +405,7 @@ object Driver {
             if (emit != null && src.toString() !in emit) return@mapNotNull null
             val f = bySource[src.toFile().path] ?: return@mapNotNull null
             val target = request.outDir.resolve(base.relativize(src.toAbsolutePath().normalize()).toString())
-            val effects = irFiles[src.toFile().path]?.let { ir -> ctx.memberEffects.records(ir) { it in kept } }.orEmpty() // P-693
+            val effects = irFiles[src.toFile().path]?.let { ir -> ctx.memberEffects.records(ir) { it in kept } + gokotlin.backend.lower.NullEqualsLowering.records(ir, ctx) { it in kept } + ctx.catchingFunctions[ir].orEmpty() }.orEmpty() // P-693, P-712, P-710
             OutputFiles.write(target, f.text({ d -> toGo.headerNames(d, ctx.defaultHelpers) }, effects))
             target
         }

@@ -111,6 +111,8 @@ func (v keyView[K, V]) lookup(key any) (any, bool) {
 	return struct{}{}, ok
 }
 
+func (v keyView[K, V]) anyEntries() iter.Seq2[any, any] { return v.m.store().anyEntries() }
+
 func (v keyView[K, V]) equalsMap(o reflect.Value) bool { return goMapEquals(v, o) }
 
 // Equals is Kotlin's `==` of two sets.
@@ -122,7 +124,7 @@ type valueView[K, V any] struct{ tableView[K, V, V] }
 
 func (v valueView[K, V]) Has(value V) bool {
 	for x := range v.All() {
-		if EqualsNull(x, value) {
+		if EqualsNull(value, x) {
 			return true
 		}
 	}
@@ -132,7 +134,7 @@ func (v valueView[K, V]) Has(value V) bool {
 // Remove removes the first entry with the value.
 func (v valueView[K, V]) Remove(value V) bool {
 	for k, x := range v.m.store().All() {
-		if EqualsNull(x, value) {
+		if EqualsNull(value, x) {
 			return v.m.Remove(k)
 		}
 	}
@@ -154,7 +156,10 @@ func (v entryView[K, V]) Has(e Entry[K, V]) bool {
 	return ok && EqualsNull(x, e.Value)
 }
 
-func (v entryView[K, V]) Remove(e Entry[K, V]) bool { return v.Has(e) && v.m.Remove(e.Key) }
+func (v entryView[K, V]) Remove(e Entry[K, V]) bool {
+	x, ok := v.m.Get(e.Key)
+	return ok && EqualsNull(e.Value, x) && v.m.Remove(e.Key)
+}
 
 // Equals is Kotlin's `==` of two sets of entries, also of the entries of a Go map.
 func (v entryView[K, V]) Equals(other any) bool { return v.m.store().Entries().Equals(other) }

@@ -1,5 +1,6 @@
 package kotlin.test
 
+import gokotlin.internal.AsksArgument
 import gokotlin.internal.GoIntrinsic
 import kotlin.contracts.contract
 
@@ -353,6 +354,7 @@ public fun <T> iterableDifference(expected: List<T>, actual: List<T>): String
 public fun <T> arrayDifference(expected: List<T>, actual: List<T>): String
 
 /** Asserts that [iterable] contains [element] (P-466). */
+@AsksArgument
 public inline fun <T> assertContains(iterable: Iterable<T>, element: T, message: String? = null) {
     if (!iterable.any { it == element }) {
         throw AssertionError(messagePrefix(message) + "Expected the collection to contain the element.\nCollection <" + iterable + ">, element <" + element + ">.")

@@ -164,6 +164,8 @@ func (s *LinkedSet[E]) isSet() bool { return true }
 
 func (s *LinkedSet[E]) lookup(key any) (any, bool) { return s.m.lookup(key) }
 
+func (s *LinkedSet[E]) anyEntries() iter.Seq2[any, any] { return s.m.anyEntries() }
+
 func (s *LinkedSet[E]) equalsMap(o reflect.Value) bool { return goMapEquals(s, o) }
 
 // Equals is `s == other`: the same elements in any order, also of a set of another kind.
