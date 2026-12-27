@@ -518,14 +518,14 @@ func MaybeCollection(xs map[int]struct{}) []int {
 //line widening_copies.kt:41:1
 func Shapes(xs map[*Sq]struct{}) []Shape {
 //line widening_copies.kt:41:49
-	result := make([]*Sq, 0, len(xs))
+	result := make([]Shape, 0, len(xs))
 //line widening_copies.kt:41:49
 	for element := range xs {
 //line widening_copies.kt:41:49
 		result = append(result, element)
 	}
 //line widening_copies.kt:41:57
-	return rt.WidenList[Shape](result)
+	return result
 }
 
 //line widening_copies.kt:42:1

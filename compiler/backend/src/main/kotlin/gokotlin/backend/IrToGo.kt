@@ -3575,7 +3575,7 @@ class IrToGo(
          */
         private fun unbytesCall(g: GoExpr): GoExpr = Call(Selector(Ident(imports.use(Templates.RT)), "Unbytes"), listOf(g), pos = g.pos)
 
-        private fun unviews(arg: IrExpression, target: IrType): Boolean = TypeMapper.isIterable(arg.type) && TypeMapper.userClass(target.makeNotNull()) != null
+        private fun unviews(arg: IrExpression, target: IrType): Boolean = TypeMapper.isIterable(arg.type) && (TypeMapper.userClass(target.makeNotNull()) != null || collectionCastTarget(target))
 
         private fun unviewCall(g: GoExpr): GoExpr = Call(Selector(Ident(imports.use(Templates.RT)), "Unview"), listOf(g), pos = g.pos)
 
@@ -4103,6 +4103,10 @@ class IrToGo(
                     return if (boxed) Call(Selector(Ident(imports.use(Templates.RT)), "Ptr"), listOf(x), pos = p) else x
                 }
             }
+            // P-778: a `var q: List<Shape>` after `q = squares`, read as a `List<Sq>`: a copy of the narrower elements, `rt.WidenList[*Sq](q)`
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && readsNarrower(e) && TypeMapper.isSliceViewOrNullable(arg.type) && listWidens(arg.type, e.typeOperand) && !elementWidenProblem(listElem(arg.type)!!, listElem(e.typeOperand)!!)) return listWiden(arg, e.typeOperand)
+            // P-778: a `var q: Iterable<Int?>` after `q = ints` holds a `rt.SliceIterable[*int]`, which is no list of `Int`
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && readsNarrower(e) && TypeMapper.isIterable(arg.type)) { unsupported(e, typeOperatorProblem(e)); return null }
             // P-334 (MK-19): a cast to `List<E>` takes the slice of a read-only list and the box of a MutableList
             listCast(e)?.let { return it }
             // `x is T?` / `x as T?` (Q96): null passes, anything else is tested or cast as `T`
@@ -4881,6 +4885,22 @@ class IrToGo(
             else -> "smart cast to"
         }
 
+        /**
+         * P-778: true for the smart cast of a variable of the program that is declared as a list, a collection, an `Iterable`, a sequence, a function or a comparator to a narrower one of another Go type, which Kotlin
+         * makes after an assignment (`var q: List<Shape> = squares; q = squares`).
+         */
+        private fun readsNarrower(e: IrTypeOperatorCall): Boolean {
+            val v = (e.argument as? IrGetValue)?.symbol?.owner ?: return false
+            if (e.operator != IrTypeOperator.IMPLICIT_CAST || v.origin != IrDeclarationOrigin.DEFINED) return false
+            if (FuncTypes.isFunctionType(e.argument.type) && FuncTypes.isFunctionType(e.typeOperand) || TypeMapper.isComparator(e.argument.type) && TypeMapper.isComparator(e.typeOperand))
+                return TypeMapper.map(e.argument.type.makeNotNull()) != TypeMapper.map(e.typeOperand.makeNotNull())
+            val sequence = TypeMapper.isSequence(e.argument.type)
+            fun element(t: IrType) = if (!sequence) listElem(t) else if (TypeMapper.isSequence(t)) typeArgOf(t, 0) else null
+            val a = element(e.argument.type) ?: return false
+            val b = element(e.typeOperand) ?: return false
+            return TypeMapper.map(a).let { it != null && it != TypeMapper.map(b) }
+        }
+
         /** P-743 (ADR-0068): why the test or cast [e] is not supported, and what to write instead. */
         private fun typeTestReason(e: IrTypeOperatorCall): String {
             val operand = e.argument.type
@@ -4892,6 +4912,8 @@ class IrToGo(
             // a final type: its values are no Go interface, which alone Go tests
             val fixed = !TypeMapper.isGoAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand) &&
                 !(cast && TypeMapper.userClass(operand) != null)
+            if (readsNarrower(e)) return "Kotlin reads the variable as the type of the value it was given last, and the two Go types differ. Read it as the type it is declared with, " +
+                "`val ${if (FuncTypes.isFunctionType(operand)) "f" else if (TypeMapper.isComparator(operand)) "c" else "xs"}: ${TypeMapper.typeText(operand, variance = true)} = ${(e.argument as IrGetValue).symbol.owner.name.asString()}`"
             if (fixed) return "a value of this type cannot be tested for or cast to another type at run time. Use it as the type it is declared with"
             if (collection) {
                 val name = fq.substringAfterLast('.')
@@ -6720,7 +6742,7 @@ class IrToGo(
             else if (expected != null && !expected.isMarkedNullable() && TypeMapper.isBoxed(e.type) && TypeMapper.map(expected) == TypeMapper.boxedElem(e.type))
                 expr(e)?.let { Star(it, pos(e)) }
             // a non-null `Int` / `String` / enum where `Int?` ... is expected is boxed: `rt.Ptr(v)` (S3-09)
-            else if (expected != null && TypeMapper.isBoxed(expected) && !e.type.isMarkedNullable() && e.type.classFqName?.asString() != "kotlin.Nothing") box(e, expected)
+            else if (expected != null && TypeMapper.isBoxed(expected) && !e.type.isMarkedNullable() && e.type.classFqName?.asString() != "kotlin.Nothing" && !entryWidens(e.type, expected)) box(e, expected)
             // a nullable value type (`Int?`) is a `*int` box: as an `Any` it holds the value, or nil (`x is Int` is then Kotlin's answer, Q103); the same for every Kotlin
             // type whose Go type is `any` (`Comparable<*>?`, the type Kotlin infers for a mixed `mapOf("n" to d, "s" to "x")`, P-203)
             else if (expected != null && TypeMapper.isGoAny(expected) && TypeMapper.isBoxed(e.type))
@@ -6971,7 +6993,7 @@ class IrToGo(
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null -> nilCollectionToAny(g, from, p) // P-343: nil for null
                 TypeMapper.isGoAny(to) && erasesOperand(from) -> eraseCall(g) // P-219: a `T` that may be a box or a typed nil, as Kotlin's `Any?`
                 typeParamToIface(from, to) -> TypeMapper.map(to)?.let { ifaceOf(g, it, p) } ?: g // P-222: the same as an interface of the program
-                TypeMapper.isBoxed(to) && !from.isMarkedNullable() && !TypeMapper.isBoxed(from) -> Call(rtq("Ptr"), listOf(g), targs = listOfNotNull(TypeMapper.map(from)), pos = p)
+                TypeMapper.isBoxed(to) && !from.isMarkedNullable() && !TypeMapper.isBoxed(from) && !entryWidens(from, to) -> Call(rtq("Ptr"), listOf(g), targs = listOfNotNull(TypeMapper.map(from)), pos = p)
                 // a list (a `MutableList` is the slice it points to) as a list or an `Iterable` whose Go type differs: `rt.WidenList`, `rt.PtrList`, `rt.SliceIterable` (P-194, P-201;
                 // before the nil interface of a nullable pointer: a `MutableList?` is a `*[]T`, but no `Iterable`)
                 (TypeMapper.isSliceViewOrNullable(from) || TypeMapper.isMutableListOrNullable(from)) && (TypeMapper.isSliceViewOrNullable(to) || TypeMapper.isIterable(to)) &&
@@ -7059,11 +7081,15 @@ class IrToGo(
             return a != b
         }
 
-        /** P-767: true when the `Map.Entry` [from] is used as the `Map.Entry` [to] of another key or value type (`rt.Entry[int, string]` and `rt.Entry[int, any]`). */
+        /**
+         * P-767: true when the `Map.Entry` [from] is used as the `Map.Entry` [to] of another key or value type (`rt.Entry[int, string]` and `rt.Entry[int, any]`);
+         * P-778: also where one of them is nullable, a `*rt.Entry`.
+         */
         private fun entryWidens(from: IrType, to: IrType): Boolean {
-            if (!TypeMapper.isEntry(from) || !TypeMapper.isEntry(to) || from.isMarkedNullable() || to.isMarkedNullable()) return false
-            val a = TypeMapper.map(from) ?: return false
-            return a != (TypeMapper.map(to) ?: return false)
+            val (f, t) = from.makeNotNull() to to.makeNotNull()
+            if (!TypeMapper.isEntry(f) || !TypeMapper.isEntry(t)) return false
+            val a = TypeMapper.map(f) ?: return false
+            return a != (TypeMapper.map(t) ?: return false)
         }
 
         /** P-767: true when `rt.Widen` does not convert the key or the value of the entry [from] into that of the entry [to]. */
@@ -7073,7 +7099,7 @@ class IrToGo(
             TypeMapper.map(a) != TypeMapper.map(b) && elementWidenProblem(a, b)
         }
 
-        /** P-767: `rt.Widen[rt.Entry[int, any]](g)`, the entry [g] of the type [from] as one of the type [to]; null after a diagnostic. */
+        /** P-767: `rt.Widen[rt.Entry[int, any]](g)`, the entry [g] of the type [from] as one of the type [to] (`rt.Widen[*rt.Entry[int, any]](g)` of a nullable one: nil for null, P-778); null after a diagnostic. */
         private fun entryWiden(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr? {
             if (entryWidenProblem(from, to)) {
                 unsupported(at, "${article(typeText(from))} as ${typeText(to)} (the Go types differ; build the map with the target type)")
@@ -7627,7 +7653,7 @@ class IrToGo(
          * [typeParamWidens] does not admit (P-208).
          */
         private fun elementWidenProblem(a: IrType, b: IrType): Boolean =
-            TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || entryWidens(a, b) && entryWidenProblem(a, b) || resultWidens(a, b) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) ||
+            TypeMapper.isBoxed(a) && !entryWidens(a, b) || TypeMapper.isTuple(a) || entryWidens(a, b) && entryWidenProblem(a, b) || resultWidens(a, b) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) ||
                 TypeMapper.isMutableListOrNullable(a) && sameTypeParams(a, b) && TypeMapper.map(a) != TypeMapper.map(b) || // P-764, as [collectionHole] without type parameters
                 (mentionsTypeParam(a) && !mentionsTypeParam(b) && TypeMapper.map(a) != TypeMapper.map(b) && !typeParamWidens(a, b))
 
@@ -7636,6 +7662,9 @@ class IrToGo(
             val function = at is IrExpression && FuncTypes.isFunctionType(at.type)
             val name = if (from.isMarkedNullable()) "xs?" else "xs"
             val (a, b) = listElem(from) to listElem(to)
+            // P-778: a variable that Kotlin reads as the `List<Int>` it was given last ([readsNarrower]); no `{ it }` makes an `Int` of its `Int?`
+            if (at is IrGetValue && at.type == from && a?.isMarkedNullable() == true && b?.isMarkedNullable() == false)
+                return "${article(typeText(from))} as ${typeText(to)} (Kotlin reads the variable as the type of the value it was given last, and the two Go types differ. Read it as the type it is declared with, `val xs: ${typeText(from)} = ${at.symbol.owner.name.asString()}`)"
             if (a != null && b != null && entryWidens(a, b) && entryWidenProblem(a, b)) // P-767: no `{ it }` converts such an entry, and a program cannot make one
                 return "${article(typeText(from))} as ${typeText(to)}${if (function) " in a function type" else ""} (the Go element types differ; build the map with the target type)"
             val copy = copyText(from, to, name) ?: mapText(a!!, b!!, name)

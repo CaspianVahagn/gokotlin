@@ -147,12 +147,25 @@ func TestEntrySetAndList(t *testing.T) {
 	}
 }
 
-// Widen makes entries of other type arguments, and a list of entries a Collection of them and back (P-767).
+// Widen makes entries of other type arguments, and a list of entries a Collection of them and back (P-767); a nil box of an entry
+// stays nil (P-778).
 func TestWidenEntries(t *testing.T) {
 	a := Entries(map[int]string{1: "a"})
 	l := append([]Entry[int, string]{}, a...)
 	if e := Widen[Entry[int, any]](a[0]); e.Key != 1 || e.Value != "a" {
 		t.Errorf("entry %v", e)
+	}
+	if e := Widen[*Entry[int, any]](a[0]); e == nil || e.Key != 1 || e.Value != "a" {
+		t.Errorf("box of an entry %v", e)
+	}
+	if e := Widen[*Entry[any, *string]](&a[0]); e == nil || e.Key != 1 || *e.Value != "a" {
+		t.Errorf("box of a box %v", e)
+	}
+	if e := Widen[Entry[int, any]](&a[0]); e.Key != 1 || e.Value != "a" {
+		t.Errorf("entry of a box %v", e)
+	}
+	if e := Widen[*Entry[int, any]]((*Entry[int, string])(nil)); e != nil {
+		t.Errorf("null %v", e)
 	}
 	if xs := Widen[[]Entry[int, string]](a); len(xs) != 1 || !Equals(xs, l) {
 		t.Errorf("list %v", xs)

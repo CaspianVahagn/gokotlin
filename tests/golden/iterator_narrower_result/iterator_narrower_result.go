@@ -618,7 +618,7 @@ func main() {
 //line iterator_narrower_result.kt:37:160
 	var _t7 rt.Iterable[Shape] = NewShapes()
 //line iterator_narrower_result.kt:37:160
-	result := &[]string{}
+	result := &[]any{}
 //line iterator_narrower_result.kt:37:160
 	_t8 := _t7.Iterator()
 //line iterator_narrower_result.kt:37:160
@@ -629,11 +629,11 @@ func main() {
 		*result = append(*result, it.Name())
 	}
 //line iterator_narrower_result.kt:37:146
-	Show(rt.WidenIterable[any, string](rt.PtrIterable[string](result)))
+	Show(rt.PtrIterable[any](result))
 //line iterator_narrower_result.kt:37:192
 	var _t9 rt.Iterable[Shape] = NewShapes()
 //line iterator_narrower_result.kt:37:192
-	result_1 := &[]int{}
+	result_1 := &[]any{}
 //line iterator_narrower_result.kt:37:192
 	_t10 := _t9.Iterator()
 //line iterator_narrower_result.kt:37:192
@@ -644,7 +644,7 @@ func main() {
 		*result_1 = append(*result_1, len(it.Name()))
 	}
 //line iterator_narrower_result.kt:37:178
-	Show(rt.WidenIterable[any, int](rt.PtrIterable[int](result_1)))
+	Show(rt.PtrIterable[any](result_1))
 	Show(NewG([]int{7, 8}))
 	_t11 := rt.Unwiden[rt.ListIterator[string]](NewG([]string{"qq"}).Iterator())
 //line iterator_narrower_result.kt:39:5

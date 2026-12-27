@@ -618,14 +618,13 @@ func main() {
 //line callable_reference_lambda.kt:79:42
 	_t24 := []int{1, 2}
 //line callable_reference_lambda.kt:79:42
-	result_12 := make([]*Derived, 0, len(_t24))
+	bases := make([]Base, 0, len(_t24))
 //line callable_reference_lambda.kt:79:42
 	for _, p0 := range _t24 {
 //line callable_reference_lambda.kt:79:42
-		result_12 = append(result_12, NewDerived(p0))
+		bases = append(bases, NewDerived(p0))
 	}
-//line callable_reference_lambda.kt:79:5
-	bases := rt.WidenList[Base](result_12)
+//line callable_reference_lambda.kt:80:19
 	_t25 := Base.Id
 //line callable_reference_lambda.kt:80:19
 	result_13 := make([]string, 0, len(bases))

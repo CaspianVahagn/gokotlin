@@ -282,19 +282,6 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
         for (a in st.arguments) (a as? IrTypeProjection)?.type?.let { collectTypeParameters(it, into) }
     }
 
-    /** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (as `Generics.supertypeOf`). */
-    internal fun supertypeOf(t: IrType, target: IrClass): IrType? {
-        val st = t as? IrSimpleType ?: return null
-        (st.classifier.owner as? IrTypeParameter)?.let { tp -> for (b in tp.superTypes) supertypeOf(b, target)?.let { return it }; return null }
-        val c = st.classOrNull?.takeIf { it.isBound }?.owner ?: return null
-        if (c === target) return t
-        val args = st.arguments.map { (it as? IrTypeProjection)?.type }
-        val map = HashMap<IrTypeParameterSymbol, IrType>() // lookups only
-        for ((k, p) in c.typeParameters.withIndex()) map[p.symbol] = args.getOrNull(k) ?: return null
-        for (s in c.superTypes) supertypeOf(s.substitute(map), target)?.let { return it }
-        return null
-    }
-
     /**
      * One walk of a default expression: whether it names a declaration of the program that Go does not export ([hidden]), and the type parameters its types mention
      * that it does not declare itself ([typeParameters]). Declarations inside the expression (a lambda's parameters and locals, a local function) are its own. A call
