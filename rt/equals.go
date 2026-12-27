@@ -247,10 +247,18 @@ func ToString(v any) string {
 	case struct{}:
 		return "kotlin.Unit" // Unit as a type argument is struct{} (D9, ADR-0003)
 	}
+	// P-749: a Go error without a String() prints its Error(), as in Go, also where its Go type is a slice or map (`validator.ValidationErrors`) or a
+	// pointer (`*strconv.NumError`). Asked here, past the types above, so numbers, strings and classes with a String() do not pay for it.
 	if rv, ok := collectionOf(v); ok {
+		if e, ok := v.(error); ok {
+			return e.Error()
+		}
 		return collectionString(rv)
 	}
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+		if e, ok := v.(error); ok {
+			return e.Error()
+		}
 		switch {
 		case rv.Elem().Kind() == reflect.Struct:
 			return IdentityString(v)

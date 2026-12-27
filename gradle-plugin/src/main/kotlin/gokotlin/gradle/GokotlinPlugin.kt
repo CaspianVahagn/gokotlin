@@ -326,7 +326,7 @@ class GokotlinPlugin : Plugin<Project> {
                 t.apiFile.convention(ext.apiFile)
             }
             val apiCheck = project.tasks.register("goktApiCheck", GoktApiCheckTask::class.java) { t ->
-                t.wire("api-check", "Fails, printing - and + lines, when the exported Go surface differs from api.txt (gokt api-check); part of check when api.txt exists")
+                t.wire("api-check", "Fails when the exported Go surface lost or changed something of api.txt, with apiStrict also when it grew; prints - and + lines (gokt api-check); part of check when api.txt exists")
                 t.api()
                 t.apiFile.convention(ext.apiFile)
                 t.strict.convention(ext.apiStrict)

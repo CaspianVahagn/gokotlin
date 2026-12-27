@@ -50,6 +50,8 @@ object ExternalTests {
             val name = goName?.invoke(kotlin)
             fun report(offset: Int, text: String) = diagnostics.report(at(file, offset, text))
             when {
+                // P-748: an external test package imports the package under test, and Go cannot import `main`, whether or not the test uses it
+                annotation != null && name == "main" && (test || TestLowering.hasTests(file)) -> report(annotation.startOffset, "@file:GoExternalTest is not allowed on a test of the program's `main` package, which Go cannot import: remove the annotation (the test is then in `package main`), or move the code under test into another package")
                 annotation != null && (!test || goName == null) -> report(annotation.startOffset, "@file:GoExternalTest is for the test files of a project (src/test/kotlin): only a test is in the Go package `<name>_test`")
                 name?.endsWith("_test") == true -> report(annotation?.startOffset ?: -1, "the test file is in package $kotlin, whose Go package name '$name' ends in _test: Go reads that as an external test package; rename the package (for the external tests of a package use its own name and @file:GoExternalTest)")
                 annotation != null -> moved += file

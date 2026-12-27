@@ -236,6 +236,7 @@ class LibraryBuildTest {
         val baseRoot = dir.resolve("base")
         val topRoot = dir.resolve("top")
         write(baseRoot.resolve("gokt.yaml"), "source: src/main/kotlin\n")
+        write(baseRoot.resolve("go.mod"), "module example.com/base\n\ngo 1.26\n")
         val baseSrc = write(baseRoot.resolve("src/main/kotlin/base/Base.kt"), "package base\n\ndata class Tag(val v: String)\n\nfun shout(s: String, mark: String = \"!\"): String = s + mark\n\ninternal fun hidden(): Int = 1\n" + more)
         write(topRoot.resolve("gokt.yaml"), "source: src/main/kotlin\n")
         val topSrc = write(topRoot.resolve("src/main/kotlin/top/Top.kt"), topText)
@@ -299,7 +300,7 @@ class LibraryBuildTest {
         assertEquals(1, undeclared.result.exitCode)
         assertTrue(undeclared.result.diagnostics.any { it.startsWith("path: ../top: ") && "shout" in it }, undeclared.result.diagnostics.joinToString("\n"))
         // P-397: the unresolved use of a library that exists in the build gets the line that names the fix, once, after the original diagnostics
-        val hint = "path: ../top uses path: ../base (base.shout) but does not list it: add \"path: ../base\" to the dependencies of ../top/gokt.yaml"
+        val hint = "path: ../top uses path: ../base (base.shout) but does not list it: add \"module: example.com/base@v0.0.0\" to the dependencies of ../top/gokt.yaml (a library lists module: entries only; the project keeps \"path: ../base\", which stands in for that module at any version)"
         assertEquals(1, undeclared.result.diagnostics.count { "does not list it" in it }, undeclared.result.diagnostics.joinToString("\n"))
         assertEquals(hint, undeclared.result.diagnostics.last())
         assertTrue(undeclared.result.diagnostics.first().startsWith("path: ../top: src/main/kotlin/top/Top.kt:3:"), undeclared.result.diagnostics.joinToString("\n"))

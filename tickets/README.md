@@ -806,10 +806,12 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-737 | `x is F` of an operand that is statically `F?` is refused (found by P-719; 0.21.0-alpha) | — | drone |
 | [-] | P-740 | **Silently wrong.** Two `Box(Unit)` of a generic class are one element of a set (found by P-728; 0.21.0-alpha); won't fix (owner, 2026-12-27, CHANGELOG) | — | drone |
 | [ ] | P-743 | A clear message for a type test or cast that is not supported (ADR-0068; 0.21.0-alpha) | — | scout |
-| [ ] | P-746 | **Silently wrong.** Data that a Go `Read` returns together with `io.EOF` is lost when the stub's parameter is nullable (0.21.0-alpha) | — | scout |
-| [ ] | P-747 | Messages of `gokt` that mislead: `doctor` with a broken `gokt.yaml`, `path:` of a library, `api-check` (0.21.0-alpha) | — | scout |
-| [ ] | P-748 | An external test of the `main` package: refused without a position, or accepted against the documentation (0.21.0-alpha) | — | scout |
-| [ ] | P-749 | `println(e.err)` prints `NumError@<hash>` instead of the text of the Go error (0.21.0-alpha) | — | scout |
+| [x] | P-746 | **Silently wrong.** Data that a Go `Read` returns together with `io.EOF` is lost when the stub's parameter is nullable (0.21.0-alpha) | — | scout |
+| [x] | P-747 | Messages of `gokt` that mislead: `doctor` with a broken `gokt.yaml`, `path:` of a library, `api-check` (0.21.0-alpha) | — | scout |
+| [x] | P-748 | An external test of the `main` package: refused without a position, or accepted against the documentation (0.21.0-alpha) | — | scout |
+| [x] | P-749 | `println(e.err)` prints `NumError@<hash>` instead of the text of the Go error (0.21.0-alpha) | — | scout |
+| [ ] | P-750 | **Silently wrong.** `println(e)` of a `GoError` prints the Go text, not `GoError: ...` (0.21.0-alpha) | — | scout |
+| [ ] | P-751 | **Silently different.** `fun marshalText(): Array<UByte>?` is called by `encoding/json` by itself (0.21.0-alpha) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

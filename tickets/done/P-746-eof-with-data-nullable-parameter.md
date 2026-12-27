@@ -27,6 +27,13 @@ func (r *R) Read(p []byte) (int, error) { if r.done { return 0, io.EOF }; r.done
 - out: package functions (ADR-0054)
 
 ## Acceptance criteria
-- [ ] Golden or interop case with a Go module of its own; data and the later EOF both seen
-- [ ] Unit test over all entries of `EOF_LATER`
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden or interop case with a Go module of its own; data and the later EOF both seen
+- [x] Unit test over all entries of `EOF_LATER`
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `hasEofLaterShape` (codegen/GoCalls.kt): a `ByteArray` of the `EOF_LATER` shape may be nullable, parameter or result; a nullable `Int` / `Long` / `UByte` / `String` is a Go pointer and no match. ADR-0054, docs/dialect.md and CHANGELOG updated. Checked the other places that compare stub types (`stringMethod`, `rangeKind`, `GoNames`): no other silent miss of a nullable form on stubs; one in the naming of user members (`GoNameRules.pickedUpByGo`): P-751.
+- Deviations from ticket/spec: the case is an e2e app (`tests/e2e/go_eof_later`, a Go module of its own), not a golden: goldens bind the standard library only
+- Findings / open questions added: P-751
+- Verification: EofLaterShapeTest; e2e go_eof_later; goldens go_read_n_with_error, go_package_qualifier: pass

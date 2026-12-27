@@ -100,7 +100,7 @@ object CommandTable {
             exit = "0 ok, 1 the project does not build or the Go packages do not load",
         ),
         Command(
-            "api-check", emptyList(), "[options]", "fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)",
+            "api-check", emptyList(), "[options]", "compare the exported Go surface with the committed api.txt: fail when something is gone or changed, with --strict also when something is new (prints - and + lines)",
             listOf(
                 Flag("--api", "<file>", "the committed file (default api.txt in the project root)"),
                 Flag("--dir", "<dir>", "check this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project"),
