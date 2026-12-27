@@ -700,6 +700,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             // `String?` to `String` is a smart cast, not a restored type: it reads the box (S3-09)
             val unboxes = arg.type.isMarkedNullable() && !target.isMarkedNullable()
             return when {
+                // P-775: `x.also { }.size` of an `x: T` with `T : List<Int>`: the value of the block is a `T`, the cast makes the list of it
+                CollectionBounds.boundFor(arg.type, target) != null -> expression
                 arg is IrContainerExpression || arg is IrWhen -> { retypeBlock(arg, target); arg }
                 isErased(target) -> arg
                 // P-744: two `Result`s of other value types are two Go types: the cast is a conversion

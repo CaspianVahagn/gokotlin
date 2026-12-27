@@ -425,9 +425,9 @@ func main() {
 //line map_entries_values.kt:29:5
 	fmt.Println(rt.EqualsRef(_t1[0], _t1[1]))
 	c := rt.Entries(m)
-	l := append([]rt.Entry[int, string]{}, rt.Entries(m)...)
+	result := append([]rt.Entry[int, string]{}, rt.Entries(m)...)
 //line map_entries_values.kt:31:59
-	slices.SortStableFunc(l, func(a rt.Entry[int, string], b rt.Entry[int, string]) int {
+	slices.SortStableFunc(result, func(a rt.Entry[int, string], b rt.Entry[int, string]) int {
 //line map_entries_values.kt:31:59
 		x_1 := a.Key
 //line map_entries_values.kt:31:59
@@ -445,10 +445,11 @@ func main() {
 //line map_entries_values.kt:31:59
 		return 0
 	})
+//line map_entries_values.kt:31:5
+	l := result
+	result_1 := append([]rt.Entry[int, string]{}, rt.Entries(m)...)
 //line map_entries_values.kt:32:60
-	l2 := append([]rt.Entry[int, string]{}, rt.Entries(m)...)
-//line map_entries_values.kt:32:60
-	slices.SortStableFunc(l2, func(a rt.Entry[int, string], b rt.Entry[int, string]) int {
+	slices.SortStableFunc(result_1, func(a rt.Entry[int, string], b rt.Entry[int, string]) int {
 //line map_entries_values.kt:32:60
 		x_2 := a.Key
 //line map_entries_values.kt:32:60
@@ -466,7 +467,8 @@ func main() {
 //line map_entries_values.kt:32:60
 		return 0
 	})
-//line map_entries_values.kt:33:5
+//line map_entries_values.kt:32:5
+	l2 := result_1
 	fmt.Println(rt.Equals(l, l2))
 	fmt.Println(rt.Equals(c, l))
 	fmt.Println(rt.Equals(l, c))

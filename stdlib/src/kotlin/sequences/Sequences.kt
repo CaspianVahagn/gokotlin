@@ -49,6 +49,10 @@ public inline fun <T> MutableList<T>.asSequence(): Sequence<T> = seq { `yield` -
 @GoIntrinsic("slices.Values(\$0)")
 public fun <T> ArraySource<T>.asSequence(): Sequence<T>
 
+/** A `Collection` is a Go slice (P-775). */
+@GoIntrinsic("slices.Values(\$0)")
+public fun <T> Collection<T>.asSequence(): Sequence<T>
+
 /** The elements of the set, in Go's map order (D14); `sorted()` makes the order stable. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqOfSet(\$0)")
 public fun <T> Set<T>.asSequence(): Sequence<T>

@@ -11,6 +11,16 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - **Breaking** (P-756): a generic declaration that uses its `T` as a map key or set element is also reported for `T` = `MutableList<..>`, which compared pointers (**silently wrong**: two equal lists were two elements), and for a `Set`, a `Map`, an array, a function, a `Sequence` or a `Comparator`, which were an internal error. The message names a way out for each.
 - P-764: a map of another Go type is reported with its full types and the copy to write (`a Map<String, Int> as Map<String, Int?> (... copy it with ...)`; was `a map of kotlin.collections.Map as kotlin.collections.Map`), and a function type is written `() -> Int` in messages, not `Function0<Int>`.
 
+### Fixed (P-771, P-775)
+
+- P-771 (**silently wrong**): a `val` or `var` of a wider type that takes the result of an inlined function kept the narrower Go type. `val s: Shape? = squares.firstOrNull { .. }` without a match was a typed nil: `s == null` was false for a copy of it, in a property, a list or an `Any?`. The same value was an internal error in `s is Square`, `when (s)`, and `val q: List<Shape> = m.values.first()`, `val p: Pair<String, Int?> = m.values.first()`, `val c: Pair<String, Int?> = ps.maxByOrNull { .. }!!`, `val e: Map.Entry<String, Shape> = m.entries.first()`, more often with `--prod`. It is converted as `val x: B = a` is.
+- P-775: a type parameter bounded by a collection works: `fun <T : List<Int>> f(x: T) = x.size`, `fun <E, C : Collection<E>> C.g()`, sets, maps, mutable ones, `where`, classes. It was an internal error (`invalid argument: x (variable of type T constrained by any) for built-in len`). A type argument that is another Go type than the bound (a `List<Square>` for `T : List<Shape>` where a `T` comes back, a `Set` for `C : Collection<E>`) is a diagnostic at the call.
+- P-775: `asSequence()` of a value declared `Collection<T>` compiles (was an internal error).
+
+### Changed (P-771)
+
+- **Breaking** for the maps and tuples below: `val a: List<Shape> = xs.map { Square(it) }` copies the list once (`rt.WidenList[Shape](result)`), as `return xs.map { Square(it) }` did; `xs.map<Int, Shape> { Square(it) }` does not. A `val` whose value has no conversion is the diagnostic that `val x: B = a` is: `val c: Map<Int, Shape> = xs.associateWith { Square(it) }` (write `associateWith<Int, Shape> { .. }`), `val p: Pair<Iterable<Int>, Int> = m.values.first()`. Such programs compiled where every use fitted the narrower type.
+
 ### Fixed (P-767, P-768)
 
 - P-767 (**silently wrong**): the entries of two maps (`m.entries`) were compared in the random order of Go's map, so `==`, `hashCode()` and `contains` gave the wrong answer in most runs, where they were held as a `Collection` or `Iterable` of `Map.Entry`, returned from a function, kept in a property, or put into a list, a pair or a map. They are equal in any order there too. A list of entries was equal to the entries in the runs where both had one order; it never is.

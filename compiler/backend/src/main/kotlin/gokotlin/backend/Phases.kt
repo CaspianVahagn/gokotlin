@@ -4,6 +4,7 @@ import gokotlin.backend.lower.CheckedEmitLowering
 import gokotlin.backend.lower.ClassLowering
 import gokotlin.backend.lower.CompanionValueLowering
 import gokotlin.backend.lower.AddressedValues
+import gokotlin.backend.lower.CollectionBounds
 import gokotlin.backend.lower.CollectionChainFusion
 import gokotlin.backend.lower.DataClassLowering
 import gokotlin.backend.lower.DestructuringLowering
@@ -90,6 +91,9 @@ class GoktContext(
     /** P-712: those classes themselves, in the order of the files, for the header of a library and the other selections of the program. */
     val nullEqualsClasses: MutableList<org.jetbrains.kotlin.ir.declarations.IrClass> = ArrayList()
 
+    /** P-775: by a declaration, its type parameters that are cast to their collection bound ([gokotlin.backend.lower.CollectionBounds]), for the header of a library. Lookups only. */
+    val boundCasts: MutableMap<org.jetbrains.kotlin.ir.declarations.IrDeclaration, MutableList<String>> = java.util.IdentityHashMap()
+
     /** P-710: by a file, its functions that catch an exception of an `emit` that they run ([gokotlin.backend.lower.CheckedEmitLowering]). Lookups only. */
     val catchingFunctions: MutableMap<org.jetbrains.kotlin.ir.declarations.IrFile, List<String>> = HashMap()
 
@@ -133,6 +137,7 @@ fun interface GoktLowering {
  * Ranges that may be null (P-673): [NullableRangeLowering] before it moves the null test of `xs?.indices` to the receiver at the uses it knows, so that the next passes see `xs.indices` (and `m.range`).
  * Ranges of two integer types (P-714): [MixedRangeLowering] before [RangeValueLowering] makes `1..n` with `n: Long` a range of `Long`.
  * Range values (P-440): [RangeValueLowering] follows, before any inliner: `r.first` / `r.last` / `r.step` / `r.isEmpty()` / `r.count()` of a local `val r = a..b` (or of a range written at the call) become the bound arithmetic and `for (i in r)` the range expression over the same bounds, while `count()` is still the call the user wrote and a `val` in an inline function is rewritten once, in the function itself; [RangeBoundTemps] right after [InlinedConstantConditions] turns the bound temporaries that no read needs (any more) into statements.
+ * Collections as bounds (P-775): [CollectionBounds] right after the full inliner casts a value of a `T : List<X>` to its bound where a collection is expected.
  * [SequenceScopeLowering] (P-505), right after the inliner: `sequence { yield(x) }` and the suspend functions on `SequenceScope` become ordinary functions that stop when `yield` returns false.
  * [CheckedEmitLowering] (P-710) after it: the bodies of flows that may emit after a caught exception of `emit`, seen with the inlined functions in place and `return`s still returns.
  * [SelectValueLowering] (P-541) after it: the case lambdas of a `select` with a value store or return it.
@@ -168,7 +173,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), ResultTypeArguments(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), EqualsOrderLowering(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
+        NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), ResultTypeArguments(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), CollectionBounds(), EqualsOrderLowering(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

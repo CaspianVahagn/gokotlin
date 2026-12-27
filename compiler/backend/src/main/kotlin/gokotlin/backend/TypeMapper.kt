@@ -1014,6 +1014,17 @@ object TypeMapper {
         try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); nullableFactsCache.set(savedFacts); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys); samOpts.set(savedSams); ownEqualsExceptions.set(savedOwnEquals) }
     }
 
+    /**
+     * P-771: runs [body], which only asks whether two Go types are the same, before the Go names exist: every class of the program, type parameter and Go package has a
+     * name of its own that stands for it.
+     */
+    fun <T> withIdentityNames(body: () -> T): T {
+        val numbers = HashMap<Any, Int>() // lookups only; IR elements compare by identity
+        fun name(prefix: String, of: Any): String = prefix + numbers.getOrPut(of) { numbers.size }
+        fun inProgram(c: IrClass): Boolean = !GoStub.isStubClass(c) && c.kotlinFqName.asString().let { !it.startsWith("kotlin.") && !it.startsWith("gokotlin.") && !it.startsWith("go.") }
+        return withClassNames({ c -> if (inProgram(c)) name("C", c) else null }, { name("T", it) }, { name("K", it) }) { withGoQualifier({ path, _ -> name("p", path) }, body) }
+    }
+
     /** The Go name of the key struct of a data class that is a map or set key (P-18, ADR-0024), set by [withClassNames]. */
     private val keyNames = ThreadLocal<((IrClass) -> String?)?>()
 

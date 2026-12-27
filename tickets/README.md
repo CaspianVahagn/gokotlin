@@ -829,10 +829,12 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-768 | An element that needs a conversion to an `Iterable`, an `Iterator` or a tuple of a type parameter is stored as it is: Go that does not type-check (found by P-766; 0.21.0-alpha) | — | major |
 | [ ] | P-769 | The remaining diagnostics that print `kotlin.…` names, compiler terms or ticket numbers (0.21.0-alpha) | P-766 | scout |
 | [ ] | P-770 | `AutoCloseable { }` is unsupported; a data class with a `Comparator` property is a diagnostic about `Comparator.hashCode` (0.21.0-alpha) | - | scout |
-| [ ] | P-771 | A `val` that takes over the result variable of an inlined call (`val q: List<Shape> = m.values.first()`) keeps its narrower Go type: Go that does not type-check, more often with `--prod` (found by P-768; 0.21.0-alpha) | — | major |
+| [x] | P-771 | A `val` that takes over the result variable of an inlined call (`val q: List<Shape> = m.values.first()`) keeps its narrower Go type: Go that does not type-check, more often with `--prod` (found by P-768; 0.21.0-alpha) | — | major |
 | [ ] | P-772 | **Silently wrong.** `m.entries + n.entries` is a list: an entry that both have is there twice (found by P-767; 0.21.0-alpha) | P-767 | scout |
-| [ ] | P-775 | A type parameter bounded by a collection (`T : List<Int>`, `C : Collection<T>`): Go that does not type-check (found by P-767; 0.21.0-alpha) | — | scout |
+| [x] | P-775 | A type parameter bounded by a collection (`T : List<Int>`, `C : Collection<T>`): Go that does not type-check (found by P-767; 0.21.0-alpha) | — | scout |
 | [ ] | P-776 | `chunked(2) { 5 }` leaves an unused `slices.Clone` (vet); `xs as Iterable<Int>` of a `List<Int>` is refused (found by P-768; 0.21.0-alpha) | — | scout |
+| [ ] | P-777 | The list or map that an inlined stdlib function fills has the type of the `val` that takes it: no copy for `val a: List<Shape> = xs.map { Sq(it) }`, no diagnostic for `associateWith` (found by P-771; 0.21.0-alpha) | P-771 | major |
+| [ ] | P-778 | A value held at a wider generic type: a nullable `Map.Entry` and the parameter of an inline function are Go that does not type-check, a `var q: Iterable<Int>` that Kotlin smart-casts back to the `List` panics at run time (found by P-771; 0.21.0-alpha) | — | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

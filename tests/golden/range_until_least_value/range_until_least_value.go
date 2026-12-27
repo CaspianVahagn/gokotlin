@@ -153,25 +153,27 @@ func Loops(n int, a int) {
 		_t5 = rt.Ptr(rt.UntilFirst(a, n))
 	}
 //line range_until_least_value.kt:35:39
-	_t6 := rt.ToString(_t5)
+	_t6 := rt.AnyOrNil(_t5)
+//line range_until_least_value.kt:35:39
+	_t7 := rt.ToString(_t6)
 //line range_until_least_value.kt:35:64
-	var _t7 *int
+	var _t8 *int
 //line range_until_least_value.kt:35:64
 	if !(a >= n) {
 //line range_until_least_value.kt:35:64
-		_t7 = rt.Ptr(rt.UntilLast(n))
+		_t8 = rt.Ptr(rt.UntilLast(n))
 	}
 //line range_until_least_value.kt:35:13
-	_t8 := _t6 + rt.StrInt(_t7)
+	_t9 := _t7 + rt.StrInt(_t8)
 //line range_until_least_value.kt:35:102
-	var _t9 *int
+	var _t10 *int
 //line range_until_least_value.kt:35:102
 	if !(a >= n) {
 //line range_until_least_value.kt:35:102
-		_t9 = rt.Ptr(rt.UntilLast(n))
+		_t10 = rt.Ptr(rt.UntilLast(n))
 	}
 //line range_until_least_value.kt:35:13
-	_t10 := _t8 + rt.StrInt(_t9)
+	_t11 := _t9 + rt.StrInt(_t10)
 //line range_until_least_value.kt:35:130
 	found := -1
 //line range_until_least_value.kt:35:130
@@ -209,7 +211,7 @@ func Loops(n int, a int) {
 		}
 	}
 //line range_until_least_value.kt:35:13
-	_t11 := _t10 + strconv.Itoa(found) + rt.ToString(result_4)
+	_t12 := _t11 + strconv.Itoa(found) + rt.ToString(result_4)
 //line range_until_least_value.kt:35:192
 	result_5 := &[]*rt.Pair[int, int]{}
 //line range_until_least_value.kt:35:192
@@ -228,7 +230,7 @@ func Loops(n int, a int) {
 		}
 	}
 //line range_until_least_value.kt:35:5
-	fmt.Println(_t11 + rt.ToString(result_5))
+	fmt.Println(_t12 + rt.ToString(result_5))
 }
 
 //line range_until_least_value.kt:37:1

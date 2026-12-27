@@ -57,6 +57,7 @@ import gokotlin.backend.lower.runsForNull
 import gokotlin.backend.lower.isAddressed
 import gokotlin.backend.lower.isLateinitRead
 import gokotlin.backend.lower.isPlainRead
+import gokotlin.backend.lower.CollectionBounds
 import gokotlin.backend.lower.HoistedNames
 import gokotlin.backend.lower.SelectCalls
 import gokotlin.backend.lower.SequenceScopeLowering
@@ -252,9 +253,9 @@ class IrToGo(
      * `vararg` array or keeps it ([VarargWrites]), to which a program gives a copy; `quiet=xs`
      * (P-521) for one whose body runs nothing that may write such an array. P-510: `nullable=A,B` for the type parameters of a generic class or function that need a nullable
      * argument ([TypeMapper.nullableUses]): the use may be in a body, which the header does not have. P-654: `start=StartXCompanion` for a companion that another
-     * package starts ([companionStarts]).
+     * package starts ([companionStarts]). P-775: `casts=T` for the type parameters whose values the bodies cast to their collection bound ([boundCasts]).
      */
-    fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>): List<String> {
+    fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>, boundCasts: Map<org.jetbrains.kotlin.ir.declarations.IrDeclaration, List<String>> = emptyMap()): List<String> {
         val names = naming ?: return emptyList()
         val out = ArrayList(names.headerNames(d))
         if (d is IrClass && d in erasedClasses && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "erased=" + it.removePrefix("type=") + TypeMapper.ERASED_SUFFIX }
@@ -265,6 +266,7 @@ class IrToGo(
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.quietParameter(d)?.let { out += "${VarargWrites.QUIET_ROLE}=$it" }
         if (out.isNotEmpty()) nullableParameters[d]?.let { out += "${TypeMapper.NULLABLE_ROLE}=${it.joinToString(",")}" }
         if (out.isNotEmpty()) keyParameters[d]?.let { out += "${TypeMapper.KEYS_ROLE}=${it.joinToString(",")}" }
+        if (out.isNotEmpty()) boundCasts[d]?.let { out += "${CollectionBounds.CASTS_ROLE}=${it.joinToString(",")}" }
         if (d is org.jetbrains.kotlin.ir.declarations.IrFunction) for (p in d.parameters) defaultHelpers[p]?.let { h ->
             names.headerNames(h).firstOrNull { it.startsWith("func=") }?.let { out += "default.${p.name.asString()}=" + it.removePrefix("func=") }
         }
@@ -303,8 +305,9 @@ class IrToGo(
         fun classesNamed(names: Set<String>): List<IrClass> = if (names.isEmpty()) emptyList() else VariantDemand.declarations(userFiles).filterIsInstance<IrClass>().filter { VariantDemand.name(it) in names }.toList()
         val keyClasses = MapKeys.scan(userFiles, demanded?.keyClasses.orEmpty() + classesNamed(otherSelections?.keyClasses.orEmpty()))
         // P-138: a chain's last local was named after the `val` that holds it (ExpressionToStatementLowering); a boxed list cannot be that `val` (a `*[]T` is dereferenced to the slice), so it keeps its own name
+        // P-771: nor can one with another Go type (a `*Sq` for a `Shape?`, a `[]*Sq` for a `List<Shape>`): the `val` converts it, as it does any other value
         val lists = MutableLists(userFiles)
-        HoistedNames.restoreUnless(userFiles) { r -> !TypeMapper.isMutableList(r.type) || lists.isPrivate(r.symbol) }
+        TypeMapper.withIdentityNames { HoistedNames.restoreUnless(userFiles) { r, v -> isOneLocal(r, v, lists) } }
         for (c in demanded?.startedCompanions.orEmpty()) startedCompanions += c
         for (c in classesNamed(otherSelections?.companionStarts.orEmpty())) c.declarations.firstOrNull { it is IrClass && it.isCompanion }?.let { startedCompanions += it as IrClass }
         val names = GoNaming(userFiles, packages, goQualifiers(project), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(project.filter { !isTestFile(it) }), libraryMode = library != null, header = header, defaultHelpers = defaultHelpers)
@@ -539,6 +542,20 @@ class IrToGo(
         }, null)
         return found
     }
+
+    /**
+     * P-771: true when the Go variable of the local [source] can be the one of [v], a `val` that copies it: their Go types are the same. Reads of [v] are of its own Kotlin type, so
+     * a `*Sq` cannot be a `Shape?` (`x == null` of a typed nil, `x is Ci` of no interface), nor a `[]*Sq` a `List<Shape>`. A `MutableList` that nothing shares is the slice.
+     */
+    private fun sameLocalType(source: IrVariable, v: IrVariable, lists: MutableLists): Boolean {
+        if (source.type == v.type) return true
+        fun type(l: IrVariable): GoType? = TypeMapper.map(l.type).let { if (lists.isPrivate(l.symbol) && it is GoType.Pointer) it.elem else it }
+        return type(source)?.let { it == type(v) } == true
+    }
+
+    /** P-138: a `val` [v] that copies the hoisted local [source] can be that local; a `MutableList` that is shared (`*[]T`) is dereferenced for its copy. */
+    private fun isOneLocal(source: IrVariable, v: IrVariable, lists: MutableLists): Boolean =
+        (!TypeMapper.isMutableList(source.type) || lists.isPrivate(source.symbol)) && sameLocalType(source, v, lists)
 
     private companion object {
         val INCDEC = setOf(IrStatementOrigin.PREFIX_INCR, IrStatementOrigin.PREFIX_DECR, IrStatementOrigin.POSTFIX_INCR, IrStatementOrigin.POSTFIX_DECR)
@@ -2473,14 +2490,15 @@ class IrToGo(
             if (v.origin == IrDeclarationOrigin.FOR_LOOP_ITERATOR) { userIterator(v, out); return } // `for x in obj` over a user class (S3-11)
             // `val (a, b) = <inlined call>` copies the temporary that holds the call's result into the `<destruct>` temporary: the second one is the first (S2-08)
             val source = (v.initializer as? IrGetValue)?.symbol?.owner as? IrVariable
-            if (v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.isVar && source != null && source.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && optLocal(source) == optLocal(v)) {
+            if (v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.isVar && source != null && source.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && optLocal(source) == optLocal(v) &&
+                sameLocalType(source, v, lists)) {
                 loopIterators[v.symbol] = local(source, source) ?: return
                 aliasOwnType(v, source)
                 return
             }
             // P-138: `val titles = xs.filter { }.map { }` copies the hoisted local `titles` of the chain (ExpressionToStatementLowering): the same Go variable, nothing to declare
             if (v.origin == IrDeclarationOrigin.DEFINED && !v.isVar && source != null && source.origin == IrDeclarationOrigin.DEFINED && source.name == v.name && source !== v && optLocal(source) == optLocal(v) &&
-                (!TypeMapper.isMutableList(source.type) || lists.isPrivate(source.symbol))) { // a boxed list (`*[]T`) is dereferenced to the slice that `v` is
+                isOneLocal(source, v, lists)) {
                 loopIterators[v.symbol] = local(source, source) ?: return
                 aliasOwnType(v, source)
                 return
@@ -2646,8 +2664,7 @@ class IrToGo(
 
         /** The local [v] that is the Go variable of [source] has the Go type of that one ([ownTyped]). */
         private fun aliasOwnType(v: IrVariable, source: IrVariable) {
-            val (from, to) = TypeMapper.map(source.type) to TypeMapper.map(v.type)
-            if (source.symbol in ownTyped || TypeMapper.isGoInterface(v.type) && from != to || TypeMapper.isSliceType(to) && TypeMapper.isEntrySetType(from) != TypeMapper.isEntrySetType(to)) ownTyped += v.symbol
+            if (source.symbol in ownTyped) ownTyped += v.symbol
         }
 
         /** [e] without implicit casts and the blocks around its value (what the inliner leaves of `run { c }`). */
@@ -4636,7 +4653,8 @@ class IrToGo(
             // P-235: a ByteArray target sees a Go `[]byte` as the `[]int8` view (`rt.Unbytes` before a Go assertion, [unbytesCall]; rt's tests and casts themselves)
             val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS) || isByteArray(t) ||
                 goTypeTarget(t) || TypeMapper.isIdentityStdlib(t) ||
-                (e.operator != IrTypeOperator.INSTANCEOF && e.operator != IrTypeOperator.NOT_INSTANCEOF && collectionCastTarget(t))
+                (e.operator != IrTypeOperator.INSTANCEOF && e.operator != IrTypeOperator.NOT_INSTANCEOF && collectionCastTarget(t)) ||
+                e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isTypeParam(e.argument.type) && TypeMapper.isArrayDeque(t) // P-775: a `T : ArrayDeque<X>` as its bound
             return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
         }
 
