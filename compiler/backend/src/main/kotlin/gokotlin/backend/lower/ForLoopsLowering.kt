@@ -7,6 +7,7 @@ import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.codegen.GoStub
+import gokotlin.backend.codegen.StdlibBounds
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
@@ -905,6 +906,8 @@ class ForLoopsLowering : GoktLowering {
 
         /** True for a source of a class of the user's code: its iterator is a method of that class (S3-11, S3-19). */
         private fun isIteratorLoop(source: IrExpression): Boolean {
+            // P-720: `for (x in t)` of a `T : Iterable<X>` or `T : Iterator<X>` calls the methods of the bound
+            TypeMapper.typeParameter(source.type)?.let { tp -> return tp.superTypes.any { TypeMapper.isIterator(it) || StdlibBounds.isIterable(it) } }
             val fq = (source.type.classOrNull?.owner ?: return false).kotlinFqName.asString()
             // `for (x in it)` over an iterator (S3-19), also a cursor of a list (P-498): its own methods
             if (fq.startsWith("kotlin.collections.") && fq.endsWith("Iterator") || fq == "kotlin.collections.ArrayDeque") return true

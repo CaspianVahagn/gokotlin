@@ -12,6 +12,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-714: ranges of two integer types (`1..n` with `n: Long`, `until`, `downTo`, `in`), every pair of `Byte`, `Short`, `Int` and `Long` (were type errors).
+- P-720: a type parameter bounded by `AutoCloseable`, `Closeable`, `Iterator`, `Comparator`, `Iterable`, `Throwable` or a stdlib exception has that bound in Go: its members, `use` and `for` work (was Go that did not compile). A declaration that needs none of that stays `[T any]`.
+- P-699: an `Iterable` whose `iterator()` returns its own iterator class is an `Iterable` (was Go that did not compile); its Go method returns `rt.Iterator[E]`, a call casts to the class.
 - P-668: in an inlined body, type tests between types of the standard library have the answer of JVM Kotlin (`x is List<*>` of an `ArrayDeque`, `x is CharSequence` of a `StringBuilder`, `x is Array<String>` of an `arrayOf(1)`), and `a == b` calls the `equals` of the program when `b` is of another class (both were diagnostics).
 - P-675: `withIndex()` of an `Iterator<T>`.
 - P-674: `Iterator.asSequence()`, and `for` over the iterator of a range or a string kept as a value (`val r = (1..9).iterator(); r.next(); for (x in r)`).
@@ -36,6 +39,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-711: `gokt test` runs an inherited `@Test` for each concrete subclass, as JUnit does (it ran for the declaring class only); a `@Test` of an abstract class was Go that did not compile. A nested test class makes its file a test file. `f(null)` of a `T` with an interface bound was Go that did not compile (P-720).
 - P-697: a member that a stdlib interface prescribes (`close`, `next`, `hasNext`, `iterator`, `compareTo`, `compare`) has that Go name in every interface and class of the program that shares its override group: `class R : AutoCloseable, G` with one `close()` in both, `class D : Base(), AutoCloseable`, delegation (were `Close_None` and Go that does not compile, or a `ClassCastException` in `sorted()`). Where the name is not possible it is a diagnostic: `@GoName` on such a member, `io.Closer` beside `AutoCloseable`, two `compareTo` in one method set. A class that declared such a pair and was never used as the stdlib interface compiled before; its member and the one of the program's interface are now `Close` (were `Close_None`).
 - P-698: `use` of an `AutoCloseable`, and `close()` / `compare()` on an interface or abstract class of the program that only inherits them (`interface G : AutoCloseable`, `interface Order : Comparator<Int>`) (were diagnostics).
 - P-700 (was silently wrong, or never ended): `for (i in top - 2..top)` with `val top = Long.MAX_VALUE` and every other range whose end the source shows to be at the limit of a 64-bit type (`Int` is one): a `val`, a `var` with its assignments, a property, a default value, a function of the program, a branch of an `if`. Also `toList()`, `take(n)` and the other functions of such a range. Every other loop has the same Go as before. A limit that only a caller passes is not seen: that loop does not end ([dialect](docs/dialect.md)).

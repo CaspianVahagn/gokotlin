@@ -145,6 +145,36 @@ func (s *SubT) Trace() {
 //line sub_test.kt:24:1
 func (s *SubT) IsTraced_() {}
 
+//line sub_test.kt:24:1
+func TestSubT_own(t *testing.T) {
+//line sub_test.kt:24:1
+	defer rt.TestRecover(t)
+//line sub_test.kt:24:1
+	subject := NewSubT()
+//line sub_test.kt:24:1
+	defer func() {
+//line sub_test.kt:24:1
+		subject.TearDown()
+//line sub_test.kt:24:1
+		subject.TearDownMiddle()
+//line sub_test.kt:24:1
+		subject.TearDownBase()
+//line sub_test.kt:24:1
+	}()
+//line sub_test.kt:24:1
+	subject.SetUpBase()
+//line sub_test.kt:24:1
+	subject.SetUpMiddle()
+//line sub_test.kt:24:1
+	subject.Trace()
+//line sub_test.kt:24:1
+	subject.SetUp()
+//line sub_test.kt:24:1
+	subject.Again()
+//line sub_test.kt:24:1
+	subject.Own()
+}
+
 //line sub_test.kt:48:5
 func TestSubT_passes(t *testing.T) {
 //line sub_test.kt:48:5

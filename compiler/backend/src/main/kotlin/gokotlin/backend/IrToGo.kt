@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.lower.simpleRange
@@ -3827,6 +3828,12 @@ class IrToGo(
                 IrTypeOperator.SAM_CONVERSION -> return classes.samConversion(e, samValue(e, arg) ?: return null)
                 IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {}
                 else -> { unsupported(e, typeOperatorProblem(e)); return null }
+            }
+            // P-720: a `T` of a stdlib bound, where the bound is expected (`t.iterator()`, `list.sortedWith(t)`): Go takes the `T`, its constraint is that `rt` interface
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && StdlibBounds.isBoundOf(arg.type, e.typeOperand)) return exprAs(arg, e.typeOperand)
+            // P-699: the result of an `iterator()` with its own iterator class, which Go declares as `rt.Iterator[E]` ([CovariantIteratorLowering]): `x.(*MyIterator)`
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isIterator(arg.type) && TypeMapper.userClass(e.typeOperand) != null) {
+                return TypeAssert(expr(arg) ?: return null, goType(e, e.typeOperand) ?: return null, p)
             }
             // `return null` of an inlined function: the null constant keeps its own type (`nil`, typed by where it goes)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg.type.classFqName?.asString() == "kotlin.Nothing") return expr(arg)
@@ -7672,6 +7679,9 @@ class IrToGo(
             if (tparams.isEmpty()) return emptyList()
             if (targs.size != tparams.size) { unsupported(c, "call of ${callee.name} without all its type arguments"); return null }
             for ((i, tp) in tparams.withIndex()) TypeMapper.argumentProblem(tp, targs[i])?.let { unsupported(c, it); return null }
+            // P-720: `f(null)` of a `T : Sh?` infers `T = Nothing?`, whose Go type `any` does not satisfy the constraint: the type argument is the bound
+            @Suppress("NAME_SHADOWING")
+            val targs = targs.mapIndexed { i, t -> if (t.classFqName?.asString() == "kotlin.Nothing") StdlibBounds.constraintType(tparams[i]) ?: t else t }
             val goTargs = targs.map { t -> TypeMapper.typeArgument(t) ?: run { unsupported(c, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type argument ${TypeMapper.describe(t)}"); return null } }
             // Go infers a type argument from an argument whose Go type is exactly the instantiated parameter type: not from an untyped constant of a type
             // that Go would not default to, a value that is converted on the way (a class passed as its interface) or a parameter that does not mention it

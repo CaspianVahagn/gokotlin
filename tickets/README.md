@@ -766,7 +766,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
 | [x] | P-697 | A class that is `AutoCloseable` and overrides the same `close()` of its own interface is Go that does not compile (`Close_None`; found by P-696; 0.21.0-alpha) | — | scout |
 | [x] | P-698 | `use` of an `AutoCloseable`, and `close()` / `compare()` of an interface that only inherits them, are refused (found by P-697; 0.21.0-alpha) | P-697 | scout |
-| [ ] | P-699 | `override fun iterator(): MyIterator` of an `Iterable` is Go that does not compile where the `Iterable` is expected (found by P-697; 0.21.0-alpha) | — | scout |
+| [x] | P-699 | `override fun iterator(): MyIterator` of an `Iterable` is Go that does not compile where the `Iterable` is expected (found by P-697; 0.21.0-alpha) | — | scout |
 | [x] | P-700 | `for` over a `Long` range that ends at `MAX_VALUE` (or `MIN_VALUE`) never ends (found by the triage of P-668; 0.21.0-alpha) | — | scout |
 | [x] | P-701 | Go that does not compile: a write of a `lateinit var` of a companion, a call of a `suspend` or bounded function value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
 | [x] | P-702 | `first()` of a flow whose body catches `Exception` around `emit` returns the last value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
@@ -775,11 +775,13 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-705 | An enum entry with a `toString` of its own is refused (`member toString has no Go name`, without a position; found by P-693; 0.21.0-alpha) | — | major |
 | [ ] | P-706 | `override val message: String` in an exception is Go that does not compile (internal error; found by P-693; 0.21.0-alpha) | — | major |
 | [ ] | P-710 | A flow body that swallows an exception and emits again: operators in between run once more, an exception of the collector is let through (left by P-702; 0.21.0-alpha) | P-702 | major |
-| [ ] | P-711 | A `@Test` inherited from a superclass does not run for the subclass; one of an abstract class is Go that does not compile (left by P-703; 0.21.0-alpha) | P-703 | scout |
+| [x] | P-711 | A `@Test` inherited from a superclass does not run for the subclass; one of an abstract class is Go that does not compile (left by P-703; 0.21.0-alpha) | P-703 | scout |
 | [ ] | P-712 | **Silently wrong.** Elements of a collection compared with null do not reach the program's `equals` (left by P-704; 0.21.0-alpha) | P-704 | scout |
 | [ ] | P-713 | Go that does not compile: a file that names `StringBuilder` only as a type does not import `strings` (found by P-701; 0.21.0-alpha) | — | drone |
-| [ ] | P-714 | A range of two integer types (`1..n` with `n: Long`) is refused (found by the review of P-700; 0.21.0-alpha) | — | scout |
-| [ ] | P-720 | Go that does not compile: a type parameter bounded by a stdlib interface (`T : AutoCloseable`) loses its bound (found by the review of P-697; 0.21.0-alpha) | P-697 | scout |
+| [x] | P-714 | A range of two integer types (`1..n` with `n: Long`) is refused (found by the review of P-700; 0.21.0-alpha) | — | scout |
+| [x] | P-720 | Go that does not compile: a type parameter bounded by a stdlib interface (`T : AutoCloseable`) loses its bound (found by the review of P-697; 0.21.0-alpha) | P-697 | scout |
+| [ ] | P-721 | `r == a..b` of a local range is Go that `go vet` rejects (`redundant and`; found by P-714; 0.21.0-alpha) | — | drone |
+| [ ] | P-722 | Go that does not compile: an `iterator()` result of a narrower element type or of a stdlib iterator type, used as the `Iterable` (left by P-699; 0.21.0-alpha) | P-699 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
