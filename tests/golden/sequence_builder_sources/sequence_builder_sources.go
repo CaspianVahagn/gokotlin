@@ -1001,63 +1001,66 @@ loop:
 			}
 		}
 //line sequence_builder_sources.kt:45:9
-		this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-//line sequence_builder_sources.kt:45:18
-			fmt.Println("other")
-		})
-//line sequence_builder_sources.kt:46:9
 		for x := range e {
-//line sequence_builder_sources.kt:46:24
+//line sequence_builder_sources.kt:45:28
+			if x == 1 {
+//line sequence_builder_sources.kt:45:64
+				this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
+//line sequence_builder_sources.kt:45:45
+					fmt.Println("other")
+				}).Join(ctx)
+			}
+//line sequence_builder_sources.kt:45:72
 			rt.Delay(ctx, 1)
-//line sequence_builder_sources.kt:46:34
+//line sequence_builder_sources.kt:45:82
 			fmt.Println("got " + strconv.Itoa(x))
-//line sequence_builder_sources.kt:46:57
+//line sequence_builder_sources.kt:45:105
 			if x == 2 {
-//line sequence_builder_sources.kt:46:65
+//line sequence_builder_sources.kt:45:113
 				break
 			}
 		}
-//line sequence_builder_sources.kt:47:59
+//line sequence_builder_sources.kt:46:59
 		_t5 := rt.FlowTake(rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line sequence_builder_sources.kt:47:24
+//line sequence_builder_sources.kt:46:24
 			for x := range e {
-//line sequence_builder_sources.kt:47:39
+//line sequence_builder_sources.kt:46:39
 				_this1(ctx, x)
 			}
 		}), 2)
-//line sequence_builder_sources.kt:47:59
+//line sequence_builder_sources.kt:46:59
 		result_2 := []int{}
-//line sequence_builder_sources.kt:47:59
+//line sequence_builder_sources.kt:46:59
 		_t5(ctx, func(ctx context.Context, value int) {
-//line sequence_builder_sources.kt:47:59
+//line sequence_builder_sources.kt:46:59
 			result_2 = append(result_2, value)
 		})
-//line sequence_builder_sources.kt:47:9
+//line sequence_builder_sources.kt:46:9
 		fmt.Println(rt.ToString(result_2))
-//line sequence_builder_sources.kt:47:110
+//line sequence_builder_sources.kt:46:110
 		_t1 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line sequence_builder_sources.kt:47:87
+//line sequence_builder_sources.kt:46:87
 			for it := range e {
-//line sequence_builder_sources.kt:47:97
+//line sequence_builder_sources.kt:46:97
 				_this1(ctx, it)
 			}
 		})
-//line sequence_builder_sources.kt:47:125
+//line sequence_builder_sources.kt:46:125
 		_t2 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line sequence_builder_sources.kt:47:110
+//line sequence_builder_sources.kt:46:110
 			_t1(ctx, func(ctx context.Context, it int) {
-//line sequence_builder_sources.kt:47:110
+//line sequence_builder_sources.kt:46:110
 				_this1(ctx, it*2)
 			})
 		})
-//line sequence_builder_sources.kt:47:125
+//line sequence_builder_sources.kt:46:125
 		result_3 := []int{}
-//line sequence_builder_sources.kt:47:125
+//line sequence_builder_sources.kt:46:125
 		_t2(ctx, func(ctx context.Context, value int) {
-//line sequence_builder_sources.kt:47:125
+//line sequence_builder_sources.kt:46:125
 			result_3 = append(result_3, value)
 		})
-//line sequence_builder_sources.kt:47:70
+//line sequence_builder_sources.kt:46:70
 		fmt.Println(rt.ToString(result_3))
 	})
 }

@@ -23,5 +23,12 @@ println("${i.set(8)}")   // Kotlin: kotlin.Unit
 - out: -
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: the iterator calls compile since P-662 (`hasNoValue`), which the tree of the evidence did not have; nothing to change for them. Looking at the other `Unit` members found one silently wrong value: `MutableList.add(index, element)` took the value `true` of `add(element)` (`formKey` in `ExpressionToStatementLowering` matched the name alone). A member without a result now gives `Unit`.
+- Deviations: `StringBuilder.clear()` returns the builder in Kotlin, not `Unit`; its value stays the diagnostic of Q63.
+- Findings: none.
+- Verification: golden `unit_members_as_values` (output of JVM Kotlin, normal and --prod), the goldens with `add(index, ...)`, `listIterator` or `Unit`.

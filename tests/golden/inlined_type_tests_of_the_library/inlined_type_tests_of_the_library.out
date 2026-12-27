@@ -1,0 +1,21 @@
+deque true false false false false
+deque true true true true false false false false false false
+lmap false false false false true true
+lmap false false false false false false false false false true false
+lset false false true true false false
+lset true true true true false false false false false false true
+sb false false false false false false
+sb false false false false true true false false false false false
+range false false false false true false false false false false
+lrange false false false true false
+crange false false false true false false
+prog false false false true false false
+true false true false true true
+true true false true false
+false false false
+true false true
+make
+a list
+false true false false
+true false true false true
+false true false true false

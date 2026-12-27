@@ -6,7 +6,7 @@ fun none(): (() -> Unit)? = null
 fun some(): (() -> Unit)? = {}
 fun snone(): (suspend (Int) -> Int)? = null
 suspend fun gs(f: (suspend (Int) -> Int)?): Any? = f
-fun <T> CoroutineScope.src(t: T): ReceiveChannel<Any?> = produce { send(t); trySend(t) }
+fun <T> CoroutineScope.src(t: T): ReceiveChannel<Any?> = produce(capacity = 2) { send(t); trySend(t) }
 class R(val ch: Channel<Any?>) { suspend fun s(x: (() -> Unit)?) { ch.send(x) } }
 suspend fun lam(b: suspend () -> Any?): Any? = b()
 fun main() = runBlocking {

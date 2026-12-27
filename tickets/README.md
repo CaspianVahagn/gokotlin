@@ -742,7 +742,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-665 | Missing: `maxOf(1f, 2f, 3f)`, `maxOf { }` with a `Float`, `compareValuesBy` (found by P-650; 0.21.0-alpha) | — | drone |
 | [x] | P-666 | **Silently wrong.** A read of a `lateinit` local whose value is not used does not throw (found by P-663; 0.21.0-alpha) | — | drone |
 | [x] | P-667 | `val a = ::top; a == null` is Go that does not compile (`declared and not used`; found by P-663; 0.21.0-alpha) | — | drone |
-| [ ] | P-668 | Refused in an inlined body: `x is List<*>` of an `ArrayDeque`, `x is CharSequence` of a `StringBuilder`, `x is Array<String>` of an `Array<Int>` (found by P-663; 0.21.0-alpha) | P-663 | scout |
+| [x] | P-668 | Refused in an inlined body: `x is List<*>` of an `ArrayDeque`, `x is CharSequence` of a `StringBuilder`, `x is Array<String>` of an `Array<Int>` (found by P-663; 0.21.0-alpha) | P-663 | scout |
 | [x] | P-669 | Missing: `maxOf { }` with a `String` or another `Comparable`, `maxOf(1, 2, 3, 4)`, `maxOf("a", "b", "c")` (found by P-665; 0.21.0-alpha) | P-665 | drone |
 | [x] | P-670 | `go mod tidy` before the first build: the type check warns that `rt` cannot be imported (GG-013, from P-645) | — | scout |
 | [x] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
@@ -761,9 +761,15 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-691 | `o?.size` and `o ?: return` of an `Array<T>?` that is already smart-cast are refused (`operator EQEQ on kotlin.Array`; found by P-673; 0.21.0-alpha) | — | scout |
 | [x] | P-692 | **Silently wrong.** `"$xs ${xs.add(2)}"`: the text of a collection is made after a later part has changed it (found by P-673; 0.21.0-alpha) | — | major |
 | [x] | P-693 | **Silently wrong.** A `toString` that writes something, behind an interface or `Any`, runs after a later `if` of the template (left by P-692; 0.21.0-alpha) | P-692 | scout |
-| [ ] | P-694 | `"${i.set(8)}"`: a `Unit` member of a list iterator as a value gives Go that does not compile (found with P-692; 0.21.0-alpha) | - | scout |
-| [ ] | P-695 | `a() && b()` as a statement is refused (`when with origin ANDAND`; found by P-666; 0.21.0-alpha) | — | drone |
-| [ ] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
+| [x] | P-694 | `"${i.set(8)}"`: a `Unit` member as a value (compiles since P-662); `list.add(index, element)` as a value was `true` (0.21.0-alpha) | — | scout |
+| [x] | P-695 | `a() && b()` as a statement is refused (`when with origin ANDAND`; found by P-666; 0.21.0-alpha) | — | drone |
+| [x] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
+| [ ] | P-697 | A class that is `AutoCloseable` and overrides the same `close()` of its own interface is Go that does not compile (`Close_None`; found by P-696; 0.21.0-alpha) | — | scout |
+| [ ] | P-700 | `for` over a `Long` range that ends at `MAX_VALUE` (or `MIN_VALUE`) never ends (found by the triage of P-668; 0.21.0-alpha) | — | scout |
+| [ ] | P-701 | Go that does not compile: a write of a `lateinit var` of a companion, a call of a `suspend` or bounded function value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
+| [ ] | P-702 | `first()` of a flow whose body catches `Exception` around `emit` returns the last value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
+| [ ] | P-703 | Results that differ from the JVM: field initialisers of the default value, a `val` override of an enum entry, `valueOf` of a nested enum, inherited test hooks (found by the triage of P-668; 0.21.0-alpha) | — | major |
+| [ ] | P-704 | `a == b` with a null `b` does not call the `equals` of `a` (found by P-668; 0.21.0-alpha) | — | scout |
 | [ ] | P-705 | An enum entry with a `toString` of its own is refused (`member toString has no Go name`, without a position; found by P-693; 0.21.0-alpha) | — | major |
 | [ ] | P-706 | `override val message: String` in an exception is Go that does not compile (internal error; found by P-693; 0.21.0-alpha) | — | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

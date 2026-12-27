@@ -96,6 +96,9 @@ interface ClassHost {
     fun optAdapter(target: IrFunction, fn: GoExpr, at: IrElement, receiver: GoType? = null): GoExpr? = fn
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
 
+    /** P-696: true when the Go of [f], which has no result in Kotlin, has the result `struct{}` ([UnitMembers]). */
+    fun givesUnit(f: IrFunction): Boolean
+
     /** The number of Go results of the body of the `@Throws` function [callee] (without the wrapper's `error`): 0, 1, or the values of its pair results (P-363). */
     fun throwsResults(callee: IrSimpleFunction): Int
 
@@ -2262,7 +2265,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val map = HashMap<org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol, IrType>()
         for ((i, p) in owner.typeParameters.withIndex()) map[p.symbol] = (sup.arguments.getOrNull(i) as? IrTypeProjection)?.type ?: return null
         // P-480: the `T?` of the member is the `rt.Opt[T]` of its own declaration, whatever the type argument is (`Source<Int>`: `rt.Opt[int]`, not `*int`)
-        fun through(t: IrType): GoType? = if (TypeMapper.isOpt(t)) TypeMapper.typeArgument(TypeMapper.optBase(t).substitute(map))?.let { GoType.Named("rt", "Opt", listOf(it)) } else TypeMapper.map(t.substitute(map))
+        fun through(t: IrType): GoType? = if (TypeMapper.isOpt(t)) TypeMapper.typeArgument(TypeMapper.optBase(t).substitute(map))?.let { GoType.Named("rt", "Opt", listOf(it)) } else TypeMapper.map(TypeMapper.instantiate(t, map))
         // P-348: a `Segment?` of the member itself (no type parameter in it) is its `rt.Opt[Segment]`
         // P-487: a member that itself overrides a `T?` for a type argument has the `rt.Opt` of that argument
         fun overriding(u: IrType?): GoType? = u?.let { TypeMapper.optOf(it.substitute(map)) }
@@ -2277,7 +2280,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val pairs = gokotlin.backend.PairResults.of(o)?.let { gokotlin.backend.PairResults.componentTypes(o)?.map { t -> t.substitute(map) } ?: return null }?.let { host.pairResultParams(o, it) ?: return null }
         // P-374: the results `(X, bool)` of an `X?`, seen through the supertype
         val opts = if (gokotlin.backend.OptResults.of(o)) host.optResultParams(o, o.returnType.substitute(map).makeNotNull()) ?: return null else null
-        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, overriding(TypeMapper.optOverride(o)) ?: (if (TypeMapper.optReturn(o)) host.declType(o, o) else through(o.returnType)) ?: return null))
+        val results = if (host.givesUnit(o)) listOf(Param(null, GoType.Struct())) else if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, overriding(TypeMapper.optOverride(o)) ?: (if (TypeMapper.optReturn(o)) host.declType(o, o) else through(o.returnType)) ?: return null))
         return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results, variadic)
     }
 

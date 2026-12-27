@@ -166,3 +166,14 @@ Not built; each stays a diagnostic (Won't fix list):
 - **`Unit?`.** The box `*struct{}` would fit the rule for `T?`, but Go does not say whether two pointers to a `struct{}` are equal, so every comparison would go through the value, and a `x?.let { println(it) }` that nobody reads has to
   stay a statement. About 70 places of the compiler ask for `Unit`; code that works today would be at risk for a type that hardly anybody writes on purpose.
 - **A map with `Unit` values.** `map[string]struct{}` is the Go type of a set, and `rt` prints and compares it as one.
+
+## Addendum (P-696): a class that fills in `Unit`
+
+`class C : Cmd<Unit>` with `override fun exec()` for `fun exec(): T` must have `Exec() struct{}`, since `Cmd[struct{}]` asks for it and Go has one method of a name per type.
+
+- The members that override one another are one group (also through a fake override, `class D : B(), Cmd<Unit>`). Where one declaration of a group has a type parameter as its result, each `Unit` one has the result `struct{}`
+  (`UnitMembers`). No bridge method: a second method would need another name, and Go drops a result that a caller does not read, so calls are unchanged.
+- A `() -> T` of an overridden parameter, result or property is a `func() struct{}` in the override too.
+- The other way (a bridge that keeps `Exec()` for direct calls and renames the interface method) is not possible: the name of the interface method is fixed.
+
+A group without a type parameter as a result is unchanged.

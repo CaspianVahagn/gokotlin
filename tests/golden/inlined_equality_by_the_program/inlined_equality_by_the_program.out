@@ -1,0 +1,40 @@
+E(1).equals(D(1))
+true
+E(1).equals(D(2))
+true
+make E 2
+make D 2
+E(2).equals(D(2))
+true
+E(1).equals(s)
+false
+E(1).equals(1)
+false
+E(1).equals([1])
+false
+false
+false
+A.equals
+true
+A.equals
+true
+A.equals
+true
+-- nullable
+false
+E(1).equals(null)
+false
+true
+true
+E(1).equals(null)
+false
+E(1).equals(D(1))
+true
+E(1).equals(D(1))
+true
+E(1).equals(D(1))
+true
+E(1).equals(null)
+true
+E(1).equals(1)
+false

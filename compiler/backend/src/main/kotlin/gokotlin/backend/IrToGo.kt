@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.lower.InlinedPointers
@@ -336,7 +337,9 @@ class IrToGo(
             closedWorld?.assignAliases(names::type, names.packageLevelNames)
             unmadeObjects = AnonymousObjects.unmade(userFiles, referenced)
             orderedTables = userFiles.any(::hasOrderedTable) || header?.declarations.orEmpty().any(::hasOrderedTable)
-            val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads, varargs) } }
+            // P-696: before any signature is made
+            val unitMembers = UnitMembers.apply(reachable)
+            val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads, varargs).also { it.unitResults += unitMembers.results } } }
             if (header != null && headerStarts.isNotEmpty()) {
                 val byPackage = java.util.TreeMap(demand!!)
                 for ((pkg, d) in HeaderDemand.starts(headerStarts, header)) byPackage[pkg] = byPackage[pkg]?.let { it + d } ?: d
@@ -1062,6 +1065,8 @@ class IrToGo(
             return Signature(params, out, variadic)
         }
 
+        override fun givesUnit(f: IrFunction): Boolean = f in unitResults
+
         override fun optResultParams(f: IrFunction, value: IrType?): List<Param>? {
             if (!OptResults.of(f)) return null
             return listOf(Param(null, goType(f, value ?: f.returnType.makeNotNull()) ?: return null), Param(null, GoType.Named(null, "bool")))
@@ -1192,9 +1197,9 @@ class IrToGo(
 
         /**
          * P-662: the lambdas without a value that are written where a `() -> T` with `T = Unit` is expected ([funcWiden]): their Go func has the result `struct{}`, each `return` is
-         * `return struct{}{}`. A lookup by identity only.
+         * `return struct{}{}`. P-696: and the members of [UnitMembers]. A lookup by identity only.
          */
-        private val unitResults: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+        val unitResults: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
         /** `struct{}{}`, the value `Unit` (D9). */
         private fun unitValue(p: SourcePos?): GoExpr = CompositeLit(GoType.Struct(), emptyList(), p)
@@ -3772,7 +3777,7 @@ class IrToGo(
                     (classes.capturedRead(e, e.symbol.owner) ?: local(e, e.symbol.owner)?.let { Ident(it, p) })?.let { lateinitCall(it, "Get", listOf(BasicLit.string(e.symbol.owner.let { d -> (d as IrVariable).name.asString() }, p)), p) }
                 } else classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
-                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { goErrorRead(e.symbol.owner, Ident(it, p)) }?.let { g -> goFuncLocals[e.symbol]?.let { goCalls.goFuncRead(g, it, e.type, e) } ?: g }
+                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { goErrorRead(e.symbol.owner, Ident(it, p)) }?.let { g -> goFuncLocals[e.symbol]?.let { goCalls.goFuncRead(g, it, e.type, e) } ?: g }?.let { unitRead(e, it) }
                 is IrCall -> (presets[e] ?: call(e))?.let { unitRead(e, optResult(e, it)) }
                 is IrConstructorCall -> constructorCall(e)
                 is IrFunctionExpression -> funcLit(e.function)
@@ -6743,17 +6748,19 @@ class IrToGo(
                     val callee = e.symbol.owner
                     if (goCalls.handles(callee) || Builtins.intrinsic(callee) != null) return null
                     val d = genericDeclaration(callee)
-                    if (!TypeMapper.hasFunctionOfTypeParam(d.returnType)) return null
+                    if (!TypeMapper.hasFunctionOfTypeParam(d.returnType) && !TypeMapper.hasUnitResult(d.returnType)) return null
                     TypeMapper.instantiate(d.returnType, substitution(e, d))
                 }
                 is IrGetField -> {
                     val field = e.symbol.owner
-                    if (!TypeMapper.hasFunctionOfTypeParam(field.type)) return null
+                    if (!TypeMapper.hasFunctionOfTypeParam(field.type) && !TypeMapper.hasUnitResult(field.type)) return null
                     val owner = field.parent as? IrClass ?: return null
                     val receiver = e.receiver?.type?.let { generics.supertypeOf(it, owner) } as? IrSimpleType ?: return null
                     TypeMapper.instantiate(field.type, owner.typeParameters.withIndex().mapNotNull { (i, tp) -> typeArgOf(receiver, i)?.let { tp.symbol to it } }.toMap())
                 }
                 is IrFunctionReference -> referenceSide(e) ?: return null
+                // P-696: a parameter of an override whose function type has the result of [UnitMembers]
+                is IrGetValue -> (e.symbol.owner as? IrValueParameter)?.type?.takeIf(TypeMapper::hasUnitResult) ?: return null
                 else -> return null
             }
             return side.takeIf { it != e.type && TypeMapper.map(it).let { g -> g != null && g != TypeMapper.map(e.type) } }
@@ -6763,6 +6770,8 @@ class IrToGo(
         private fun referenceSide(e: IrFunctionReference): IrType? {
             val target = genericDeclaration(e.symbol.owner as? IrSimpleFunction ?: return null)
             if (goCalls.handles(target) || Builtins.intrinsic(target) != null) return null
+            // P-696: `c::exec` of a member of [UnitMembers]
+            if (target in unitResults) return funcParts(e.type)?.let { (e.type as IrSimpleType).classOrNull?.typeWith(it.dropLast(1) + TypeMapper.unitResult) }
             val subst = referenceSubstitution(e, target)
             if (subst.values.none(TypeMapper::isNoResult)) return null
             val own = funcParts(e.type) ?: return null
@@ -6784,7 +6793,7 @@ class IrToGo(
             if (e === unitsKept) return g
             val side = unitSide(e) ?: return g
             if (!funcWidens(side, e.type)) return convertGo(g, side, e.type, e)
-            return funcAdapter(side, e.type, e, simple = gokotlin.backend.lower.isStableField(e) || fixedReference(e)) { g } ?: g
+            return funcAdapter(side, e.type, e, simple = gokotlin.backend.lower.isStableField(e) || fixedReference(e) || (e as? IrGetValue)?.symbol?.owner is IrValueParameter) { g } ?: g
         }
 
         /**
@@ -8374,7 +8383,7 @@ class IrToGo(
                     while (array is IrTypeOperatorCall && array.operator == IrTypeOperator.IMPLICIT_CAST) array = array.argument
                     if (TypeMapper.isNullableArray(array.type)) return Binary(kind.op, expr(array) ?: return null, Ident("nil", p), p)
                     val known = Ident(if (kind.op == "==") "false" else "true", p)
-                    return if (array is IrGetValue) known else Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(other) ?: return null, known), pos = p)
+                    return if (isPlainRead(array)) known else Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(other) ?: return null, known), pos = p)
                 }
                 // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
                 if (nullIndex >= 0 && other is IrCall) goCalls.funcPlace(other)?.let { return Binary(kind.op, it, Ident("nil", p), p) }
@@ -8390,6 +8399,7 @@ class IrToGo(
                 // P-662: there is one `Unit`, so two values of the type are equal and the same (Go compares two `struct{}` so too)
                 if (nullIndex < 0 && args.all { TypeMapper.isUnit(it.type) })
                     return if (unitFold(c)) Ident(if (kind.op == "==") "true" else "false", p) else bin(kind.op, args[0], args[1], p)
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ") programEquality(kind.op, args, p)?.let { return it }
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
                 // P-506: a `LinkedHashMap` or `LinkedHashSet` is equal to any map or set with the same contents, in any order: its Equals
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.any { TypeMapper.isLinked(it.type) || TypeMapper.isLinkedView(it.type) }) {
@@ -8584,6 +8594,32 @@ class IrToGo(
                 sameClass -> return bin(op, a, b, p)
                 else -> return null
             }
+            return if (op == "!=") Unary("!", call, p) else call
+        }
+
+        /**
+         * P-668: `a == b` where `a` is of a class with an `equals` of its own and `b` of another type (an inlined `eq<Any>(E(1), D(1))`): the `equals` of the program, as on
+         * the JVM, which calls it with a null `b` too; a null `a` is equal to null (`rt.EqualsOther`). Null for any other pair.
+         */
+        private fun programEquality(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            val (a, b) = args
+            if (TypeMapper.isAny(a.type) || TypeMapper.isInterface(a.type) || TypeMapper.isTypeParam(a.type)) return null
+            val cls = TypeMapper.userClass(a.type)?.takeIf { !it.isValue && classes.hasEquals(it) } ?: return null
+            // what an `any` holds as Kotlin does: a class of the program, a primitive or `String` (also in the box of a nullable one), a collection that is not null
+            // an interface or a type parameter as b is compared at run time already
+            if (TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(b.type)) return null
+            val other = TypeMapper.userClass(b.type)
+            val held = when {
+                other != null -> other !== cls && !(other.isValue && b.type.isMarkedNullable())
+                TypeMapper.isCollection(b.type) -> true
+                else -> Builtins.isComparable(TypeMapper.unboxedFq(b.type) ?: TypeMapper.fqName(b.type))
+            }
+            if (!held) return null
+            val left = expr(a) ?: return null
+            var right = expr(b) ?: return null
+            if (isGoConstant(b) && TypeMapper.fqName(b.type) != null) right = typedForAny(b, right)
+            val call = if (a.type.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "EqualsOther"), listOf(left, right), pos = p)
+            else Call(Selector(left, "Equals", p), listOf(if (b.type.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "Erase"), listOf(right), pos = p) else right), pos = p)
             return if (op == "!=") Unary("!", call, p) else call
         }
 
