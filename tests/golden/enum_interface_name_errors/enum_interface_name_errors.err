@@ -1,0 +1,2 @@
+enum_interface_name_errors.kt:2:1: error: unsupported: enum E implements N, which declares `name` with another type than `String`: a Go method has one signature (declare `val name: String` there, or give the property of the interface another name)
+enum_interface_name_errors.kt:2:1: error: unsupported: enum E implements N, which declares `ordinal` with another type than `Int`: a Go method has one signature (declare `val ordinal: Int` there, or give the property of the interface another name)

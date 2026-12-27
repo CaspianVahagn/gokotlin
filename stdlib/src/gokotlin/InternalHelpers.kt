@@ -216,3 +216,7 @@ public inline fun <T> minusAsked(list: List<T>, element: T): List<T> {
     }
     return result
 }
+
+/** `rt.Unwiden`: the iterator of a type `T` behind the view that an `iterator()` with a narrower result returns (P-722, CovariantIteratorLowering). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Unwiden[\$T0](\$0)")
+public fun <T, V> unwiden(iterator: V): T

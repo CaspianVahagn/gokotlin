@@ -17,7 +17,7 @@ import (
 // embed their superclass' struct, so the markers of every ancestor are promoted. The constructors `NewX` return the interface and are called by
 // the code generated for `X(...)`; a user subclass calls `InitThrowable` from the generated constructor of its own class.
 //
-// Every value of these types is also a Go `error`: `Error()` is `Kind: message` (Kotlin's `toString`; for a GoError the Go text, see [ThrowableText]), `Unwrap()` is the cause.
+// Every value of these types is also a Go `error`: `Error()` is Kotlin's `toString`, `Kind: message` unless overridden (for a GoError the Go text, see [ThrowableText]), `Unwrap()` is the cause.
 
 // Throwable is `kotlin.Throwable`: a Go `error` with a message, a cause, the Kotlin class name and the stack of its construction.
 type Throwable interface {
@@ -97,11 +97,16 @@ func (b *ThrowableBase) AddSuppressed(exception Throwable) {
 // Suppressed is a copy of the exceptions added by AddSuppressed (nil when there are none).
 func (b *ThrowableBase) Suppressed() []Throwable { return slices.Clone(b.suppressed) }
 
-// Error is Kotlin's `toString`: `Kind: message`, or just `Kind` when the message is null. The one exception is [GoErrorBase], whose `Error()` is the Go text
+// Error is Kotlin's `toString` of the most-derived object, so also an override of it (P-708). The one exception is [GoErrorBase], whose `Error()` is the Go text
 // of the wrapped error (P-413); code that needs Kotlin's text of any Throwable calls [ThrowableText].
-func (b *ThrowableBase) Error() string { return b.kotlinText() }
+func (b *ThrowableBase) Error() string {
+	if s, ok := b.self.(fmt.Stringer); ok {
+		return s.String()
+	}
+	return b.kotlinText()
+}
 
-// kotlinText is Kotlin's `toString` of the exception. It asks the most-derived object, so an override of `message` and the `Kind` of a subclass are used.
+// kotlinText is the text of Throwable's own `toString`: `Kind: message`, or just `Kind` when the message is null. It asks the most-derived object, so an override of `message` and the `Kind` of a subclass are used.
 func (b *ThrowableBase) kotlinText() string {
 	var self Throwable = b
 	if b.self != nil {
@@ -117,11 +122,11 @@ func (b *ThrowableBase) kotlinText() string {
 // `Error()` is `EOF`.
 func (b *ThrowableBase) String() string { return b.kotlinText() }
 
-// ThrowableText is Kotlin's `toString` of t (`Kind: message`): what `println(e)`, an uncaught-exception report and a stack trace print. It differs from
-// `t.Error()` only for a GoError, whose `Error()` is the Go text (`EOF`, not `GoError: EOF`).
+// ThrowableText is Kotlin's `toString` of t (`Kind: message`, or what the class of t overrides): what `println(e)`, an uncaught-exception report, a stack trace
+// and `Failure(...)` print. It differs from `t.Error()` only for a GoError, whose `Error()` is the Go text (`EOF`, not `GoError: EOF`).
 func ThrowableText(t Throwable) string {
-	if k, ok := t.(interface{ kotlinText() string }); ok {
-		return k.kotlinText()
+	if s, ok := t.(fmt.Stringer); ok {
+		return s.String()
 	}
 	return t.Error()
 }

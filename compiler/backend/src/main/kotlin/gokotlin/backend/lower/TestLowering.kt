@@ -7,11 +7,13 @@ import gokotlin.backend.GoktOrigins
 import gokotlin.backend.codegen.GoNameRules
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.builders.declarations.addValueParameter
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -53,6 +55,9 @@ import org.jetbrains.kotlin.name.Name
  * A test that declares `t: T` (`go.testing.T`, P-284, ADR-0031 amendment) is called with the wrapper's own `t`: `test(t)`. The wrapper's parameter is always
  * called `t`; the test function keeps the name the user gave it (`fun x(tt: T)` is `func X(tt *testing.T)`, called as `X(t)`), so nothing is bound twice.
  *
+ * P-711: as JUnit, the tests of a class are its own and the inherited ones of superclasses and interfaces ([classTests]; an override runs only when it has the annotation too),
+ * run on an instance of the class with its hooks (`TestSubT_own`). An abstract class and an interface have no test of their own: their subclasses run them.
+ *
  * The hooks are the `@BeforeTest` / `@AfterTest` functions of the class and its supertypes ([classHooks]), or of the file for a top-level test. A test of an `@Ignore`d class
  * or an `@Ignore`d function has an empty body ([GoktOrigins.TEST_IGNORED]), IrToGo prints `t.Skip`. The failure of an assertion is a panic that the
  * `defer rt.TestRecover(t)` of IrToGo turns into `t.Fatalf`; nothing here knows about it.
@@ -71,9 +76,9 @@ class TestLowering : GoktLowering {
             val hooks = Hooks(file.declarations.filterIsInstance<IrSimpleFunction>())
             for (d in file.declarations.toList()) when (d) {
                 is IrSimpleFunction -> if (isTest(d)) entries += entry(d, null, hooks, file, ctx) ?: continue
-                is IrClass -> {
+                is IrClass -> if (!isAbstract(d)) {
                     val own = classHooks(d)
-                    for (m in d.declarations.filterIsInstance<IrSimpleFunction>()) if (isTest(m) && !m.isFakeOverride) entries += entry(m, d, own, file, ctx) ?: continue
+                    for (m in classTests(d)) entries += entry(m, d, own, file, ctx) ?: continue
                 }
                 else -> {}
             }
@@ -96,6 +101,12 @@ class TestLowering : GoktLowering {
     private fun classHooks(c: IrClass): Hooks {
         val members = c.declarations.filterIsInstance<IrSimpleFunction>()
         if (members.none { it.isFakeOverride }) return Hooks(members)
+        val byLevel = byLevel(c, members)
+        return Hooks(byLevel.flatten(), byLevel.asReversed().flatten())
+    }
+
+    /** The [members] of [c] by the class or interface that declares them: a superclass, then an interface, then [c]; in one of them in declaration order. */
+    private fun byLevel(c: IrClass, members: List<IrSimpleFunction>): List<List<IrSimpleFunction>> {
         val levels = LinkedHashSet<IrClass>()
         fun level(x: IrClass) {
             val (interfaces, classes) = x.superTypes.mapNotNull { it.classOrNull?.owner }.partition { it.kind == ClassKind.INTERFACE }
@@ -103,18 +114,28 @@ class TestLowering : GoktLowering {
             levels += x
         }
         level(c)
-        val byLevel = levels.map { l ->
+        return levels.map { l ->
             members.filter { (it.resolveFakeOverride() ?: it).parent === l }.sortedBy { f -> l.declarations.indexOf(f.resolveFakeOverride() ?: f) }
         }
-        return Hooks(byLevel.flatten(), byLevel.asReversed().flatten())
+    }
+
+    /** P-711: the test functions of the class [c], the inherited ones first. */
+    private fun classTests(c: IrClass): List<IrSimpleFunction> {
+        val members = c.declarations.filterIsInstance<IrSimpleFunction>()
+        if (!inheritsTests(c)) return members.filter { !it.isFakeOverride && isTest(it) }
+        val tests = members.filter { m -> (if (m.isFakeOverride) m.resolveFakeOverride() else m)?.let(::isTest) == true }
+        return byLevel(c, tests).flatten()
     }
 
     private fun isTest(f: IrSimpleFunction) = f.hasAnnotation(TEST)
 
     private fun entry(test: IrSimpleFunction, owner: IrClass?, hooks: Hooks, file: IrFile, ctx: GoktContext): IrSimpleFunction? {
-        fun bad(what: String, at: Int = test.startOffset): IrSimpleFunction? {
+        // P-711: an inherited test is written in the file of [owner], at its class: its own position may be in another file
+        val at: IrDeclaration = if (owner != null && test.isFakeOverride) owner else test
+        fun bad(what: String, offset: Int = at.startOffset): IrSimpleFunction? {
             val fe = file.fileEntry
-            ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(at) + 1, fe.getColumnNumber(at) + 1, "unsupported: $what"))
+            val here = if (at === test) offset else at.startOffset
+            ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(here) + 1, fe.getColumnNumber(here) + 1, "unsupported: $what"))
             return null
         }
         val label = if (owner == null) "test function ${test.name}" else "test ${owner.name}.${test.name}"
@@ -134,7 +155,7 @@ class TestLowering : GoktLowering {
         }
         if (test.isSuspend) return bad("$label is `suspend` (write `= runBlocking { ... }`, ADR-0029 has no virtual time for `runTest`)")
         for (h in hooks.before + hooks.after) if (h.parameters.any { it.kind == IrParameterKind.Regular } || h.isSuspend) return bad("the `@BeforeTest` / `@AfterTest` function ${h.name} must take no parameters (a hook gets no `t`) and not be `suspend`")
-        val ignored = test.hasAnnotation(IGNORE) || owner?.hasAnnotation(IGNORE) == true
+        val ignored = (test.resolveFakeOverride() ?: test).hasAnnotation(IGNORE) || owner?.hasAnnotation(IGNORE) == true
         var ctor: IrConstructor? = null
         if (owner != null && !ignored) {
             if (owner.kind != ClassKind.OBJECT) {
@@ -144,7 +165,6 @@ class TestLowering : GoktLowering {
             }
         }
 
-        val at = test
         val b = ctx.irBuiltIns
         val goName = GoNameRules.sanitize(if (owner == null) "Test" + upper(test.name.asString()) else "Test" + upper(owner.name.asString()) + "_" + test.name.asString())
         val fn = b.irFactory.buildFun {
@@ -206,9 +226,20 @@ class TestLowering : GoktLowering {
         /** `go.testing.T`, not nullable: the bound Go struct whose values are `*testing.T` (P-284). `B` and `F` (benchmarks, fuzz tests) are not test functions. */
         fun isTestingT(type: IrType): Boolean = !type.isMarkedNullable() && type.classFqName == TESTING_T
 
-        /** True when [file] has a `@Test` function that [TestLowering] turns into a Go test (top level, or a member of a top-level class), before the lowering ran: the file is a `_test.go` file. */
-        fun hasTests(file: IrFile): Boolean = file.declarations.any { d ->
-            (d is IrSimpleFunction && d.hasAnnotation(TEST)) || (d is IrClass && d.declarations.any { m -> m is IrSimpleFunction && !m.isFakeOverride && m.hasAnnotation(TEST) })
+        /** True when [file] has a `@Test` function that [TestLowering] turns into a Go test (top level, or of a class, also a nested one), before the lowering ran: the file is a `_test.go` file. */
+        fun hasTests(file: IrFile): Boolean = file.declarations.any { d -> (d is IrSimpleFunction && d.hasAnnotation(TEST)) || (d is IrClass && hasTests(d)) }
+
+        private fun hasTests(c: IrClass): Boolean = c.declarations.any { m ->
+            when (m) {
+                is IrSimpleFunction -> if (!m.isFakeOverride) m.hasAnnotation(TEST) else !isAbstract(c) && inheritsTests(c) && m.resolveFakeOverride()?.hasAnnotation(TEST) == true
+                is IrClass -> hasTests(m)
+                else -> false
+            }
         }
+
+        private fun isAbstract(c: IrClass) = c.kind == ClassKind.INTERFACE || c.modality == Modality.ABSTRACT || c.modality == Modality.SEALED
+
+        /** JUnit runs no private class; a local class or an anonymous object is one too, also after it was lifted to the file ([LocalClassLowering] makes it private). */
+        private fun inheritsTests(c: IrClass) = c.visibility != DescriptorVisibilities.PRIVATE && c.visibility != DescriptorVisibilities.LOCAL
     }
 }

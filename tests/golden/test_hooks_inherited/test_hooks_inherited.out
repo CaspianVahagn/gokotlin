@@ -5,6 +5,18 @@ replaced BaseT: never for SubT
 test of BaseT
 after BaseT [base]
 --- PASS: TestBaseT_own
+=== RUN   TestSubT_own
+before BaseT
+before MiddleT
+before Traced
+before SubT
+again SubT
+test of BaseT
+after SubT
+after MiddleT
+after BaseT [base, middle, sub]
+    base_test.kt:31: expected:<[base]> but was:<[base, middle, sub]>
+--- FAIL: TestSubT_own
 === RUN   TestSubT_passes
 before BaseT
 before MiddleT

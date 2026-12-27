@@ -18,8 +18,15 @@ Left by P-703 (Q331), 2026-12-27: `open class BaseT { @Test fun own() { } }; cla
 - out: test classes with constructor parameters, `@Test` in a generic class (diagnostics)
 
 ## Acceptance criteria
-- [ ] Goldens with the output of JVM Kotlin for what is fixed
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Goldens with the output of JVM Kotlin for what is fixed
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 `TestLowering.classHooks` walks the fake overrides already.
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `TestLowering` makes an entry for each inherited `@Test` of a concrete class (`classTests`, superclass first), none for abstract classes and interfaces; `hasTests` counts inherited tests and nested classes.
+- Deviations from ticket/spec: none; checked against JUnit 6.1.3 on the JVM (the same tests run, `SubT.own` of `test_hooks_inherited` fails there too).
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: goldens `test_inherited` (new), `test_hooks_inherited` (now with `TestSubT_own`).

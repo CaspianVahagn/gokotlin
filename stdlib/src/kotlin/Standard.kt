@@ -38,6 +38,9 @@ public inline fun <T> T.takeUnless(predicate: (T) -> Boolean): T? = if (!predica
 @Suppress("EXTENSION_SHADOWED_BY_MEMBER")
 public inline fun Any?.toString(): String = "$this"
 
+/** `s + x` of a nullable `String` (P-725): a null on either side is "null". The member of a non-null `String` wins, so `+` of a `String` stays as it is. */
+public inline operator fun String?.plus(other: Any?): String = "$this$other"
+
 /** `x.hashCode()` of a nullable value: 0 for null (P-481). As for `toString`, the member of a non-null value wins. */
 @Suppress("EXTENSION_SHADOWED_BY_MEMBER")
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HashCode(\$0)")
