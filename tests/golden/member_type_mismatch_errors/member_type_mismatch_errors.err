@@ -7,4 +7,4 @@ member_type_mismatch_errors.kt:12:58: error: unsupported: override of f with ano
 member_type_mismatch_errors.kt:14:1: error: unsupported: f, which TwoSupertypes inherits from several supertypes with different Go types (Go has no covariance: declare it with the same type in all of them)
 member_type_mismatch_errors.kt:22:33: error: unsupported: type argument U? for T of namedArg, whose bound is Named?: a nullable value of a type parameter is an rt.Opt in Go, which does not implement the bound (test it for null first)
 member_type_mismatch_errors.kt:29:17: error: unsupported: a MutableList<Int> as MutableList<Int?> (the Go element types differ, ADR-0021; pass a read-only copy, `toList()`)
-member_type_mismatch_errors.kt:32:17: error: unsupported: a map of kotlin.collections.Map as kotlin.collections.Map? (the Go map types differ; copy it with mapValues { })
+member_type_mismatch_errors.kt:32:17: error: unsupported: a Map<String, Int> as Map<String, Any>? (the Go map types differ; copy it with `mapValues<String, Int, Any> { it.value }`)
