@@ -12,6 +12,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
+- P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.
+- P-743: the message for a type test or cast that is not supported says in Kotlin's terms what cannot be tested and what to write instead (was `instanceof from ... (...; S3-08)`).
 - P-728 (**silently wrong**): two instances of a final class without fields were one object in Go (`E() == E()` was true, a set of two had one element). The struct of such a class now has one field, `_ byte`.
 - P-727: `object X : Exception(..)` (also `data object`, any stdlib exception) was refused.
 - P-715 (**silently wrong**): `Result.success(1) == Result.success(1)` was false. `equals` and `hashCode` of a `Result` are those of its value or exception, in `==`, collections, sets, map keys and data classes.

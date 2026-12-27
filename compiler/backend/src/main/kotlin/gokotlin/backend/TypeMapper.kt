@@ -21,6 +21,8 @@ import org.jetbrains.kotlin.ir.declarations.impl.IrExternalPackageFragmentImpl
 import org.jetbrains.kotlin.ir.declarations.impl.IrFactoryImpl
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
@@ -381,6 +383,30 @@ object TypeMapper {
         return found
     }
 
+    /** True when what [owner] shows its users (parameters, results, members that are not private) has a `Set` or `Map` keyed by [tp]. */
+    private fun keysInSignature(owner: IrTypeParametersContainer, tp: IrTypeParameter): Boolean {
+        fun keyed(t: IrType): Boolean {
+            if (t !is IrSimpleType) return false
+            val fq = t.classFqName?.asString()
+            if (fq != null && fq.startsWith(COLLECTIONS) && fq.removePrefix(COLLECTIONS).let { it in MAP_TYPES || it in SET_TYPES || it in LINKED } &&
+                ((t.arguments.firstOrNull() as? IrTypeProjection)?.type as? IrSimpleType)?.classifier?.owner === tp) return true
+            return t.arguments.any { it is IrTypeProjection && keyed(it.type) }
+        }
+        fun shows(f: IrSimpleFunction) = keyed(f.returnType) || f.parameters.any { keyed(it.type) }
+        return when (owner) {
+            is IrSimpleFunction -> shows(owner)
+            is IrClass -> owner.declarations.any { d ->
+                when (d) {
+                    is IrSimpleFunction -> !DescriptorVisibilities.isPrivate(d.visibility) && shows(d)
+                    is IrProperty -> !DescriptorVisibilities.isPrivate(d.visibility) && (d.getter?.returnType ?: d.backingField?.type)?.let(::keyed) == true
+                    is IrConstructor -> d.parameters.any { keyed(it.type) }
+                    else -> false
+                }
+            }
+            else -> true
+        }
+    }
+
     /** [keyUses] of the declaration itself. */
     private fun directKeyUses(owner: IrTypeParametersContainer): Set<Int> {
         if (owner.typeParameters.isEmpty()) return emptySet()
@@ -424,7 +450,8 @@ object TypeMapper {
      */
     fun argumentProblem(tp: IrTypeParameter, arg: IrType): String? {
         val owner = tp.parent as? IrTypeParametersContainer ?: return null
-        if (owner.typeParameters.indexOf(tp) in keyUses(owner) && isHashKey(arg)) {
+        // P-729: a declaration that keeps its `Set<T>` to itself has a Go map for a stdlib exception too, keyed by identity
+        if (owner.typeParameters.indexOf(tp) in keyUses(owner) && isHashKey(arg) && (!isException(arg) || keysInSignature(owner, tp))) {
             val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
             return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a key that is compared by hashCode / equals is stored in an rt.HashMap / rt.HashSet, a Go map for a plain ${tp.name}, so one Go type could not serve both (P-25, ADR-0043); write the declaration for the concrete key type"
         }
@@ -1398,7 +1425,7 @@ object TypeMapper {
     /**
      * True when [key], a key of a `Map` / `Set` that is no plain Go key, no data class key struct and no identity class, is stored by `HashCode` / `Equals` in
      * an `rt.HashMap` / `rt.HashSet` (P-25, ADR-0043): a `List` (compared by its elements), a `Float` / `Double` (compared by bits), a `Pair` / `Triple` with
-     * any component, a class of the program (own `equals`, a data class with a List / Double / nullable field, an open class or interface). A nullable key, an
+     * any component, a stdlib exception type, a class of the program (own `equals`, a data class with a List / Double / nullable field, an open class or interface). A nullable key, an
      * array, a `Set` / `Map` and a value class over a type that is no key stay reported.
      */
     fun isHashKey(key: IrType): Boolean {
@@ -1409,6 +1436,8 @@ object TypeMapper {
         if (fq == "kotlin.Float" || fq == "kotlin.Double") return true
         if (fq != null && fq.startsWith(COLLECTIONS) && fq.removePrefix(COLLECTIONS) in SLICE_TYPES) return true
         if (isTuple(key) || isResult(key)) return true // a Result is compared by what it holds (P-715)
+        // P-729: a stdlib exception is the Go interface rt.X: a class below it may have an equals of its own, which a Go map would not call
+        if (isException(key)) return true
         val c = userClass(key) ?: return false
         // P-347: a value class with its own equals, or with several properties of which one is no Go key (a Double, a class, a list), is hashed by its members
         if (c.isValue && (declaresEquals(c) || isMultiFieldValueClass(c))) return !isValueKey(c)
