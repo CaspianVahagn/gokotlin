@@ -2604,7 +2604,7 @@ class IrToGo(
          * P-392 (Q925): the Kotlin type whose Go type the Go of the initializer [e] has, for [needsDeclaredType]: through an upcast to `Any` that is the value itself
          * ([anyUpcastValue]) the type of the value, so `val k = n as Any` of an `Int` is `var k any = n`, not the `int` of `k := n` (on which `k as? Circle` cannot assert).
          */
-        private fun goValueType(e: IrExpression): IrType = (goUpcastValue(e) ?: anyUpcastValue(e) ?: upcastValue(e) ?: e).type
+        private fun goValueType(e: IrExpression): IrType = (goUpcastValue(e) ?: anyUpcastValue(e) ?: (e as? IrTypeOperatorCall)?.takeIf { it in staticUpcasts }?.argument ?: e).type
 
         /** P-765: the locals declared by a value with a Go type of its own ([hasOwnGoType]): `c := rt.ComparatorFunc[int](...)`, `it := NewUp(2)`. Lookups only. */
         private val ownTyped = HashSet<org.jetbrains.kotlin.ir.symbols.IrValueSymbol>()
@@ -4198,12 +4198,16 @@ class IrToGo(
             }
         }
 
+        /** The casts that [staticUpcast] wrote as their argument, for [goValueType]; any other cast to a supertype has the Go type of its target. Lookups only. */
+        private val staticUpcasts = HashSet<IrTypeOperatorCall>()
+
         /**
          * P-776: a cast to a supertype that the types decide is the value as a variable of that type ([exprAs]), evaluated once; `null as Iterable<Int>` is the
          * NullPointerException of `x!!`. Null when [e] is no such cast: the caller reports it.
          */
         private fun staticUpcast(e: IrTypeOperatorCall): Decided? {
             val arg = upcastValue(e) ?: return null
+            staticUpcasts += e
             val target = e.typeOperand.makeNotNull()
             if (e.operator == IrTypeOperator.SAFE_CAST || e.typeOperand.isMarkedNullable()) return Decided(exprAs(arg, target.makeNullable()))
             if (!arg.type.isMarkedNullable()) return Decided(exprAs(arg, target))

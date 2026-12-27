@@ -297,7 +297,7 @@ func main() {
 	slices.SortStableFunc(result_1, _t6.Compare)
 //line casts_supertype.kt:53:5
 	fmt.Println(rt.ToString(result_1))
-	var an Animal = rt.As[Animal](NewDog("rex"), "Animal")
+	an := rt.As[Animal](NewDog("rex"), "Animal")
 	fmt.Println(an.Name())
 	var nm Named = rt.As[Named](NewN(), "Named")
 //line casts_supertype.kt:56:5
