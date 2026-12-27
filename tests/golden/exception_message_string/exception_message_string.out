@@ -1,0 +1,70 @@
+code 3
+6
+6
+code 5!
+6
+Bad: code 5 code 5
+Bad: code 5
+Bad: code 5
+bad code 5 Bad: code 5 null
+6
+valued valued Valued: valued null
+given hi Given: hi null
+4
+plain p Plain: p null
+below below Below: below null
+5
+one two 3
+state
+caused caused Caused: caused state
+inner
+Inner: inner
+wrapped wrapped Wrapped: wrapped inner
+null
+inner
+none maybe Maybe: maybe null
+some maybe Maybe: maybe inner
+inner
+rooted rooted Rooted: rooted inner
+7
+r round 2
+shape round 2 Round: round 2 null
+4
+f flat
+shape flat Flat: flat null
+18
+deeper than narrow
+deeper deeper than narrow Deeper: deeper than narrow null
+narrow narrow Narrow: narrow null
+level level Level: level null
+[CODED 7]
+seven coded 7 Seven: coded 7 null
+9
+anonymous
+anonymous
+6
+[code 1, code 2]
+[code 1, code 2]
+6
+7
+7
+Data(message=d, code=1)
+true
+e 2 1
+1
+computed
+4
+Lazy1: lazy
+null
+Never: x
+k
+null
+o
+6 arg Built: body 3
+both4
+5
+Sub: tag s
+data 1
+8
+r
+OfKind: kind

@@ -27,5 +27,12 @@ With `String?` it works (golden `exceptions_more`). For classes of the program a
 - out: other overrides with a narrower type, when they already work
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod`
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod`
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `lower/NarrowedThrowableLowering.kt` (after `NotNullTypes`): the getter of an override of `message` / `cause` with another Go type than Throwable's gets the type of Throwable's property (`Message() *string`, `Cause() rt.Throwable`), each call is cast back to the declared type, a default getter becomes a getter with a body. Overrides that compiled before are not touched. Diagnostics: an interface that declares the narrower type (`ClassCodegen.mismatch`), `override lateinit var`. Goldens `exception_message_string`, `exception_message_library`.
+- Deviations from ticket/spec: the uncaught case was compared by hand (probe `/var/tmp/sentinel/p706/main`), a golden cannot end with an uncaught exception.
+- Findings: P-707, P-708.
+- Verification: the two goldens, the related goldens of enums and exception classes, `:compiler:backend:test`, `:compiler:driver:test`; comparison with JVM Kotlin normal and `--prod`.
