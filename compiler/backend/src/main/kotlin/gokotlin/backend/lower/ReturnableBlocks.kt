@@ -31,9 +31,11 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.isSubtypeOf
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isNullableNothing
@@ -183,17 +185,21 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
      * argument has a final type, and something in the body smart-casts it to a class the argument is not, or a `when (x)` tests it with `is`, which is a type switch in Go)
      * is the variable `var x Shape = c`, and the tests and casts are the ones of the same function that is not inline. Reads through copies (the subject of a `when`, a
      * parameter of a nested inline call) count.
+     *
+     * P-778: so is a parameter that is a tuple, an entry or a function value of another Go type than its argument ([otherComponents]).
      */
     private fun narrowedElsewhere() {
         val copies = java.util.IdentityHashMap<IrVariable, MutableList<IrVariable>>()
         val casts = java.util.IdentityHashMap<IrVariable, MutableList<IrType>>()
         val switched = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // the subjects of a `when` with an `is`
         val params = ArrayList<IrVariable>()
+        val parts = java.util.IdentityHashMap<IrVariable, MutableSet<Int>>() // the components of a tuple or an entry that are read, -1 for the value of a block
         fun read(e: IrExpression?): IrVariable? = when (e) {
             is IrGetValue -> e.symbol.owner as? IrVariable
             is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.IMPLICIT_CAST) read(e.argument) else null
             else -> null
         }
+        fun part(e: IrExpression?, i: Int) { read(e)?.takeIf { hasParts(it.type) }?.let { parts.getOrPut(it) { HashSet() } += i } }
         fn.body!!.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitVariable(declaration: IrVariable) {
@@ -201,6 +207,14 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 read(declaration.initializer)?.let { copies.getOrPut(it) { ArrayList() } += declaration }
                 super.visitVariable(declaration)
             }
+            override fun visitCall(expression: IrCall) {
+                val f = expression.symbol.owner
+                (SmartCastReads.component(f) ?: if (f.name.asString() == "invoke") -1 else null)?.let { part(expression.arguments.getOrNull(0), it) }
+                super.visitCall(expression)
+            }
+            override fun visitContainerExpression(expression: IrContainerExpression) { part(expression.statements.lastOrNull() as? IrExpression, -1); super.visitContainerExpression(expression) }
+            override fun visitWhen(expression: IrWhen) { for (b in expression.branches) part(b.result, -1); super.visitWhen(expression) }
+            override fun visitReturn(expression: IrReturn) { part(expression.value, -1); super.visitReturn(expression) }
             override fun visitTypeOperator(expression: IrTypeOperatorCall) {
                 if (expression.operator == IrTypeOperator.IMPLICIT_CAST) read(expression)?.let { casts.getOrPut(it) { ArrayList() } += expression.typeOperand }
                 else if (expression.operator == IrTypeOperator.INSTANCEOF || expression.operator == IrTypeOperator.NOT_INSTANCEOF)
@@ -220,6 +234,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 root = v.initializer
             }
             val given = root?.type ?: continue
+            // any other argument has a temporary of the parameter's type already
+            if (root is IrGetValue && otherComponents(p, root.symbol.owner.type, parts, copies)) { keepsType += p; continue }
             val c = given.classOrNull?.takeIf { it.isBound }?.owner ?: continue
             if (given.isNothing() || TypeMapper.isException(given) || (given.isNullableNothing() && !isErased(p.type))) continue
             // a value of a Go interface type (an open class, an interface, `Any`) can be asserted to be another class; anything else has one Go type
@@ -235,6 +251,26 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             if (root is IrGetValue || root is IrConst || root is IrGetObjectValue) keepsType += p else keepsAny += chain
         }
     }
+
+    /**
+     * P-778: true when the inlined parameter [p] is a tuple, an entry or a function value whose Go type is not the one of its argument of the type [given] (`inline fun f(q: Pair<String, Int?>)` called with a
+     * `Pair<String, Int>`), and the body reads a component that differs (`q.second`, an `Int?` for the body and an `int` in the argument), calls the function or has the parameter as the value
+     * of a block. [parts] are the components that are read, by variable, -1 for a call and such a value. Where the parameter goes to a place of its own type the argument is converted there, as any value.
+     */
+    private fun otherComponents(p: IrVariable, given: IrType, parts: Map<IrVariable, Set<Int>>, copies: Map<IrVariable, List<IrVariable>>): Boolean {
+        val (from, to) = given.makeNotNull() to p.type.makeNotNull()
+        if (from.classOrNull != to.classOrNull || from == to || !hasParts(to)) return false
+        fun args(t: IrType) = (t as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type }
+        val (a, b) = (args(from) ?: return false) to (args(to) ?: return false)
+        val other = TypeMapper.withIdentityNames { a.indices.filterTo(HashSet()) { i -> a[i] != null && b[i] != null && TypeMapper.map(a[i]!!) != TypeMapper.map(b[i]!!) } }
+        if (other.isEmpty()) return false
+        val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+        fun read(v: IrVariable): Boolean = seen.add(v) && (parts[v].orEmpty().any { it == -1 || it in other } ||
+            copies[v].orEmpty().any { !inlinedParam(it) && it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && read(it) })
+        return read(p)
+    }
+
+    private fun hasParts(t: IrType): Boolean = TypeMapper.isTuple(t) || TypeMapper.isEntry(t.makeNotNull()) || gokotlin.backend.codegen.FuncTypes.isFunctionType(t)
 
     fun run() {
         narrowedElsewhere()
@@ -694,6 +730,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             expression.transformChildrenVoid(this)
             if (expression.operator != IrTypeOperator.IMPLICIT_CAST) return expression
             val arg = expression.argument
+            narrowedVariable(arg, expression.type)?.let { expression.type = it; expression.typeOperand = it; return expression }
             // P-497: the receiver of `set?.first()` is cast to the parameter's `Iterable<T>` by the inliner; it is the non-null `Set<T>`
             IterableSources.narrowed(expression.type, if (expression.type.isMarkedNullable()) arg.type else arg.type.makeNotNull())?.let { expression.type = it; expression.typeOperand = it }
             val target = expression.type
@@ -711,6 +748,26 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 !unboxes && target.classOrNull?.let { c -> arg.type.isSubtypeOfClass(c) } == true && arg.type.fq() != null -> arg
                 else -> expression
             }
+        }
+
+        /**
+         * P-778: `for (x in q)`, `q.sumOf { }` of a `var q: List<Shape>` that Kotlin reads as the `List<Sq>` it was given last: the `List<Sq>` of the cast to [target], as the `x` is a
+         * `Sq`. Null when the cast of [arg] is another one, or changes no Go type.
+         */
+        private fun narrowedVariable(arg: IrExpression, target: IrType): IrType? {
+            val v = (arg as? IrGetValue)?.symbol?.owner as? IrVariable ?: return null
+            if (!v.isVar || v.origin != IrDeclarationOrigin.DEFINED) return null
+            if (gokotlin.backend.codegen.FuncTypes.isFunctionType(arg.type) && gokotlin.backend.codegen.FuncTypes.isFunctionType(target) || TypeMapper.isComparator(arg.type) && TypeMapper.isComparator(target)) return target.takeIf {
+                TypeMapper.withIdentityNames { TypeMapper.map(arg.type.makeNotNull()) != TypeMapper.map(target.makeNotNull()) } && target.makeNotNull().isSubtypeOf(arg.type.makeNotNull(), IrTypeSystemContextImpl(b))
+            }
+            val sequence = TypeMapper.isSequence(arg.type) && TypeMapper.isSequence(target)
+            if (!sequence && !(TypeMapper.isSliceViewOrNullable(arg.type) && (TypeMapper.isSliceViewOrNullable(target) || TypeMapper.isIterable(target)))) return null
+            fun element(t: IrType) = if (sequence) ((t as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type else IterableSources.elementType(t)
+            val from = element(arg.type) ?: return null
+            val to = element(target) ?: return null
+            if (from == to || TypeMapper.withIdentityNames { TypeMapper.map(from) == TypeMapper.map(to) } || !to.isSubtypeOf(from, IrTypeSystemContextImpl(b))) return null
+            if (sequence) return target
+            return b.listClass.typeWith(to).let { if (target.isMarkedNullable()) it.makeNullable() else it }
         }
 
         private fun retypeBlock(e: IrExpression, t: IrType) {

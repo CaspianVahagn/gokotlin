@@ -320,7 +320,7 @@ class DefaultArgsLowering : GoktLowering {
             for ((k, tp) in own.withIndex()) call.typeArguments.getOrNull(k)?.let { map[tp.symbol] = it }
             val owner = receiverClass(decl) ?: return map
             val receiver = decl.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
-            val sup = call.arguments.getOrNull(receiver)?.type?.let { helpers.supertypeOf(it, owner) } as? IrSimpleType ?: return map
+            val sup = call.arguments.getOrNull(receiver)?.type?.let { supertypeOf(it, owner) } as? IrSimpleType ?: return map
             for ((k, tp) in owner.typeParameters.withIndex()) (sup.arguments.getOrNull(k) as? IrTypeProjection)?.type?.let { map[tp.symbol] = it }
             return map
         }

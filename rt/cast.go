@@ -111,7 +111,10 @@ func AsPtrOrNilCast[T any](x any, to string) *T {
 // AsList is Kotlin's `x as List<T>` (also `Collection<T>`, P-334): a read-only list in an `any` is the slice `[]T`, a MutableList the box `*[]T`, whose
 // slice it is then (the List view of a MutableList is its slice, ADR-0004). As in Kotlin the type arguments are not checked by the compiler, but Go
 // tells instantiations apart: a list of another element type is a ClassCastException, null (also a nil box) the NullPointerException of As.
+//
+// An Iterable that holds a list is the view of it (P-778): the smart cast of a `var q: Iterable<Int>` after `q = xs`, or `q as List<Int>`.
 func AsList[T any](x any, to string) []T {
+	x = listOf[T](x)
 	if p, ok := x.(*[]T); ok {
 		if p == nil {
 			return AsView[[]T](nil, to)
@@ -121,8 +124,21 @@ func AsList[T any](x any, to string) []T {
 	return AsView[[]T](x, to)
 }
 
+// listOf is the list in the Iterable x: the slice of a SliceIterable, what any other view stands for; every other value as it is.
+func listOf[T any](x any) any {
+	if _, ok := x.(*ArrayDeque[T]); ok {
+		return x // no slice in Go
+	}
+	x = Unview(x)
+	if s, ok := x.(SliceIterable[T]); ok {
+		return []T(s)
+	}
+	return x
+}
+
 // AsListOrNil is Kotlin's `x as? List<T>` (P-334): the slice of a list of element type T (see AsList), else nil, which is null for a `List<T>?` (ADR-0019).
 func AsListOrNil[T any](x any) []T {
+	x = listOf[T](x)
 	if p, ok := x.(*[]T); ok {
 		if p == nil {
 			return nil

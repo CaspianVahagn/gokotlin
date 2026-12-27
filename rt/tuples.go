@@ -52,6 +52,12 @@ func (Entry[K, V]) ofEntry(e entryParts) any {
 	return Entry[K, V]{Key: Widen[K](key), Value: Widen[V](value)}
 }
 
+// ofEntryPtr is ofEntry for the box of an entry, a nullable `Map.Entry<K, V>?` (P-778). It is a method of the pointer: Widen may call it on a nil one.
+func (*Entry[K, V]) ofEntryPtr(e entryParts) any {
+	key, value := e.entry()
+	return &Entry[K, V]{Key: Widen[K](key), Value: Widen[V](value)}
+}
+
 // HashCode is Kotlin's `key.hashCode() xor value.hashCode()`.
 func (e Entry[K, V]) HashCode() int {
 	return HashCode(component(e.Key)) ^ HashCode(component(e.Value))
@@ -362,6 +368,9 @@ func Widen[T any](v any) T {
 		return p.Interface().(T)
 	}
 	if e, ok := v.(entryParts); ok {
+		if w, ok := any(zero).(interface{ ofEntryPtr(e entryParts) any }); ok {
+			return w.ofEntryPtr(e).(T)
+		}
 		if w, ok := any(zero).(interface{ ofEntry(e entryParts) any }); ok {
 			return w.ofEntry(e).(T)
 		}

@@ -1581,14 +1581,14 @@ func main() {
 //line data_class_typed_members.kt:68:5
 	nan := zero / zero
 	lists := [][]string{[]string{"a", "b"}, []string{"a", "b"}, []string{"b", "a"}, []string{}}
-	result := make([]*Strings, 0, len(lists))
+	result := make([]any, 0, len(lists))
 //line data_class_typed_members.kt:70:28
 	for _, it := range lists {
 //line data_class_typed_members.kt:70:28
 		result = append(result, NewStrings(it))
 	}
 //line data_class_typed_members.kt:70:5
-	Check("Strings", rt.WidenList[any](result))
+	Check("Strings", result)
 	Check("MaybeStrings", []any{NewMaybeStrings([]string{"a"}), NewMaybeStrings([]string{"a"}), NewMaybeStrings(nil), NewMaybeStrings(nil), NewMaybeStrings([]string{})})
 	Check("Ids", []any{NewIds([]Id{NewId(1)}, []Color{ColorRed}, []time.Duration{time.Second}), NewIds([]Id{NewId(1)}, []Color{ColorRed}, []time.Duration{time.Second}), NewIds([]Id{NewId(1)}, []Color{ColorRed}, []time.Duration{time.Duration(1)})})
 	plain := NewPlain(1)

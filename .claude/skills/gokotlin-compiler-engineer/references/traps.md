@@ -1,0 +1,76 @@
+# Traps
+
+Each of these produced a real bug here, most of them silently wrong. The ids lead to the ticket and the CHANGELOG entry.
+
+## Null and typed nil
+
+- A nil `*C`, nil slice, nil map, nil func or nil box that goes into an interface or `Any?` is **not** `== nil` (P-771, P-737, P-462, P-512, P-489). Every new path into an interface type goes through the conversion functions, never a plain Go assignment.
+- Null and the empty collection are different values, also inside a list, a `Result` or a type parameter (P-405, P-731).
+- `a == null` with the literal calls no `equals`; `a == b` with `b` null does (P-704, P-712).
+- `T` may stand for a nullable type: `T = String?`, `Int?`. Test every generic change with such an argument (P-582, P-510).
+
+## Static type against Go type
+
+- The type of an IR expression is Kotlin's; the Go value may be narrower. After inlining, a `val` of a wider type often holds the narrower type of the inlined result (P-771, P-777). Ask `goValueType`, not `e.type`, when you decide on a conversion.
+- `IMPLICIT_CAST` and upcasts often emit nothing. Seeing through **all** of them makes temporaries declare types they do not need: in P-776 this changed four unrelated goldens. Restrict to the casts that your change records.
+- Smart casts give the read a narrower type than the variable (`var b: Box<Shape>` after `b = Box(Sq(3))`), and the Go variable keeps the declared one (P-778, P-781).
+- Elements with different static types may still be equal: `List<Int>` and `List<Int?>`, `Box<Int>` and `Box<Any>` (P-481).
+- `is` / `as` in a `when` uses a different path (a Go type switch) from `x is T` alone. Fix and probe both, with and without a `null ->` branch (P-742, P-743).
+- `case any:` is true for everything: a type test whose target maps to `any` must be refused (P-742).
+
+## Conversions and smart casts (from P-777, P-778)
+
+- Whether two types need a conversion is a question about Go: `TypeMapper.map(a) == TypeMapper.map(b)`, not `a == b`. Inside a lowering wrap it in `TypeMapper.withIdentityNames { }`; without it classes of the program map to null.
+- `exprAs` and `convertGo` in `IrToGo.kt` are ordered `when` chains: an earlier general branch (box, nil interface) wins over your later special one. A new conversion usually needs a guard there, and changes in `elementWidenProblem`, `ownConversion` and `widenPart`.
+- `rt.Widen` panics on `*int` to `int`, but asserts `Shape` to `*Sq`. Ask `elementWidenProblem` before you emit it.
+- An `Iterable` value is a view (`SliceIterable`, `PtrIterable`, `SetIterable`, `WidenIterable`): a type assertion must see through it (`unviews` in `IrToGo.kt`, `listOf` in `rt/cast.go`).
+- `ReturnableBlocks.StripCasts` removes an `IMPLICIT_CAST` within one class (`List<Shape>` to `List<Sq>`); a cast that matters is kept in `narrowedVariable`.
+- An inlined parameter is an alias of its argument, with the argument's type; `narrowedElsewhere` and `keepsType` decide which parameters stay variables.
+- After `ReturnableBlocks` an inlined call is `BLOCK { VAR result; writes; GET result }`; before it, a returnable block with `tmp0` temporaries. Choose the one you need, then the place in `Phases.kt`.
+- Changing the type of a variable is not enough: every `IrGetValue` has a type of its own, and `intrinsicArg` converts by the receiver's type arguments. Retype the reads too.
+- `smart cast to X` in a message is an `IMPLICIT_CAST` of fir2ir, which also puts it into the temporaries of `?.` and of destructuring.
+
+## Evaluation order
+
+- Kotlin evaluates operands left to right; Go leaves the order of variable reads and calls open. `f(e(a), a.x, g(a))` needs temporaries (P-476).
+- A template, `==`, a collection literal may run the program's `toString` / `equals` / `hashCode`, also behind an interface or in a list (P-692, P-693). Use `Effects` / `CalleeEffects`; unknown means "runs code".
+- Moving or repeating a read is only right if nothing in between can change it: a `var` captured by a lambda or an object, a `ptr(x)`, a `val` with a custom getter, a lazy companion (P-473, P-586).
+- Lazy Go forms (views, closures over a `var`) hold what the variable has later, not what it had then (P-508, P-507, P-521).
+- Map literals: constant keys first in Go, last one wins in Kotlin (P-572).
+
+## Equality, hashing, order
+
+- Go's map order is random: nothing that is compared, hashed or printed may depend on it (P-767). A test that is green once proves nothing; compare sorted, or run it several times.
+- A set-like value behind `Collection` / `Iterable` must keep set equality (P-767, P-772).
+- `T` as a map key or set element: `T` is not enough to know its equality. Generic declarations are refused for `Any`, `Number`, `MutableList`, sets, maps, functions (P-741, P-755, P-756).
+- `Double` / `Float`: `==` on the static type is IEEE; in `equals`, `compareTo`, collections and data classes NaN equals NaN and `0.0` is not `-0.0` (P-408, P-475).
+- Two instances of a struct without fields can be one address in Go (P-728).
+
+## Inlining and lowerings
+
+- A lambda of an inline call is copied to every call site: classes, labels, temporaries and `return` targets inside it need care (P-317, P-580). Declarations inside a copied expression need `deepCopyWithSymbols`.
+- `return` in an inlined lambda leaves the outer function; `break` / `continue` may cross a `try` (ADR-0008) or a Go `switch` (`codegen/Labels.kt`).
+- An inline function of the program is itself lowered and then copied. A default argument may contain inlined calls (P-390).
+- A flag or IR attribute set by one pass can be lost by a later copy: decide `copyByDefault` of an `irAttribute` on purpose.
+- Ranges ending at `Long.MAX_VALUE` / `MIN_VALUE` overflow the loop counter (P-700); a `step` must be positive.
+
+## Names
+
+- A member called `string`, `error`, `goString`, `is`, `as`, `unwrap`, `marshalText`, `equals` can become a method that Go's packages call by themselves (P-445, P-751). `fmt` prefers `Error()` to `String()` (P-750).
+- Two Kotlin names can become one Go name (overloads, `foo` / `Foo`, a type and its companion): `GoNames` decides, never build a Go name yourself.
+
+## Go libraries
+
+- A Go function may return data together with an error (`Read` with `io.EOF`, P-746, ADR-0054), a nil slice for a non-null list (P-340), or a typed nil error.
+- The nullability of a stub depends on what else the program imports (transitive binding). Test an interop change with and without the second import.
+- Go structs read from a slice or map are copies: comparing them by identity can never be true (P-460).
+
+## Libraries and `--prod`
+
+- `--prod` sees the whole program and removes, renames or devirtualises; a library build sees less than the whole program. A decision like "no class overrides this" must be right in both. If a fact about a library's declaration matters to its user, it goes into the header (`GoktContext.boundCasts`, `nullEqualsClasses` are examples), and headers without it must still work.
+- A new **public stdlib overload** can break type inference of programs that never call it (P-337: `addAll(Array<E>)` broke `buildList`). Prefer none; build a sample project if you add one.
+- A changed `rt` API is seen by projects that pin a released `rt`.
+
+## Differences that are known and accepted
+
+Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; exception text without package or outer class; `linkedMapOf` is no `Map`; `Map<*, *>` smart cast; a data class as the type argument of a generic key; `is List<*>` of an `Any`; `===` of collections; live `asReversed`; `hashCode()` of a range; `StringBuilder` is no `CharSequence`; arrays in an `Any` compare by content. The full list is in `CHANGELOG.md` (Won't fix) and `docs/open-questions.md`.

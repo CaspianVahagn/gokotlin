@@ -14,18 +14,23 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
+import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.name.Name
 
 /** The read of a variable or parameter that runs nothing: not one of a `lateinit` local, which throws before the first assignment, also where nobody uses its value (P-666). */
@@ -323,4 +328,17 @@ internal fun isFieldRead(getter: IrSimpleFunction): Boolean {
     if (GoStub.ofFunction(f) != null) return true
     return f.parent is IrClass && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property.backingField != null && !property.isDelegated &&
         !GoNameRules.hasAccessorMethods(property)
+}
+
+/** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (as `Generics.supertypeOf`). */
+internal fun supertypeOf(t: IrType, target: IrClass): IrType? {
+    val st = t as? IrSimpleType ?: return null
+    (st.classifier.owner as? IrTypeParameter)?.let { tp -> for (b in tp.superTypes) supertypeOf(b, target)?.let { return it }; return null }
+    val c = st.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+    if (c === target) return t
+    val args = st.arguments.map { (it as? IrTypeProjection)?.type }
+    val map = HashMap<IrTypeParameterSymbol, IrType>() // lookups only
+    for ((k, p) in c.typeParameters.withIndex()) map[p.symbol] = args.getOrNull(k) ?: return null
+    for (s in c.superTypes) supertypeOf(s.substitute(map), target)?.let { return it }
+    return null
 }

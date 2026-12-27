@@ -18,6 +18,7 @@ import gokotlin.backend.lower.NothingOverrideLowering
 import gokotlin.backend.lower.ForLoopsLowering
 import gokotlin.backend.lower.MixedRangeLowering
 import gokotlin.backend.lower.FormatLowering
+import gokotlin.backend.lower.FreshCollectionTypes
 import gokotlin.backend.lower.GoMultiResultLowering
 import gokotlin.backend.lower.GoOverloadsLowering
 import gokotlin.backend.lower.GoPackageQualifierLowering
@@ -53,9 +54,11 @@ import gokotlin.backend.lower.NullEqualsLowering
 import gokotlin.backend.lower.NullablePlusLowering
 import gokotlin.backend.lower.ResultTypeArguments
 import gokotlin.backend.lower.NullableRangeLowering
+import gokotlin.backend.lower.RangeCastLowering
 import gokotlin.backend.lower.RangeValueLowering
 import gokotlin.backend.lower.RegexLowering
 import gokotlin.backend.lower.SingleUseTemporaries
+import gokotlin.backend.lower.SmartCastReads
 import gokotlin.backend.lower.SelectValueLowering
 import gokotlin.backend.lower.SequenceScopeLowering
 import gokotlin.backend.lower.TestLowering
@@ -130,6 +133,9 @@ fun interface GoktLowering {
  * Covariant classes of the program (P-781): [WiderClassArguments] after it makes a `Box(Sq(2))` that goes where a `Box<Shape>` is expected a `Box<Shape>(Sq(2))`.
  * Local classes (P-317): [LocalClassLowering] lifts a class declared in a function that captures nothing to its file, before any inliner, so a class in a lambda of an inline function stays one class (no copy per inlined body) and the types that name it stay valid.
  * [InlinedObjectLowering] (P-580) after it: an anonymous object in a lambda of an inline call whose type is inferred into the types around the lambda is one class of the file too.
+ * Smart casts (P-778): [SmartCastReads] runs before every inliner, on what the program wrote: a `var q: Pair<String, Int?>` that Kotlin reads as the `Pair<String, Int>` it was given is
+ * read as the variable it is, `q.second` as `*q.Second`.
+ *
  * [UnitElvisLowering] (P-545), before every inliner: a discarded `x?.let { f() } ?: g()` of a `Unit` call is an `if`.
  * [WiderElementLowering] (P-513), before every inliner: a lookup with a wider or nullable element becomes a test of the element and the member.
  * [LiveMapEntries] (P-630), before [ReturnableBlocks] makes the parts of an entry variables: the value of an entry read after a write in the lambda of a map function reads the map.
@@ -138,6 +144,7 @@ fun interface GoktLowering {
  * `Regex` (P-515, ADR-0062): [RegexLowering] before the range pass checks constant patterns and writes `m.range` as `first..last`.
  * Ranges that may be null (P-673): [NullableRangeLowering] before it moves the null test of `xs?.indices` to the receiver at the uses it knows, so that the next passes see `xs.indices` (and `m.range`).
  * Ranges of two integer types (P-714): [MixedRangeLowering] before [RangeValueLowering] makes `1..n` with `n: Long` a range of `Long`.
+ * A range as the operand of a cast (P-779): [RangeCastLowering] leaves out a cast to a supertype first.
  * Range values (P-440): [RangeValueLowering] follows, before any inliner: `r.first` / `r.last` / `r.step` / `r.isEmpty()` / `r.count()` of a local `val r = a..b` (or of a range written at the call) become the bound arithmetic and `for (i in r)` the range expression over the same bounds, while `count()` is still the call the user wrote and a `val` in an inline function is rewritten once, in the function itself; [RangeBoundTemps] right after [InlinedConstantConditions] turns the bound temporaries that no read needs (any more) into statements.
  * Collections as bounds (P-775): [CollectionBounds] right after the full inliner casts a value of a `T : List<X>` to its bound where a collection is expected.
  * [SequenceScopeLowering] (P-505), right after the inliner: `sequence { yield(x) }` and the suspend functions on `SequenceScope` become ordinary functions that stop when `yield` returns false.
@@ -150,6 +157,7 @@ fun interface GoktLowering {
  * Ranges (P-440, P-497): [RangeValueLowering] runs before the inliners on what the program wrote and again after [ReturnableBlocks] on what the stdlib's inlined functions read of a range (`(a..b).last()`).
  * Equality of `Short?` / `Byte?` (P-490): [NarrowEqualityLowering] takes the `toInt()` calls that fir2ir puts around the operands away, while the safe calls are still the blocks of fir2ir.
  * Exception members (P-706): [NarrowedThrowableLowering] after it gives a narrower override of `message` / `cause` the type of `Throwable`'s property and casts its calls.
+ * Fresh collections (P-777): [FreshCollectionTypes] after [ReturnableBlocks], where the value of an inlined call is the last read of a local of its block, and before [SingleUseTemporaries], which asks for equal types: that local has the element types of the place that takes it.
  * `x!!` types (P-478): [NotNullTypes] right after the full inliner makes the type of `CHECK_NOT_NULL` non-null, before any pass asks whether a value needs a box.
  * `format` (P-504, ADR-0063): [FormatLowering] after [AddressedValues] (it asks which reads may move) turns the call into a string template or an `fmt.Sprintf` of basic values.
  * Addressed locals (P-476): [AddressedValues] right after the full inliner marks the locals and parameters whose address the program takes (`ptr(x)`, a pointer-receiver method of a Go value); every later pass that asks whether a read may move reads the mark.
@@ -175,7 +183,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), ResultTypeArguments(), WiderClassArguments(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), CollectionBounds(), EqualsOrderLowering(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
+        NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), ResultTypeArguments(), WiderClassArguments(), LocalClassLowering(), InlinedObjectLowering(), SmartCastReads(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RangeCastLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), CollectionBounds(), EqualsOrderLowering(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), FreshCollectionTypes(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */
