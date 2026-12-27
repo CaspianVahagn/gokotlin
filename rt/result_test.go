@@ -80,3 +80,35 @@ func TestResultNullCollection(t *testing.T) {
 		t.Errorf("HashCode = %d", got)
 	}
 }
+
+func TestWidenResult(t *testing.T) {
+	boom := NewArithmeticException(str("/ by zero"), nil)
+	if got := WidenResult[any](ResultSuccess(5)); got.Value() != any(5) || got.IsFailure() {
+		t.Fatalf("an Int as Any: %v", got)
+	}
+	if got := WidenResult[*int](ResultSuccess(5)); *got.Value() != 5 {
+		t.Fatalf("an Int as Int?: %v", got)
+	}
+	if got := WidenResult[int](ResultSuccess(Ptr(5))); got.Value() != 5 {
+		t.Fatalf("a smart cast of Int? to Int: %v", got)
+	}
+	if got := WidenResult[any](ResultSuccess[*int](nil)); got.Value() != nil {
+		t.Fatalf("a null box: %v", got)
+	}
+	if got := WidenResult[any](ResultSuccess[[]int](nil)); got.Value() != nil {
+		t.Fatalf("a null list: %v", got)
+	}
+	if got := WidenResult[any](ResultFailure[int](boom)); got.Exception() != Throwable(boom) {
+		t.Fatalf("a failure keeps its exception: %v", got)
+	}
+	if got := WidenResult[any, int](nil); got != nil {
+		t.Fatalf("null stays null: %v", got)
+	}
+	list := WidenResultList[any]([]*Result[int]{ResultSuccess(1), nil})
+	if len(list) != 2 || list[0].Value() != any(1) || list[1] != nil {
+		t.Fatalf("a list: %v", list)
+	}
+	if got := WidenResultList[any, int](nil); got != nil {
+		t.Fatalf("a nil list stays nil: %v", got)
+	}
+}

@@ -23,5 +23,13 @@ was made before has its Go type, and Go's `*rt.Result[T]` is not covariant.
 - out: covariance of other generic classes (ADR-0021)
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, or a diagnostic golden
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, or a diagnostic golden
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `rt.WidenResult[W]` / `rt.WidenResultList[W]` (rt/result.go), placed by IrToGo (`resultWidens`: `exprAs`, function type adapters, tuple parts, list copies and spreads, the smart cast after an assignment in `typeOperator`). ReturnableBlocks keeps the cast between `Result`s of other Go types (it dropped it as a restored type). ResultTypeArguments also types a `Result.success` inside a `Pair` / `Triple` / `to`, and drops the smart cast of a receiver of a member (`v.isSuccess` converts nothing).
+- Second round: `val r = try ..; return r` as the tail of a function (the form of an inlined `runCatching`) assigned the catch value with the type of `r`, not of the function, for any types (`tailTry` in IrToGo types `r` as the result). More forms in golden `result_widened`.
+- Deviations from ticket/spec (+ ADR link): none. Values that `rt.Widen` cannot convert are a diagnostic. `Result<*>` and `as Result<..>` were diagnostics before and still are.
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: probes under /var/tmp/sentinel/p744 compared with JVM Kotlin (normal and --prod); goldens `result_widened`, `result_widened_unsupported` and the existing ones that use `Result`; rt `gofmt`, `go vet`, `go test`; :compiler:backend:test, :compiler:driver:test, :compiler:frontend-bridge:test, :stdlib:checkStdlib
