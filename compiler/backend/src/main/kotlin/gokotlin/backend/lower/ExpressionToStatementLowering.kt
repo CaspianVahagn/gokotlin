@@ -1066,16 +1066,17 @@ private class FunctionLowering(
         if (v.isVar || (from until out.size).none { out[it] === r } || r.origin != IrDeclarationOrigin.DEFINED || v.origin != IrDeclarationOrigin.DEFINED) return
         if (r.name.asString().startsWith("_t") || r.name.asString().startsWith("<") || v.name.asString().startsWith("_t") || v.name.asString().startsWith("<")) return
         // [r] is one of the locals that this initializer hoisted (not a variable of the user), and the declaration of [v] is its only reader: the name was claimed against the user's variables
-        if (!sameGoType(r.type, v.type)) return
+        // the Go types are compared where they are known, just before the Go names are made ([HoistedNames.restoreUnless], P-771)
+        if (!mayBeSameGoType(r.type, v.type)) return
         // P-143: a value of a fused loop (named after the next lambda's parameter, `it_1`) that is the user's local of the lambda before it (`var score = 0; ...; score`)
         // takes that local's name: the local is the value, nothing writes it after the lambda (the gate admits no closures)
-        if (FusedLocals.keepsName(v) && !FusedLocals.isFused(r) && !TypeMapper.isMutableList(r.type)) { v.name = r.name; return }
+        if (FusedLocals.keepsName(v) && !FusedLocals.isFused(r) && !TypeMapper.isMutableList(r.type)) { HoistedNames.renamed(v, v.name); v.name = r.name; return }
         HoistedNames.renamed(r, r.name)
         r.name = v.name
     }
 
     /** [from] is [to], or a subtype of it with the same nullability (`MutableList<String>` held as `List<String>`: both are the slice). */
-    private fun sameGoType(from: IrType, to: IrType): Boolean =
+    private fun mayBeSameGoType(from: IrType, to: IrType): Boolean =
         from == to || (from.isMarkedNullable() == to.isMarkedNullable() && to.classOrNull?.let { from.isSubtypeOfClass(it) } == true)
 
     /**

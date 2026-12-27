@@ -20,6 +20,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed
 
+- **Breaking** for the maps and tuples below: `val a: List<Shape> = xs.map { Square(it) }` copies the list once (`rt.WidenList[Shape](result)`), as `return xs.map { Square(it) }` did; `xs.map<Int, Shape> { Square(it) }` does not. A `val` whose value has no conversion is the diagnostic that `val x: B = a` is: `val c: Map<Int, Shape> = xs.associateWith { Square(it) }` (write `associateWith<Int, Shape> { .. }`), `val p: Pair<Iterable<Int>, Int> = m.values.first()`. Such programs compiled where every use fitted the narrower type.
 - The `unsupported` messages name types and members as Kotlin writes them (`IntRange?`, `` `Reader.toString()` ``, `` `==` / `!=` of `IntArray` and `IntArray` ``; was `kotlin.ranges.IntRange?`, `operator EQEQ on kotlin.IntArray`, `Call (origin ...)`), and carry no ticket or ADR numbers. No program is newly accepted or refused by this.
 - P-770: a data class with a function, `Comparator` or `AutoCloseable` property was and is unsupported; the message is now at the property and names a way out (was `Comparator.hashCode has no Go mapping` at the start of the line).
 - **Breaking** (P-767): `m.entries` has a type of its own, `EntrySet<Map.Entry<K, V>>` (a `List`, was `List<Map.Entry<K, V>>`). `var es = m.entries; es = es.filter { .. }` is a type error, as on the JVM. In the Go API of a library, a result or property inferred from `m.entries`, or declared `Collection<Map.Entry<K, V>>`, is an `rt.EntrySet[K, V]` (was `[]rt.Entry[K, V]`; Go assigns one to the other). A list of entries given as a `Collection<Map.Entry<K, V>>` is compared there as a set, in any order and never equal to a `List`: declare `List<Map.Entry<K, V>>` where it is compared.
@@ -29,6 +30,12 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - `AutoCloseable { }`, the function of the Kotlin stdlib that makes an `AutoCloseable` from a lambda (was unsupported).
 
 ### Fixed
+
+- P-771 (**silently wrong**): a `val` or `var` of a wider type that takes the result of an inlined function kept the narrower Go type. `val s: Shape? = squares.firstOrNull { .. }` without a match was a typed nil: `s == null` was false for a copy of it, in a property, a list or an `Any?`. The same value was an internal error in `s is Square`, `when (s)`, and `val q: List<Shape> = m.values.first()`, `val p: Pair<String, Int?> = m.values.first()`, `val c: Pair<String, Int?> = ps.maxByOrNull { .. }!!`, `val e: Map.Entry<String, Shape> = m.entries.first()`, more often with `--prod`. It is converted as `val x: B = a` is.
+- P-775: a type parameter bounded by a collection works: `fun <T : List<Int>> f(x: T) = x.size`, `fun <E, C : Collection<E>> C.g()`, sets, maps, mutable ones, `where`, classes. It was an internal error (`invalid argument: x (variable of type T constrained by any) for built-in len`). A type argument that is another Go type than the bound (a `List<Square>` for `T : List<Shape>` where a `T` comes back, a `Set` for `C : Collection<E>`) is a diagnostic at the call.
+- P-775: `asSequence()` of a value declared `Collection<T>` compiles (was an internal error).
+
+
 
 - P-767 (**silently wrong**): the entries of two maps (`m.entries`) were compared in the random order of Go's map, so `==`, `hashCode()` and `contains` gave the wrong answer in most runs, where they were held as a `Collection` or `Iterable` of `Map.Entry`, returned from a function, kept in a property, or put into a list, a pair or a map. They are equal in any order there too. A list of entries was equal to the entries in the runs where both had one order; it never is.
 - P-767: `listOf(Key(m.entries), Key(m.entries))` with a generic class `Key` was an internal error. An entry given with a wider value type (`Map.Entry<String, Sq>` as `Map.Entry<String, Shape>`) was one too.

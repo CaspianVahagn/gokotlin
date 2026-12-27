@@ -345,7 +345,7 @@ func En() {
 //line sequence_with_index.kt:40:13
 	fmt.Println(first)
 //line sequence_with_index.kt:40:76
-	var a rt.IndexedValue[int]
+	var first_1 rt.IndexedValue[int]
 //line sequence_with_index.kt:40:76
 	found_1 := false
 //line sequence_with_index.kt:40:76
@@ -353,7 +353,7 @@ func En() {
 //line sequence_with_index.kt:40:76
 	for _, value := range []int{5} {
 //line sequence_with_index.kt:40:88
-		a = rt.IndexedValue[int]{Index: index_1, Value: value}
+		first_1 = rt.IndexedValue[int]{Index: index_1, Value: value}
 //line sequence_with_index.kt:40:88
 		found_1 = true
 //line sequence_with_index.kt:40:88
@@ -364,6 +364,8 @@ func En() {
 //line sequence_with_index.kt:40:88
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
+//line sequence_with_index.kt:40:53
+	var a any = first_1
 //line sequence_with_index.kt:40:97
 	fmt.Println(rt.ToString(a))
 //line sequence_with_index.kt:40:129

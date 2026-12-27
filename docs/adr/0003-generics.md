@@ -52,7 +52,10 @@ the type parameters on both and on the `init` functions. A generic *sealed inter
 - `Comparable<T>`: **`any`, and the order is `rt.Compare[T any](a, b T) int`**. `a > b`, `a.compareTo(b)` and `a < b` on a value of a type parameter become `rt.Compare(a, b) > 0`.
   `Compare` returns the order of the primitive types (the Kotlin order of a Double: NaN last, `-0.0 < 0.0`), of `String`, `Char`, `Boolean` and of an enum (the integer behind it), and for
   anything else calls the `CompareTo` method that S3-11 generates (`rt.Comparer[T]`); another value panics with a ClassCastException message.
-- anything else (`Number`, `CharSequence`, `List<Int>`, ...): `any`; the body reports each member of the bound that has no Go mapping, with its position.
+- a collection (`List<Int>`, `Collection<E>`, `Map<K, V>`, mutable ones; P-775, 2026-12-27): `any`. A constraint `~[]int | ~*[]int` has no `len` and no `range`, and one per representation would make two functions of one. `CollectionBounds` casts the value to the bound where the body
+  uses it as the collection (`rt.AsList[int](rt.Erase(x), ..)`), about 40 to 120 ns per use, with an allocation for a read-only list; a `T` that is handed on stays the value that the caller gave. A type argument whose Go type is another one than the bound's cannot be cast: a function that has `T` only as the type of its
+  parameters is called with the bound as the type argument, any other use is reported at the call. The header of a library records the parameters that its bodies cast (`casts=T`).
+- anything else (`Number`, `CharSequence`, ...): `any`; the body reports each member of the bound that has no Go mapping, with its position.
 - a final class as a bound is reported: `[T interface{ *Fixed }]` would be a Go constraint, but a type parameter has no methods of its core type, so the body could not call a member.
 
 ### Why `rt.Compare` and not a constraint
