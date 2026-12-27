@@ -12,6 +12,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-737 (**silently wrong**): a cast of a `null` of a final class type: `null as Any?`, `as? Any`, `as? I` was not `== null` afterwards, `null as F` (from `F?`) did not throw, `null as G?` threw a ClassCastException. The same for nullable enums and value classes.
+- P-737: `x is F` / `!is` / `when` branches of a `F?` (final class, `StringBuilder`, `Regex`, `Random`, `Segment?` value class), and `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` to itself or to another class, were refused.
+- P-733: `Result.success(null)` or `Result.success(1)` where a `Result<T?>` or `Result<Any?>` is expected was Go that does not compile.
 - P-731 (**silently wrong**): a `Result<List<E>?>` or `Result<Map<K, V>?>` of `null` was equal to one of the empty list or map, had its hash and printed as `Success([])`.
 - P-719: `equals`, `hashCode`, sets, map keys, data classes and `is` / `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` were refused; they are by identity, as on the JVM.
 - P-730: `hashCode()` of an exception typed as a class of the standard library was refused.
