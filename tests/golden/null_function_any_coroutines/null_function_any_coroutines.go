@@ -35,11 +35,11 @@ func Gs(ctx context.Context, f func(context.Context, int) int) any {
 
 //line null_function_any_coroutines.kt:9:1
 func CoroutineScope_src[T any](c *rt.Scope, t T) <-chan any {
-//line null_function_any_coroutines.kt:9:89
-	return rt.Produce(c, 0, func(ctx context.Context, this *rt.ProducerScope[any]) {
-//line null_function_any_coroutines.kt:9:68
+//line null_function_any_coroutines.kt:9:103
+	return rt.Produce(c, 2, func(ctx context.Context, this *rt.ProducerScope[any]) {
+//line null_function_any_coroutines.kt:9:82
 		this.Send(ctx, rt.Erase(t))
-//line null_function_any_coroutines.kt:9:77
+//line null_function_any_coroutines.kt:9:91
 		this.TrySend(rt.Erase(t))
 	})
 }
