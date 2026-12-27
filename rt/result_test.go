@@ -40,3 +40,29 @@ func TestResultFailureKeepsTheException(t *testing.T) {
 		t.Fatal("a failure must keep the same exception object")
 	}
 }
+
+func TestResultEquals(t *testing.T) {
+	boom := ResultFailure[int](NewArithmeticException(str("/ by zero"), nil))
+	cases := []struct {
+		name string
+		a, b any
+		want bool
+	}{
+		{"same value", ResultSuccess(1), ResultSuccess(1), true},
+		{"other value", ResultSuccess(1), ResultSuccess(2), false},
+		{"other type argument", ResultSuccess(1), ResultSuccess[any](1), true},
+		{"Unit", ResultSuccess(struct{}{}), ResultSuccess(struct{}{}), true},
+		{"same exception", boom, ResultFailure[int](boom.Exception()), true},
+		{"failure and success", boom, ResultSuccess(0), false},
+		{"no Result", ResultSuccess(1), 1, false},
+		{"null", ResultSuccess(1), (*Result[int])(nil), false},
+	}
+	for _, c := range cases {
+		if got := c.a.(Equaler).Equals(c.b); got != c.want {
+			t.Errorf("%s: Equals = %v, want %v", c.name, got, c.want)
+		}
+		if c.want && HashCode(c.a) != HashCode(c.b) {
+			t.Errorf("%s: two equal Results with the hashes %d and %d", c.name, HashCode(c.a), HashCode(c.b))
+		}
+	}
+}

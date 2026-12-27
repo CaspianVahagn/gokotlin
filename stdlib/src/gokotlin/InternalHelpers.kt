@@ -144,7 +144,7 @@ public annotation class WiderElement
 @Target(AnnotationTarget.FUNCTION)
 public annotation class AsksArgument
 
-/** P-712: marks `List<T>.minus(element)`, which asks the `equals` of `element` (`indexOf`) where Kotlin asks the elements: such a program calls the function of `Iterable`. */
+/** P-712: marks `List<T>.minus(element)`, which asks the `equals` of `element` (`indexOf`) where Kotlin asks the elements: a program where that shows calls [minusAsked]. */
 @Target(AnnotationTarget.FUNCTION)
 public annotation class AsksElements
 
@@ -200,6 +200,21 @@ public inline fun <T> RecvValChan<T>.dropReceive() {
         onReceive(this@dropReceive) { }
         default { }
     }
+}
+
+/** P-712, P-716: `list - element` that asks the `equals` of the elements, as Kotlin's: a new list without the first one that is equal to [element]. */
+public inline fun <T> minusAsked(list: List<T>, element: T): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(list.size)
+    var removed = false
+    for (x in list) {
+        if (!removed && x == element) {
+            removed = true
+        } else {
+            result.add(x)
+        }
+    }
+    return result
 }
 
 /** `rt.Unwiden`: the iterator of a type `T` behind the view that an `iterator()` with a narrower result returns (P-722, CovariantIteratorLowering). */

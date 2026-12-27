@@ -782,17 +782,23 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-712 | **Silently wrong.** Elements of a collection compared with null do not reach the program's `equals` (left by P-704; 0.21.0-alpha) | P-704 | scout |
 | [x] | P-713 | Go that does not compile: a file that names `StringBuilder` only as a type does not import `strings` (found by P-701; 0.21.0-alpha) | — | drone |
 | [x] | P-714 | A range of two integer types (`1..n` with `n: Long`) is refused (found by the review of P-700; 0.21.0-alpha) | — | scout |
-| [ ] | P-715 | **Silently wrong.** `Result` has no `equals`: `Result.success(1) == Result.success(1)` is false (found by P-712; 0.21.0-alpha) | — | drone |
-| [ ] | P-716 | **Silently different.** `contains` and `indexOf` of an `Iterable` or `Sequence` ask the wrong side when `equals` is not symmetric (found by P-712; 0.21.0-alpha) | P-712 | scout |
-| [ ] | P-717 | Go that does not compile: `hashMapOf(k to v)` with keys of a class that has its own `equals` (found by the review of P-712; 0.21.0-alpha) | — | scout |
-| [ ] | P-718 | `StringBuilder?` is refused (Q866; 0.21.0-alpha) | — | scout |
+| [x] | P-715 | **Silently wrong.** `Result` has no `equals`: `Result.success(1) == Result.success(1)` is false (found by P-712; 0.21.0-alpha) | — | drone |
+| [x] | P-716 | **Silently different.** `contains` and `indexOf` of an `Iterable` or `Sequence` ask the wrong side when `equals` is not symmetric (found by P-712; 0.21.0-alpha) | P-712 | scout |
+| [x] | P-717 | Go that does not compile: `hashMapOf(k to v)` with keys of a class that has its own `equals` (found by the review of P-712; 0.21.0-alpha) | — | scout |
+| [x] | P-718 | `StringBuilder?` is refused (Q866; 0.21.0-alpha) | — | scout |
+| [ ] | P-719 | `equals`, `hashCode`, sets and `is` of a `StringBuilder` are refused (found by P-718; 0.21.0-alpha) | — | drone |
 | [x] | P-720 | Go that does not compile: a type parameter bounded by a stdlib interface (`T : AutoCloseable`) loses its bound (found by the review of P-697; 0.21.0-alpha) | P-697 | scout |
 | [x] | P-721 | `r == a..b` of a local range is Go that `go vet` rejects (`redundant and`; found by P-714; 0.21.0-alpha) | — | drone |
 | [x] | P-722 | Go that does not compile: an `iterator()` result of a narrower element type or of a stdlib iterator type, used as the `Iterable` (left by P-699; 0.21.0-alpha) | P-699 | scout |
 | [x] | P-723 | Go that does not compile: the smart cast of a `var v: Iterator<Number> = It(1)` (`impossible type assertion`; found by P-722; 0.21.0-alpha) | — | scout |
 | [x] | P-724 | Go that does not compile: an iterator whose `next()` returns `Nothing`, used as an `Iterator<T>` (found by P-722; 0.21.0-alpha) | — | scout |
 | [x] | P-725 | `+` of a `String?` (`e.message + "!"`) is refused (found by the review of P-706; 0.21.0-alpha) | — | scout |
-| [ ] | P-726 | `super.toString()` in an exception class is refused (found by P-708; 0.21.0-alpha) | — | drone |
+| [x] | P-726 | `super.toString()` in an exception class is refused (found by P-708; 0.21.0-alpha) | — | drone |
+| [ ] | P-727 | `object X : Exception(..)` is refused, at line 1:1 (found by P-726; 0.21.0-alpha) | — | drone |
+| [ ] | P-728 | Silently wrong: two instances of a class without fields are `==` / `===` and hash alike (found by P-726; 0.21.0-alpha) | — | scout |
+| [ ] | P-730 | `hashCode()` and `equals` of an exception of the standard library are refused (found by P-715; 0.21.0-alpha) | — | drone |
+| [ ] | P-731 | **Silently wrong.** `Result<List<E>?>` of `null` equals the one of an empty list (found by P-715; 0.21.0-alpha) | P-715 | drone |
+| [ ] | P-732 | A `//line` points past the end of the `.kt` file (`map_entry_list_live`; found by P-716; 0.21.0-alpha) | — | scout |
 | [ ] | P-734 | A type test through `Any` does not see the class behind a view (`rt.WidenIterable`, `rt.WidenIterator`, the Comparator adapter): silently false (found by P-723; 0.21.0-alpha) | — | scout |
 | [ ] | P-735 | Go that does not compile: `toString()` / `hashCode()` / `equals()` of the result type `Nothing` (found by P-724; 0.21.0-alpha) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

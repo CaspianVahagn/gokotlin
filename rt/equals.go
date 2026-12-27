@@ -253,7 +253,7 @@ func ToString(v any) string {
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
 		switch {
 		case rv.Elem().Kind() == reflect.Struct:
-			return fmt.Sprintf("%s@%x", className(rv.Elem().Type()), uint32(HashCode(v)))
+			return IdentityString(v)
 		case isScalarKind(rv.Elem().Kind()):
 			return ToString(rv.Elem().Interface()) // the box of `Int?` prints its value (a generic `T` instantiated by `Int?`, ADR-0003)
 		}
@@ -268,6 +268,12 @@ func ToString(v any) string {
 		}
 	}
 	return fmt.Sprint(v)
+}
+
+// IdentityString is Kotlin's `ClassName@hash` of the class instance that the pointer v holds: what `toString` of `Any` gives, also as `super.toString()` of a
+// class that has a String method of its own (P-726). The hash is the one of HashCode, so of an overridden hashCode, as in Kotlin.
+func IdentityString(v any) string {
+	return fmt.Sprintf("%s@%x", className(reflect.TypeOf(v).Elem()), uint32(HashCode(v)))
 }
 
 // classNames maps the Go struct of a class whose Go name is not its Kotlin name (an open class `AnimalBase`, an object `counter`, a nested class `BoxItem`)

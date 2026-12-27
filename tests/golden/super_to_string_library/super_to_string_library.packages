@@ -1,0 +1,2 @@
+# lib is a library: another Go package, and the program is compiled against its header too
+== Lib.kt

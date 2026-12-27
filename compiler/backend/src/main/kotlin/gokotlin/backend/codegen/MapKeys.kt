@@ -173,5 +173,6 @@ object MapKeys {
      */
     val KNOWN_OPERATIONS: Set<String> = KEY_OPERATIONS + setOf(
         "<get-size>", "isEmpty", "clear", "<get-keys>", "<get-values>", "<get-entries>", "setOf", "mutableSetOf", "emptySet", "mapOf", "mutableMapOf", "emptyMap", "mapEntry",
+        "hashSetOf", "hashMapOf", "HashSet", "HashMap",
     )
 }

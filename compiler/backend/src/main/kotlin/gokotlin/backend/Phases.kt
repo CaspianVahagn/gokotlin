@@ -47,6 +47,7 @@ import gokotlin.backend.lower.BoundReferenceLowering
 import gokotlin.backend.lower.ClosedRangeLowering
 import gokotlin.backend.lower.RandomDefaultLowering
 import gokotlin.backend.lower.RangeContainsLowering
+import gokotlin.backend.lower.EqualsOrderLowering
 import gokotlin.backend.lower.NullEqualsLowering
 import gokotlin.backend.lower.NullablePlusLowering
 import gokotlin.backend.lower.NullableRangeLowering
@@ -78,6 +79,9 @@ class GoktContext(
      * (P-663). The second [InlinedConstantConditions] drops the branches they decide. Lookups only.
      */
     val decidedInInlinedBody: MutableSet<org.jetbrains.kotlin.ir.expressions.IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+    /** P-716: the classes of the program that write their own `equals`, and their supertypes ([gokotlin.backend.lower.NullEqualsLowering]). Lookups only. */
+    val ownEquals: MutableSet<org.jetbrains.kotlin.ir.declarations.IrClass> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
     /** P-704: the classes of the program whose `equals` may do something, or be true, for a null argument, and their supertypes ([gokotlin.backend.lower.NullEqualsLowering]). Lookups only. */
     val nullEquals: MutableSet<org.jetbrains.kotlin.ir.declarations.IrClass> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
@@ -162,7 +166,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
+        NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), EqualsOrderLowering(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

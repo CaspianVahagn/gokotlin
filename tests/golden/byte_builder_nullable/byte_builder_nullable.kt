@@ -35,4 +35,15 @@ fun main() {
         p.append('z'.code.toByte())
         println(p.length)
     }
+    smartCast(ByteBuilder())
+    smartCast(null)
+}
+
+// Q866 (P-718): a safe call on a value that is smart cast already
+fun smartCast(b: ByteBuilder?) {
+    if (b != null) {
+        println(b?.length)
+        println(b?.length ?: 7)
+    }
+    println(b?.length)
 }

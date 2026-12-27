@@ -848,7 +848,7 @@ func main() {
 //line equals_null_in_collections_more.kt:81:28
 		m := []*Yes{y, z}
 //line equals_null_in_collections_more.kt:81:56
-		result_1 := []*Yes{}
+		result_1 := make([]*Yes, 0, len(m))
 //line equals_null_in_collections_more.kt:81:56
 		removed_1 := false
 //line equals_null_in_collections_more.kt:81:56

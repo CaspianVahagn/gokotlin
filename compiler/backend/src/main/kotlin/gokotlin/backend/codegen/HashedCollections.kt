@@ -16,11 +16,15 @@ object HashedCollections {
         "HashSet" to "`github.com/CaspianVahagn/gokotlin/rt`.HashSetOf[\$T0]()",
         "mapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1](\$0)",
         "mutableMapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1](\$0)",
+        "hashMapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1](\$0)",
         "emptyMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
         "HashMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
     )
 
     fun isFactory(name: String): Boolean = name in FACTORIES
+
+    /** `HashMap(original)` of a hashed map: a new map with its entries (`maps.Clone` is for a Go map). */
+    val COPY = IntrinsicSpec("\$0.Clone()", null)
 
     /** The factories of a `LinkedHashMap` / `LinkedHashSet` (P-506); the templates in the stdlib make the one for a key that Go compares, these the one for any other. */
     private val LINKED_FACTORIES = mapOf(
