@@ -787,8 +787,10 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-717 | Go that does not compile: `hashMapOf(k to v)` with keys of a class that has its own `equals` (found by the review of P-712; 0.21.0-alpha) | — | scout |
 | [ ] | P-718 | `StringBuilder?` is refused (Q866; 0.21.0-alpha) | — | scout |
 | [x] | P-720 | Go that does not compile: a type parameter bounded by a stdlib interface (`T : AutoCloseable`) loses its bound (found by the review of P-697; 0.21.0-alpha) | P-697 | scout |
-| [ ] | P-721 | `r == a..b` of a local range is Go that `go vet` rejects (`redundant and`; found by P-714; 0.21.0-alpha) | — | drone |
-| [ ] | P-722 | Go that does not compile: an `iterator()` result of a narrower element type or of a stdlib iterator type, used as the `Iterable` (left by P-699; 0.21.0-alpha) | P-699 | scout |
+| [x] | P-721 | `r == a..b` of a local range is Go that `go vet` rejects (`redundant and`; found by P-714; 0.21.0-alpha) | — | drone |
+| [x] | P-722 | Go that does not compile: an `iterator()` result of a narrower element type or of a stdlib iterator type, used as the `Iterable` (left by P-699; 0.21.0-alpha) | P-699 | scout |
+| [ ] | P-723 | Go that does not compile: the smart cast of a `var v: Iterator<Number> = It(1)` (`impossible type assertion`; found by P-722; 0.21.0-alpha) | — | scout |
+| [ ] | P-724 | Go that does not compile: an iterator whose `next()` returns `Nothing`, used as an `Iterator<T>` (found by P-722; 0.21.0-alpha) | — | scout |
 | [ ] | P-725 | `+` of a `String?` (`e.message + "!"`) is refused (found by the review of P-706; 0.21.0-alpha) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |

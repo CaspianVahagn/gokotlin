@@ -219,6 +219,21 @@ func Unview(v any) any {
 	}
 }
 
+// Unwiden is the I behind the view v, v itself when it is one (P-722): the iterator of an `iterator()` whose result is narrower than the Go method of
+// its Iterable, which returns it as a WidenIterator. Unlike Unview it stops at the first I, so an iterator that is a view of its own stays one.
+func Unwiden[I any](v any) I {
+	for {
+		if i, ok := v.(I); ok {
+			return i
+		}
+		w, ok := v.(viewOf)
+		if !ok {
+			return v.(I)
+		}
+		v = w.viewSource()
+	}
+}
+
 type widenedIterable[S, T any] struct {
 	src Iterable[T]
 }

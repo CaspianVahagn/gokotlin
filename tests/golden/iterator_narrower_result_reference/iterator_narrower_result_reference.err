@@ -1,0 +1,1 @@
+iterator_narrower_result_reference.kt:5:13: error: unsupported: a reference to an iterator() whose result is narrower than the Iterator of its Iterable (write the lambda `{ x.iterator() }`)

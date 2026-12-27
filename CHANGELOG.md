@@ -12,6 +12,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-722: an `Iterable` whose `iterator()` returns a `ListIterator`, `MutableIterator` or `MutableListIterator`, or an iterator of a subtype of its element type, is an `Iterable` (was Go that did not compile).
 - P-714: ranges of two integer types (`1..n` with `n: Long`, `until`, `downTo`, `in`), every pair of `Byte`, `Short`, `Int` and `Long` (were type errors).
 - P-720: a type parameter bounded by `AutoCloseable`, `Closeable`, `Iterator`, `Comparator`, `Iterable`, `Throwable` or a stdlib exception has that bound in Go: its members, `use` and `for` work (was Go that did not compile). A declaration that needs none of that stays `[T any]`.
 - P-699: an `Iterable` whose `iterator()` returns its own iterator class is an `Iterable` (was Go that did not compile); its Go method returns `rt.Iterator[E]`, a call casts to the class.
@@ -39,6 +40,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-721: `==` of two ranges over the same bounds is Go that `go vet` accepts (was `redundant and`).
 - P-711: `gokt test` runs an inherited `@Test` for each concrete subclass, as JUnit does (it ran for the declaring class only); a `@Test` of an abstract class was Go that did not compile. A nested test class makes its file a test file. `f(null)` of a `T` with an interface bound was Go that did not compile (P-720).
 - P-706: an exception class that overrides `message` as a `String`, or `cause` with a narrower type, compiles (was an internal error).
 - P-705: an enum entry may override `toString` (was `member toString has no Go name`, without a position); `name` of a library enum with its own `toString` compiles; a `super` call in an entry body is a diagnostic (was an internal error).

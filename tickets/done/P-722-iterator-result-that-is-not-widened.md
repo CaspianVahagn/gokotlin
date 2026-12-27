@@ -26,5 +26,12 @@ fun main() { val a: Iterable<Number> = R(); val b: Iterable<Int> = L() }
 - in: `CovariantIteratorLowering`: the two cases (a view `rt.WidenIterator`, or a diagnostic where the value is used as the `Iterable`)
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, or the diagnostic
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, or the diagnostic
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `CovariantIteratorLowering` also declares `Iterator<E>` for a stdlib iterator result and for a result with elements of a subtype of `E`. The latter returns the view `rt.WidenIterator` (the conversion of the return value), and a call peels it with `rt.Unwiden` (new, `gokotlin.internal.unwiden`). No cost per element in a `for` over the class; one view per `iterator()` call.
+- Deviations from ticket/spec: none
+- Findings / open questions added to docs/open-questions.md: tickets P-723, P-724.
+- Verification: probes against JVM Kotlin, normal and `--prod`; goldens `iterator_narrower_result`, `iterator_narrower_result_reference`; `rt` `TestUnwiden`.

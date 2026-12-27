@@ -3835,7 +3835,9 @@ class IrToGo(
             // P-720: a `T` of a stdlib bound, where the bound is expected (`t.iterator()`, `list.sortedWith(t)`): Go takes the `T`, its constraint is that `rt` interface
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && StdlibBounds.isBoundOf(arg.type, e.typeOperand)) return exprAs(arg, e.typeOperand)
             // P-699: the result of an `iterator()` with its own iterator class, which Go declares as `rt.Iterator[E]` ([CovariantIteratorLowering]): `x.(*MyIterator)`
-            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isIterator(arg.type) && TypeMapper.userClass(e.typeOperand) != null) {
+            // P-722: also a stdlib result (`r.Iterator().(rt.ListIterator[int])`)
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isIterator(arg.type) && (TypeMapper.userClass(e.typeOperand) != null ||
+                    arg is IrCall && arg.symbol.owner.name.asString() == "iterator" && StdlibMembers.overridesIterator(arg.symbol.owner) && TypeMapper.isIterator(e.typeOperand))) {
                 return TypeAssert(expr(arg) ?: return null, goType(e, e.typeOperand) ?: return null, p)
             }
             // `return null` of an inlined function: the null constant keeps its own type (`nil`, typed by where it goes)

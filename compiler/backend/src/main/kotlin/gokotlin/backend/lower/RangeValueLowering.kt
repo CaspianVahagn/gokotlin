@@ -27,6 +27,7 @@ import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
@@ -378,16 +379,49 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             val x = constOf(l)
             val y = constOf(r)
             if (x != null && y != null) return kit.bool(x == y, at)
+            if (identical(l, r)) return kit.bool(true, at) // P-721
             return IrCallImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.booleanType, kit.eqeq, 0, IrStatementOrigin.EQEQ, null).also { it.arguments[0] = l; it.arguments[1] = r }
         }
 
         private fun and(l: IrExpression, r: IrExpression, at: IrElement): IrExpression =
-            when { boolOf(l) == true -> r; boolOf(r) == true -> l; boolOf(l) == false || boolOf(r) == false -> kit.bool(false, at); else -> kit.and(l, r, at) }
+            when {
+                boolOf(l) == true -> r
+                boolOf(r) == true -> l
+                boolOf(l) == false || boolOf(r) == false || contradict(l, r) -> kit.bool(false, at)
+                identical(l, r) -> l
+                else -> kit.and(l, r, at)
+            }
 
         private fun or(l: IrExpression, r: IrExpression, at: IrElement): IrExpression =
             when { boolOf(l) == false -> r; boolOf(r) == false -> l; boolOf(l) == true || boolOf(r) == true -> kit.bool(true, at); else -> kit.or(l, r, at) }
 
         private fun boolOf(e: IrExpression): Boolean? = (e as? IrConst)?.value as? Boolean
+
+        /**
+         * P-721: true when [a] and [b] are the same expression over the bounds, which has no effect and one value: `go vet` rejects `1 > n && 1 > n` (`redundant and`).
+         * Only the forms of a bound ([trivial]) and of what is computed from bounds; false for anything else.
+         */
+        private fun identical(a: IrExpression, b: IrExpression): Boolean = when (a) {
+            is IrConst -> b is IrConst && a.kind == b.kind && a.value == b.value
+            is IrGetValue -> b is IrGetValue && a.symbol == b.symbol
+            is IrTypeOperatorCall -> b is IrTypeOperatorCall && a.operator == b.operator && a.typeOperand == b.typeOperand && identical(a.argument, b.argument)
+            is IrCall -> b is IrCall && a.symbol == b.symbol && a.arguments.size == b.arguments.size &&
+                a.arguments.indices.all { i -> a.arguments[i]?.let { x -> b.arguments[i]?.let { identical(x, it) } } ?: (b.arguments[i] == null) }
+            else -> false
+        }
+
+        /** P-721: `x == 1 && x == 2`, which `go vet` rejects too (`suspect and`): `(x..x) == (1..2)`. */
+        private fun contradict(l: IrExpression, r: IrExpression): Boolean {
+            fun comparison(e: IrExpression): Pair<IrExpression, Any>? {
+                val call = (e as? IrCall)?.takeIf { it.symbol == kit.eqeq } ?: return null
+                val x = call.arguments[0]!!
+                val y = call.arguments[1]!!
+                return constOf(y)?.let { x to it } ?: constOf(x)?.let { y to it }
+            }
+            val a = comparison(l) ?: return false
+            val b = comparison(r) ?: return false
+            return a.second != b.second && identical(a.first, b.first)
+        }
 
         // ------------------------------------------------------------ bounds
 
