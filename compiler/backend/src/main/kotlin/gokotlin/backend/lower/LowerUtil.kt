@@ -28,6 +28,12 @@ import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.name.Name
 
+/** The read of a variable or parameter that runs nothing: not one of a `lateinit` local, which throws before the first assignment, also where nobody uses its value (P-666). */
+internal fun isPlainRead(e: IrElement?): Boolean = e is IrGetValue && !isLateinitRead(e)
+
+/** The read of a `lateinit` local (P-666). */
+internal fun isLateinitRead(e: IrElement?): Boolean = ((e as? IrGetValue)?.symbol?.owner as? IrVariable)?.isLateinit == true
+
 /**
  * P-181 (ADR-0049): the Go literal of `"600".toInt(8)` (a string literal and a literal radix of 2, 8, 10 or 16, only ASCII digits of the radix, no sign, a value
  * up to 2^31-1): `0o600`, `0xff`, `0b101`, `42`, zero `0`; null for any other call, which stays the run-time call. IrToGo writes it (`radixConstant`);

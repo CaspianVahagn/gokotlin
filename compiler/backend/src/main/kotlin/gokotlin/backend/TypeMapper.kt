@@ -14,7 +14,10 @@ import gokotlin.goast.Signature
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.builders.declarations.buildClass
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.impl.IrExternalPackageFragmentImpl
+import org.jetbrains.kotlin.ir.declarations.impl.IrFactoryImpl
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -31,6 +34,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.symbols.impl.IrExternalPackageFragmentSymbolImpl
 import org.jetbrains.kotlin.ir.types.IrStarProjection
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.types.Variance
@@ -39,6 +43,10 @@ import org.jetbrains.kotlin.ir.types.SimpleTypeNullability
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.impl.IrSimpleTypeImpl
+import org.jetbrains.kotlin.ir.types.impl.makeTypeProjection
+import org.jetbrains.kotlin.name.FqName
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.makeNotNull
@@ -100,6 +108,53 @@ object TypeMapper {
         fun str(name: String) = (GoStub.argument(ann, name) as? String).orEmpty()
         val pkg = str("pkg")
         return if (pkg.isEmpty() || str("name").isEmpty()) null else GoType.Named(qualifier(pkg, str("pkgName").ifEmpty { null }), str("name"))
+    }
+
+    // ------------------------------------------------------------ `Unit` as the result of a `() -> T` (P-662, ADR-0003)
+
+    /**
+     * P-662: the result `struct{}` of a Go func type, `func() struct{}`, which a `() -> T` with `T = Unit` is, where a `() -> Unit` is a `func()`. Code generation alone puts it into the
+     * instance of a declared type ([instantiate]), so that the two function types differ as their Go types do and a value of the one gets an adapter where the other is expected.
+     * A type of its own, no `Unit`: whoever asks for `Unit` asks whether Go has no result.
+     */
+    val unitResult: IrType by lazy {
+        val unit = IrFactoryImpl.buildClass { name = Name.identifier("Unit") }
+        unit.parent = IrExternalPackageFragmentImpl(IrExternalPackageFragmentSymbolImpl(), FqName(UNIT_RESULT.substringBeforeLast('.')))
+        unit.symbol.typeWith()
+    }
+
+    private const val UNIT_RESULT = "gokotlin.result.Unit"
+
+    /** True when [type] is a function type whose Go result is the value `Unit` ([unitResult]). */
+    fun givesUnitValue(type: IrType): Boolean =
+        FuncTypes.isFunctionType(type) && ((type as IrSimpleType).arguments.lastOrNull() as? IrTypeProjection)?.type?.classFqName?.asString() == UNIT_RESULT
+
+    /** True when [type] is or holds a function type of [givesUnitValue]. */
+    fun hasUnitResult(type: IrType): Boolean =
+        givesUnitValue(type) || (type as? IrSimpleType)?.arguments?.any { a -> (a as? IrTypeProjection)?.type?.let(::hasUnitResult) == true } == true
+
+    /** The declared type [declared] with [subst] for its type parameters; a `() -> T` in it with `T = Unit` (or `Nothing`, which has no Go result either) is a `() -> [unitResult]`. */
+    fun instantiate(declared: IrType, subst: Map<IrTypeParameterSymbol, IrType>): IrType {
+        if (subst.isEmpty()) return declared
+        if (subst.values.none(::isNoResult) || !hasFunctionOfTypeParam(declared)) return declared.substitute(subst)
+        fun walk(t: IrType): IrType {
+            if (t !is IrSimpleType || t.arguments.isEmpty()) return t.substitute(subst)
+            val result = if (FuncTypes.isFunctionType(t)) t.arguments.lastIndex else -1
+            val args = t.arguments.mapIndexed { i, a ->
+                val p = a as? IrTypeProjection ?: return@mapIndexed a
+                val unit = i == result && !p.type.isMarkedNullable() && subst[(p.type as? IrSimpleType)?.classifier]?.let(::isNoResult) == true
+                makeTypeProjection(if (unit) unitResult else walk(p.type), p.variance)
+            }
+            return IrSimpleTypeImpl(t.classifier, t.nullability, args, t.annotations)
+        }
+        return walk(declared)
+    }
+
+    /** True when [type] is or holds a function type whose result is a type parameter or such a type itself: the only types that [instantiate] treats in its own way. */
+    fun hasFunctionOfTypeParam(type: IrType): Boolean {
+        val t = type as? IrSimpleType ?: return false
+        if (FuncTypes.isFunctionType(t) && (t.arguments.lastOrNull() as? IrTypeProjection)?.type?.let(::isTypeParam) == true) return true
+        return t.arguments.any { a -> (a as? IrTypeProjection)?.type?.let(::hasFunctionOfTypeParam) == true }
     }
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
@@ -385,7 +440,8 @@ object TypeMapper {
         val use = nullableTexts(owner)[owner.typeParameters.indexOf(tp)] ?: return null
         if (nilableArgument(arg)) return null
         val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a nullable type argument such as $use (a `${tp.name}?` inside another type is a Go nil only for a nullable argument: write ${describe(arg)}?, ADR-0021)"
+        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a nullable type argument such as $use (" +
+            (if (isUnit(arg)) "`Unit?` has no Go type: give the lambda a value" else "a `${tp.name}?` inside another type is a Go nil only for a nullable argument: write ${describe(arg)}?") + ", ADR-0021)"
     }
 
     /** Why a use of a generic class, or a type with one as an argument, has no Go type, or null (the reason of [keyProblem] is tried by the caller first). */
@@ -1568,12 +1624,13 @@ object TypeMapper {
         // P-503: the common supertype of the arrays (kotlin.ArraySource) is what an `if` of two different array types has; as `Any`
         if (fq == "kotlin.ArraySource") return GoType.Named(null, "any")
         if (!Builtins.isArrayClass(fq)) return null
-        val elem: GoType? = if (fq == "kotlin.Array") ((type as IrSimpleType).arguments.singleOrNull() as? IrTypeProjection)?.type?.let(::map)
+        val elem: GoType? = if (fq == "kotlin.Array") ((type as IrSimpleType).arguments.singleOrNull() as? IrTypeProjection)?.type?.let(::element)
         else mapFq(fq.removeSuffix("Array"))
         return elem?.let { GoType.Slice(it) }
     }
 
     fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) } ?: when {
+        fq == UNIT_RESULT -> GoType.Struct()
         // S2-07: the text buffer is a `*strings.Builder`; its package is imported by the constructor template (`new(strings.Builder)`)
         fq == "kotlin.text.StringBuilder" -> GoType.Pointer(GoType.Named("strings", "Builder"))
         // P-333: the byte buffer is the Go `*rt.ByteBuilder` (rt/bytebuilder.go)

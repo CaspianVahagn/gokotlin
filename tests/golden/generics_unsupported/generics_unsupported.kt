@@ -24,8 +24,6 @@ open class Lifted {
     fun <R> plain(x: R): R = x
 }
 
-fun <R> unit(f: () -> R): R = f()
-
 fun <K> keys(m: Map<K, Int>): Int = m.size
 
 fun peek(b: Box<in Fixed>): Any? = b.get()
@@ -35,5 +33,4 @@ fun main() {
     println(local(1))
     val o = Opt<Int>(listOf(1))
     println(o.v)
-    println(unit { println("x") })
 }

@@ -65,21 +65,15 @@ public inline fun <T, K : Comparable<K>> ArraySource<T>.maxBy(selector: (T) -> K
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> ArraySource<T>.maxByOrNull(selector: (T) -> K): T? = asList().maxByOrNull(selector)
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Int): Int = asList().minOf(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Long): Long = asList().minOf(selector)
+public inline fun <T, R : Comparable<R>> ArraySource<T>.minOf(selector: (T) -> R): R = asList().minOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Double): Double = asList().minOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Float): Float = asList().minOf(selector)
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxOf(selector: (T) -> Int): Int = asList().maxOf(selector)
+public inline fun <T, R : Comparable<R>> ArraySource<T>.maxOf(selector: (T) -> R): R = asList().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxOfOrNull(selector: (T) -> Int): Int? = asList().maxOfOrNull(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxOf(selector: (T) -> Long): Long = asList().maxOf(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxOfOrNull(selector: (T) -> Long): Long? = asList().maxOfOrNull(selector)
+public inline fun <T, R : Comparable<R>> ArraySource<T>.maxOfOrNull(selector: (T) -> R): R? = asList().maxOfOrNull(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.maxOf(selector: (T) -> Double): Double = asList().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
@@ -156,9 +150,7 @@ public inline fun <T> ArraySource<T>.indexOfLast(predicate: (T) -> Boolean): Int
 public inline fun <T, R : Any> ArraySource<T>.firstNotNullOfOrNull(transform: (T) -> R?): R? = asList().firstNotNullOfOrNull(transform)
 public inline fun <T, R : Any> ArraySource<T>.firstNotNullOf(transform: (T) -> R?): R = asList().firstNotNullOf(transform)
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minOfOrNull(selector: (T) -> Int): Int? = asList().minOfOrNull(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minOfOrNull(selector: (T) -> Long): Long? = asList().minOfOrNull(selector)
+public inline fun <T, R : Comparable<R>> ArraySource<T>.minOfOrNull(selector: (T) -> R): R? = asList().minOfOrNull(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.minOfOrNull(selector: (T) -> Double): Double? = asList().minOfOrNull(selector)
 @OverloadResolutionByLambdaReturnType

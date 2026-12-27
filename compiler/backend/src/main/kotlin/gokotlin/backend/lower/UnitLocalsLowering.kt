@@ -100,5 +100,5 @@ class UnitLocalsLowering : GoktLowering {
     private fun isUnitValue(s: IrStatement): Boolean = s is IrGetObjectValue && TypeMapper.isUnit(s.type)
 
     /** An initializer that does nothing but give a value: dropped with the declaration. */
-    private fun noEffect(e: IrExpression): Boolean = isUnitValue(e) || e is IrGetValue || e is IrConst
+    private fun noEffect(e: IrExpression): Boolean = isUnitValue(e) || isPlainRead(e) || e is IrConst
 }

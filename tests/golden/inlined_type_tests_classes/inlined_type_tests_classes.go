@@ -289,9 +289,9 @@ func main() {
 //line inlined_type_tests_classes.kt:25:5
 	fmt.Println("one" + T)
 	var s rt.Lateinit[string]
-//line inlined_type_tests_classes.kt:26:14
-	_ = s
 	s.Set("x")
+	s.Get("s")
+//line inlined_type_tests_classes.kt:28:5
 	fmt.Println("s")
 	_ = []int{1}
 //line inlined_type_tests_classes.kt:29:5
