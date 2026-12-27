@@ -16,6 +16,8 @@ was made before has its Go type, and Go's `*rt.Result[T]` is not covariant.
 - `val a = Result.success(1); take(a)` with `fun take(r: Result<Int?>)`, the same with `Result<Any?>` and with `runCatching { 2 }`: `cannot use a (variable of type *rt.Result[int]) as *rt.Result[*int] value in argument to Take`
 - `mapOf("a" to Result.success(null))` where a `Map<String, Result<Int?>>` is expected (the `Result` is a part of a `Pair`): `cannot use rt.ResultSuccess[any](nil) ... as *rt.Result[*int] value in map literal`
 
+- (sentinel, 2026-12-27) the other direction, a smart cast after an assignment: `var v: Result<Number?> = Result.success(null); v = Result.success(2.5); println(v.getOrThrow())`: Kotlin reads `v` as `Result<Double>`, the Go value is a `*rt.Result[any]`: `cannot use v.Value() (value of interface type any) as float64 value in argument to rt.FormatDouble`
+
 ## Scope
 - in: a `Result` value, also inside a `Pair` of a map literal; a conversion (a new `rt.Result`, as `Result` has no identity in Kotlin) or a diagnostic
 - out: covariance of other generic classes (ADR-0021)
