@@ -205,7 +205,7 @@ private fun classify(call: IrCall): Op? {
     val generic = declared.classOrNull?.owner?.kotlinFqName?.asString().let { it == "kotlin.collections.Iterable" || it == "kotlin.collections.Collection" || it == "kotlin.ArraySource" } ||
         (declared.classifierOrNull as? IrTypeParameterSymbol)?.owner?.superTypes?.any { it.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.collections.Iterable" } == true
     val recv = when ((if (generic) call.arguments[ext]?.type else declared)?.classOrNull?.owner?.kotlinFqName?.asString()) {
-        "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.enums.EnumEntries" -> Recv.LIST
+        "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.collections.EntrySet", "kotlin.enums.EnumEntries" -> Recv.LIST
         "kotlin.collections.Set", "kotlin.collections.MutableSet" -> Recv.SET
         "kotlin.Array" -> Recv.ARRAY
         "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression" -> Recv.PROGRESSION
@@ -369,7 +369,7 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
         val fq = source.type.classOrNull?.owner?.kotlinFqName?.asString() ?: return false
         return when (first.recv) {
             Recv.PROGRESSION -> source is IrCall && (fq == "kotlin.ranges.IntRange" || fq == "kotlin.ranges.IntProgression")
-            Recv.LIST -> fq == "kotlin.collections.List" || fq == "kotlin.collections.MutableList"
+            Recv.LIST -> fq == "kotlin.collections.List" || fq == "kotlin.collections.MutableList" || fq == "kotlin.collections.EntrySet"
             Recv.SET -> fq == "kotlin.collections.Set" || fq == "kotlin.collections.MutableSet"
             Recv.ARRAY -> fq == "kotlin.Array"
         } && !source.type.isMarkedNullable()

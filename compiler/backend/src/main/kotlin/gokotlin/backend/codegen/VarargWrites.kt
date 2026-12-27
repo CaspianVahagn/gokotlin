@@ -483,7 +483,7 @@ class VarargWrites(
         private val MUTATORS = setOf("set", "sort", "sortDescending", "sortWith", "sortBy", "sortByDescending", "reverse", "shuffle", "fill", "copyInto")
         private val FRESH = setOf("arrayOfNulls", "copyOf", "copyOfRange", "sortedArray", "reversedArray", "plus")
         private val INERT = setOf("kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte", "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte", "kotlin.Float", "kotlin.Double", "kotlin.Boolean", "kotlin.Char", "kotlin.String", "kotlin.Unit", "kotlin.Nothing")
-        private val COLLECTIONS = setOf("kotlin.collections.List", "kotlin.collections.Collection", "kotlin.collections.Set", "kotlin.collections.Map", "kotlin.Pair", "kotlin.ranges.IntRange", "kotlin.text.StringBuilder")
+        private val COLLECTIONS = setOf("kotlin.collections.List", "kotlin.collections.EntrySet", "kotlin.collections.Collection", "kotlin.collections.Set", "kotlin.collections.Map", "kotlin.Pair", "kotlin.ranges.IntRange", "kotlin.text.StringBuilder")
         /** Stdlib functions that run no code of the program whatever their arguments are. */
         private val SILENT = setOf("EQEQEQ", "ieee754equals", "throwUninitializedPropertyAccessException", "noWhenBranchMatchedException", "CHECK_NOT_NULL")
     }

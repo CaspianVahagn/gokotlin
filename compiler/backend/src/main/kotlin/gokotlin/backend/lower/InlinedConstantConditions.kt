@@ -85,7 +85,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         val TEMPORARIES = setOf(IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER)
         /** The types that a primitive is a value of too. */
         val WIDER = setOf("kotlin.Any", "kotlin.Number", "kotlin.Comparable", "kotlin.CharSequence")
-        val COLLECTIONS = listOf("List", "Set", "Map", "Collection", "MutableList", "MutableSet", "MutableMap", "MutableCollection").map { "kotlin.collections.$it" }.toSet()
+        val COLLECTIONS = listOf("List", "EntrySet", "Set", "Map", "Collection", "MutableList", "MutableSet", "MutableMap", "MutableCollection").map { "kotlin.collections.$it" }.toSet()
         val NO_NULL = setOf("String", "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char").map { "kotlin.$it" }.toSet()
 
         /**
@@ -331,7 +331,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             else -> t in COLLECTIONS && (v == "kotlin.Pair" || v == "kotlin.Triple" || from.isSubclassOf(ctx.irBuiltIns.throwableClass.owner))
         }
 
-        private fun kindOf(collection: String): Set<String> = collection.substringAfterLast('.').removePrefix("Mutable").let { if (it == "Collection") setOf("List", "Set") else setOf(it) }
+        private fun kindOf(collection: String): Set<String> = collection.substringAfterLast('.').removePrefix("Mutable").let { when (it) { "Collection" -> setOf("List", "Set"); "EntrySet" -> setOf("List"); else -> setOf(it) } }
 
         /** An enum or a value class: the program cannot give it an `equals`. */
         private fun hasFixedEquals(t: IrType): Boolean = t.classOrNull?.takeIf { it.isBound }?.owner?.let { (it.kind == ClassKind.ENUM_CLASS || it.isValue) && !GoStub.isStubClass(it) } == true

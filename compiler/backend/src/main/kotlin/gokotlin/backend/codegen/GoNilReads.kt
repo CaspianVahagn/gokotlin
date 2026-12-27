@@ -622,6 +622,6 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
         private val INSERTS = setOf("set", "put", "putAll", "add", "addAll")
 
         private val MAPS = setOf("kotlin.collections.Map", "kotlin.collections.MutableMap", "kotlin.collections.Set", "kotlin.collections.MutableSet")
-        private val COLLECTIONS = MAPS + setOf("kotlin.collections.List", "kotlin.collections.Collection")
+        private val COLLECTIONS = MAPS + setOf("kotlin.collections.List", "kotlin.collections.EntrySet", "kotlin.collections.Collection")
     }
 }

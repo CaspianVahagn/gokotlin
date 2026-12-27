@@ -40,8 +40,8 @@ internal object IterableSources {
     private const val COLLECTIONS = "kotlin.collections."
     private val ITERABLES = setOf("Iterable", "MutableIterable").map { COLLECTIONS + it }.toSet()
     private val COLLECTION = setOf("Collection", "MutableCollection").map { COLLECTIONS + it }.toSet()
-    /** `Color.entries` is a list (a slice) as well. */
-    private val LISTS = setOf("List", "MutableList").map { COLLECTIONS + it }.toSet() + "kotlin.enums.EnumEntries"
+    /** `Color.entries` and `m.entries` are lists (slices) as well. */
+    private val LISTS = setOf("List", "MutableList", "EntrySet").map { COLLECTIONS + it }.toSet() + "kotlin.enums.EnumEntries"
     private val SETS = setOf("Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues").map { COLLECTIONS + it }.toSet()
     private val MAPS = setOf("Map", "MutableMap", "LinkedHashMap").map { COLLECTIONS + it }.toSet()
     private val RANGES = listOf("Int", "Long", "Char", "UInt", "ULong").flatMap { listOf("kotlin.ranges.${it}Range", "kotlin.ranges.${it}Progression") }.toSet()

@@ -413,7 +413,7 @@ internal class Writes(
 
         private val LOCKS = setOf("Lock", "Unlock", "RLock", "RUnlock", "TryLock", "TryRLock")
         private val READ_ONLY = setOf(
-            "kotlin.collections.List", "kotlin.collections.Set", "kotlin.collections.Map", "kotlin.collections.Collection", "kotlin.collections.Iterable", "kotlin.collections.Map.Entry",
+            "kotlin.collections.List", "kotlin.collections.Set", "kotlin.collections.Map", "kotlin.collections.Collection", "kotlin.collections.Iterable", "kotlin.collections.Map.Entry", "kotlin.collections.EntrySet",
             "kotlin.Comparable", "kotlin.Comparator", "kotlin.Pair", "kotlin.Triple", "kotlin.collections.IndexedValue", "kotlin.Throwable", "kotlin.Number", "kotlin.enums.EnumEntries",
         )
     }

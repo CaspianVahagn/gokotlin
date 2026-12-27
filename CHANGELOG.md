@@ -11,6 +11,17 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - **Breaking** (P-756): a generic declaration that uses its `T` as a map key or set element is also reported for `T` = `MutableList<..>`, which compared pointers (**silently wrong**: two equal lists were two elements), and for a `Set`, a `Map`, an array, a function, a `Sequence` or a `Comparator`, which were an internal error. The message names a way out for each.
 - P-764: a map of another Go type is reported with its full types and the copy to write (`a Map<String, Int> as Map<String, Int?> (... copy it with ...)`; was `a map of kotlin.collections.Map as kotlin.collections.Map`), and a function type is written `() -> Int` in messages, not `Function0<Int>`.
 
+### Fixed (P-767, P-768)
+
+- P-767 (**silently wrong**): the entries of two maps (`m.entries`) were compared in the random order of Go's map, so `==`, `hashCode()` and `contains` gave the wrong answer in most runs, where they were held as a `Collection` or `Iterable` of `Map.Entry`, returned from a function, kept in a property, or put into a list, a pair or a map. They are equal in any order there too. A list of entries was equal to the entries in the runs where both had one order; it never is.
+- P-767: `listOf(Key(m.entries), Key(m.entries))` with a generic class `Key` was an internal error. An entry given with a wider value type (`Map.Entry<String, Sq>` as `Map.Entry<String, Shape>`) was one too.
+- P-768: an element that needs a conversion is stored converted, as a variable of that type is: a list or a class of the program as an `Iterable`, a class as an `Iterator` of other elements, a `Pair` or `Triple` with a type parameter, in `map`, `add`, `m[k] = v`, `listOf<Iterable<Shape>>(bag)`, `getOrPut`, `buildList`, `yield`, a channel's `send` and the other functions that store one. Each was an internal error. The copy in the messages is the plain `` `xs.map<Bag, Iterable<Shape>> { it }` ``.
+- P-768: a `Pair<T, List<T>>` given as a `Pair<T, Iterable<T>>` in a generic function panicked at run time; it is the diagnostic that `Pair<Int, List<Int>>` has.
+
+### Changed (P-767)
+
+- **Breaking**: `m.entries` has a type of its own, `EntrySet<Map.Entry<K, V>>` (a `List`, was `List<Map.Entry<K, V>>`). `var es = m.entries; es = es.filter { .. }` is a type error, as on the JVM. In the Go API of a library, a result or property inferred from `m.entries`, or declared `Collection<Map.Entry<K, V>>`, is an `rt.EntrySet[K, V]` (was `[]rt.Entry[K, V]`; Go assigns one to the other). A list of entries given as a `Collection<Map.Entry<K, V>>` is compared there as a set, in any order and never equal to a `List`: declare `List<Map.Entry<K, V>>` where it is compared.
+
 ### Fixed (P-765, P-766)
 
 - P-765: a generic class or function given a value whose Go type is not the one of its Kotlin type compiles: `listOf(Key(c), Key(c))` with `val c = compareBy<Int> { it }` was an internal error (`*Key[rt.ComparatorFunc[int]]` is no `*Key[rt.Comparator[int]]`). The same for a `fun interface` made from a lambda, `val i: Iterable<Int> = listOf(1)`, a class as an `Iterator`, `Comparator` or `AutoCloseable`, `val e: Exception = IllegalStateException("x")`, a `sequence { }`, a `Job`, a `ReceiveChannel`. A `var` of such a type takes a value of another class (`var e: Exception = IllegalStateException("a"); e = IllegalArgumentException("b")` was an internal error).

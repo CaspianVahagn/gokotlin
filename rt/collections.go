@@ -137,6 +137,10 @@ func collectionEquals(a, b reflect.Value, na, nb Nulls) bool {
 			if bytes, ok := sameBytes(a, b); ok {
 				return bytes || a.Len() == 0
 			}
+			// P-767: a list of entries and the entries of a map, a Set in Kotlin: in the random order of a Go map they would be equal now and then
+			if (a.Type().Elem().Kind() == reflect.Struct || b.Type().Elem().Kind() == reflect.Struct) && isEntrySet(a) != isEntrySet(b) {
+				return false
+			}
 		}
 		plain := plainElements(a.Type().Elem())
 		for i := 0; i < a.Len(); i++ {
@@ -168,6 +172,12 @@ func collectionEquals(a, b reflect.Value, na, nb Nulls) bool {
 		}
 		return reflect.Value{}
 	}, na, nb)
+}
+
+// isEntrySet reports whether the slice v is the entries of a map, a Set in Kotlin ([EntrySet]).
+func isEntrySet(v reflect.Value) bool {
+	_, ok := v.Interface().(interface{ hashed() *HashMap[any, any] })
+	return ok
 }
 
 // plainElements reports whether the elements of the Go type t compare by Equals: a class or a box, a pointer or a struct, holds no collection that Nulls describe.

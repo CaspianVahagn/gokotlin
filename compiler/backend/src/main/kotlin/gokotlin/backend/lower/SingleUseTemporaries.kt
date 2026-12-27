@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isUnit
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -299,11 +300,12 @@ class SingleUseTemporaries : GoktLowering {
             }
         }
 
-        /** A value of [from] is a value of [to] in Go as it is: the same type, or a `List` read as a `Collection` (the same slice). */
+        /** A value of [from] is a value of [to] in Go as it is: the same type, or a `List` read as a `Collection` (the same slice; not a list of entries, P-767, a set there). */
         private fun sameGoType(from: IrType, to: IrType): Boolean {
             if (from == to) return true
             if (from.isMarkedNullable() != to.isMarkedNullable() || TypeMapper.isTypeParam(from) || TypeMapper.isTypeParam(to)) return false
-            if (from.fq() in LISTS && to.fq() in LISTS) return (from as IrSimpleType).arguments == (to as IrSimpleType).arguments
+            if (from.fq() in LISTS && to.fq() in LISTS) return (from as IrSimpleType).arguments == (to as IrSimpleType).arguments &&
+                (!TypeMapper.isEntrySetType(TypeMapper.map(to.makeNotNull())) || TypeMapper.isEntrySetType(TypeMapper.map(from.makeNotNull())))
             return TypeMapper.map(from)?.let { it == TypeMapper.map(to) } == true
         }
 
@@ -321,7 +323,7 @@ class SingleUseTemporaries : GoktLowering {
 
     internal companion object {
         private val GENERATED = setOf(IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER, IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER)
-        private val LISTS = setOf("kotlin.collections.List", "kotlin.collections.Collection")
+        private val LISTS = setOf("kotlin.collections.List", "kotlin.collections.Collection", "kotlin.collections.EntrySet")
 
         /** A member that the compiler writes for a data class or a value class. */
         fun isGenerated(f: IrFunction): Boolean = f.origin in GENERATED
