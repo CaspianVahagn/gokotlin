@@ -93,6 +93,8 @@ import org.jetbrains.kotlin.name.Name
  */
 class ExpressionToStatementLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        // P-693: asked before the first statement of any file moves
+        ctx.memberEffects = MemberEffects.of(module, ctx.variantDemand?.memberEffects.orEmpty())
         for (file in module.files) {
             // P-377: the casts that a dominating `is` guarantees are smart casts in IrToGo (P-344), not candidates of [FunctionLowering.hoistSites]
             val guaranteed = GuaranteedCasts.find(file)
@@ -947,7 +949,9 @@ private class FunctionLowering(
         // P-496: an operand that never completes ends the statement: what Kotlin evaluates before it, then the operand; the expression around it never has a value
         (s as? IrExpression)?.let(::divergingOperand)?.let { (before, last) ->
             droppedReads = true
-            for (b in before) if (!isPureValue(b)) statement(b, out)
+            // P-693: of a template also the text of what stands before it, when its `toString` may do or throw something
+            val text = s is IrStringConcatenation || s is IrCall && isStringPlus(s)
+            for (b in before) if (text && ctx.memberEffects.ofText(b.type) and (Writes.WRITES or Writes.FAILS) != 0) statement(textOf(b), out) else if (!isPureValue(b)) statement(b, out)
             statement(last, out)
             return
         }
@@ -1444,7 +1448,7 @@ private class FunctionLowering(
             pre += part.first
             var r = part.second
             if (r != null && spill[i]) {
-                if (text[i]) r = IrStringConcatenationImpl(r.startOffset, r.endOffset, builtIns.stringType, listOf(r))
+                if (text[i]) r = textOf(r)
                 val t = temp(r.type, r)
                 t.initializer = r
                 pre += t
@@ -1454,26 +1458,36 @@ private class FunctionLowering(
         }
     }
 
+    /** The text that a template makes of [e]. */
+    private fun textOf(e: IrExpression): IrExpression = IrStringConcatenationImpl(e.startOffset, e.endOffset, builtIns.stringType, listOf(e))
+
     /** P-692: what the operands behind the one that is asked for put in front of the expression, and whether the text of that one must stand before it. */
     private inner class TextOrder {
+        private val members = ctx.memberEffects
         private val statements = ArrayList<IrStatement>()
         private var bits = 0
         private var writes: Boolean? = null
+        /** P-693: the statements do something that must not happen when the text before them fails. */
+        private var seen: Boolean? = null
 
         fun moved(before: List<IrStatement>, evaluation: Int) {
             if (before.isEmpty()) return
             statements += before
             bits = bits or evaluation
             if (writes == false) writes = null
+            if (seen == false) seen = null
         }
 
         fun isEarly(e: IrExpression): Boolean {
             if (statements.isEmpty()) return false
-            return when (TextChange.of(e.type)) {
+            val own = members.ofText(e.type)
+            if (own and Writes.FAILS != 0 && seen ?: Writes(unknown = true, members, Writes.WRITES or Writes.FAILS, prints = true).inStatements(statements).also { seen = it }) return true
+            if (own and Writes.LOCALS != 0 && Writes(unknown = false, members, Writes.ASSIGNS).inStatements(statements)) return true
+            return when (TextChange.of(e.type, members)) {
                 TextChange.NEVER -> false
                 TextChange.BY_WRITES -> when {
-                    writes ?: Writes(unknown = true).inStatements(statements).also { writes = it } == false || isOwnValue(e) -> false
-                    e is IrGetValue && ownLocals?.contains(e.symbol) == true -> Writes(unknown = true).of(e.symbol, statements)
+                    writes ?: Writes(unknown = true, members).inStatements(statements).also { writes = it } == false || isOwnValue(e) -> false
+                    e is IrGetValue && ownLocals?.contains(e.symbol) == true -> Writes(unknown = true, members).of(e.symbol, statements)
                     else -> true
                 }
                 TextChange.HAS_EFFECT -> statements.fold(bits) { b, s -> b or effects.of(s) } and (Effects.RUNS or Effects.SHARED or Effects.FAILS) != 0
@@ -2052,6 +2066,8 @@ private class FunctionLowering(
         // `addAll(array)` as one `append`: the hidden function of the stdlib, not a member
         if (callee.name.asString() == "appendArray" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.collections") return "kotlin.collections.appendArray"
         val owner = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return if (c.type == builtIns.unitType) "unit" else null
+        // P-694: `add(index, element)` has no result, unlike the `add(element)` of the same name
+        if (callee.returnType.isUnit()) return "unit"
         val key = (owner + "." + callee.name.asString()).takeIf { it in valueForms } ?: return if (c.type == builtIns.unitType) "unit" else null
         // an rt.HashSet's Add / Remove is an expression that already returns the Boolean (HashedCollections): no value form, no `!Has` + `Add` (P-138)
         if (key.startsWith("kotlin.collections.MutableSet.") && c.arguments.firstOrNull()?.type?.let { TypeMapper.isHashed(it) } == true) return null

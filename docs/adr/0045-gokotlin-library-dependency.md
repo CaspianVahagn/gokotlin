@@ -375,3 +375,17 @@ A lazy companion (an initialiser that runs code, P-09: `lClassInit.Run(initLComp
 - The same function serves the packages of one project, its external tests and the selections of `@file:GoBuild` files (`VariantDemand.companionStarts`).
 
 Rejected: exporting `lClassInit` and `initLCompanion` of every lazy companion (Go names that nothing uses, in every library); starting the companion in the methods of its value (`LCompanion.Name()`): that is what was wrong, too late.
+
+## Amended in P-693 (2026-12-27): the header says which types may hide a `toString` that does something
+
+A program keeps Kotlin's order in a template around a `toString` that writes, prints or throws (`backend/lower/MemberEffects.kt`), and asks for that what the members of every class do. The class of a header has no bodies, and a private one is not in the header at all. So the library's compile records its own answers, per source file:
+
+```kotlin
+@file:gokotlin.internal.GoHeader
+@file:gokotlin.internal.GoHeaderEffects("text.writes=kotlin.Any", "text.writes=lib.Loud", "text.writes=lib.Shape", "compare.writes=kotlin.Any")
+```
+
+- **Entry** `<member>.<effect>=<type>`: member `text` (`toString`, the `message` of an exception, `string()` of a Go interface) or `compare` (`equals`, `hashCode`, `compareTo`); effect `writes` (also prints), `fails` (may throw), `locals` (depends on a `var` of the function around an object or lambda). The types are the class and its supertypes, without the classes that the headers do not have (`Hidden` is recorded as `lib.Named` and `kotlin.Any`).
+- Sorted, by the text of the types; the annotation is left out for a file without such a member, so most headers do not change.
+- The program's own analysis starts from these entries. It adds the data classes of the headers (their properties are in the header).
+- **The library's Go does not depend on the program** (rule 7 of P-198d): its templates take a value of the program behind `Any` as one whose `toString` does nothing. Under A (`gokt export`), where library and program are one compile, they know the program's classes. Rejected: treating every unknown type of a library as writing (a temporary in every library template with an `if`).

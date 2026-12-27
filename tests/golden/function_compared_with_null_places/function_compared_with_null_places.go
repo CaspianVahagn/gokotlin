@@ -191,7 +191,6 @@ func main() {
 	if Eff() == 1 {
 //line function_compared_with_null_places.kt:23:19
 		_ = Eff() == 2
-	} else {
 	}
 //line function_compared_with_null_places.kt:24:5
 	loc := func(x int) int {
@@ -261,7 +260,7 @@ func main() {
 //line function_compared_with_null_places.kt:39:5
 	_ = ia
 //line function_compared_with_null_places.kt:39:29
-	fmt.Println(!false)
+	fmt.Println(true)
 	m := map[int]int{1: 2}
 //line function_compared_with_null_places.kt:40:28
 	fmt.Println(m == nil)

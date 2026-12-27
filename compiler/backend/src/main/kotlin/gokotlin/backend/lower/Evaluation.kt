@@ -77,8 +77,10 @@ internal fun inLibraryPackage(d: org.jetbrains.kotlin.ir.declarations.IrDeclarat
     var p: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent? = d.parent
     while (p is org.jetbrains.kotlin.ir.declarations.IrDeclaration) p = p.parent
     val pkg = (p as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() ?: return true
-    return pkg == "kotlin" || pkg.startsWith("kotlin.") || pkg == "gokotlin" || pkg.startsWith("gokotlin.")
+    return isLibraryPackage(pkg)
 }
+
+internal fun isLibraryPackage(pkg: String): Boolean = pkg == "kotlin" || pkg.startsWith("kotlin.") || pkg == "gokotlin" || pkg.startsWith("gokotlin.")
 
 /**
  * P-275: a `String`, a primitive or a collection or array of such values (nullable or not): Go prints and compares it without running code of the

@@ -33,6 +33,13 @@ A `fun interface` made from a lambda works since P-662.
 - out: a member `T?` with `T = Unit` (a `Unit?`, Won't fix list)
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] The Go of a class that implements no such member is unchanged
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin
+- [x] The Go of a class that implements no such member is unchanged
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `codegen/UnitMembers` groups the members that override one another and gives the `Unit` ones of a group with a type parameter as its result the Go result `struct{}`; function types in overridden parameters, results and property fields become `func() struct{}`. No bridge methods. ADR-0003 addendum (P-696).
+- Deviations: none. `override val value: Unit` for `val value: T` stays the diagnostic `unsupported: type kotlin.Unit`, as for any property of type `Unit`.
+- Findings: none.
+- Verification: goldens `unit_type_argument_members`, `_overrides`, `_hierarchy`, `_properties` (output of JVM Kotlin, normal and --prod), the related golden set, unit tests of backend, driver, frontend-bridge.

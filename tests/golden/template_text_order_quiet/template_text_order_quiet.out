@@ -1,0 +1,5 @@
+Group(name=g, shapes=[Square(1), *0a1b, careful, Titled(t)]) many
+careful next s2 careful
+Titled(t) next s3 Titled(t)
+Group(name=g, shapes=[Square(1), *0a1b, careful, Titled(t)]) long none
+[Square(1), *0a1b, careful, Titled(t)] in 1

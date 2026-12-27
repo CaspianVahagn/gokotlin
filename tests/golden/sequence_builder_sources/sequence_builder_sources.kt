@@ -42,8 +42,7 @@ fun main() {
     show("ops", sequence { yield(1); yield(1); yield(2) }.distinct().filter { it > 0 }.map { it + 1 }); println(sequence { yieldAll(top) }.takeWhile { it < 4 }.joinToString())
     runBlocking {
         val e = sequence { for (i in 1..3) { println("make $i"); yield(i) } }
-        launch { println("other") }
-        for (x in e) { delay(1); println("got $x"); if (x == 2) break }
+        for (x in e) { if (x == 1) launch { println("other") }.join(); delay(1); println("got $x"); if (x == 2) break }
         println(flow { for (x in e) { emit(x) } }.take(2).toList()); println(flow { e.forEach { emit(it) } }.map { it * 2 }.toList())
     }
 }
