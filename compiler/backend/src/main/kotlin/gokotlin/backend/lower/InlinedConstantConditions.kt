@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.Builtins
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
@@ -16,11 +17,14 @@ import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.types.Variance
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
+import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
@@ -83,6 +87,27 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         val WIDER = setOf("kotlin.Any", "kotlin.Number", "kotlin.Comparable", "kotlin.CharSequence")
         val COLLECTIONS = listOf("List", "Set", "Map", "Collection", "MutableList", "MutableSet", "MutableMap", "MutableCollection").map { "kotlin.collections.$it" }.toSet()
         val NO_NULL = setOf("String", "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char").map { "kotlin.$it" }.toSet()
+
+        /**
+         * P-668: what a class of the standard library whose declaration here says less than Kotlin's is an instance of, as on the JVM (golden `inlined_type_tests_of_the_library`).
+         * A type of [KNOWN] or of the program that is not listed is `false`; [UNKNOWN] stays with the diagnostic.
+         */
+        val SUPERTYPES: Map<String, Set<String>> = buildMap {
+            fun row(type: String, vararg supertypes: String) = put("kotlin.$type", (supertypes.toList() + "Any" + type).map { "kotlin.$it" }.toSet())
+            row("collections.ArrayDeque", "collections.Iterable", "collections.MutableIterable", "collections.Collection", "collections.MutableCollection", "collections.List")
+            row("collections.LinkedHashMap", "collections.Map", "collections.MutableMap")
+            row("collections.LinkedHashSet", "collections.Iterable", "collections.MutableIterable", "collections.Collection", "collections.MutableCollection", "collections.Set", "collections.MutableSet")
+            row("text.StringBuilder", "CharSequence", "Comparable")
+            for (of in listOf("Int", "Long", "Char", "UInt", "ULong")) {
+                row("ranges.${of}Progression", "collections.Iterable")
+                row("ranges.${of}Range", "ranges.${of}Progression", "collections.Iterable")
+            }
+        }
+
+        /** `ArrayList` is a typealias of `MutableList` here, and an `ArrayDeque` is a `MutableList` but no `ArrayList`: the IR does not say which one was written. */
+        val UNKNOWN = setOf("kotlin.collections.ArrayDeque" to "kotlin.collections.MutableList")
+
+        val KNOWN = COLLECTIONS + NO_NULL + SUPERTYPES.keys + listOf("Any", "Number", "Comparable", "CharSequence", "collections.Iterable", "collections.MutableIterable").map { "kotlin.$it" }
     }
 
     private class Folder(private val ctx: GoktContext, private val assigned: Set<IrValueSymbol>, private val nulls: Boolean) : IrElementTransformerVoid() {
@@ -248,9 +273,8 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             val v = value.classFqName?.asString() ?: return null
             val t = tested.classFqName?.asString() ?: return null
             val nullable = value.isMarkedNullable()
-            // an array keeps its element type at run time: `Array<Int>` is no `Array<String>`
-            if (v == "kotlin.Array" && t == v) return null
             val holds = when {
+                v == "kotlin.Array" && t == v -> arrayInstance(value, tested) ?: return null
                 v in NO_NULL -> when (t) {
                     v, "kotlin.Any", "kotlin.Comparable" -> true
                     "kotlin.Number" -> v in TypeMapper.NUMBER_CLASSES
@@ -259,6 +283,12 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 }
                 t in NO_NULL -> if (v in WIDER || isStub(value)) return null else false
                 isStub(value) || isStub(tested) -> return null
+                v in SUPERTYPES -> when {
+                    v to t in UNKNOWN -> return null
+                    t in SUPERTYPES.getValue(v) -> true
+                    t in KNOWN || tested.classOrNull?.takeIf { it.isBound }?.owner?.let { !inLibraryPackage(it) } == true -> false
+                    else -> return null
+                }
                 else -> {
                     val from = value.classOrNull?.takeIf { it.isBound }?.owner ?: return null
                     val to = tested.classOrNull?.takeIf { it.isBound }?.owner ?: return null
@@ -266,6 +296,24 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 }
             }
             return if (!nullable) holds else if (!holds && !tested.isMarkedNullable()) false else null
+        }
+
+        /**
+         * P-668: on the JVM an `Array<E>` is an `Array<F>` when the class of `E` is a subtype of that of `F`, whatever their nullability and their own type arguments are
+         * (`Array<Int?>` is an `Array<Int>`). `false` only for a final `E`: of any other the array may be one of a subtype. `true` only where the Go type is the same.
+         */
+        private fun arrayInstance(value: IrType, tested: IrType): Boolean? {
+            val wanted = (tested as? IrSimpleType)?.arguments?.singleOrNull() ?: return null
+            if (wanted !is IrTypeProjection) return null
+            val held = (value as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection ?: return null
+            if (held.variance == Variance.IN_VARIANCE || wanted.variance == Variance.IN_VARIANCE) return null
+            val e = held.type.makeNotNull()
+            val from = e.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+            if (e.isNothing() || isStub(e) || isStub(wanted.type)) return null
+            val holds = instance(e, wanted.type.makeNotNull()) ?: return null
+            if (!holds) return if (from.modality == Modality.FINAL) false else null
+            // the branch that runs reads the array as what it was tested for: only the same Go slice is that (`[]*int` of an `Array<Int?>` is no `[]int`)
+            return if (TypeMapper.map(value.makeNotNull()) == TypeMapper.map(tested.makeNotNull())) true else null
         }
 
         /**
@@ -669,8 +717,8 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             return false
         }
 
-        /** A type whose Go form has no nil: a primitive, `String`, an enum or a value class of the program. */
-        private fun noNull(t: IrType): Boolean = t.classFqName?.asString() in NO_NULL ||
+        /** A type whose Go form has no nil: a primitive, `String`, an enum or a value class of the program. P-691: and an array, whose nil slice is an empty array when the type is not nullable. */
+        private fun noNull(t: IrType): Boolean = t.classFqName?.asString().let { it in NO_NULL || it != null && Builtins.isArrayClass(it) } ||
             t.classOrNull?.takeIf { it.isBound }?.owner?.let { c -> (c.kind == ClassKind.ENUM_CLASS || c.isValue) && !GoStub.isStubClass(c) } == true
 
         private class Const(val value: Any, val viaParameter: Boolean)

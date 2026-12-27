@@ -576,20 +576,15 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:109:15
 		_t2 := Bytes(true)
 //line stdlib_gaps_p449.kt:109:15
-		if _t1 != nil && _t2 != nil {
+		if _t2 != nil {
 //line stdlib_gaps_p449.kt:109:15
 			if !rt.EqualBytes(_t1, _t2) {
 //line stdlib_gaps_p449.kt:109:15
 				panic(rt.NewAssertionError(rt.Ptr(rt.ArrayDiff(append([]int8{}, _t1...), append([]int8{}, _t2...))), nil))
 			}
-		} else if _t1 != nil || _t2 != nil {
+		} else {
 //line stdlib_gaps_p449.kt:109:15
-			var _t3 *string
-//line stdlib_gaps_p449.kt:109:15
-			if _t1 != nil {
-//line stdlib_gaps_p449.kt:109:15
-				_t3 = rt.Ptr(rt.ToString(_t1))
-			}
+			_t3 := rt.Ptr(rt.ToString(_t1))
 //line stdlib_gaps_p449.kt:109:15
 			var _t4 *string
 //line stdlib_gaps_p449.kt:109:15
@@ -628,16 +623,16 @@ func Asserts() {
 				_t3 = rt.Ptr(rt.ToString(_t1))
 			}
 //line stdlib_gaps_p449.kt:110:15
-			var _t4 *string
+			var _t5 *string
 //line stdlib_gaps_p449.kt:110:15
 			if _t2 != nil {
 //line stdlib_gaps_p449.kt:110:15
-				_t4 = rt.Ptr(rt.ToString(_t2))
+				_t5 = rt.Ptr(rt.ToString(_t2))
 			}
 //line stdlib_gaps_p449.kt:110:15
 			if _t3 == nil {
 //line stdlib_gaps_p449.kt:110:15
-				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t4)+">."), nil))
+				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t5)+">."), nil))
 			}
 //line stdlib_gaps_p449.kt:110:15
 			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Array <"+*_t3+">, actual <null>."), nil))
@@ -665,16 +660,16 @@ func Asserts() {
 				_t3 = rt.Ptr(rt.ToString(_t1))
 			}
 //line stdlib_gaps_p449.kt:111:15
-			var _t4 *string
+			var _t5 *string
 //line stdlib_gaps_p449.kt:111:15
 			if _t2 != nil {
 //line stdlib_gaps_p449.kt:111:15
-				_t4 = rt.Ptr(rt.ToString(_t2))
+				_t5 = rt.Ptr(rt.ToString(_t2))
 			}
 //line stdlib_gaps_p449.kt:111:15
 			if _t3 == nil {
 //line stdlib_gaps_p449.kt:111:15
-				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t4)+">."), nil))
+				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t5)+">."), nil))
 			}
 //line stdlib_gaps_p449.kt:111:15
 			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Array <"+*_t3+">, actual <null>."), nil))
@@ -702,16 +697,16 @@ func Asserts() {
 				_t3 = rt.Ptr(rt.ToString(_t1))
 			}
 //line stdlib_gaps_p449.kt:112:15
-			var _t4 *string
+			var _t5 *string
 //line stdlib_gaps_p449.kt:112:15
 			if _t2 != nil {
 //line stdlib_gaps_p449.kt:112:15
-				_t4 = rt.Ptr(rt.ToString(_t2))
+				_t5 = rt.Ptr(rt.ToString(_t2))
 			}
 //line stdlib_gaps_p449.kt:112:15
 			if _t3 == nil {
 //line stdlib_gaps_p449.kt:112:15
-				panic(rt.NewAssertionError(rt.Ptr("data"+". Expected <null> Array, actual <"+rt.StrString(_t4)+">."), nil))
+				panic(rt.NewAssertionError(rt.Ptr("data"+". Expected <null> Array, actual <"+rt.StrString(_t5)+">."), nil))
 			}
 //line stdlib_gaps_p449.kt:112:15
 			panic(rt.NewAssertionError(rt.Ptr("data"+". Expected non-null Array <"+*_t3+">, actual <null>."), nil))
@@ -760,14 +755,14 @@ func Asserts() {
 				_t3 = result
 			}
 //line stdlib_gaps_p449.kt:113:15
-			var _t4 *string
+			var _t5 *string
 //line stdlib_gaps_p449.kt:113:15
 			if _t3 != nil {
 //line stdlib_gaps_p449.kt:113:15
-				_t4 = rt.Ptr(rt.ToStringNull(_t3))
+				_t5 = rt.Ptr(rt.ToStringNull(_t3))
 			}
 //line stdlib_gaps_p449.kt:113:15
-			var _t5 []int
+			var _t6 []int
 //line stdlib_gaps_p449.kt:113:15
 			if _t2 != nil {
 //line stdlib_gaps_p449.kt:113:15
@@ -778,22 +773,22 @@ func Asserts() {
 					result_1 = append(result_1, element_1)
 				}
 //line stdlib_gaps_p449.kt:113:15
-				_t5 = result_1
+				_t6 = result_1
 			}
 //line stdlib_gaps_p449.kt:113:15
-			var _t6 *string
+			var _t7 *string
 //line stdlib_gaps_p449.kt:113:15
-			if _t5 != nil {
+			if _t6 != nil {
 //line stdlib_gaps_p449.kt:113:15
-				_t6 = rt.Ptr(rt.ToStringNull(_t5))
+				_t7 = rt.Ptr(rt.ToStringNull(_t6))
 			}
 //line stdlib_gaps_p449.kt:113:15
-			if _t4 == nil {
+			if _t5 == nil {
 //line stdlib_gaps_p449.kt:113:15
-				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Iterable, actual <"+rt.StrString(_t6)+">."), nil))
+				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Iterable, actual <"+rt.StrString(_t7)+">."), nil))
 			}
 //line stdlib_gaps_p449.kt:113:15
-			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Iterable <"+*_t4+">, actual <null>."), nil))
+			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Iterable <"+*_t5+">, actual <null>."), nil))
 		}
 	})
 //line stdlib_gaps_p449.kt:114:5
@@ -839,14 +834,14 @@ func Asserts() {
 				_t3 = result_5
 			}
 //line stdlib_gaps_p449.kt:114:15
-			var _t4 *string
+			var _t5 *string
 //line stdlib_gaps_p449.kt:114:15
 			if _t3 != nil {
 //line stdlib_gaps_p449.kt:114:15
-				_t4 = rt.Ptr(rt.ToStringNull(_t3))
+				_t5 = rt.Ptr(rt.ToStringNull(_t3))
 			}
 //line stdlib_gaps_p449.kt:114:15
-			var _t5 []int
+			var _t6 []int
 //line stdlib_gaps_p449.kt:114:15
 			if _t2 != nil {
 //line stdlib_gaps_p449.kt:114:15
@@ -857,22 +852,22 @@ func Asserts() {
 					result_2 = append(result_2, element_2)
 				}
 //line stdlib_gaps_p449.kt:114:15
-				_t5 = result_2
+				_t6 = result_2
 			}
 //line stdlib_gaps_p449.kt:114:15
-			var _t6 *string
+			var _t7 *string
 //line stdlib_gaps_p449.kt:114:15
-			if _t5 != nil {
+			if _t6 != nil {
 //line stdlib_gaps_p449.kt:114:15
-				_t6 = rt.Ptr(rt.ToStringNull(_t5))
+				_t7 = rt.Ptr(rt.ToStringNull(_t6))
 			}
 //line stdlib_gaps_p449.kt:114:15
-			if _t4 == nil {
+			if _t5 == nil {
 //line stdlib_gaps_p449.kt:114:15
-				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Iterable, actual <"+rt.StrString(_t6)+">."), nil))
+				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Iterable, actual <"+rt.StrString(_t7)+">."), nil))
 			}
 //line stdlib_gaps_p449.kt:114:15
-			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Iterable <"+*_t4+">, actual <null>."), nil))
+			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Iterable <"+*_t5+">, actual <null>."), nil))
 		}
 	})
 //line stdlib_gaps_p449.kt:115:5
@@ -883,24 +878,16 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:116:15
 		_t1 := []string{"a"}
 //line stdlib_gaps_p449.kt:116:15
-		if _t1 != nil {
+		_t2 := rt.Ptr(rt.ToString(_t1))
 //line stdlib_gaps_p449.kt:116:15
-			var _t2 *string
+		var _t3 *string = nil
 //line stdlib_gaps_p449.kt:116:15
-			if _t1 != nil {
+		if _t2 == nil {
 //line stdlib_gaps_p449.kt:116:15
-				_t2 = rt.Ptr(rt.ToString(_t1))
-			}
-//line stdlib_gaps_p449.kt:116:15
-			var _t7 *string = nil
-//line stdlib_gaps_p449.kt:116:15
-			if _t2 == nil {
-//line stdlib_gaps_p449.kt:116:15
-				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t7)+">."), nil))
-			}
-//line stdlib_gaps_p449.kt:116:15
-			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Array <"+*_t2+">, actual <null>."), nil))
+			panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t3)+">."), nil))
 		}
+//line stdlib_gaps_p449.kt:116:15
+		panic(rt.NewAssertionError(rt.Ptr("Expected non-null Array <"+*_t2+">, actual <null>."), nil))
 	})
 //line stdlib_gaps_p449.kt:117:5
 	var ints []int = nil
@@ -910,17 +897,9 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:118:15
 		_t1 := []int{1}
 //line stdlib_gaps_p449.kt:118:15
-		if _t1 != nil {
+		_t2 := rt.Ptr(rt.ToString(_t1))
 //line stdlib_gaps_p449.kt:118:15
-			var _t2 *string
-//line stdlib_gaps_p449.kt:118:15
-			if _t1 != nil {
-//line stdlib_gaps_p449.kt:118:15
-				_t2 = rt.Ptr(rt.ToString(_t1))
-			}
-//line stdlib_gaps_p449.kt:118:15
-			panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t2)+">."), nil))
-		}
+		panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t2)+">."), nil))
 	})
 //line stdlib_gaps_p449.kt:119:5
 	Failure(func() {
@@ -976,11 +955,11 @@ func Asserts() {
 				result_6 = append(result_6, rt.FormatDouble(it))
 			}
 //line stdlib_gaps_p449.kt:122:15
-			_t7 := append([]float64{}, _t2...)
+			_t4 := append([]float64{}, _t2...)
 //line stdlib_gaps_p449.kt:122:15
-			result_3 := make([]string, 0, len(_t7))
+			result_3 := make([]string, 0, len(_t4))
 //line stdlib_gaps_p449.kt:122:15
-			for _, it_1 := range _t7 {
+			for _, it_1 := range _t4 {
 //line stdlib_gaps_p449.kt:122:15
 				result_3 = append(result_3, rt.FormatDouble(it_1))
 			}
@@ -1031,13 +1010,13 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:126:15
 		_t2 := []int8{1}
 //line stdlib_gaps_p449.kt:126:15
-		if _t1 != nil && _t2 != nil {
+		if _t1 != nil {
 //line stdlib_gaps_p449.kt:126:15
 			if !rt.EqualBytes(_t1, _t2) {
 //line stdlib_gaps_p449.kt:126:15
 				panic(rt.NewAssertionError(rt.Ptr(rt.ArrayDiff(append([]int8{}, _t1...), append([]int8{}, _t2...))), nil))
 			}
-		} else if _t1 != nil || _t2 != nil {
+		} else {
 //line stdlib_gaps_p449.kt:126:15
 			var _t3 *string
 //line stdlib_gaps_p449.kt:126:15
@@ -1046,16 +1025,11 @@ func Asserts() {
 				_t3 = rt.Ptr(rt.ToString(_t1))
 			}
 //line stdlib_gaps_p449.kt:126:15
-			var _t4 *string
-//line stdlib_gaps_p449.kt:126:15
-			if _t2 != nil {
-//line stdlib_gaps_p449.kt:126:15
-				_t4 = rt.Ptr(rt.ToString(_t2))
-			}
+			_t5 := rt.Ptr(rt.ToString(_t2))
 //line stdlib_gaps_p449.kt:126:15
 			if _t3 == nil {
 //line stdlib_gaps_p449.kt:126:15
-				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t4)+">."), nil))
+				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t5)+">."), nil))
 			}
 //line stdlib_gaps_p449.kt:126:15
 			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Array <"+*_t3+">, actual <null>."), nil))
@@ -1195,11 +1169,11 @@ func Asserts() {
 				_t3 = result_8
 			}
 //line stdlib_gaps_p449.kt:130:15
-			var _t4 *string
+			var _t5 *string
 //line stdlib_gaps_p449.kt:130:15
 			if _t3 != nil {
 //line stdlib_gaps_p449.kt:130:15
-				_t4 = rt.Ptr(rt.ToStringNull(_t3))
+				_t5 = rt.Ptr(rt.ToStringNull(_t3))
 			}
 //line stdlib_gaps_p449.kt:130:15
 			result_4 := make([]int, 0, len(_t2))
@@ -1216,12 +1190,12 @@ func Asserts() {
 				_t8 = rt.Ptr(rt.ToStringNull(result_4))
 			}
 //line stdlib_gaps_p449.kt:130:15
-			if _t4 == nil {
+			if _t5 == nil {
 //line stdlib_gaps_p449.kt:130:15
 				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Iterable, actual <"+rt.StrString(_t8)+">."), nil))
 			}
 //line stdlib_gaps_p449.kt:130:15
-			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Iterable <"+*_t4+">, actual <null>."), nil))
+			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Iterable <"+*_t5+">, actual <null>."), nil))
 		}
 	})
 }

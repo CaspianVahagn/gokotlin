@@ -178,6 +178,20 @@ func EqualsRef[T interface {
 	return a.Equals(b)
 }
 
+// EqualsOther is `a == b` of a nullable reference to a class of the program that has an equals and a value of another type (P-668): a null a
+// is equal to null only, and otherwise the Equals of the class decides, for a null b too, as on the JVM.
+func EqualsOther[T interface {
+	comparable
+	Equaler
+}](a T, b any) bool {
+	var zero T
+	b = Erase(b)
+	if a == zero {
+		return b == nil
+	}
+	return a.Equals(b)
+}
+
 // ToString is Kotlin's `x.toString()` and `"$x"` of a value of type Any or of an interface of the program (S3-12): "null" for null, the String
 // method of a value that has one, and the Kotlin text of the primitive types (a Double prints `5.0`, a Char its character). A class instance
 // without a toString prints `ClassName@hash` as Kotlin does, with the hex of HashCode (the identity hash, the address of the object, so it differs per run).

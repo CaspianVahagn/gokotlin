@@ -430,11 +430,6 @@ func main() {
 	some := []string{"s"}
 //line array_views_and_nullable_receivers.kt:102:70
 	_t1 := some
-//line array_views_and_nullable_receivers.kt:102:70
-	if _t1 == nil {
-//line array_views_and_nullable_receivers.kt:102:70
-		_t1 = make([]string, 0)
-	}
 //line array_views_and_nullable_receivers.kt:102:30
-	fmt.Println(strconv.FormatBool(false || len(some) == 0) + " " + strconv.Itoa(len(_t1)))
+	fmt.Println(strconv.FormatBool(len(some) == 0) + " " + strconv.Itoa(len(_t1)))
 }

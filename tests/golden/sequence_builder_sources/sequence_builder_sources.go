@@ -268,9 +268,9 @@ func AsAny() iter.Seq[any] {
 //line sequence_builder_sources.kt:21:1
 func Show[T any](n string, s iter.Seq[T]) {
 //line sequence_builder_sources.kt:21:59
-	_t1 := rt.SeqToList(s)
+	_t1 := rt.ToString(rt.SeqToList(s))
 //line sequence_builder_sources.kt:21:81
-	_t2 := rt.SeqToList(rt.SeqTake(s, 1))
+	_t2 := rt.ToString(rt.SeqToList(rt.SeqTake(s, 1)))
 //line sequence_builder_sources.kt:21:103
 	_t3 := rt.SeqToList(rt.SeqTake(s, 2))
 //line sequence_builder_sources.kt:21:117
@@ -292,7 +292,7 @@ loop:
 		break
 	}
 //line sequence_builder_sources.kt:21:43
-	fmt.Println(n + " " + rt.ToString(_t1) + " " + rt.ToString(_t2) + " " + rt.ToString(_t3) + " " + rt.ToStringNull(_t4))
+	fmt.Println(n + " " + _t1 + " " + _t2 + " " + rt.ToString(_t3) + " " + rt.ToStringNull(_t4))
 }
 
 //line sequence_builder_sources.kt:22:1

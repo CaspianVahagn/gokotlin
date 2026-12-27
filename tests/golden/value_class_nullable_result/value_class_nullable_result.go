@@ -443,15 +443,17 @@ func Widened(xs []Span, i int) string {
 //line value_class_nullable_result.kt:119:42
 		n = -1
 	}
+//line value_class_nullable_result.kt:120:14
+	_t1 := rt.ToString(a)
 //line value_class_nullable_result.kt:120:21
-	var _t1 *int
+	var _t2 *int
 //line value_class_nullable_result.kt:120:21
 	if z != nil {
 //line value_class_nullable_result.kt:120:21
-		_t1 = rt.Ptr(z.Size())
+		_t2 = rt.Ptr(z.Size())
 	}
 //line value_class_nullable_result.kt:120:5
-	return rt.ToString(a) + " " + rt.StrInt(_t1) + " " + strconv.Itoa(n) + " " + strconv.FormatBool(a == nil)
+	return _t1 + " " + rt.StrInt(_t2) + " " + strconv.Itoa(n) + " " + strconv.FormatBool(a == nil)
 }
 
 //line value_class_nullable_result.kt:124:1
