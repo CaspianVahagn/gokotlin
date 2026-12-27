@@ -15,7 +15,7 @@ public interface Closeable : AutoCloseable {
 }
 
 /** Calls [block] with this resource and closes the resource afterwards, also when [block] throws; the result of [block] is returned. */
-public inline fun <T : Closeable?, R> T.use(block: (T) -> R): R {
+public inline fun <T : AutoCloseable?, R> T.use(block: (T) -> R): R {
     var primary: Throwable? = null
     try {
         return block(this)

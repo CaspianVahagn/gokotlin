@@ -28,6 +28,13 @@ object StdlibMembers {
     /** The Go method of a call of `close()` on a receiver of the library type `AutoCloseable` / `Closeable` (S4-04), or null for any other function. */
     fun libraryCloseableName(f: IrSimpleFunction): String? = if (isLibraryCloseableMember(f)) "Close" else null
 
+    /**
+     * P-697: the Go method of [f], a `close` or `compare` that an interface or abstract class of the program only inherits from `AutoCloseable`, `Closeable` or
+     * `Comparator` (`g.close()` of `interface G : AutoCloseable`): the method of the rt interface that its Go interface embeds. Null for anything else.
+     */
+    fun inheritedRtName(f: IrSimpleFunction): String? =
+        if (!f.isFakeOverride) null else f.overriddenSymbols.firstNotNullOfOrNull { o -> libraryCloseableName(o.owner) ?: libraryComparatorName(o.owner) ?: inheritedRtName(o.owner) }
+
     /** True for an override of `kotlin.Comparator.compare` (P-129), directly or through a superclass: the Go method `Compare(a, b)` of `rt.Comparator`. */
     fun overridesComparator(f: IrSimpleFunction): Boolean = f.name.asString() == "compare" && f.overriddenSymbols.any { o -> ownerIs(o.owner.parent, "kotlin.Comparator") || overridesComparator(o.owner) }
 

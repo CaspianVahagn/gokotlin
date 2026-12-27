@@ -27,3 +27,10 @@ The member is named `Close_None` (in `G` too), the call through `AutoCloseable` 
 ## Acceptance criteria
 - [ ] Golden with the output of JVM Kotlin
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `_None` was the mangling of P-454: `libraryMethodNames` took the `close` of an interface (or base class) whose subclass has a library `close` for an overload beside it. `GoNaming.libraryLinked` now holds every function connected by overriding with a stdlib member that `rt` finds by name; all of them have that name. Diagnostics for `@GoName`, a Go method of the same name with another signature, and two such members of different parameters in one method set. Goldens `stdlib_member_name_group`, `_packages`, `_export`, `_rejected`.
+- Deviations from ticket/spec: a class with such a pair that was never used as the stdlib interface compiled before and now has `Close` instead of `Close_None` (CHANGELOG).
+- Findings / open questions added to docs/open-questions.md: none; tickets P-698 (done), P-699.
+- Verification: see the sentinel report.

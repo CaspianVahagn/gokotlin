@@ -764,7 +764,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-694 | `"${i.set(8)}"`: a `Unit` member as a value (compiles since P-662); `list.add(index, element)` as a value was `true` (0.21.0-alpha) | — | scout |
 | [x] | P-695 | `a() && b()` as a statement is refused (`when with origin ANDAND`; found by P-666; 0.21.0-alpha) | — | drone |
 | [x] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
-| [ ] | P-697 | A class that is `AutoCloseable` and overrides the same `close()` of its own interface is Go that does not compile (`Close_None`; found by P-696; 0.21.0-alpha) | — | scout |
+| [x] | P-697 | A class that is `AutoCloseable` and overrides the same `close()` of its own interface is Go that does not compile (`Close_None`; found by P-696; 0.21.0-alpha) | — | scout |
+| [x] | P-698 | `use` of an `AutoCloseable`, and `close()` / `compare()` of an interface that only inherits them, are refused (found by P-697; 0.21.0-alpha) | P-697 | scout |
+| [ ] | P-699 | `override fun iterator(): MyIterator` of an `Iterable` is Go that does not compile where the `Iterable` is expected (found by P-697; 0.21.0-alpha) | — | scout |
 | [ ] | P-700 | `for` over a `Long` range that ends at `MAX_VALUE` (or `MIN_VALUE`) never ends (found by the triage of P-668; 0.21.0-alpha) | — | scout |
 | [ ] | P-701 | Go that does not compile: a write of a `lateinit var` of a companion, a call of a `suspend` or bounded function value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
 | [ ] | P-702 | `first()` of a flow whose body catches `Exception` around `emit` returns the last value (found by the triage of P-668; 0.21.0-alpha) | — | scout |

@@ -361,7 +361,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t) ?: TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) })?.let { host.goType(c, t) ?: return } } +
                 // P-209: `abstract class Shapes : Iterable<Shape>` that leaves `iterator()` to its subclasses: the interface has the method all the same
                 (if (c.declarations.none { it is IrSimpleFunction && names.method(it) == null && StdlibMembers.inheritedIteratorName(it) != null }) emptyList()
-                else c.superTypes.filter { TypeMapper.isIterable(it) || TypeMapper.isIterator(it) }.map { t -> host.goType(c, t) ?: return })
+                else c.superTypes.filter { TypeMapper.isIterable(it) || TypeMapper.isIterator(it) }.map { t -> host.goType(c, t) ?: return }) +
+                rtSupertypes(c).map { t -> host.goType(c, t) ?: return }
             val marker = names.marker(c)
             // P-387 (Q888): `counterBase() *CounterBase`, the struct of a value of the interface, when a private property of the class is reached through another instance
             val base = if (c in baseReadClasses) Method(names.baseAccessor(c), Signature(emptyList(), listOf(Param(null, self)))) else null
@@ -921,11 +922,22 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val own = methods.map { it.name }.toSet()
         val iterables = c.superTypes.filter { (TypeMapper.isIterable(it) && "Iterator" !in own) || (TypeMapper.isIterator(it) && !own.containsAll(listOf("HasNext", "Next"))) }
             .map { t -> host.goType(c, t) ?: return }
-        decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds + iterables), pos = host.pos(c), doc = host.doc(c))
+        val closers = rtSupertypes(c).map { t -> host.goType(c, t) ?: return }
+        decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds + iterables + closers), pos = host.pos(c), doc = host.doc(c))
         decls += funcs
         samFuncDecls(c, tps)?.let { decls += it }
         // P-430: the companion object of an interface is a package-level singleton as for a class (`ModCompanion` when it implements the interface: a value of it)
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
+    }
+
+    /**
+     * P-697: the `AutoCloseable`, `Closeable` and `Comparator` among the supertypes of [c] whose method [c] only inherits: the Go interface of [c] embeds the rt one,
+     * so that `g.close()` of `interface G : AutoCloseable` has a method to call.
+     */
+    private fun rtSupertypes(c: IrClass): List<IrType> {
+        val inherited = c.declarations.filterIsInstance<IrSimpleFunction>().filter { names.method(it) == null && GoImplements.stubMethod(it) == null }.mapNotNull(StdlibMembers::inheritedRtName)
+        if (inherited.isEmpty()) return emptyList()
+        return c.superTypes.filter { t -> TypeMapper.fqName(t).let { it == "kotlin.AutoCloseable" && "Close" in inherited || it == "kotlin.Closeable" && "Close" in inherited || it == "kotlin.Comparator" && "Compare" in inherited } }
     }
 
     /**
@@ -2758,6 +2770,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             StdlibMembers.inheritedIteratorName(callee)?.let { n ->
                 val recv = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
                 return Call(Selector(host.expr(recv) ?: return null, n, p), emptyList(), pos = p)
+            }
+            // P-697: `g.close()` of `interface G : AutoCloseable`, whose Go interface embeds `rt.AutoCloseable`
+            StdlibMembers.inheritedRtName(callee)?.let { n ->
+                val recv = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
+                val args = c.arguments.drop(1).mapIndexed { i, a -> host.exprAs(a ?: return null, callee.parameters[i + 1].type) ?: return null }
+                return Call(Selector(host.expr(recv) ?: return null, n, p), args, pos = p)
             }
             // P-334 (MK-08): a Go method that a Kotlin interface inherits without a Kotlin name is the Go call, as through a `val w: Writer`. Since P-345 a method that needs
             // a wrapper has the twin `Write_` (named above), so this is a method with the Go signature (`s.String()` of `interface S : fmt.Stringer`), called as it is

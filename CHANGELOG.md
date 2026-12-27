@@ -36,6 +36,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-697: a member that a stdlib interface prescribes (`close`, `next`, `hasNext`, `iterator`, `compareTo`, `compare`) has that Go name in every interface and class of the program that shares its override group: `class R : AutoCloseable, G` with one `close()` in both, `class D : Base(), AutoCloseable`, delegation (were `Close_None` and Go that does not compile, or a `ClassCastException` in `sorted()`). Where the name is not possible it is a diagnostic: `@GoName` on such a member, `io.Closer` beside `AutoCloseable`, two `compareTo` in one method set. A class that declared such a pair and was never used as the stdlib interface compiled before; its member and the one of the program's interface are now `Close` (were `Close_None`).
+- P-698: `use` of an `AutoCloseable`, and `close()` / `compare()` on an interface or abstract class of the program that only inherits them (`interface G : AutoCloseable`, `interface Order : Comparator<Int>`) (were diagnostics).
 - P-694: the value of `list.add(index, element)` is `kotlin.Unit` (was `true`).
 - P-695: `a() && b()` and `a() || b()` as statements compile, as `if a() { b() }` and `if !a() { b() }` (were `unsupported: when with origin ANDAND`).
 - P-696: a class or object that implements a generic interface or base class with `Unit` as the type argument (`Cmd<Unit>`) is a value of it (was Go that does not compile): the overriding member has the result `struct{}`.

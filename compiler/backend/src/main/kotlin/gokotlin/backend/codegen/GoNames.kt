@@ -355,6 +355,28 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         subtypeCache = out
     }
 
+    /**
+     * P-697: the functions that are connected by overriding, in either direction and over any number of classes, with a member of a stdlib interface that `rt` finds by its
+     * Go name (`close` of `AutoCloseable`, `next` of `Iterator`): `G.close` of `class R : AutoCloseable, G`, `Base.close` of `class D : Base(), AutoCloseable`.
+     * One Go method set has one `Close`, so all of them have that name. Lookups only.
+     */
+    private val libraryLinked: Set<IrSimpleFunction> by lazy {
+        val linked = HashMap<IrSimpleFunction, MutableList<IrSimpleFunction>>()
+        val queue = ArrayList<IrSimpleFunction>()
+        for (file in projectFiles) for (k in file.declarations) if (k is IrClass) for (f in k.declarations) {
+            if (f !is IrSimpleFunction || f.correspondingPropertySymbol != null || StdlibMembers.anyGoName(f) != null) continue
+            if (StdlibMembers.overridesKnown(f)) queue += f
+            for (o in f.overriddenSymbols) {
+                linked.getOrPut(f) { ArrayList() } += o.owner
+                linked.getOrPut(o.owner) { ArrayList() } += f
+            }
+        }
+        val out = HashSet<IrSimpleFunction>(queue)
+        var i = 0
+        while (i < queue.size) for (n in linked[queue[i++]].orEmpty()) if (out.add(n)) queue += n
+        out
+    }
+
     init {
         for (file in userFiles) for (d in file.declarations) if (d is IrClass && AnonymousObjects.isAnonymous(d)) anonymous[d] = AnonymousObjects.analyze(d)
         for (file in userFiles) checkThrows(file)
@@ -1643,11 +1665,19 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             if (kotlinName != null) wrapperNames += goMethod.name
             e.fixed = if (goMethod != null && !wrapped) kotlinName ?: goMethod.name else GoImplements.twin(f) ?: f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
             if (wrapped) wrapperNames += goMethod.name
-            e.setExplicit(explicit)
+            // P-697: a member of the override group of a library method has the name that `rt` looks for, in every interface and class of the group
+            val libraryName = if (f in libraryLinked) GoNameRules.withCase(base.takeIf { explicit == null } ?: GoNameRules.sanitize(f.name.asString()), true) else null
+            val at = if (f.isFakeOverride) c else f
+            if (libraryName != null && explicit != null && explicit != libraryName)
+                problem(at, "@GoName(\"$explicit\"): `${f.name}` is also the `${f.name}` of a stdlib interface in a class of the program, which has the Go name $libraryName")
+            else e.setExplicit(explicit)
+            if (libraryName != null && wrapped && goMethod.name == libraryName)
+                problem(at, "unsupported: member ${f.name} implements a stdlib interface and the Go method $libraryName with another signature: the Go name $libraryName cannot have both")
             // P-336 (MK-06): `go vet` (stdmethods) rejects a method named like one of the standard library's (`WriteByte`) whose signature is not that one's
             if (explicit == null && e.fixed == null && GoNameRules.breaksStdMethod(e.cased, f)) e.desired = e.cased + "_" + params.joinToString("_").ifEmpty { "None" }
             // P-454: `rt` finds these through a Go interface (`rt.Comparer`, `rt.Iterator`, `rt.AutoCloseable`): an overload of the class does not rename them
             if (StdlibMembers.overridesKnown(f)) e.keep = true
+            else if (libraryName != null) { e.keep = true; e.cased = libraryName; e.desired = libraryName }
             else if (GoNameRules.pickedUpByGo(e.cased, f)) e.pickedUp = true
             // the overload is mangled by its parameters, as two overloads are (`CompareTo_String`)
             else if (e.cased in libraryNames && f.correspondingPropertySymbol == null && e.desired == e.cased) {
@@ -1692,6 +1722,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             }
             else -> {}
         }
+        // P-697: two members of different signatures that both are methods `rt` looks for (`compareTo(A)` of `Comparable<A>`, and `compareTo(B)` of an interface whose
+        // other class is `Comparable<B>`) would be two Go methods of one name
+        for ((name, group) in entries.filter { it.keep && it.isFunction && it.decl is IrSimpleFunction }.groupBy { it.fixed ?: it.desired })
+            group.firstOrNull { it.params != group.first().params }?.let { e ->
+                val f = e.decl as IrSimpleFunction
+                problem(if (f.isFakeOverride) c else f, "unsupported: ${c.name} would have two Go methods $name, of `${f.name}(${group.first().params.joinToString()})` and `${f.name}(${e.params.joinToString()})`: a stdlib interface prescribes the name of both")
+            }
         // what the superclasses already named is taken (a derived field never shadows a base member in silence), and so are the
         // synthetic members of an open class (S3-06)
         val scope = PackageScope()
