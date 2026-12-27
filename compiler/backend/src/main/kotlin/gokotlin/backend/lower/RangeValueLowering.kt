@@ -20,6 +20,7 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
+import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
@@ -34,11 +35,16 @@ import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrStringConcatenationImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.isAny
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.isSubtypeOf
@@ -84,7 +90,9 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             if (!UserCode.isUser(file)) continue
             val scan = Scan(RangeShapes(ctx, "") { _, _ -> }).also { file.acceptVoid(it) }
             if (!scan.relevant) continue
-            file.transformChildrenVoid(Rewriter(file, ctx, lib, scan, inlined))
+            val rewriter = Rewriter(file, ctx, lib, scan, inlined)
+            if (!inlined) rewriter.reportWidened()
+            file.transformChildrenVoid(rewriter)
         }
     }
 
@@ -100,7 +108,17 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
     private class RangeValue(val template: IrExpression)
 
     /** A local `val` initialised with a range expression; [badUse] is its first read that is not one of the supported forms. */
-    private class Candidate(val variable: IrVariable) {
+    private class Candidate(
+        val variable: IrVariable,
+        /** The `val` the user wrote, for a temporary or an alias of it. */
+        val name: String,
+        /** The temporary of `?.`. */
+        val safeCall: Boolean,
+        /** P-780: the type of the `val` the user wrote. */
+        val declared: IrType,
+    ) {
+        /** P-780: declared nullable or as a type [RangeCastLowering] does not replace by the class of the range. */
+        val widened: Boolean get() = declared.isMarkedNullable() || declared.fq()?.startsWith("kotlin.ranges.") != true
         var badUse: IrElement? = null
         /** Its diagnostic is out (at [badUse], or the shape of its range): the other reads add none. */
         var reported = false
@@ -153,18 +171,21 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
                 "<get-last>" -> Use.LAST.takeIf { member }
                 "<get-step>" -> Use.STEP.takeIf { member }
                 "isEmpty" -> Use.IS_EMPTY.takeIf { member }
-                "iterator" -> Use.FOR.takeIf { member && call.origin == IrStatementOrigin.FOR_LOOP_ITERATOR }
+                "iterator" -> Use.FOR.takeIf { call.origin == IrStatementOrigin.FOR_LOOP_ITERATOR } // also `Iterable.iterator()` (P-780)
                 "toString" -> Use.TEXT.takeIf { f.parent is IrClass }
                 "count" -> Use.COUNT.takeIf { (f.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.collections" }
                 else -> null
             }
         }
 
-        /** P-497: true when [call] may have a range as its receiver or an argument: an inline function, `x in r`, `==` / `equals`, `print` / `println`, the functions that make a range of one. */
+        /**
+         * P-497: true when [call] may have a range as its receiver or an argument: an inline function, `x in r`, `==` / `equals`, `print` / `println`, the functions that make a
+         * range of one, and (P-780) `withIndex()`, which [ForLoopsLowering] reads apart.
+         */
         fun takesRange(call: IrCall): Boolean {
             val f = call.symbol.owner
             val pkg = (f.parent as? IrPackageFragment)?.packageFqName?.asString()
-            return f.isInline || isEquality(call) || isPrint(call) || isConcat(call) || f.name.asString() == "contains" && (f.parent as? IrClass)?.kotlinFqName?.asString() in RANGE_CLASSES ||
+            return f.isInline || isEquality(call) || isPrint(call) || isConcat(call) || IterableSources.indexed(call) != null || f.name.asString() == "contains" && (f.parent as? IrClass)?.kotlinFqName?.asString() in RANGE_CLASSES ||
                 pkg == "kotlin.ranges" && f.name.asString().let { it == "step" || it == "reversed" }
         }
 
@@ -185,6 +206,7 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
     /** Finds the candidate `val`s of a file and checks their reads. */
     private class Scan(private val shapes: RangeShapes) : IrVisitorVoid() {
         val candidates = HashMap<IrValueSymbol, Candidate>() // lookups only
+        private val safeReceivers = HashSet<IrStatement>()      // lookups only (identity): the temporaries of `?.`
         private val supported = HashSet<IrGetValue>()          // lookups only (identity)
         /** False when the file has neither a range `val` nor a read of a range: nothing to do. */
         val relevant: Boolean get() = reads || candidates.isNotEmpty()
@@ -195,10 +217,21 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
         override fun visitVariable(declaration: IrVariable) {
             val init = declaration.initializer
             if (!declaration.isVar && init != null && isRange(init)) {
-                candidates[declaration.symbol] = Candidate(declaration)
+                val alias = (init as? IrGetValue)?.let { candidates[it.symbol] }
+                candidates[declaration.symbol] = Candidate(
+                    declaration,
+                    name = alias?.name ?: declaration.name.asString(),
+                    safeCall = declaration in safeReceivers,
+                    declared = alias?.takeIf { it.widened }?.declared ?: declaration.type,
+                )
                 if (init is IrGetValue) supported += init
             }
             super.visitVariable(declaration)
+        }
+
+        override fun visitBlock(expression: IrBlock) {
+            if (expression.origin == IrStatementOrigin.SAFE_CALL) expression.statements.firstOrNull()?.let { safeReceivers += it }
+            visitElement(expression)
         }
 
         /** A range expression, also of an earlier `val` (P-497: `val t = r`, `r.reversed()`, `r step 2`). */
@@ -590,6 +623,23 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             report(at, "`${use.text}` of $what: a range is no Go value (supported: $SUPPORTED)")
         }
 
+        /**
+         * P-780: a range kept as `Iterable<Int>?`, `Iterable<Any>`, ... or the receiver of `?.`, read as a value: no diagnostic of a later pass points at the read.
+         * Such a `val` keeps its range expression, so it does not compile anyway.
+         */
+        fun reportWidened() {
+            val bad = scan.candidates.values.filter { it.badUse != null && (it.widened || it.safeCall) }.sortedBy { it.badUse!!.startOffset }
+            for (c in bad) {
+                c.reported = true
+                report(
+                    c.badUse!!,
+                    if (!c.widened) "`?.` on a range: a range is never null and is no Go value, so leave out the `?`: `(a..b).count()`"
+                    else "the range `${c.name}`, declared as `${TypeMapper.typeText(c.declared)}`, used as a value (a range is no Go value): declare it without a type, `val ${c.name} = from..to`, " +
+                        "and read it without `?.` or `!!`, or make a list of it: `(from..to).toList()`",
+                )
+            }
+        }
+
         private fun report(at: IrElement, message: String) {
             val fe = file.fileEntry
             val line = if (at.startOffset >= 0) fe.getLineNumber(at.startOffset) + 1 else 0
@@ -621,6 +671,9 @@ private fun isRangeShape(e: IrExpression, shapes: RangeShapes): Boolean {
 }
 
 /**
+ * P-780: a local `val` of a range expression declared as a supertype (`val r: Iterable<Int> = a..b`) gets the class of the range, as `val r = a..b` has it,
+ * so every read that the range passes know works: the calls stay the ones of the declared type.
+ *
  * P-779: `(a..b) as Iterable<Int>` (also `as?`, `as Iterable<Int>?`, `as IntProgression`) always succeeds, and the range written as its operand is what a
  * `val r: Iterable<Int> = a..b` or the read of it gets: the cast is left out, so the passes that read a range apart see the range itself. A range cast to
  * any other type (`Any`, `ClosedRange<Int>`) would be a Go value, which a range never is: reported here, with what can be written instead. Runs before
@@ -632,9 +685,38 @@ class RangeCastLowering : GoktLowering {
         for (file in module.files) {
             if (!UserCode.isUser(file)) continue
             val shapes = RangeShapes(ctx, "") { _, _ -> }
+            val retyped = HashSet<IrValueSymbol>() // lookups only
             file.transformChildrenVoid(object : IrElementTransformerVoid() {
+                override fun visitVariable(declaration: IrVariable): IrStatement {
+                    declaration.transformChildrenVoid(this)
+                    val init = declaration.initializer ?: return declaration
+                    if (declaration.isVar || !isRangeShape(init, shapes) && !isRangeVal(init)) return declaration
+                    if (!isViewOf(declaration.type, init.type)) return declaration
+                    declaration.type = init.type
+                    retyped += declaration.symbol
+                    return declaration
+                }
+
+                override fun visitGetValue(expression: IrGetValue): IrExpression =
+                    if (expression.symbol !in retyped) expression
+                    else IrGetValueImpl(expression.startOffset, expression.endOffset, expression.symbol.owner.type, expression.symbol, expression.origin)
+
+                private fun isRangeVal(e: IrExpression): Boolean =
+                    e is IrGetValue && e.type.fq() in VALUE_CLASSES && (e.symbol.owner as? IrVariable)?.isVar == false
+
+                /** P-780: true when [declared] is a supertype of the range [range] with the same elements: `Iterable<Int>` or `IntProgression` of an `IntRange`, not `Iterable<Any>`. */
+                private fun isViewOf(declared: IrType, range: IrType): Boolean {
+                    if (declared.isMarkedNullable() || declared.fq() == range.fq() || declared.fq() !in CAST_TARGETS || !range.isSubtypeOf(declared, typeSystem)) return false
+                    if (declared.fq() != "kotlin.collections.Iterable") return true
+                    val element = ((declared as IrSimpleType).arguments.single() as? IrTypeProjection)?.type?.fq()
+                    return element != null && element == range.fq()!!.removePrefix("kotlin.ranges.").removeSuffix("Range").removeSuffix("Progression").let { "kotlin.$it" }
+                }
+
                 override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
                     expression.transformChildrenVoid(this)
+                    // `r.toString()` of an `Iterable<Int>` casts its receiver to `Any`: the read of a range has no such cast
+                    val read = expression.argument
+                    if (expression.operator == IrTypeOperator.IMPLICIT_CAST && read is IrGetValue && read.symbol in retyped && expression.typeOperand.isAny()) return read
                     if (expression.operator != IrTypeOperator.CAST && expression.operator != IrTypeOperator.SAFE_CAST) return expression
                     val range = expression.argument
                     if (!isRangeShape(range, shapes)) return expression

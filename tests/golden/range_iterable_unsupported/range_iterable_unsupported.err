@@ -1,0 +1,5 @@
+range_iterable_unsupported.kt:9:19: warning: Unnecessary safe call on a non-null receiver of type 'IntRange'.
+range_iterable_unsupported.kt:4:16: error: unsupported: the range `n`, declared as `Iterable<Int>?`, used as a value (a range is no Go value): declare it without a type, `val n = from..to`, and read it without `?.` or `!!`, or make a list of it: `(from..to).toList()`
+range_iterable_unsupported.kt:6:9: error: unsupported: the range `m`, declared as `Iterable<Int>?`, used as a value (a range is no Go value): declare it without a type, `val m = from..to`, and read it without `?.` or `!!`, or make a list of it: `(from..to).toList()`
+range_iterable_unsupported.kt:8:15: error: unsupported: the range `a`, declared as `Iterable<Any>`, used as a value (a range is no Go value): declare it without a type, `val a = from..to`, and read it without `?.` or `!!`, or make a list of it: `(from..to).toList()`
+range_iterable_unsupported.kt:9:21: error: unsupported: `?.` on a range: a range is never null and is no Go value, so leave out the `?`: `(a..b).count()`
