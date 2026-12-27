@@ -8291,7 +8291,8 @@ class IrToGo(
             // a class or interface of the program prints its toString (S3-12)
             if (TypeMapper.userClass(a.type).let { it != null && it.kind != ClassKind.ENUM_CLASS }) return objectText(a, g)
             // an exception prints `Kind: message` (it is a Go error, fmt prints it so); a nullable one may be nil, which fmt prints as `<nil>`, not `null` (S4-01)
-            if (TypeMapper.isException(a.type) && a.type.isMarkedNullable()) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
+            // P-750: the Error() of a GoError is the Go text (P-413), so a type that may hold one asks rt.ToString for Kotlin's
+            if (TypeMapper.isException(a.type) && (a.type.isMarkedNullable() || a !is IrConstructorCall && TypeMapper.fqName(a.type) in GO_ERROR_STATIC_TYPES)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a Pair or Triple prints `(1, 2)`, a null one `null` (S2-08)
             if (TypeMapper.isTuple(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // P-648: an element of a list of `Unit` (`struct{}`, which fmt prints as `{}`)
@@ -9209,6 +9210,9 @@ private const val NULL_EQUALS = "github.com/CaspianVahagn/gokotlin/rt/nullequals
 
 /** The fields of `rt.Pair` / `rt.Triple` in the order of the components (rt/tuples.go). */
 private val TUPLE_FIELDS = listOf("First", "Second", "Third")
+
+/** P-750: the exception types whose value may be a GoError (its supertypes and itself); no RuntimeException is one. */
+private val GO_ERROR_STATIC_TYPES = setOf("kotlin.GoError", "kotlin.Exception", "kotlin.Throwable")
 
 /** The collection literals of `kotlin.collections` that are made at a wider expected type (P-202, `IrToGo.literalRetype`). */
 /** P-334 (MK-19): the collection types that a cast may name with concrete type arguments ([collectionCastTarget]); the first two are lists, [LIST_CASTS]. */

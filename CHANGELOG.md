@@ -4,6 +4,11 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-750, P-751)
+
+- P-750 (**silently wrong**): `println(e)` and `print(e)` of a `GoError` held as `GoError`, `Exception` or `Throwable` printed the Go text (`EOF`), also through `forEach(::println)`, `onFailure(::println)` and type inference; they print `GoError: EOF` as `"$e"` does. A Go function given the value still gets the Go error.
+- P-751 (**silently wrong**): a member `marshalText`, `marshalBinary`, `unmarshalText`, `unmarshalBinary`, `appendText` or `appendBinary` with a nullable byte slice (`Array<UByte>?`) or a type parameter as the slice was the Go method that the encoders call by themselves, and `fun equals(other: Comparable<*>)` was the `Equals(any)` that `==` calls. Each gets the suffix `_` in Go, as with the non-null slice and with `Any`.
+
 ### Fixed (P-746 to P-749)
 
 - P-746 (**silently wrong**): data that a Go `Read`, `ReadAt`, `ReadString`, `ReadBytes` or `ReadSlice` returns together with `io.EOF` was lost where the stub's parameter is nullable (`read(p: ByteArray?)`, a package whose API does not name `io`): the call threw `GoError: EOF` instead ([ADR-0054](docs/adr/0054-go-read-data-with-eof.md)).

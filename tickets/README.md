@@ -812,8 +812,8 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-747 | Messages of `gokt` that mislead: `doctor` with a broken `gokt.yaml`, `path:` of a library, `api-check` (0.21.0-alpha) | — | scout |
 | [x] | P-748 | An external test of the `main` package: refused without a position, or accepted against the documentation (0.21.0-alpha) | — | scout |
 | [x] | P-749 | `println(e.err)` prints `NumError@<hash>` instead of the text of the Go error (0.21.0-alpha) | — | scout |
-| [ ] | P-750 | **Silently wrong.** `println(e)` of a `GoError` prints the Go text, not `GoError: ...` (0.21.0-alpha) | — | scout |
-| [ ] | P-751 | **Silently different.** `fun marshalText(): Array<UByte>?` is called by `encoding/json` by itself (0.21.0-alpha) | — | drone |
+| [x] | P-750 | **Silently wrong.** `println(e)` of a `GoError` prints the Go text, not `GoError: ...` (0.21.0-alpha) | — | scout |
+| [x] | P-751 | **Silently different.** `fun marshalText(): Array<UByte>?` is called by `encoding/json` by itself (0.21.0-alpha) | — | drone |
 | [ ] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
 | [ ] | P-754 | Checks before the release of 0.21.0-alpha (showcases, bench, full gate, release notes, open owner decisions) | all others except P-514 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

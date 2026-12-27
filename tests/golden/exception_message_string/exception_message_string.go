@@ -1351,7 +1351,7 @@ func Edges() {
 				}
 //line exception_message_string.kt:219:9
 				fmt.Println(rt.StrString(_t12))
-				fmt.Println(e)
+				fmt.Println(rt.ToString(e))
 			default:
 //line exception_message_string.kt:216:5
 				panic(_t10)
