@@ -3838,7 +3838,9 @@ class IrToGo(
             // P-722: also a stdlib result (`r.Iterator().(rt.ListIterator[int])`)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isIterator(arg.type) && (TypeMapper.userClass(e.typeOperand) != null ||
                     arg is IrCall && arg.symbol.owner.name.asString() == "iterator" && StdlibMembers.overridesIterator(arg.symbol.owner) && TypeMapper.isIterator(e.typeOperand))) {
-                return TypeAssert(expr(arg) ?: return null, goType(e, e.typeOperand) ?: return null, p)
+                val x = expr(arg) ?: return null
+                // P-723: a variable of a wider element type (`Iterator<Number>` after `v = MyIterator()`) holds the view `rt.WidenIterator`, the class is behind it
+                return TypeAssert(if (userIterableWidens(e.typeOperand, arg.type)) unviewCall(x) else x, goType(e, e.typeOperand) ?: return null, p)
             }
             // `return null` of an inlined function: the null constant keeps its own type (`nil`, typed by where it goes)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg.type.classFqName?.asString() == "kotlin.Nothing") return expr(arg)
@@ -6687,7 +6689,8 @@ class IrToGo(
             val a = userIterableElem(from, to) ?: return false
             val b = viewElem(to) ?: return false
             if (mentionsTypeParam(b) && !boundedValue(a, b)) return false // P-620: the view of an `Iterable<S>` as an `Iterable<T>`
-            val ga = TypeMapper.map(a) ?: return false
+            // P-724: the elements of an `Iterator<Nothing>` are `struct{}` in Go ([TypeMapper.typeArgument]); none is ever read
+            val ga = (if (TypeMapper.isNothing(a)) TypeMapper.typeArgument(a) else TypeMapper.map(a)) ?: return false
             val gb = TypeMapper.map(b) ?: return false
             return ga != gb
         }
@@ -6708,7 +6711,7 @@ class IrToGo(
                 unsupported(at, "$what as ${typeText(to)}: rt.Widen$kind cannot convert each ${typeText(a)} to ${typeText(b)} (ADR-0021; build the elements with the target type, `map { }`)")
                 return null
             }
-            val ga = goType(at, a) ?: return null
+            val ga = (if (TypeMapper.isNothing(a)) TypeMapper.typeArgument(a) else goType(at, a)) ?: return null
             val gb = goType(at, b) ?: return null
             return Call(Selector(Ident(imports.use(Templates.RT)), "Widen$kind"), listOf(g), targs = listOf(gb, ga), pos = pos(at))
         }

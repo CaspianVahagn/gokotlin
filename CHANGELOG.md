@@ -12,6 +12,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-723: the smart cast of a `var` of a wider `Iterator` type to the class assigned to it (`var v: Iterator<Number> = It(1); v.next()`; was Go that did not compile).
+- P-724: a member of the result type `Nothing` that overrides one with a result (`next(): Nothing` of an `Iterator<Int>`) implements the Go interface (was Go that did not compile, or `unsupported: ... covariant` for your own interfaces).
 - P-722: an `Iterable` whose `iterator()` returns a `ListIterator`, `MutableIterator` or `MutableListIterator`, or an iterator of a subtype of its element type, is an `Iterable` (was Go that did not compile).
 - P-725: `+` of a `String?` (`e.message + "!"`, `v += "z"`); `get` of a property reference (`Person::name.get(p)`, `p::name.get()`).
 - P-709: an enum that implements an interface with `val name: String` / `val ordinal: Int`; an entry body reads its own `override val`.
