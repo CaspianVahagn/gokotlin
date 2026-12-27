@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Stage / WP | S4, 0.21.0-alpha |
-| Depends on | P-778 |
+| Depends on | — |
 | Route | major |
 | Spec | ADR-0003 (generics), ADR-0021 (widening), Q1481 |
 
