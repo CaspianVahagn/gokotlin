@@ -22,6 +22,9 @@ internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion:
 
 internal const val PLUGIN_ID = "io.github.caspianvahagn.gokotlin"
 
+/** The tasks that run `gokt` and end by themselves, by name (P-761). */
+private val COMMAND_TASKS = listOf("goktStubs", "goktBuild", "goktBuildProd", "goktTest", "goktApiDump", "goktApiCheck", "goktExport", "goktExportCheck")
+
 /**
  * The `path:` libraries of [project] that are gokotlin projects of the same Gradle build (P-189): the library's source root (canonical) -> the path of its project, sorted by root.
  *
@@ -228,9 +231,14 @@ class GokotlinPlugin : Plugin<Project> {
         }
         val goVersionValue = project.providers.of(GoVersionSource::class.java) {}
         val projectDir = layout.projectDirectory.asFile
+        // P-761: one gokt* command task of this project at a time (they share gen/ and build/gokt), output snapshot and build cache included; the other projects run beside it
+        val output = project.gradle.sharedServices.registerIfAbsent("gokotlinProject-" + System.identityHashCode(GokotlinPlugin::class.java.classLoader) + project.path, GoktProjectOutput::class.java) {
+            it.maxParallelUsages.set(1)
+        }
         fun <T : GoktCommandTask> T.wire(command: String, text: String) {
             group = "gokotlin"
             description = text
+            usesService(output)
             subcommand.set(command)
             this.toolchain.from(toolchain)
             sources.from(project.provider { project.fileTree(ext.sourceDir) { it.include("**/*.kt") } })
@@ -290,6 +298,8 @@ class GokotlinPlugin : Plugin<Project> {
             // P-169, P-170: `./gradlew goktRun` skips the libraries, and in a program project the programs of the projects below it
             fun GoktCommandTask.program(name: String) {
                 usesService(terminal)
+                // P-761: a program may run until it is stopped and holds the project while it does, so the other tasks of the project that the build runs come first
+                mustRunAfter(COMMAND_TASKS)
                 val selection = ProgramSelection.of(project, name)
                 onlyIf("the project is the program that the task name selects") { t -> selection.shouldRun { t.logger.lifecycle(it) } }
             }

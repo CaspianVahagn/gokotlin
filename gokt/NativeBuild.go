@@ -1005,8 +1005,8 @@ func FetchModules(root string) {
 //line ../../../src/main/kotlin/NativeBuild.kt:322:1
 
 // `gokt run args` (`Gokt.run`, P-167): the program is built with `go build` (the tags of the build) to `build/gokt/run/<name>` and started directly with the stdio of this process;
-// the exit code is the program's. 1 is a build that failed or nothing to run, 127 is `go` or the program that cannot be started.
-func RunProgram(project *ResolvedProject, program *string, args []string, tags []string) int {
+// the exit code is the program's. The project's [lock] (P-761) is given up before the program starts. 1 is a build that failed or nothing to run, 127 is `go` or the program that cannot be started.
+func RunProgram(project *ResolvedProject, program *string, args []string, tags []string, lock *ProjectLock) int {
 	if program == nil {
 		Note("nothing to run: no file declares fun main")
 		return 1
@@ -1054,7 +1054,9 @@ func RunProgram(project *ResolvedProject, program *string, args []string, tags [
 //line ../../../src/main/kotlin/NativeBuild.kt:339:21
 		return 1
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:340:5
+	// the program may run for long; it does not need gen/
+//line ../../../src/main/kotlin/NativeBuild.kt:340:10
+	lock.Release()
 	code := RunForeground(binary, args, []string{}, project.Root, why)
 	if code == nil {
 		Note("cannot start " + binary + ": " + why.String())
@@ -1063,42 +1065,42 @@ func RunProgram(project *ResolvedProject, program *string, args []string, tags [
 	return *code
 }
 
-//line ../../../src/main/kotlin/NativeBuild.kt:347:1
+//line ../../../src/main/kotlin/NativeBuild.kt:348:1
 
 // `gokt test -- <go test args>` (`Gokt.test`, P-45): `go test [-tags=...]` with [goTestCommandArgs] in the project, `GOWORK=off`; the exit code of `go test`, 127 when go is missing.
 func RunGoTest(project *ResolvedProject, args []string, tags []string) int {
 	FetchModules(project.Root)
 	why := new(strings.Builder)
 	_t1 := []string{"test"}
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	_t2 := TagArgs(tags)
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	for _, x := range _t1 {
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	for _, x_1 := range _t2 {
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	_t3 := GoTestCommandArgs(args)
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	result_1 := make([]string, 0, len(result)+len(_t3))
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	for _, x := range result {
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 		result_1 = append(result_1, x)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 	for _, x_2 := range _t3 {
-//line ../../../src/main/kotlin/NativeBuild.kt:352:36
+//line ../../../src/main/kotlin/NativeBuild.kt:353:36
 		result_1 = append(result_1, x_2)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:352:5
+//line ../../../src/main/kotlin/NativeBuild.kt:353:5
 	code := RunForeground("go", result_1, GoToolEnv(true), project.Root, why)
 	if code == nil {
 		Note("cannot run go: " + why.String() + ". Is Go installed and on PATH?")
@@ -1107,209 +1109,309 @@ func RunGoTest(project *ResolvedProject, args []string, tags []string) int {
 	return *code
 }
 
-//line ../../../src/main/kotlin/NativeBuild.kt:361:1
+//line ../../../src/main/kotlin/NativeBuild.kt:362:1
 
 // `gokt build|run|test|debug|export|api-dump|api-check` with a toolchain that reads compile requests: the build ([buildThroughRequest]), then the program, `go test`, the debug
 // binary and Delve ([debugProgram], P-252b); `export` ([exportCommand]) and `api-*` ([apiCommand]) have flows of their own. A usage problem is `gokt: <message>`, the usage line
 // and exit 2; a project problem `gokt: <message>` and exit 1.
 func RequestCommand(s *Settings, version string, classpath string, c *Command, args []string, tui_ *tui.Tui) (result int) {
+	var lock *ProjectLock = nil
 	defer func() {
-//line ../../../src/main/kotlin/NativeBuild.kt:366:5
+//line ../../../src/main/kotlin/NativeBuild.kt:411:15
+		if lock != nil {
+//line ../../../src/main/kotlin/NativeBuild.kt:411:15
+			lock.Release()
+		}
+//line ../../../src/main/kotlin/NativeBuild.kt:368:5
+	}()
+//line ../../../src/main/kotlin/NativeBuild.kt:368:5
+	defer func() {
+//line ../../../src/main/kotlin/NativeBuild.kt:368:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:366:5
+//line ../../../src/main/kotlin/NativeBuild.kt:368:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *UsageProblem:
-//line ../../../src/main/kotlin/NativeBuild.kt:394:14
+//line ../../../src/main/kotlin/NativeBuild.kt:407:14
 				_t2 := e.Message()
-//line ../../../src/main/kotlin/NativeBuild.kt:394:14
+//line ../../../src/main/kotlin/NativeBuild.kt:407:14
 				var _t3 string
-//line ../../../src/main/kotlin/NativeBuild.kt:394:14
+//line ../../../src/main/kotlin/NativeBuild.kt:407:14
 				if _t2 == nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:394:27
+//line ../../../src/main/kotlin/NativeBuild.kt:407:27
 					_t3 = "usage"
 				} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:394:14
+//line ../../../src/main/kotlin/NativeBuild.kt:407:14
 					_t3 = *_t2
 				}
-//line ../../../src/main/kotlin/NativeBuild.kt:394:9
+//line ../../../src/main/kotlin/NativeBuild.kt:407:9
 				Note(_t3)
 				Eprintln("usage: gokt " + c.Name + " " + c.Synopsis + "  (gokt " + c.Name + " --help)")
 				result = 2
 			default:
-//line ../../../src/main/kotlin/NativeBuild.kt:366:5
+//line ../../../src/main/kotlin/NativeBuild.kt:368:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBuild.kt:366:5
+//line ../../../src/main/kotlin/NativeBuild.kt:368:5
 	}()
 	p := ParseCommandLine(c, args)
 	var _t4 string
-//line ../../../src/main/kotlin/NativeBuild.kt:368:19
+//line ../../../src/main/kotlin/NativeBuild.kt:370:19
 	func() {
-//line ../../../src/main/kotlin/NativeBuild.kt:368:19
+//line ../../../src/main/kotlin/NativeBuild.kt:370:19
 		defer func() {
-//line ../../../src/main/kotlin/NativeBuild.kt:368:19
+//line ../../../src/main/kotlin/NativeBuild.kt:370:19
 			if _t5 := recover(); _t5 != nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:368:19
+//line ../../../src/main/kotlin/NativeBuild.kt:370:19
 				switch e := rt.ToThrowable(_t5).(type) {
 				case *NoNativeDecision:
-//line ../../../src/main/kotlin/NativeBuild.kt:371:33
+//line ../../../src/main/kotlin/NativeBuild.kt:373:33
 					_t6 := e.Message()
-//line ../../../src/main/kotlin/NativeBuild.kt:371:33
+//line ../../../src/main/kotlin/NativeBuild.kt:373:33
 					var _t7 string
-//line ../../../src/main/kotlin/NativeBuild.kt:371:33
+//line ../../../src/main/kotlin/NativeBuild.kt:373:33
 					if _t6 == nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:371:46
+//line ../../../src/main/kotlin/NativeBuild.kt:373:46
 						_t7 = "the working directory cannot be resolved"
 					} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:371:33
+//line ../../../src/main/kotlin/NativeBuild.kt:373:33
 						_t7 = *_t6
 					}
-//line ../../../src/main/kotlin/NativeBuild.kt:371:13
+//line ../../../src/main/kotlin/NativeBuild.kt:373:13
 					panic(NewGoktException(_t7, 1))
 				default:
-//line ../../../src/main/kotlin/NativeBuild.kt:368:19
+//line ../../../src/main/kotlin/NativeBuild.kt:370:19
 					panic(_t5)
 				}
 			}
-//line ../../../src/main/kotlin/NativeBuild.kt:368:19
+//line ../../../src/main/kotlin/NativeBuild.kt:370:19
 		}()
 		_t4 = PhysicalCwd()
-//line ../../../src/main/kotlin/NativeBuild.kt:368:19
+//line ../../../src/main/kotlin/NativeBuild.kt:370:19
 	}()
-//line ../../../src/main/kotlin/NativeBuild.kt:368:9
+//line ../../../src/main/kotlin/NativeBuild.kt:370:9
 	cwd := _t4
+	// P-761: one command at a time writes and reads gen/ of a project (`api-check --dir` may run outside one)
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+	var _t8 *string
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+	func() {
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+		defer func() {
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+			if _t9 := recover(); _t9 != nil {
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+				switch rt.ToThrowable(_t9).(type) {
+				case *GoktException:
+//line ../../../src/main/kotlin/NativeBuild.kt:376:74
+					_t8 = nil
+				default:
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+					panic(_t9)
+				}
+			}
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+		}()
+//line ../../../src/main/kotlin/NativeBuild.kt:376:26
+		_t8 = rt.Ptr(FindBuildRoot(cwd))
+//line ../../../src/main/kotlin/NativeBuild.kt:376:20
+	}()
+//line ../../../src/main/kotlin/NativeBuild.kt:376:9
+	root := _t8
+	// `--dir` reads that directory and writes nothing here
+//line ../../../src/main/kotlin/NativeBuild.kt:377:13
+	if root != nil && !rt.HasKey(p.Flags, "--dir") {
+//line ../../../src/main/kotlin/NativeBuild.kt:377:50
+		lock = LockProject(*root)
+	}
 	// P-252b: the commands that do more than a build
-//line ../../../src/main/kotlin/NativeBuild.kt:374:13
+//line ../../../src/main/kotlin/NativeBuild.kt:379:13
 	if c.Name == "export" {
-//line ../../../src/main/kotlin/NativeBuild.kt:374:33
+//line ../../../src/main/kotlin/NativeBuild.kt:379:33
 		return ExportCommand(s, version, classpath, p, cwd, tui_)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:375:13
+//line ../../../src/main/kotlin/NativeBuild.kt:380:13
 	if c.Name == "api-dump" || c.Name == "api-check" {
-//line ../../../src/main/kotlin/NativeBuild.kt:375:60
+//line ../../../src/main/kotlin/NativeBuild.kt:380:60
 		return ApiCommand(s, version, classpath, c.Name, p, cwd, tui_)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:376:9
+//line ../../../src/main/kotlin/NativeBuild.kt:381:9
 	debug := c.Name == "debug" || p.Has("--debug")
 	built := BuildThroughRequest(s, version, classpath, p, c.Name == "test" || p.Has("--tests"), cwd, tui_, debug)
 	if built.Code != 0 {
-//line ../../../src/main/kotlin/NativeBuild.kt:378:30
+//line ../../../src/main/kotlin/NativeBuild.kt:383:30
 		return built.Code
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:379:9
+//line ../../../src/main/kotlin/NativeBuild.kt:384:9
 	project := rt.NotNilPtr(built.Project)
 	if c.Name == "run" {
-//line ../../../src/main/kotlin/NativeBuild.kt:380:30
-		return RunProgram(project, built.Program, p.Program, built.Tags)
+//line ../../../src/main/kotlin/NativeBuild.kt:385:30
+		return RunProgram(project, built.Program, p.Program, built.Tags, rt.NotNilPtr(lock))
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:381:13
+//line ../../../src/main/kotlin/NativeBuild.kt:386:13
 	if c.Name == "test" {
-//line ../../../src/main/kotlin/NativeBuild.kt:381:31
+		missing := MissingTestFiles(project)
+		if missing != nil {
+			// the next run compiles again
+//line ../../../src/main/kotlin/NativeBuild.kt:389:17
+			ForgetBuildRecord(project)
+			Note(*missing)
+			return 1
+		}
 		return RunGoTest(project, p.Program, built.Tags)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:382:13
 	if c.Name == "debug" {
-//line ../../../src/main/kotlin/NativeBuild.kt:382:32
-		return DebugProgram(project, built.Program, p, built.Tags)
+//line ../../../src/main/kotlin/NativeBuild.kt:395:32
+		return DebugProgram(project, built.Program, p, built.Tags, rt.NotNilPtr(lock))
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:383:13
+//line ../../../src/main/kotlin/NativeBuild.kt:396:13
 	if debug {
 		// `gokt build --debug`: the binary of the program, built for stepping
 		if built.Program == nil {
 			fmt.Println("gokt: a library has no binary; the generated Go carries absolute //line paths")
 			return 0
 		}
-		_t8 := DebugBinary(project, *built.Program, built.Tags)
-//line ../../../src/main/kotlin/NativeBuild.kt:389:26
-		if _t8 == nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:389:77
+		_t10 := DebugBinary(project, *built.Program, built.Tags)
+//line ../../../src/main/kotlin/NativeBuild.kt:402:26
+		if _t10 == nil {
+//line ../../../src/main/kotlin/NativeBuild.kt:402:77
 			return 1
 		}
-//line ../../../src/main/kotlin/NativeBuild.kt:389:13
-		binary := *_t8
+//line ../../../src/main/kotlin/NativeBuild.kt:402:13
+		binary := *_t10
 		fmt.Println(binary)
 	}
 	return 0
 }
 
-//line ../../../src/main/kotlin/NativeBuild.kt:401:1
+//line ../../../src/main/kotlin/NativeBuild.kt:416:1
+
+// P-761: every test source becomes a `_test.go` file; a `gen/` without one, before `go test`, is a build that lost the tests, which `go test` would report as
+// `[no test files]` and pass.
+func MissingTestFiles(project *ResolvedProject) *string {
+	var _t1 bool
+//line ../../../src/main/kotlin/NativeBuild.kt:420:29
+	if len(project.TestSources) == 0 {
+//line ../../../src/main/kotlin/NativeBuild.kt:420:29
+		_t1 = true
+	} else {
+//line ../../../src/main/kotlin/NativeBuild.kt:420:83
+		_t2 := RegularFilesBelow(project.Gen(), func(it string) bool {
+//line ../../../src/main/kotlin/NativeBuild.kt:420:80
+			return false
+		})
+//line ../../../src/main/kotlin/NativeBuild.kt:420:83
+		found := false
+//line ../../../src/main/kotlin/NativeBuild.kt:420:83
+		for _, it := range _t2 {
+//line ../../../src/main/kotlin/NativeBuild.kt:420:83
+			if strings.HasSuffix(it, "_test.go") {
+//line ../../../src/main/kotlin/NativeBuild.kt:420:83
+				found = true
+//line ../../../src/main/kotlin/NativeBuild.kt:420:83
+				break
+			}
+		}
+//line ../../../src/main/kotlin/NativeBuild.kt:420:83
+		_t1 = found
+	}
+//line ../../../src/main/kotlin/NativeBuild.kt:420:9
+	if _t1 {
+//line ../../../src/main/kotlin/NativeBuild.kt:420:116
+		return nil
+	}
+//line ../../../src/main/kotlin/NativeBuild.kt:421:5
+	count := len(project.TestSources)
+	var _t3 string
+//line ../../../src/main/kotlin/NativeBuild.kt:422:75
+	if count == 1 {
+//line ../../../src/main/kotlin/NativeBuild.kt:422:87
+		_t3 = ""
+	} else {
+//line ../../../src/main/kotlin/NativeBuild.kt:422:95
+		_t3 = "s"
+	}
+//line ../../../src/main/kotlin/NativeBuild.kt:422:5
+	return rt.Ptr("no tests to run: the project has " + strconv.Itoa(count) + " test source file" + _t3 + " below " + project.Config.TestSource + ", but gen/ holds no _test.go file (was it changed while this command ran?); run the command again")
+}
+
+//line ../../../src/main/kotlin/NativeBuild.kt:427:1
 
 // The hidden `gokt build-request [build options]` (P-252a): the compile request that `gokt build` with these options would send from the working directory, on stdout. Nothing
 // is written and no JVM starts; a `module:` dependency is fetched as for a build. A problem is `gokt: <message>` and exit 1 (2 for a bad option).
 func BuildRequestCommand(args []string) (result int) {
 	c := rt.NotNilPtr(CommandTable().Find("build"))
 	defer func() {
-//line ../../../src/main/kotlin/NativeBuild.kt:406:5
+//line ../../../src/main/kotlin/NativeBuild.kt:432:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:406:5
+//line ../../../src/main/kotlin/NativeBuild.kt:432:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *UsageProblem:
-//line ../../../src/main/kotlin/NativeBuild.kt:418:14
+//line ../../../src/main/kotlin/NativeBuild.kt:444:14
 				_t2 := e.Message()
-//line ../../../src/main/kotlin/NativeBuild.kt:418:14
+//line ../../../src/main/kotlin/NativeBuild.kt:444:14
 				var _t3 string
-//line ../../../src/main/kotlin/NativeBuild.kt:418:14
+//line ../../../src/main/kotlin/NativeBuild.kt:444:14
 				if _t2 == nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:418:27
+//line ../../../src/main/kotlin/NativeBuild.kt:444:27
 					_t3 = "usage"
 				} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:418:14
+//line ../../../src/main/kotlin/NativeBuild.kt:444:14
 					_t3 = *_t2
 				}
-//line ../../../src/main/kotlin/NativeBuild.kt:418:9
+//line ../../../src/main/kotlin/NativeBuild.kt:444:9
 				Note(_t3)
 				result = 2
 			case *NoNativeDecision:
 				_t4 := e.Message()
-//line ../../../src/main/kotlin/NativeBuild.kt:421:14
+//line ../../../src/main/kotlin/NativeBuild.kt:447:14
 				var _t5 string
-//line ../../../src/main/kotlin/NativeBuild.kt:421:14
+//line ../../../src/main/kotlin/NativeBuild.kt:447:14
 				if _t4 == nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:421:27
+//line ../../../src/main/kotlin/NativeBuild.kt:447:27
 					_t5 = "cannot resolve the project"
 				} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:421:14
+//line ../../../src/main/kotlin/NativeBuild.kt:447:14
 					_t5 = *_t4
 				}
-//line ../../../src/main/kotlin/NativeBuild.kt:421:9
+//line ../../../src/main/kotlin/NativeBuild.kt:447:9
 				Note(_t5)
 				result = 1
 			default:
-//line ../../../src/main/kotlin/NativeBuild.kt:406:5
+//line ../../../src/main/kotlin/NativeBuild.kt:432:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NativeBuild.kt:406:5
+//line ../../../src/main/kotlin/NativeBuild.kt:432:5
 	}()
 	p := ParseCommandLine(c, args)
 	cwd := PhysicalCwd()
 	tests := p.Has("--tests")
 	project := ResolveProject(cwd, tests, func(m string, v string, by string) string {
-//line ../../../src/main/kotlin/NativeBuild.kt:410:110
+//line ../../../src/main/kotlin/NativeBuild.kt:436:110
 		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by, nil)
 	})
-//line ../../../src/main/kotlin/NativeBuild.kt:411:9
+//line ../../../src/main/kotlin/NativeBuild.kt:437:9
 	transitiveFlag := TransitiveFlagOf(p)
 	tagFlag := TagFlagOf(p)
 	transitive := ResolveTransitive(transitiveFlag, project.Config, func(k string) string {
-//line ../../../src/main/kotlin/NativeBuild.kt:413:92
+//line ../../../src/main/kotlin/NativeBuild.kt:439:92
 		return os.Getenv(k)
 	})
-//line ../../../src/main/kotlin/NativeBuild.kt:414:9
+//line ../../../src/main/kotlin/NativeBuild.kt:440:9
 	tags := BuildTags(tagFlag, project.Config)
 	_t6 := p.Has("--export-check")
-//line ../../../src/main/kotlin/NativeBuild.kt:415:101
+//line ../../../src/main/kotlin/NativeBuild.kt:441:101
 	var _t7 string
-//line ../../../src/main/kotlin/NativeBuild.kt:415:105
+//line ../../../src/main/kotlin/NativeBuild.kt:441:105
 	if p.Has("--debug") {
-//line ../../../src/main/kotlin/NativeBuild.kt:415:123
+//line ../../../src/main/kotlin/NativeBuild.kt:441:123
 		_t7 = "absolute"
 	} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:415:139
+//line ../../../src/main/kotlin/NativeBuild.kt:441:139
 		_t7 = "relative"
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:415:9
+//line ../../../src/main/kotlin/NativeBuild.kt:441:9
 	fmt.Print(CompileRequestJson(project, NewCompileOptions(transitive, tags, _t6, _t7, nil, nil, false, Devirtualizes(p.Has("--prod"), p.Has("--export-check"), project.Config))))
 	return 0
 }

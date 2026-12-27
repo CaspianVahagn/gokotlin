@@ -16,6 +16,12 @@ import java.io.Serializable
 abstract class GoktTerminal : BuildService<BuildServiceParameters.None>
 
 /**
+ * The `gen/` and `build/gokt` of one project (P-761): every [GoktCommandTask] of the project uses it, one at a time. Without it `goktRun`, a build without the tests, removed
+ * the `_test.go` files that `goktTest` was about to run, and the build stayed green.
+ */
+abstract class GoktProjectOutput : BuildService<BuildServiceParameters.None>
+
+/**
  * The `.kt` file of the gokotlin project in [dir] (a `go.mod` there) that declares `fun main`, relative to [dir]; null for a library or a directory that is no gokotlin project.
  *
  * P-206 (Q553): the text rule [MainDeclaration] (shared with the driver, the native `gokt add` has a copy), which agrees with the parse of `gokt build` on the corpus

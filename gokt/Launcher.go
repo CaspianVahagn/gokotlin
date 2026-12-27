@@ -975,19 +975,19 @@ func NativeBind(s *Settings, version string, classpath string, c *Command, args 
 //line ../../../src/main/kotlin/Launcher.kt:328:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *UsageProblem:
-//line ../../../src/main/kotlin/Launcher.kt:337:14
+//line ../../../src/main/kotlin/Launcher.kt:344:14
 				_t2 := e.Message()
-//line ../../../src/main/kotlin/Launcher.kt:337:14
+//line ../../../src/main/kotlin/Launcher.kt:344:14
 				var _t3 string
-//line ../../../src/main/kotlin/Launcher.kt:337:14
+//line ../../../src/main/kotlin/Launcher.kt:344:14
 				if _t2 == nil {
-//line ../../../src/main/kotlin/Launcher.kt:337:27
+//line ../../../src/main/kotlin/Launcher.kt:344:27
 					_t3 = "usage"
 				} else {
-//line ../../../src/main/kotlin/Launcher.kt:337:14
+//line ../../../src/main/kotlin/Launcher.kt:344:14
 					_t3 = *_t2
 				}
-//line ../../../src/main/kotlin/Launcher.kt:337:9
+//line ../../../src/main/kotlin/Launcher.kt:344:9
 				Note(_t3)
 				Eprintln("usage: gokt " + c.Name + " " + c.Synopsis + "  (gokt " + c.Name + " --help)")
 				result = 2
@@ -1035,28 +1035,71 @@ func NativeBind(s *Settings, version string, classpath string, c *Command, args 
 	}()
 //line ../../../src/main/kotlin/Launcher.kt:330:9
 	cwd := _t4
-//line ../../../src/main/kotlin/Launcher.kt:335:9
+	// P-761: a build beside this one reads the stubs that are written here
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+	var _t8 *string
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+	func() {
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+		defer func() {
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+			if _t9 := recover(); _t9 != nil {
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+				switch rt.ToThrowable(_t9).(type) {
+				case *GoktException:
+//line ../../../src/main/kotlin/Launcher.kt:336:74
+					_t8 = nil
+				default:
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+					panic(_t9)
+				}
+			}
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+		}()
+//line ../../../src/main/kotlin/Launcher.kt:336:26
+		_t8 = rt.Ptr(FindBuildRoot(cwd))
+//line ../../../src/main/kotlin/Launcher.kt:336:20
+	}()
+//line ../../../src/main/kotlin/Launcher.kt:336:9
+	root := _t8
+	// `--out` writes nothing into the project
+//line ../../../src/main/kotlin/Launcher.kt:337:9
+	var lock *ProjectLock
+//line ../../../src/main/kotlin/Launcher.kt:337:24
+	if !(root == nil || rt.HasKey(p.Flags, "--out")) {
+//line ../../../src/main/kotlin/Launcher.kt:337:70
+		lock = LockProject(*root)
+	}
+//line ../../../src/main/kotlin/Launcher.kt:338:9
+	defer func() {
+//line ../../../src/main/kotlin/Launcher.kt:341:19
+		if lock != nil {
+//line ../../../src/main/kotlin/Launcher.kt:341:19
+			lock.Release()
+		}
+//line ../../../src/main/kotlin/Launcher.kt:338:9
+	}()
 	return BindCommand(s, version, classpath, p, cwd)
 }
 
-//line ../../../src/main/kotlin/Launcher.kt:342:1
+//line ../../../src/main/kotlin/Launcher.kt:349:1
 
 // The line for a front end whose toolchain reads request format [format] (null: none) instead of this gokt's.
 func FrontEndFormatMismatch(version string, format *int) string {
 	var _t1 any
-//line ../../../src/main/kotlin/Launcher.kt:345:106
+//line ../../../src/main/kotlin/Launcher.kt:352:106
 	if format == nil {
-//line ../../../src/main/kotlin/Launcher.kt:345:116
+//line ../../../src/main/kotlin/Launcher.kt:352:116
 		_t1 = "none"
 	} else {
-//line ../../../src/main/kotlin/Launcher.kt:345:106
+//line ../../../src/main/kotlin/Launcher.kt:352:106
 		_t1 = rt.AnyOrNil(format)
 	}
-//line ../../../src/main/kotlin/Launcher.kt:346:141
+//line ../../../src/main/kotlin/Launcher.kt:353:141
 	return "the compiler of the front end (gokotlin " + GoVersionOf(version) + ") reads compile requests of format " + rt.ToString(_t1) + ", this gokt (" + GOKT_GO_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": run the native gokt of version " + GoVersionOf(version) + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + GoVersionOf(version) + ")"
 }
 
-//line ../../../src/main/kotlin/Launcher.kt:347:1
+//line ../../../src/main/kotlin/Launcher.kt:354:1
 
 // The commands that a toolchain reading compile requests gets as a request (P-252a: build, run, test; P-252b: debug, export, api-dump, api-check).
 var REQUEST_COMMANDS = map[string]struct{}{
@@ -1069,7 +1112,7 @@ var REQUEST_COMMANDS = map[string]struct{}{
 	"api-check": {},
 }
 
-//line ../../../src/main/kotlin/Launcher.kt:350:1
+//line ../../../src/main/kotlin/Launcher.kt:357:1
 
 // `gokt setup`: fetch the JDK, the compiler jars and `gokt-bind` of [version] now, build nothing.
 func Setup(s *Settings, version string, tui_ *tui.Tui) int {
@@ -1085,40 +1128,40 @@ func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 	fmt.Println("gokt: JDK " + strconv.Itoa(jdk.Major) + " at " + jdk.Home + " (" + jdk.Source + ")")
 	classpath := EnsureCompiler(s, version)
 	var _t1 string
-//line ../../../src/main/kotlin/Launcher.kt:364:51
+//line ../../../src/main/kotlin/Launcher.kt:371:51
 	if s.JvmHome != nil {
-//line ../../../src/main/kotlin/Launcher.kt:364:70
+//line ../../../src/main/kotlin/Launcher.kt:371:70
 		_t1 = " (GOKT_JVM_HOME)"
 	} else {
-//line ../../../src/main/kotlin/Launcher.kt:364:94
+//line ../../../src/main/kotlin/Launcher.kt:371:94
 		_t1 = " in " + JarsDir(s, version)
 	}
-//line ../../../src/main/kotlin/Launcher.kt:364:5
+//line ../../../src/main/kotlin/Launcher.kt:371:5
 	fmt.Println("gokt: compiler " + version + " ready" + _t1)
 	if len(os.Getenv("GOKT_BIND")) == 0 && len(os.Getenv("GOKT_BIND_DIR")) == 0 && s.JvmHome == nil {
-//line ../../../src/main/kotlin/Launcher.kt:365:110
+//line ../../../src/main/kotlin/Launcher.kt:372:110
 		fmt.Println("gokt: gokt-bind " + version + " ready at " + EnsureBind(s, version))
 	}
 	// P-250: the start-up cache now, so that the first build starts from it
-//line ../../../src/main/kotlin/Launcher.kt:367:19
+//line ../../../src/main/kotlin/Launcher.kt:374:19
 	_t2 := filepath.Join(jdk.Home, "bin", JavaExecutable())
-//line ../../../src/main/kotlin/Launcher.kt:367:71
+//line ../../../src/main/kotlin/Launcher.kt:374:71
 	_t3 := []string{"JAVA_HOME=" + jdk.Home}
-//line ../../../src/main/kotlin/Launcher.kt:367:71
+//line ../../../src/main/kotlin/Launcher.kt:374:71
 	_t4 := BindEnvironment(s, version)
-//line ../../../src/main/kotlin/Launcher.kt:367:71
+//line ../../../src/main/kotlin/Launcher.kt:374:71
 	result := make([]string, 0, len(_t3)+len(_t4))
-//line ../../../src/main/kotlin/Launcher.kt:367:71
+//line ../../../src/main/kotlin/Launcher.kt:374:71
 	for _, x := range _t3 {
-//line ../../../src/main/kotlin/Launcher.kt:367:71
+//line ../../../src/main/kotlin/Launcher.kt:374:71
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/Launcher.kt:367:71
+//line ../../../src/main/kotlin/Launcher.kt:374:71
 	for _, x_1 := range _t4 {
-//line ../../../src/main/kotlin/Launcher.kt:367:71
+//line ../../../src/main/kotlin/Launcher.kt:374:71
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/Launcher.kt:367:5
+//line ../../../src/main/kotlin/Launcher.kt:374:5
 	PrepareAot(s, _t2, classpath, result)
 	return 0
 }

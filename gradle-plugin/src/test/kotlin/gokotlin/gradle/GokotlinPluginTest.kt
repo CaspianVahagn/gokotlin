@@ -764,6 +764,131 @@ class GokotlinPluginTest {
         }
     }
 
+    /**
+     * P-761: a stand-in `gokt` that writes when it starts and when it ends, one second apart, per project directory and command. Gradle runs the tasks of a project side by
+     * side with the configuration cache, so without the service of the project's output the intervals of one directory overlap.
+     */
+    @Test
+    fun `the gokt tasks of one project never run at the same time, the program runs last and other projects run beside them (P-761)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val top = dir.toFile()
+        scaffold(top, "init", "ws", "--workspace", "--local-rt", repo.resolve("rt").path)
+        val ws = top.resolve("ws")
+        scaffold(ws, "add", "app", "app-a")
+        scaffold(ws, "add", "app", "app-b")
+        usePluginCopy(ws)
+        val log = top.resolve("gokt.log")
+        val fake = top.resolve("fake-gokt")
+        fake.writeText("#!/bin/sh\nn=\"$(basename \"\$PWD\") $2\"\necho \"begin \$n\" >> ${log.path}\nsleep 1\necho \"end \$n\" >> ${log.path}\n")
+        fake.setExecutable(true)
+        repeat(2) { i ->
+            log.writeText("")
+            // a changed source: goktBuild runs again, not up to date and not from the build cache
+            listOf("app-a", "app-b").forEach { app -> edit(ws.resolve("$app/src/main/kotlin/Main.kt")) { it + "\n// build $i\n" } }
+            val r = runner(ws, "goktRun", "goktTest", "goktBuild", "--parallel", env = mapOf("GOKT_NATIVE" to fake.path)).build()
+            val running = HashMap<String, String>()
+            val order = HashMap<String, MutableList<String>>()
+            var together = false
+            for (line in log.readLines()) {
+                val (what, project, command) = line.split(' ')
+                if (what == "begin") {
+                    assertEquals(null, running.put(project, command), "two commands at once in $project:\n${log.readText()}\n${r.output}")
+                    order.getOrPut(project) { mutableListOf() }.add(command)
+                    together = together || running.size > 1
+                } else {
+                    running.remove(project)
+                }
+            }
+            if (i == 1) assertTrue(r.output.contains("Reusing configuration cache."), r.output)
+            assertEquals(setOf("app-a", "app-b"), order.keys, log.readText())
+            for (commands in order.values) assertEquals("run" to listOf("build", "run", "test"), commands.last() to commands.sorted(), log.readText())
+            assertTrue(together, "the projects share nothing and run side by side:\n${log.readText()}")
+        }
+    }
+
+    /** P-761: `goktRun` builds without the tests; in one call with `goktTest` it removed the `_test.go` files before `go test` read them, and the build was green. */
+    @Test
+    fun `goktRun and goktTest in one call run the tests of every project (P-761)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val top = dir.toFile()
+        scaffold(top, "init", "ws", "--workspace", "--local-rt", repo.resolve("rt").path)
+        val ws = top.resolve("ws")
+        scaffold(ws, "add", "lib", "core")
+        scaffold(ws, "add", "app", "api", "--uses", "core")
+        scaffold(ws, "add", "app", "tool")
+        usePluginCopy(ws)
+        repeat(3) { i ->
+            listOf("core", "api", "tool").forEach { ws.resolve("$it/gen").deleteRecursively() }
+            val r = runner(ws, "goktRun", "goktTest", "--continue", "--console=plain").build()
+            for (ok in listOf("/core/gen/core", "/api/gen/cmd/api", "/tool/gen/cmd/tool")) {
+                assertTrue(r.output.lines().any { it.startsWith("ok ") && ok in it }, "run $i: the tests of $ok ran:\n${r.output}")
+            }
+        }
+    }
+
+    /** P-761: two `gokt` beside each other in one project take turns (`build/gokt.lock`); a lock whose process has ended is taken over. */
+    @Test
+    fun `two gokt commands in one project take turns, and a lock left behind is taken over (P-761)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val serve = dir.resolve("serve").toFile()
+        val project = sample(dir)
+        val test = project.resolve("src/test/kotlin/MainTest.kt")
+        test.parentFile.mkdirs()
+        test.writeText("import kotlin.test.*\n\n@Test\nfun passes() {\n    assertEquals(2, 1 + 1)\n}\n")
+        val native = dir.resolve("bin/gokt").toFile()
+        val built = ProcessBuilder("go", "build", "-o", native.path, "./gokt").directory(repo).redirectErrorStream(true).start()
+        assertEquals(0, built.waitFor(), built.inputStream.readAllBytes().toString(Charsets.UTF_8))
+        fun start(vararg args: String): Process {
+            val pb = ProcessBuilder(native.path, *args).directory(project).redirectErrorStream(true)
+            pb.environment().putAll(mapOf("GOKT_SERVE_DIR" to serve.path, "GOKT_JVM_HOME" to goktHome.path, "GOKT_JAVA_HOME" to System.getProperty("java.home"), "GOKT_BIND_DIR" to repo.resolve("bind").path,
+                "GOWORK" to "off", "GOFLAGS" to "-mod=mod", "GOPROXY" to "off", "GOKT_SERVE_IDLE_MINUTES" to "1", "GOKT_SERVE_HEAP" to "768m"))
+            return pb.start()
+        }
+        fun finish(p: Process): Pair<Int, String> {
+            val text = p.inputStream.readAllBytes().toString(Charsets.UTF_8)
+            return p.waitFor() to text
+        }
+        val lock = project.resolve("build/gokt.lock")
+        try {
+            val first = finish(start("test"))
+            assertEquals(0, first.first, first.second)
+            assertFalse(lock.exists(), "released")
+
+            // held by a process that runs (this one): the command waits and says so
+            lock.writeText(ProcessHandle.current().pid().toString())
+            val waiting = start("run")
+            val line = waiting.inputStream.bufferedReader().readLine()
+            assertTrue(line.contains("another gokt command is working in") && line.contains("process ${ProcessHandle.current().pid()}"), line)
+            assertFalse(waiting.waitFor(2, java.util.concurrent.TimeUnit.SECONDS), "waits")
+            lock.delete()
+            val ran = finish(waiting)
+            assertEquals(0, ran.first, ran.second)
+
+            // left behind by a process that has ended
+            val dead = ProcessBuilder("true").start().also { it.waitFor() }.pid()
+            lock.writeText(dead.toString())
+            val after = finish(start("build"))
+            assertEquals(0, after.first, after.second)
+            assertFalse(after.second.contains("another gokt"), after.second)
+
+            // `gokt run` removes the test files that `gokt test` needs: every test run still has them
+            val pool = java.util.concurrent.Executors.newSingleThreadExecutor()
+            try {
+                val runs = pool.submit<List<Pair<Int, String>>> { List(4) { finish(start("run")) } }
+                val tests = List(4) { finish(start("test")) }
+                for ((code, out) in runs.get(10, java.util.concurrent.TimeUnit.MINUTES)) assertEquals(0, code, out)
+                for ((code, out) in tests) {
+                    assertEquals(0, code, out)
+                    assertTrue(out.lines().any { it.startsWith("ok ") && "/gen/cmd/sample" in it }, out)
+                }
+            } finally {
+                pool.shutdownNow()
+            }
+        } finally {
+            stopDaemons(serve)
+        }
+    }
+
     @Test
     fun `goktTest compiles the Kotlin tests and runs go test, a failing test fails the build with its kt line, and the IDE model sees the tests (P-45)`(@TempDir dir: Path) {
         toolchainPresent()
