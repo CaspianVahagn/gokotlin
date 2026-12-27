@@ -70,6 +70,10 @@ class GoktContext(
      */
     val decidedInInlinedBody: MutableSet<org.jetbrains.kotlin.ir.expressions.IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
+    /** P-693: what the `toString`, `equals`, `hashCode` and `compareTo` of the program and of its library headers do besides giving their result; set by [ExpressionToStatementLowering]. */
+    var memberEffects: gokotlin.backend.lower.MemberEffects = gokotlin.backend.lower.MemberEffects.NONE
+        internal set
+
     /** P-453: there is an external test package and `internal` is not exported ([ExternalTests.apply]). */
     var internalUnexported = false
 

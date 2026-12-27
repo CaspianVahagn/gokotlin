@@ -11,6 +11,14 @@ package gokotlin.internal
 public annotation class GoHeader
 
 /**
+ * P-693: what the `toString` (`text`) and the `equals`, `hashCode` and `compareTo` (`compare`) of the classes of a header's source do besides giving their result, one `<member>.<effect>=<type>`
+ * per type that may hide such a class: `text.writes=lib.Loud`, `text.writes=kotlin.Any`, `text.fails=lib.Shape`, `compare.locals=...`. Not written for a source without such a member. A
+ * program keeps Kotlin's order where it makes a text of such a type or compares it.
+ */
+@Target(AnnotationTarget.FILE)
+public annotation class GoHeaderEffects(vararg val effects: String)
+
+/**
  * The Go names that the library's own compile chose for a declaration of its header (P-198b), one `role=Name` per Go name: `type=Counter_2`, `new=NewCounter_2`,
  * `func=Show_Int`, `field=count`, `get=Count`. A program's compile takes them from here and never computes a library Go name again (P-198c). The roles are listed
  * in ADR-0045 (amendment "Amended in P-198b": the header format).

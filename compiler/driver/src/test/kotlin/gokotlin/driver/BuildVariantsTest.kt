@@ -55,6 +55,20 @@ class BuildVariantsTest {
     }
 
     @Test
+    fun `a text is made early in a shared file when the toString of one variant writes (P-693)`(@TempDir dir: Path) {
+        val lib = write(dir, "lib/Lib.kt", "package lib\n\ninterface Shape\n")
+        val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    val s = shape()\n    println(\"\$s \${if (count > 0) 1 else 2}\")\n}\n")
+        val quiet = variant(dir, "app/A.kt", "windows", "var count = 0\nclass S : Shape { override fun toString() = \"s\" }\nfun shape(): Shape = S()")
+        val loud = variant(dir, "app/B.kt", "!windows", "var count = 0\nclass S : Shape { override fun toString(): String { count++; return \"s\" } }\nfun shape(): Shape = S()")
+        for (sources in listOf(listOf(lib, main, quiet, loud), listOf(lib, main, loud, quiet))) {
+            val r = compile(dir, sources)
+            assertTrue(r.ok, r.diagnostics.joinToString("\n") + r.internalError.orEmpty())
+            val go = Files.readString(dir.resolve("gen/app/Main.go"))
+            assertTrue("_t1 := rt.ToString(s)" in go, go)
+        }
+    }
+
+    @Test
     fun `a shared file whose Go depends on the variant is an error that names both`(@TempDir dir: Path) {
         val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    println(conn(\"db\"))\n}\n")
         val win = variant(dir, "app/A.kt", "windows", "fun conn(name: String, port: Int = 3) = name + port").also { Files.writeString(it, Files.readString(it).replace("import lib.*\n", "")) }

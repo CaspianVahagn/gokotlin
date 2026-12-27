@@ -9,6 +9,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrVararg
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.fileOrNull
@@ -62,6 +63,7 @@ class HeaderDeclarations private constructor(
     companion object {
         const val NAMES_ANNOTATION = "gokotlin.internal.GoHeaderNames"
         const val FILE_ANNOTATION = "gokotlin.internal.GoHeader"
+        const val EFFECTS_ANNOTATION = "gokotlin.internal.GoHeaderEffects"
 
         private val GENERATED = setOf(IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER, IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER, IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER)
         private val CONSTRUCTOR_ROLES = setOf("new", "init", gokotlin.backend.codegen.VarargWrites.ROLE, gokotlin.backend.codegen.VarargWrites.QUIET_ROLE)
@@ -116,10 +118,14 @@ class HeaderDeclarations private constructor(
             return HeaderDeclarations(files, roles, defaults).also { it.order += order; it.defaultOrder += defaultOrder }
         }
 
+        /** P-693: what the header [file] records of the `toString`, `equals`, `hashCode` and `compareTo` of its classes ([gokotlin.backend.lower.MemberEffects.records]); empty for any other file. */
+        fun effects(file: IrFile): List<String> = strings(file.annotations.firstOrNull { it.type.classFqName?.asString() == EFFECTS_ANNOTATION })
+
+        private fun strings(annotation: IrConstructorCall?): List<String> = (annotation?.arguments?.getOrNull(0) as? IrVararg)?.elements.orEmpty().mapNotNull { (it as? IrConst)?.value as? String }
+
         /** The `role=Name` strings of `@GoHeaderNames` on [d], split; empty without the annotation. */
         private fun recorded(d: IrDeclaration): List<Pair<String, String>> {
-            val ann = d.annotations.firstOrNull { it.type.classFqName?.asString() == NAMES_ANNOTATION } ?: return emptyList()
-            val values = (ann.arguments.getOrNull(0) as? IrVararg)?.elements.orEmpty().mapNotNull { (it as? IrConst)?.value as? String }
+            val values = strings(d.annotations.firstOrNull { it.type.classFqName?.asString() == NAMES_ANNOTATION })
             return values.mapNotNull { v -> v.indexOf('=').takeIf { it > 0 }?.let { i -> v.substring(0, i) to v.substring(i + 1) } }
         }
     }
