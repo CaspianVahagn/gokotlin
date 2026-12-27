@@ -503,24 +503,70 @@ object TypeMapper {
     }
 
     /**
-     * P-741 / P-755: why [arg] cannot be a `T` that [owner] uses as a key, although its Go type is a key of a Go map: the map would not compare as Kotlin's
-     * `equals` does. That is a type whose Go type is `any` (the values in it are compared by their Go type: a data class by address, a list not at all), and a
-     * stdlib exception type when an exception class below it has an `equals` / `hashCode` of its own.
+     * P-741 / P-755 / P-756: why [arg] cannot be a `T` that [owner] uses as a key, or null: the Go map would not compare it as Kotlin's `equals` does. That is a type whose Go
+     * type is `any` (the values in it are compared by their Go type: a data class by address, a list not at all), a stdlib exception type when an exception class below it
+     * has an `equals` / `hashCode` of its own, and a type of [uncomparedKey].
      */
     private fun keyedByEquals(owner: IrTypeParametersContainer, tp: IrTypeParameter, arg: IrType): String? {
         val open = isAny(arg) || isComparable(arg) || isNumber(arg)
-        if (!open && (!isException(arg) || arg.isMarkedNullable())) return null
+        val other = if (open) null else uncomparedKey(arg)
+        if (!open && other == null && (!isException(arg) || arg.isMarkedNullable())) return null
         if (owner.typeParameters.indexOf(tp) !in keyUses(owner)) return null
         val name = (owner as? IrClass)?.name ?: (owner as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.name ?: (owner as? IrFunction)?.name
-        val type = describe(arg).removePrefix("kotlin.").let { if (isComparable(arg)) it.replaceFirst("Comparable", "Comparable<*>") else it }
+        val type = if (other != null) typeText(arg) else describe(arg).removePrefix("kotlin.").let { if (isComparable(arg)) it.replaceFirst("Comparable", "Comparable<*>") else it }
         val uses = "`${tp.name}` of `$name` is `$type` here, and `$name` uses a `${tp.name}` as a map key or set element"
         val list = "keep the values in a list and search it with `in` (`if (x !in seen) seen.add(x)`), which calls `equals`"
         val any = if (arg.isMarkedNullable()) "Any?" else "Any"
-        if (open) return "$uses: a value of type `$type` cannot be compared as a key the way `equals` compares it. " +
-            "Write the declaration without `${tp.name}`, with `linkedSetOf<$any>()` or `linkedMapOf<$any, V>()`, or $list"
+        val differs = "a value of type `$type` cannot be compared as a key the way `equals` compares it"
+        if (open) return "$uses: $differs. Write the declaration without `${tp.name}`, with `linkedSetOf<$any>()` or `linkedMapOf<$any, V>()`, or $list"
+        if (other != null) return "$uses: " + when (other) {
+            UncomparedKey.MUTABLE_LIST -> "$differs. Write the declaration for `$type` itself, without `${tp.name}`, with `toList()` as the key (`xs.map { it.toList() }.toSet()`), or $list"
+            UncomparedKey.BY_VALUE -> "$differs. K${list.drop(1)}"
+            UncomparedKey.ARRAY -> "an array is equal to itself only, which a key cannot tell. Put it into a class (`class Key(val value: $type)`) and use that for `${tp.name}`: " +
+                "its instances are keys by identity. To compare the contents write the declaration for `$type` itself, without `${tp.name}`, with `toList()` as the key"
+            UncomparedKey.BY_IDENTITY -> "a value of type `$type` is equal to itself only, which a key cannot tell. Put it into a class (`class Key(val value: $type)`) and use that for " +
+                "`${tp.name}`: its instances are keys by identity; or $list"
+        }
         val own = ownEqualsBelow(arg) ?: return null
         return "$uses: the exception class $own has its own `equals` / `hashCode` (a data class has them), which would not be called. " +
             "Write the declaration for `$type` itself, without `${tp.name}` (`List<$type>`, `Set<$type>`), or $list"
+    }
+
+    /** P-756: how Kotlin compares a type of [uncomparedKey], which decides the way out that the message names. */
+    private enum class UncomparedKey { MUTABLE_LIST, BY_VALUE, ARRAY, BY_IDENTITY }
+
+    /**
+     * P-756: a type whose Go type is a pointer that Kotlin does not compare by identity (a `MutableList`, a linked or hashed collection, an `ArrayDeque`), or one that
+     * Go cannot compare at all (a `Set`, a `Map`, an array, a function, the slice behind an `Iterable`, a `Map.Entry` of a list). Null for any other type, among them
+     * the ones that [keyArgumentProblem] reports by itself (a nullable type, [isHashKey]).
+     */
+    private fun uncomparedKey(arg: IrType): UncomparedKey? {
+        if (arg.isMarkedNullable() || isTypeParam(arg) || isHashKey(arg)) return null
+        return when {
+            isMutableList(arg) -> UncomparedKey.MUTABLE_LIST
+            arrayType(arg) != null -> UncomparedKey.ARRAY
+            isMap(arg) || isSet(arg) || isLinked(arg) || isLinkedView(arg) || isArrayDeque(arg) || isIterable(arg) -> UncomparedKey.BY_VALUE
+            // Go compares the fields of the struct with ==, so each has to be a key of a Go map by itself
+            isEntry(arg) || isIndexedValue(arg) -> UncomparedKey.BY_VALUE.takeIf { (arg as IrSimpleType).arguments.any { a -> (a as? IrTypeProjection)?.type?.let(::isLinkedKey) != true } }
+            isSequence(arg) || isComparator(arg) || FuncTypes.isFunctionType(arg) || map(arg) is GoType.Func -> UncomparedKey.BY_IDENTITY
+            // a value class whose value Go cannot compare (`value class Ids(val xs: Set<Int>)`)
+            userClass(arg)?.let { it.isValue && !isValueKey(it) } == true -> UncomparedKey.BY_VALUE
+            // a defined Go map, slice, func or float of a binding (P-540: the direct form is reported by [goKeyProblem])
+            goClass(arg)?.let { GoStub.isContainer(it) || GoStub.isValue(it) && gokotlin.backend.codegen.GoScalar.of(arg) != null && !isGoScalarKey(arg) } == true -> UncomparedKey.BY_VALUE
+            else -> null
+        }
+    }
+
+    /** [t] as Kotlin writes it, with its type arguments: `Set<Sq>`, `List<Int?>?`, `(Int) -> String`. */
+    fun typeText(t: IrType): String {
+        val s = t as? IrSimpleType ?: return describe(t)
+        val name = if (isEntry(s)) "Map.Entry" else s.classOrNull?.takeIf { it.isBound }?.owner?.name?.asString() ?: return describe(t)
+        val args = s.arguments.map { (it as? IrTypeProjection)?.type?.let(::typeText) ?: "*" }
+        if (FuncTypes.isFunctionType(s) && args.isNotEmpty()) {
+            val f = (if (FuncTypes.isSuspendType(s)) "suspend " else "") + args.dropLast(1).joinToString(", ", "(", ")") + " -> " + args.last()
+            return if (s.isMarkedNullable()) "($f)?" else f
+        }
+        return name + (if (args.isEmpty()) "" else args.joinToString(", ", "<", ">")) + if (s.isMarkedNullable()) "?" else ""
     }
 
     /** An exception class with an `equals` / `hashCode` of its own ([name] for a message) and the full names of the classes it is below. */

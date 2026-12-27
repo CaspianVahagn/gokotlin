@@ -1,1 +1,1 @@
-widen_nullable_primitive_map.kt:5:18: error: unsupported: a map of kotlin.collections.Map as kotlin.collections.Map (the Go map types differ; copy it with mapValues { })
+widen_nullable_primitive_map.kt:5:18: error: unsupported: a Map<String, Double> as Map<String, Double?> (the Go map types differ; copy it with `mapValues<String, Double, Double?> { it.value }`)

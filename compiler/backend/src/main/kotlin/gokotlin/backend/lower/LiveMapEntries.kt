@@ -13,6 +13,7 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -44,6 +45,7 @@ import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.name.Name
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -68,7 +70,7 @@ internal class MapWrites(private val walked: IrType) {
             override fun visitVariable(declaration: IrVariable) {
                 val init = declaration.initializer
                 // (in the loops of the stdlib only: the user's own `val x = e` is a use of the whole entry)
-                if (value != null && !declaration.isVar && (init is IrGetValue && init.symbol in same || init != null && isMapEntry(init))) {
+                if (value != null && !declaration.isVar && (init is IrGetValue && init.symbol in same || init != null && isEntryOf(init, value))) {
                     same += declaration.symbol
                     if (init !is IrGetValue) init.acceptChildren(this, null)
                 } else super.visitVariable(declaration)
@@ -87,6 +89,14 @@ internal class MapWrites(private val walked: IrType) {
         }
         for (st in body) st.accept(walk, null)
         return found
+    }
+
+    /** `mapEntry(k, v)` of the loop's own [value]: the one of a loop inside this one (a `mapValues` in the lambda of a `mapValues`) is an entry of another map (P-764). */
+    private fun isEntryOf(e: IrExpression, value: IrValueSymbol): Boolean {
+        if (!isMapEntry(e)) return false
+        var v = (e as IrCall).arguments.getOrNull(1)
+        while (v is IrTypeOperatorCall && v.operator == IrTypeOperator.IMPLICIT_CAST) v = v.argument
+        return (v as? IrGetValue)?.symbol == value
     }
 
     fun hasWrite(e: IrElement): Boolean = has(e, ::puts)
@@ -313,6 +323,22 @@ class LiveMapEntries : GoktLowering {
             if (last != null) step = last
             rewrite(rest, stale, v.symbol, { at -> kit.read(k, at) }) { at -> now(at, if (removes) kit.read(step, at) else null) }
             last?.let { rest.add(0, it) }
+            // P-764: the lambda reads them now, and a function of another map in it has variables of the same names, which would hide them there
+            for (d in listOf(k, v)) distinct(owner, d, rest)
+        }
+
+        /** Gives [v] a name of its own where [body] declares another variable of its name. */
+        private fun distinct(owner: IrFunction, v: IrVariable, body: List<IrStatement>) {
+            fun names(of: IrElement, into: HashSet<String>) = of.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) { if (declaration !== v) into += declaration.name.asString(); super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: IrValueParameter) { into += declaration.name.asString(); super.visitValueParameter(declaration) }
+            }, null)
+            val name = v.name.asString()
+            val inner = HashSet<String>().also { for (st in body) names(st, it) }
+            if (name !in inner) return
+            val all = HashSet<String>().also { names(owner, it) }
+            v.name = Name.identifier(generateSequence(1) { it + 1 }.map { "${name}_$it" }.first { it !in all })
         }
 
         /**
@@ -330,14 +356,22 @@ class LiveMapEntries : GoktLowering {
             val lambdas = ArrayList<IrInlinedFunctionBlock>()
             val variables = HashSet<IrValueSymbol>()
             container.accept(object : IrVisitorVoid() {
+                private var inLambda = false
+
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitContainerExpression(expression: IrContainerExpression) {
-                    if (expression is IrInlinedFunctionBlock && !expression.inlinedFunctionFileEntry.name.startsWith("<stdlib>") && writes.hasWrite(expression)) lambdas += expression
+                    if (expression !is IrInlinedFunctionBlock || expression.inlinedFunctionFileEntry.name.startsWith("<stdlib>")) return super.visitContainerExpression(expression)
+                    if (writes.hasWrite(expression)) lambdas += expression
+                    val saved = inLambda
+                    inLambda = true
                     super.visitContainerExpression(expression)
+                    inLambda = saved
                 }
                 override fun visitVariable(declaration: IrVariable) {
                     val type = declaration.type as? IrSimpleType
-                    if (type != null && !type.isMarkedNullable() && type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.collections.Map.Entry") variables += declaration.symbol
+                    // P-764: in a lambda only its parameter and other names of it are entries of this walk, another entry there is one of another map
+                    if (type != null && !type.isMarkedNullable() && type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.collections.Map.Entry" &&
+                        (!inLambda || declaration.initializer?.let { (plain(it) as? IrGetValue)?.symbol in variables } == true)) variables += declaration.symbol
                     super.visitVariable(declaration)
                 }
             }, null)
@@ -369,7 +403,7 @@ class LiveMapEntries : GoktLowering {
                     // P-732: the offsets of the block of a lambda that the stdlib calls are those of the call in the stdlib: the temporary is where the body starts
                     val start = expression.statements.firstOrNull { it !== declaration && it.startOffset >= 0 } ?: expression
                     val kept = entry?.let { e -> writes.beforeRemovals(owner, kit, expression.statements, part(e, 1, start)) { now(e, expression, it) } }
-                    last = kept
+                    if (entry != null) last = kept
                     super.visitContainerExpression(expression)
                     last = saved
                     if (kept != null) expression.statements.add(expression.statements.indexOfFirst { (it as? IrVariable)?.symbol == entry } + 1, kept)

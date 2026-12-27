@@ -47,6 +47,7 @@ import gokotlin.backend.codegen.GoNameRules
 import gokotlin.backend.codegen.HashedCollections
 import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.MutableLists
+import gokotlin.backend.codegen.OwnedMaps
 import gokotlin.backend.codegen.ZeroValues
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.neverChanges
@@ -6571,6 +6572,8 @@ class IrToGo(
             else if (expected != null && userIterableWidens(e.type, expected)) expr(e)?.let { userIterableConv(it, e.type, expected, e) }
             // P-744: a `Result<Int>` where a `Result<Any?>` is expected: Go generics are invariant, so a new one (Kotlin's `Result` has no identity)
             else if (expected != null && resultWidens(e.type, expected)) expr(e)?.let { resultWiden(it, e.type, expected, e) }
+            // P-764: a map of mutable lists where the map of read-only ones is expected: Kotlin's is a view of the same map, Go's a copy where nobody can tell
+            else if (expected != null && mapOfLists(e.type, expected) && literalRetype(e, expected) == null) mapAsLists(e, expected)
             // P-620: any other container of an `S` where the one of a `T` is expected, `S : T` (a map, a set, an array, a class with `out`): two Go types, and a copy would be
             // seen (before the nil interface of a pointer below, whose assertion would panic). A list goes on to the list conversions
             else if (expected != null && boundedContainer(e.type, expected) && !((TypeMapper.isIterable(expected) || TypeMapper.isSliceViewOrNullable(expected)) && (isIterableTable(e.type) ||
@@ -6809,6 +6812,7 @@ class IrToGo(
                 // P-208: a class of the program that implements `Iterable<Sq>` as an `Iterable<Shape>`: the view `rt.WidenIterable` (nil for nil, before the nil interface)
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) ?: g
                 comparatorWidens(from, to) -> comparatorAdapter(g, from, to, at, simple = false) ?: g // P-530
+                mapOfLists(from, to) -> { mapOfListsProblem(at, from, to); g } // P-764
                 boundedContainer(from, to) -> { boundedProblem(at, from, to); g } // P-620
                 boxToIface(from, to) -> TypeMapper.map(to)?.let { boxValueOf(g, it, p) } ?: g // P-226: the value of the box, not the box
                 (TypeMapper.isInterface(to) && !isCollection(from) || TypeMapper.isGoAny(to)) && from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer ->
@@ -6990,13 +6994,8 @@ class IrToGo(
 
         private fun article(s: String) = (if (s.firstOrNull()?.lowercaseChar()?.let { it in "aeiou" } == true) "an " else "a ") + s
 
-        /** [t] as a diagnostic names it, with its type arguments: `Set<Sq>`, `List<Int?>?` (P-201). */
-        private fun typeText(t: IrType): String {
-            val s = t as? IrSimpleType ?: return TypeMapper.describe(t)
-            val name = s.classOrNull?.takeIf { it.isBound }?.owner?.name?.asString() ?: return TypeMapper.describe(t)
-            val args = s.arguments.map { (it as? IrTypeProjection)?.type?.let(::typeText) ?: "*" }
-            return name + (if (args.isEmpty()) "" else args.joinToString(", ", "<", ">")) + if (s.isMarkedNullable()) "?" else ""
-        }
+        /** [t] as a diagnostic names it ([TypeMapper.typeText], P-201). */
+        private fun typeText(t: IrType): String = TypeMapper.typeText(t)
 
         /**
          * The function [e] as the function type [expected], whose Go type differs: the adapter closure `func() Shape { return f() }` that converts the arguments (a
@@ -7258,7 +7257,9 @@ class IrToGo(
             if (!TypeMapper.isSliceViewOrNullable(to)) return false
             val a = listElem(from) ?: return false
             val b = listElem(to) ?: return false
-            if (a == b || mentionsTypeParam(a) || mentionsTypeParam(b)) return false // a type parameter of a library function is not a Go type that differs
+            if (a == b) return false
+            // a type parameter of a library function is not a Go type that differs; the ones of the declaration are (P-764: a `MutableList<MutableList<V>>` as a `List<List<V>>`)
+            if ((mentionsTypeParam(a) || mentionsTypeParam(b)) && !(sameTypeParams(a, b) && (TypeMapper.isMutableListOrNullable(a) || TypeMapper.isSliceViewOrNullable(a) || mapWidens(a, b)))) return false
             val ga = TypeMapper.map(a) ?: return false
             val gb = TypeMapper.map(b) ?: return false
             return ga != gb
@@ -7291,10 +7292,65 @@ class IrToGo(
         /** True when the map [from] is used as a map type [to] whose Go map type differs (`map[string]float64` as `map[string]*float64`). */
         private fun mapWidens(from: IrType, to: IrType): Boolean {
             val fq = { t: IrType -> t.classFqName?.asString()?.removePrefix("kotlin.collections.")?.takeIf { it == "Map" || it == "MutableMap" } }
-            if (fq(from) == null || fq(to) == null || mentionsTypeParam(from) || mentionsTypeParam(to)) return false
+            if (fq(from) == null || fq(to) == null) return false
+            if ((mentionsTypeParam(from) || mentionsTypeParam(to)) && !sameTypeParams(from, to)) return false
             val a = TypeMapper.map(from) ?: return false
             val b = TypeMapper.map(to) ?: return false
             return a != b
+        }
+
+        /** P-764: true when [to] names type parameters and [from] names every one of them: they are the ones of the declaration, not of a library function whose type was not substituted. */
+        private fun sameTypeParams(from: IrType, to: IrType): Boolean {
+            fun params(t: IrType): Set<IrTypeParameter> = TypeMapper.typeParameter(t)?.let { setOf(it) } ?: (t as? IrSimpleType)?.arguments.orEmpty().flatMapTo(LinkedHashSet()) { a -> (a as? IrTypeProjection)?.type?.let(::params).orEmpty() }
+            return params(to).let { it.isNotEmpty() && params(from).containsAll(it) }
+        }
+
+        /** P-764: the reads of local maps that [mapAsLists] may copy; made when the first map of this file asks for it. */
+        private val ownedMaps by lazy {
+            OwnedMaps(file, ::mapOfLists) { c, i -> c.symbol.owner.let { f -> f.parameters.getOrNull(i)?.type?.let { TypeMapper.instantiate(it, substitution(c, f)) } } }
+        }
+
+        /**
+         * P-764: true when the map [from] is used as the map [to] and their Go types differ because the lists in it are mutable: a `MutableMap<K, MutableList<V>>` as a
+         * `Map<K, List<V>>` (also as one of `Collection<V>` or `Iterable<V>`), or a map of such maps.
+         */
+        private fun mapOfLists(from: IrType, to: IrType): Boolean {
+            if (!mapWidens(from, to)) return false
+            val a = typeArgOf(from, 1) ?: return false
+            val b = typeArgOf(to, 1) ?: return false
+            if (a.isMarkedNullable() && !b.isMarkedNullable()) return false
+            if (TypeMapper.isMap(a.makeNotNull())) return mapOfLists(a, b)
+            if (!TypeMapper.isMutableListOrNullable(a) || !(TypeMapper.isSliceViewOrNullable(b) || TypeMapper.isIterable(b))) return false
+            return listElem(a)?.let { x -> listElem(b)?.let { y -> TypeMapper.map(x) == TypeMapper.map(y) || !mentionsTypeParam(y) && !elementWidenProblem(x, y) } } == true
+        }
+
+        /** P-764: the map [e] of mutable lists as the map [expected] of read-only ones: a copy where [OwnedMaps] says that it is as good as Kotlin's view, else a diagnostic. */
+        private fun mapAsLists(e: IrExpression, expected: IrType): GoExpr? {
+            var read = e
+            while (read is IrTypeOperatorCall && read.operator == IrTypeOperator.IMPLICIT_CAST) read = read.argument
+            if (read !is IrGetValue || !ownedMaps.isCopy(read)) { mapOfListsProblem(e, e.type, expected); return null }
+            return expr(e)?.let { mapCopy(it, e.type, expected, e) }
+        }
+
+        /** P-764: `rt.MapOfLists(g)`, or `rt.MapValues(g, func(v ..) .. { .. })` where a value is no plain list; the `rt.HashMap` ones of a hashed map. */
+        private fun mapCopy(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr? {
+            val p = pos(at)
+            val hashed = if (TypeMapper.isHashed(from)) "Hash" else ""
+            val rt = { name: String -> Selector(Ident(imports.use(Templates.RT)), hashed + name) }
+            val a = typeArgOf(from, 1) ?: return null
+            val b = typeArgOf(to, 1) ?: return null
+            if (TypeMapper.isMutableList(a) && TypeMapper.isSliceViewOrNullable(b) && TypeMapper.map(listElem(a)!!) == TypeMapper.map(listElem(b)!!)) return Call(rt("MapOfLists"), listOf(g), pos = p)
+            val ga = goType(at, a) ?: return null
+            val gb = goType(at, b) ?: return null
+            val v = Ident("v", p)
+            val value = if (TypeMapper.isMap(a.makeNotNull())) mapCopy(v, a, b, at) else listConv(v, a, b, at)
+            return Call(rt("MapValues"), listOf(g, FuncLit(Signature(listOf(Param("v", ga)), listOf(Param(null, gb))), Block(listOf(Return(listOf(value ?: return null), p)), p), p)), pos = p)
+        }
+
+        /** P-764: the diagnostic of [mapOfLists] where a copy could be told from Kotlin's view. */
+        private fun mapOfListsProblem(at: IrElement, from: IrType, to: IrType) {
+            unsupported(at, "${article(typeText(from))} as ${typeText(to)}: in Kotlin that is the same map, which shows every later change; in Go it is a copy, made only of a local map " +
+                "that nothing else holds and nothing changes afterwards. Make the copy yourself: ${copyText(from, to, if (from.isMarkedNullable()) "m?" else "m")?.let { "`$it`" } ?: "build a map of the expected type"}")
         }
 
         /** True when the list [from] of `T` is used as a list of `T?` where Go's `T?` is a pointer (`[]float64` as `[]*float64`): `rt.PtrList` (P-122, Q478). */
@@ -7369,11 +7425,35 @@ class IrToGo(
          */
         private fun elementWidenProblem(a: IrType, b: IrType): Boolean =
             TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || resultWidens(a, b) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) ||
+                TypeMapper.isMutableListOrNullable(a) && sameTypeParams(a, b) && TypeMapper.map(a) != TypeMapper.map(b) || // P-764, as [collectionHole] without type parameters
                 (mentionsTypeParam(a) && !mentionsTypeParam(b) && TypeMapper.map(a) != TypeMapper.map(b) && !typeParamWidens(a, b))
 
         /** The diagnostic of a map [from] used as the map type [to] whose Go map type differs ([mapWidens]): a map is not copied implicitly (P-122, Q212). */
         private fun mapWidenProblem(at: IrElement, from: IrType, to: IrType) =
-            unsupported(at, noResults(to) ?: "a map of ${TypeMapper.describe(from)} as ${TypeMapper.describe(to)} (the Go map types differ; copy it with mapValues { })")
+            unsupported(at, noResults(to) ?: "${article(typeText(from))} as ${typeText(to)} (the Go map types differ; ${mapCopyText(from, to)})")
+
+        /** The copy that a program writes itself for the map [from] as the map [to]. */
+        private fun mapCopyText(from: IrType, to: IrType): String {
+            copyText(from, to, if (from.isMarkedNullable()) "m?" else "m")?.let { return "copy it with `$it`" }
+            val (k, a, b) = listOf(typeArgOf(from, 0), typeArgOf(from, 1), typeArgOf(to, 1)).map { it?.let(::typeText) ?: return "build a map of the expected type" }
+            return "copy it with `mapValues<$k, $a, $b> { it.value }`"
+        }
+
+        /** What a program writes to copy the map or list [name] of the type [from] as a [to], down to the lists in it: `m.mapValues { it.value.toList() }`; null where that needs more than copies. */
+        private fun copyText(from: IrType, to: IrType, name: String): String? {
+            if (TypeMapper.map(from) == TypeMapper.map(to)) return name.removeSuffix("?")
+            if (TypeMapper.isMap(from.makeNotNull()) && TypeMapper.isMap(to.makeNotNull())) {
+                val a = typeArgOf(from, 1) ?: return null
+                val value = if (a.isMarkedNullable()) "?" else ""
+                if (TypeMapper.isMap(a.makeNotNull())) return copyText(a, typeArgOf(to, 1) ?: return null, "v$value")?.let { "$name.mapValues { (_, v) -> $it }" }
+                return copyText(a, typeArgOf(to, 1) ?: return null, "it.value$value")?.let { "$name.mapValues { $it }" }
+            }
+            if (!TypeMapper.isMutableListOrNullable(from) && !TypeMapper.isSliceViewOrNullable(from) || !TypeMapper.isSliceViewOrNullable(to) && !TypeMapper.isIterable(to)) return null
+            val a = listElem(from) ?: return null
+            val b = listElem(to) ?: return null
+            if (TypeMapper.map(a) == TypeMapper.map(b)) return "$name.toList()"
+            return copyText(a, b, if (a.isMarkedNullable()) "it?" else "it")?.let { "$name.map { $it }" }
+        }
 
         /**
          * The tuple [e] as the tuple of the wider type arguments of [expected] (S3-27, Q125, P-192). Kotlin's `Pair<out A, out B>` is covariant, Go's generic type is not, so this
@@ -7381,9 +7461,9 @@ class IrToGo(
          * any other tuple is converted by [tupleConv].
          */
         private fun tupleWiden(e: IrExpression, expected: IrType): GoExpr? {
-            if (tupleCollectionProblem(e, e.type, expected)) return null
             val parts = tupleParts(expected)
             val maker = (e as? IrFunctionAccessExpression)?.takeIf { c -> isKotlinTupleMaker(c.symbol.owner) && c.arguments.size == parts?.size && c.arguments.none { it == null } }
+            if (tupleCollectionProblem(e, e.type, expected, maker)) return null
             if (maker != null) return tupleLiteral(maker, expected, parts!!)
             val x = expr(e) ?: return null
             return tupleConv(x, e.type, expected, e)
@@ -7394,17 +7474,19 @@ class IrToGo(
          * another element type (`[]*Tick` as `[]Msg`) does not pass, no Go compile error but a panic. The same for a map whose Go map type differs (P-194, Q542:
          * `map[string]float64` as `map[string]*float64`), as for a single map value ([mapWidens], P-122), and for any other collection component of another Go type
          * (a `MutableList` as a `List`, a `List` as an `Iterable`, a `Set` of other elements): only `Any` takes every collection as it is (a class of the user's code that
-         * implements `Iterable` is no collection here: its pointer passes the assertion to the interface). Reported at [at]; true when it was.
+         * implements `Iterable` is no collection here: its pointer passes the assertion to the interface). Reported at [at]; true when it was. A map of mutable lists
+         * written in the [literal] is converted or reported by itself (P-764, [mapAsLists]).
          */
-        private fun tupleCollectionProblem(at: IrElement, from: IrType, to: IrType): Boolean {
+        private fun tupleCollectionProblem(at: IrElement, from: IrType, to: IrType, literal: IrFunctionAccessExpression? = null): Boolean {
             fun collection(t: IrType) = TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isMutableListOrNullable(t) || TypeMapper.isMap(t) || TypeMapper.isSet(t) || TypeMapper.isIterable(t)
-            fun problem(a: IrType, b: IrType): String? {
+            fun problem(a: IrType, b: IrType, literal: IrFunctionAccessExpression? = null): String? {
                 val fs = tupleParts(a) ?: return null
                 val ts = tupleParts(b) ?: return null
                 if (fs.size != ts.size) return null
                 for (i in fs.indices) {
                     val f = fs[i]
                     val t = ts[i]
+                    if (literal != null && mapOfLists(f, t)) continue
                     if (!TypeMapper.isTuple(f) && boundedContainer(f, t)) return "the ${typeText(f)} inside the tuple has another Go type than ${typeText(t)} (`S : T`)" // P-620
                     if (listWidens(f, t)) return "list"
                     if (mapWidens(f, t)) return "map"
@@ -7415,7 +7497,7 @@ class IrToGo(
                 }
                 return null
             }
-            val kind = problem(from, to) ?: return false
+            val kind = problem(from, to, literal) ?: return false
             val what = "${TypeMapper.describe(from)} as ${TypeMapper.describe(to)}"
             when (kind) {
                 "list" -> unsupported(at, "$what: the list inside the tuple has another Go element type (build it with the target type, `listOf<...>(...)` or `map { }`; Q471)")

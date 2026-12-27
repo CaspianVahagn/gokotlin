@@ -8,7 +8,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * P-741 / P-755: a program that is compiled against a library header gets the refusals of a generic key: the header names the type parameters that the dropped
+ * P-741 / P-755 / P-756: a program that is compiled against a library header gets the refusals of a generic key: the header names the type parameters that the dropped
  * bodies use as keys (`keys=`) and the exception classes with an `equals` of their own (`ownEquals=`), the private and local ones included.
  */
 class LibraryGenericKeyTest {
@@ -38,6 +38,8 @@ class LibraryGenericKeyTest {
             println(count<Any>(listOf(1, 2)))
             println(handedOn<Exception>(listOf(hidden(), hidden())))
             println(count<IllegalArgumentException>(listOf(IllegalArgumentException())))
+            println(count(listOf(mutableListOf(1), mutableListOf(1))))
+            println(handedOn(listOf(setOf(1), setOf(1))))
         }
     """.trimIndent() + "\n"
 
@@ -61,5 +63,8 @@ class LibraryGenericKeyTest {
         assertTrue("App.kt:9:13: error: unsupported: `T` of `handedOn` is `Exception` here" in all && "the exception class `Hidden`" in all, all)
         // no class below IllegalArgumentException has an equals of its own
         assertTrue("App.kt:10:" !in all, all)
+        // P-756
+        assertTrue("App.kt:11:13: error: unsupported: `T` of `count` is `MutableList<Int>` here" in all, all)
+        assertTrue("App.kt:12:13: error: unsupported: `T` of `handedOn` is `Set<Int>` here" in all, all)
     }
 }

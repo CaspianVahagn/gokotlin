@@ -1,7 +1,7 @@
 result_widened_unsupported.kt:16:10: error: unsupported: a Result<Pair<Int, Int>> as Result<Pair<Any, Any>> (the Go types of the values differ; write `.map<Pair<Any, Any>, Pair<Int, Int>> { it }`)
 result_widened_unsupported.kt:18:10: error: unsupported: a Result<List<Int>> as Result<List<Any>> (the Go types of the values differ; write `.map<List<Any>, List<Int>> { it }`)
 result_widened_unsupported.kt:20:12: error: unsupported: a Result<Result<Int>> as Result<Result<Any>> (the Go types of the values differ; write `.map<Result<Any>, Result<Int>> { it }`)
-result_widened_unsupported.kt:22:14: error: unsupported: a Result<Function0<Int>> as Result<Function0<Any>> (the Go types of the values differ; write `.map<Function0<Any>, Function0<Int>> { it }`)
+result_widened_unsupported.kt:22:14: error: unsupported: a Result<() -> Int> as Result<() -> Any> (the Go types of the values differ; write `.map<() -> Any, () -> Int> { it }`)
 result_widened_unsupported.kt:24:9: error: unsupported: a Result<Map<String, Int>> as Result<Map<String, Any>> (the Go types of the values differ; write `.map<Map<String, Any>, Map<String, Int>> { it }`)
 result_widened_unsupported.kt:25:18: error: unsupported: a Result<Pair<Int, Int>> as Result<Pair<Any, Any>> (the Go types of the values differ; write `.map<Pair<Any, Any>, Pair<Int, Int>> { it }`)
 result_widened_unsupported.kt:31:13: error: unsupported: a Result<Pair<Any, Any>> as Result<Pair<Int, Int>> (the Go types of the values differ; give the new value a `val` of its own instead of assigning the variable)

@@ -1,1 +1,1 @@
-sequences_widened_unsupported.kt:4:10: error: unsupported: a map of kotlin.collections.Map as kotlin.collections.Map (the Go map types differ; copy it with mapValues { })
+sequences_widened_unsupported.kt:4:10: error: unsupported: a Map<String, Int> as Map<String, Any> (the Go map types differ; copy it with `mapValues<String, Int, Any> { it.value }`)
