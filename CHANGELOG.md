@@ -24,6 +24,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-737 (**silently wrong**): a cast of a `null` of a final class type: `null as Any?`, `as? Any`, `as? I` was not `== null` afterwards, `null as F` (from `F?`) did not throw, `null as G?` threw a ClassCastException. The same for nullable enums and value classes.
+- P-737: `x is F` / `!is` / `when` branches of a `F?` (final class, `StringBuilder`, `Regex`, `Random`, `Segment?` value class), and `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` to itself or to another class, were refused.
+- P-733: `Result.success(null)` or `Result.success(1)` where a `Result<T?>` or `Result<Any?>` is expected was Go that does not compile.
+- P-742 (**silently wrong**): a branch of `when (x)` with `is Comparable<*>`, a generic interface with `*` (`is Source<*>`), an array (`is IntArray` was true for a `List<Int>`) or `is AutoCloseable` (true for any class with a `close()`) was true for values that are none. It is the diagnostic that `x is T` gives now. `when (s)` of a `String`, enum or value class with such a branch was Go that did not compile.
 - P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
 - P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.
 - P-743: the message for a type test or cast that is not supported says in Kotlin's terms what cannot be tested and what to write instead (was `instanceof from ... (...; S3-08)`).

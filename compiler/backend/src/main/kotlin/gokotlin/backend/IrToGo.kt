@@ -1592,6 +1592,8 @@ class IrToGo(
                         if (classes > 0 && v.symbol in optCandidates) inClass += v.symbol else values += v.symbol
                         return
                     }
+                    // P-737: `x is X` of such a local is the null test, `ok`
+                    if (v != null && v.symbol in optCandidates && classes == 0 && isFinalNullTest(expression)) { tests += v.symbol; return }
                     super.visitTypeOperator(expression)
                 }
                 override fun visitCall(expression: IrCall) {
@@ -3466,6 +3468,8 @@ class IrToGo(
                 isTypedNil(t) -> nilOrAny(g, t)
                 t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer -> Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = g.pos)
                 (TypeMapper.userClass(t) != null || TypeMapper.isIdentityStdlib(t)) && TypeMapper.map(t) is GoType.Pointer -> Conversion(GoType.Any(), g, g.pos)
+                // P-742: `when (s: String) { is Comparable<*> -> }`, an enum or value class subject: Go switches on interfaces only
+                !t.isMarkedNullable() && (TypeMapper.isPrimitive(t) || TypeMapper.isEnum(t) || TypeMapper.userClass(t)?.isValue == true) -> Conversion(GoType.Any(), g, g.pos)
                 else -> g
             }
         }
@@ -3679,8 +3683,8 @@ class IrToGo(
                 // P-352: `is Number` is the case of every Go type a number has (`case int8, int16, int, int64, float32, float64:`); a case of several types binds the
                 // subject's `any`, which is what a `Number` is, so the branch reads the subject as it is (no narrowing)
                 if (c is IrTypeOperatorCall && TypeMapper.isNumber(tested)) { out += TypeMapper.numberGoTypes(); return true }
-                // P-743: a target without a Go type is a test that is not supported, not only a type that is not
-                if (c is IrTypeOperatorCall && TypeMapper.map(tested) == null) { unsupported(c, typeOperatorProblem(c)); return false }
+                // P-743: a target without a Go type is a test that is not supported, not only a type that is not; P-742: so is one whose case would take more than Kotlin's test
+                if (c is IrTypeOperatorCall && (TypeMapper.map(tested) == null || !exactCase(arg.type, tested))) { unsupported(c, typeOperatorProblem(c)); return false }
                 val t = goType(c, tested) ?: return false
                 out += t
                 return true
@@ -3742,6 +3746,18 @@ class IrToGo(
             }
             val used = uses.any { it.used }
             return TypeSwitch(bind = if (used) bind else null, x = x, cases = cases, pos = pos(w))
+        }
+
+        /**
+         * P-742 (ADR-0068): false when `case T:` takes values that Kotlin's `is T` does not, and the static type of the subject does not rule them out: `T` is
+         * Go's `any` without being `Any` (`Comparable<*>`, an erased generic interface), an array (its slice is that of a list too) or `AutoCloseable` / `Closeable`
+         * (Go interfaces that every class with a `close()` satisfies). `ByteArray` is supported (P-235).
+         */
+        private fun exactCase(subject: IrType, t: IrType): Boolean {
+            val fq = TypeMapper.fqName(t) ?: return true
+            val wider = TypeMapper.isGoAny(t) && !TypeMapper.isAny(t) || Builtins.isArrayClass(fq) && !isByteArray(t) || fq == "kotlin.AutoCloseable" || fq == "kotlin.Closeable"
+            // an array subject is a slice, which Go cannot switch on
+            return !wider || !Builtins.isArrayClass(fq) && t.classOrNull?.let { subject.isSubtypeOfClass(it) } == true
         }
 
         private fun IrExpression.isTrueConst(): Boolean = this is IrConst && value == true
@@ -3918,7 +3934,7 @@ class IrToGo(
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isAny(e.typeOperand) && !e.typeOperand.isMarkedNullable() && arg.type.isMarkedNullable() && TypeMapper.isNilable(arg.type) &&
                 !TypeMapper.isBoxed(arg.type) && !TypeMapper.isOpt(arg.type) && !TypeMapper.isTypeParam(arg.type)) return expr(arg)
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand) && !TypeMapper.hasErasedInterface(e.typeOperand)) {
-                unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a use-site variant generic class (`Box<in X>`) is erased to `any`, Go cannot test for it (cast to a concrete instantiation or use `Box<*>`, ADR-0021)"); return null
+                unsupported(e, typeOperatorProblem(e)); return null
             }
             // `x is Pair<*, *>` (S3-27): Kotlin erases the type arguments of a tuple too, so the test is the class: the marker method of rt (rt/tuples.go)
             if ((e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) && TypeMapper.isTuple(e.typeOperand)) {
@@ -3934,6 +3950,8 @@ class IrToGo(
             if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
             // P-184 (Q517): an operand of a primitive or `String` type, a box of one, or `null` (a reified cast after inlining): the static types decide
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && !TypeMapper.isTypeParam(e.typeOperand)) valueOperand(arg)?.let { return valueOperandOperator(e, it) }
+            // P-737: `as` / `as?` of an operand of a final class that the types decide, and that is refused or wrong as a run-time cast
+            if (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) finalClassCast(e)?.let { return it.expr }
             // P-352: `is Number`, `as Number`, `as? Number` and the smart cast to `Number` of an `Any`, an interface value or a type parameter: the rt tests and casts of rt/number.go
             if (TypeMapper.isNumber(e.typeOperand)) {
                 val x = castOperand(arg, expr(arg) ?: return null, e.typeOperand)
@@ -4026,8 +4044,11 @@ class IrToGo(
          * (nil for null, as an upcast writes it). Anything else is reported.
          */
         private fun upcastToAny(e: IrTypeOperatorCall): GoExpr? {
-            if (!TypeMapper.isAny(e.typeOperand)) { unsupported(e, typeOperatorProblem(e)); return null }
             val arg = e.argument
+            if (!TypeMapper.isAny(e.typeOperand)) {
+                finalNullTest(e)?.let { return it.expr }
+                unsupported(e, typeOperatorProblem(e)); return null
+            }
             if (e.operator == IrTypeOperator.IMPLICIT_CAST) return exprAs(arg, e.typeOperand.makeNullable())
             return operandOfAny(e) { exprAs(arg, e.typeOperand.makeNullable()) }
         }
@@ -4142,6 +4163,89 @@ class IrToGo(
             }
         }
 
+        /** The operand and target of [e] where the static types say whether the one is the other: see [FinalOperand]. */
+        private fun finalOperand(e: IrTypeOperatorCall): FinalOperand? {
+            val from = e.argument.type.makeNotNull()
+            val to = e.typeOperand.makeNotNull()
+            if (TypeMapper.isTypeParam(e.typeOperand) || TypeMapper.isAny(to)) return null
+            val operand = TypeMapper.userClass(from)?.takeIf { it.modality == Modality.FINAL }
+            if (operand == null && !TypeMapper.isIdentityStdlib(from)) return null
+            val target = TypeMapper.userClass(to)
+            if (target == null && !TypeMapper.isIdentityStdlib(to)) return null
+            val same = if (operand != null) operand == target else TypeMapper.fqName(from) == TypeMapper.fqName(to)
+            return FinalOperand(same, same || operand != null && target != null && isSubclass(operand, target))
+        }
+
+        /** True where the answer of [e] is that of a comparison of its operand with null ([finalNullTest]). */
+        private fun isFinalNullTest(e: IrTypeOperatorCall): Boolean =
+            (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) && e.argument.type.isMarkedNullable() &&
+                finalOperand(e)?.let { it.holds != e.typeOperand.isMarkedNullable() } == true
+
+        /**
+         * P-737: `x is F` / `x !is F` of a `x: F?` of a final class is the test for null, `x != nil` (of an interface above `F` too); of a class that `F` is not
+         * (`is G?` of a reified `T`), `x == nil`. A constant answer is [staticAnswer]'s. It is reached only where no run-time test is made (a `when` that is a type switch
+         * keeps its cases).
+         */
+        private fun finalNullTest(e: IrTypeOperatorCall): Decided? {
+            if (!isFinalNullTest(e)) return null
+            val op = if (finalOperand(e)!!.holds == (e.operator == IrTypeOperator.INSTANCEOF)) "!=" else "=="
+            (e.argument as? IrGetValue)?.let { splitLookups[it.symbol]?.flag }?.let { ok -> return Decided(Ident(ok, pos(e)).let { if (op == "!=") it else Unary("!", it, pos(e)) }) }
+            val x = expr(e.argument) ?: return Decided(null)
+            if (TypeMapper.isOpt(e.argument.type)) return Decided(Call(Selector(x, "IsNull", pos(e)), pos = pos(e)).let { if (op == "==") it else Unary("!", it, pos(e)) })
+            return Decided(Binary(op, x, Ident("nil", pos(e)), pos(e)))
+        }
+
+        /**
+         * P-737: `as` / `as?` of an operand of a final class. A class that it is an instance of gives the value (`x!!` for `F? as F`); another class gives null or the
+         * ClassCastException. A nullable class reference is never converted to `any` as it is: Go's typed nil is not nil, so `null as G?` would fail and `null as F`
+         * would pass. Null (not decided here) for the casts whose run-time form is right.
+         */
+        private fun finalClassCast(e: IrTypeOperatorCall): Decided? {
+            val arg = e.argument
+            val nullable = arg.type.isMarkedNullable()
+            val target = e.typeOperand.makeNotNull()
+            val toAny = TypeMapper.isAny(target)
+            val from = arg.type.makeNotNull()
+            val program = TypeMapper.userClass(from)?.takeIf { it.modality == Modality.FINAL } != null
+            if (!program && !TypeMapper.isIdentityStdlib(from)) return null
+            // an exception and an erased generic class are Go interfaces, where null is nil and an assertion says it
+            if (TypeMapper.isInterface(from)) return null
+            val decided = finalOperand(e)
+            if (!toAny && decided == null) return null
+            // another instantiation of the same generic class is another Go type, so that the assertion stays, as for another class
+            val holds = toAny || decided!!.holds && !(decided.sameClass && TypeMapper.map(from) != TypeMapper.map(target))
+            val safe = e.operator == IrTypeOperator.SAFE_CAST
+            val wide = if (safe) target.makeNullable() else e.typeOperand
+            val p = pos(e)
+            if (!nullable) return if (!program && holds && !toAny) Decided(exprAs(arg, wide)) else null
+            if (!holds) {
+                // `as?` fails the assertion on a typed nil too, which is null; `as` needs the nil interface for null
+                if (safe) return null
+                val g = expr(arg) ?: return Decided(null)
+                val rt = Ident(imports.use(Templates.RT))
+                val x = if (TypeMapper.isBoxed(arg.type)) Call(Selector(rt, "AnyOrNil"), listOf(g), pos = p)
+                    else Call(Selector(rt, "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = p)
+                val goT = TypeMapper.map(target) ?: return null
+                return Decided(Call(Selector(rt, if (e.typeOperand.isMarkedNullable()) "AsOrNilCast" else "As"),
+                    listOf(x, BasicLit.string(TypeMapper.describe(target), p)), targs = listOf(goT), pos = p))
+            }
+            if (wide.isMarkedNullable()) {
+                // `rt.AsOrNil[*F](x)` of a class of the program gives the value, typed nil included
+                val reference = program && !toAny && decided!!.sameClass && TypeMapper.map(from) is GoType.Pointer && TypeMapper.userClass(from)?.let { it.kind == ClassKind.CLASS && !it.isValue } == true
+                return if (reference) null else Decided(exprAs(arg, wide))
+            }
+            // `F? as F`, `F? as I`, `F? as Any`: the NullPointerException of `x!!`
+            val value = exprAs(arg, if (toAny || !decided!!.sameClass) wide.makeNullable() else arg.type) ?: return Decided(null)
+            val rt = Ident(imports.use(Templates.RT))
+            if (!toAny && decided!!.sameClass) {
+                return Decided(when {
+                    TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(value), pos = p)
+                    else -> Call(Selector(rt, notNilHelper(arg.type)), listOf(value), pos = p)
+                })
+            }
+            return Decided(Call(Selector(rt, if (toAny) "NotNil" else "NotNilIface"), listOf(value), pos = p))
+        }
+
         /**
          * `x is T` / `x !is T` whose static operand type is a user class (S3-21, Q110). A subtype of `T` is an instance (the operand is not null), and
          * a final class that is not a subtype of `T` is never one, so the answer is a constant. An operand that is not a constant, an object or an enum
@@ -4177,6 +4281,10 @@ class IrToGo(
             GoClassCast.of(e)?.let { c ->
                 if (c.unknown || e.argument.type.isMarkedNullable() && e.typeOperand.isMarkedNullable() != c.holds) return null
                 return c.holds == (e.operator == IrTypeOperator.INSTANCEOF)
+            }
+            // P-737: a `F?` of a final class `F` where null does not matter: `is F?` is true, `is G` of an unrelated class false
+            finalOperand(e)?.takeIf { e.argument.type.isMarkedNullable() }?.let { f ->
+                return if (f.holds == e.typeOperand.isMarkedNullable()) f.holds == (e.operator == IrTypeOperator.INSTANCEOF) else null
             }
             val operand = TypeMapper.userClass(e.argument.type) ?: return null
             if (e.argument.type.isMarkedNullable()) return null
@@ -4420,7 +4528,7 @@ class IrToGo(
         private fun operatorTarget(e: IrTypeOperatorCall): GoType? {
             val operand = e.argument.type
             // P-157: a cast (not a test or a smart cast) of a value whose static type is a class of the program asserts on it as an `any` (a reified `T` inlined with an unrelated operand type)
-            val classOperand = (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && TypeMapper.userClass(operand) != null
+            val classOperand = (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && (TypeMapper.userClass(operand) != null || TypeMapper.isIdentityStdlib(operand.makeNotNull()))
             // P-184: a primitive, a box of one or `null` cast to (or tested for) a type parameter is asserted on as an `any` ([castOperand]); other targets are [valueOperandOperator]'s
             val valueToTypeParam = e.operator != IrTypeOperator.IMPLICIT_CAST && valueOperand(e.argument) != null && TypeMapper.isTypeParam(e.typeOperand)
             // P-207: an operand whose Go type is `any` is tested like an `Any`'s, whatever Kotlin type it stands for (`Comparable<*>`, the value type of a mixed literal):
@@ -4632,11 +4740,17 @@ class IrToGo(
                     "a cast can name a `List`, `Collection`, `Set` or `Map` (also mutable) with type arguments without `*`, `in` or `out`, such as `as List<Int>`. Cast to one of them, or declare the value with the type you need"
                 else "$noun has no type of its own at run time in Go. Declare the value with the type you need, or $sealed"
             }
+            if (TypeMapper.userClass(target) != null && TypeMapper.isErased(target))
+                return "`${written(target).substringBefore('<')}` is generic, and Go cannot test for it with `*`, `in` or `out`. Test for a class that implements it, or declare the value with the type you need"
             if (FuncTypes.isFunctionType(target)) return "a function cannot be told apart by its type at run time. Declare the value with that function type, or wrap it in a class of your own and test for the class"
             val enum = TypeMapper.userClass(target)?.takeIf { it.kind == ClassKind.ENUM_CLASS }
             if (enum != null) {
                 val entry = enum.declarations.filterIsInstance<IrEnumEntry>().firstOrNull()?.name?.asString()
-                return "an enum is a plain number in Go, and this test or cast of it is not supported. Declare the value as `${written(target)}`" + (entry?.let { ", or compare it with an entry (`== ${written(target).substringBefore('<')}.$it`)" } ?: "")
+                // the value read in an `is Color?` branch of such a `when`
+                if (e.operator == IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable())
+                    return "an enum is a plain number in Go, and a value cannot be read as `${written(e.typeOperand)}` after this test. Test for `is ${written(target)}` and leave `null` to the `else`"
+                return "an enum is a plain number in Go, and outside a `when` this test or cast of it is not supported. Test for it in a `when (x)` whose branches are all `is` tests " +
+                    "(`is ${written(target)} ->`), declare the value as `${written(target)}`" + (entry?.let { ", or compare it with an entry (`== ${written(target).substringBefore('<')}.$it`)" } ?: "")
             }
             return when (fq) {
                 "kotlin.Pair", "kotlin.Triple", "kotlin.collections.Map.Entry" -> {
@@ -9298,3 +9412,9 @@ private class ErrorCatch(val c: IrCatch, val kind: String, val type: GoType, val
  * Kotlin types of the components.
  */
 private class PairTargets(val lhs: List<String>, val flag: String?, val form: PairResults.Form, val types: List<IrType>)
+
+/** P-737: the operand of a type operator is of a final class (of the program, or a stdlib class with identity) and the target a class: whether each value of it is an instance. */
+private class FinalOperand(val sameClass: Boolean, val holds: Boolean)
+
+/** P-737: the Go of a type operator that the static types decide; [expr] is null when an error was reported. */
+private class Decided(val expr: GoExpr?)
