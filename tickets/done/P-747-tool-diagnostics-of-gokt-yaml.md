@@ -22,5 +22,12 @@ Found by the docs check of 2026-12-27.
 - out: new features of dependencies
 
 ## Acceptance criteria
-- [ ] A test per message; the way out named in 2 works in a small project
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] A test per message; the way out named in 2 works in a small project
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `gokt doctor` loads `gokt.yaml` (an ERROR finding, exit 1); the unlisted-library hint names `module: <module>@v0.0.0` and says that the project keeps its `path:`; `api-check` help (CLI, launcher, Gradle task text, docs/ide.md) says that additions fail with `--strict`.
+- Deviations from ticket/spec: none
+- Findings / open questions added: none
+- Verification: ReadinessTest, LibraryBuildTest, LauncherTableTest, launcherCheck; the hint followed in a small project (app, lib, core) builds and runs: pass

@@ -4,6 +4,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-746 to P-749)
+
+- P-746 (**silently wrong**): data that a Go `Read`, `ReadAt`, `ReadString`, `ReadBytes` or `ReadSlice` returns together with `io.EOF` was lost where the stub's parameter is nullable (`read(p: ByteArray?)`, a package whose API does not name `io`): the call threw `GoError: EOF` instead ([ADR-0054](docs/adr/0054-go-read-data-with-eof.md)).
+- P-749: a Go `error` held as `Any` printed `NumError@<hash>` (`println(e.err)`, a template, `toString()`, lists, data classes); it prints its `Error()`. A value with a `String()` still prints that; an exception keeps Kotlin's text.
+- P-748: `@file:GoExternalTest` on a test of the `main` package is one error at the annotation, also when the test uses nothing of `main` (was accepted as `package main_test`, or refused without a position).
+- P-747: `gokt doctor` reports a `gokt.yaml` that a build stops at (was `ok ... present`, exit 0); the hint for a library that does not list another one names a `module:` entry, which a library can use (a `path:` there is refused); the help of `api-check` says that additions fail only with `--strict`.
+
 ### Changed
 
 - **Breaking** (the Go API of a library) P-645: a companion value that only constructs an object from constants (`companion object { val UP = Vec(0.0, 1.0) }`) is the package variable `VecUp`, not the function `VecUp()` with an initialisation check at every read ([ADR-0017](docs/adr/0017-class-model-gaps.md), amendment). A companion with an initialiser that runs code stays lazy.

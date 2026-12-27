@@ -1,10 +1,12 @@
 package rt
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -537,6 +539,58 @@ func TestEqualsNilOfRuntimeClasses(t *testing.T) {
 		withEqualsForNull(func() {
 			if Equals(a, nil) || EqualsNulls(a, nil, NullsAll, NullsAll) || Equals(nil, a) {
 				t.Errorf("%T is equal to null", a)
+			}
+		})
+	}
+}
+
+type ptrError struct{ text string }
+
+func (e *ptrError) Error() string { return "ptr: " + e.text }
+
+type sliceError []string
+
+func (e sliceError) Error() string { return "slice of " + strconv.Itoa(len(e)) }
+
+type mapError map[string]int
+
+func (e mapError) Error() string { return "map of " + strconv.Itoa(len(e)) }
+
+type intError int
+
+func (e intError) Error() string { return "code " + strconv.Itoa(int(e)) }
+
+type bothError struct{}
+
+func (*bothError) Error() string  { return "from Error" }
+func (*bothError) String() string { return "from String" }
+
+// P-749: a Go error held as Any prints its Error(), whatever Go type it is; a String() still comes first, a nil pointer is null
+func TestToStringOfGoError(t *testing.T) {
+	var nilErr *ptrError
+	n := intError(3)
+	cases := []struct {
+		name string
+		v    any
+		want string
+	}{
+		{"pointer to struct", &ptrError{"x"}, "ptr: x"},
+		{"errors.New", errors.New("plain"), "plain"},
+		{"wrapped", fmt.Errorf("outer: %w", errors.New("inner")), "outer: inner"},
+		{"strconv", &strconv.NumError{Func: "Atoi", Num: "x", Err: strconv.ErrSyntax}, `strconv.Atoi: parsing "x": invalid syntax`},
+		{"slice type", sliceError{"a", "b"}, "slice of 2"},
+		{"map type", mapError{"a": 1}, "map of 1"},
+		{"int type", n, "code 3"},
+		{"pointer to int type", &n, "code 3"},
+		{"String() before Error()", &bothError{}, "from String"},
+		{"nil pointer", error(nilErr), "null"},
+		{"in a list", []error{&ptrError{"a"}, nil, nilErr}, "[ptr: a, null, null]"},
+		{"a map value", map[string]any{"k": sliceError{"a"}}, "{k=slice of 1}"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := ToString(c.v); got != c.want {
+				t.Errorf("ToString(%#v) = %q, want %q", c.v, got, c.want)
 			}
 		})
 	}

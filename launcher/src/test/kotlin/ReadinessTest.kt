@@ -267,6 +267,16 @@ class ReadinessTest {
     }
 
     @Test
+    fun `P-747 a gokt yaml that a build stops at is an error, not present`() {
+        val dir = tempDir()
+        writeText(join(dir, "go.mod"), "module example.com/x\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n")
+        writeText(join(dir, "gokt.yaml"), "source: src/main/kotlin\nbogus: 1\n")
+        val findings = checkProject(dir, good)
+        assertEquals(Level.ERROR, find(findings, "gokt.yaml").level)
+        assertTrue(find(findings, "gokt.yaml").message.startsWith("gokt.yaml:2: unknown key 'bogus'"), find(findings, "gokt.yaml").message)
+    }
+
+    @Test
     fun `a gokt yaml only project has no warning: no Gradle wrapper and no stubs are information (P-266)`() {
         val dir = tempDir()
         writeText(join(dir, "go.mod"), "module example.com/x\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n")

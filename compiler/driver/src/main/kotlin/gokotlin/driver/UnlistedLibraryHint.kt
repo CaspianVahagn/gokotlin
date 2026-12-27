@@ -29,11 +29,25 @@ internal object UnlistedLibraryHint {
             val provided = names.mapNotNull { n -> provides(other, n) }.sortedBy { !it.declaration } // a declaration names the use better than its package
             if (provided.isEmpty()) continue
             val yaml = if (lib.name.startsWith("path: ")) lib.name.removePrefix("path: ").trimEnd('/') + "/gokt.yaml" else "its gokt.yaml"
-            hints[other.name] = "${lib.name} uses ${other.name} (${provided.first().text}) but does not list it: add \"${other.name}\" to the dependencies of $yaml"
+            hints[other.name] = "${lib.name} uses ${other.name} (${provided.first().text}) but does not list it: add \"${entry(other)}\" to the dependencies of $yaml" + standIn(other)
         }
         if (hints.isEmpty()) return failed
         return CompileResult(failed.exitCode, failed.diagnostics + hints.values, failed.files, failed.internalError, demands = failed.demands)
     }
+
+    /**
+     * P-747: what a library writes to list [other]. A library can list `module:` entries only (a `path:` is honoured in the project that is built alone, ADR-0045 #3), so a
+     * library that the project has as a `path:` is named by the module of its `go.mod`; the project's `path:` entry stands in for it, whatever the version says.
+     */
+    private fun entry(other: LibraryInput): String {
+        if (!other.name.startsWith("path: ")) return other.name
+        val module = runCatching { Files.readAllLines(other.root.resolve("go.mod")) }.getOrDefault(emptyList())
+            .map { it.substringBefore("//").trim() }.firstOrNull { it.startsWith("module ") }?.removePrefix("module ")?.trim()?.trim('"')
+        return "module: ${module ?: "<its module path>"}@v0.0.0"
+    }
+
+    private fun standIn(other: LibraryInput): String =
+        if (other.name.startsWith("path: ")) " (a library lists module: entries only; the project keeps \"${other.name}\", which stands in for that module at any version)" else ""
 
     /** What [other] provides under [name]: `package.name` of a public top-level declaration, `package <first name>` of a package that starts with it; null when neither. */
     private class Provided(val text: String, val declaration: Boolean)

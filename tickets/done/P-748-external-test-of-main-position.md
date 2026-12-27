@@ -20,5 +20,12 @@ Found by the docs check of 2026-12-27.
 - out: —
 
 ## Acceptance criteria
-- [ ] Golden `.err` with position; the message names the way out
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden `.err` with position; the message names the way out
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: One diagnostic at the annotation in `ExternalTests.apply` for a test of the `main` package, used or not.
+- Deviations from ticket/spec: none
+- Findings / open questions added: none
+- Verification: golden test_external_of_main; ExternalTestPackagesTest: pass

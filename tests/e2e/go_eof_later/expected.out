@@ -1,0 +1,17 @@
+read: 2 da
+read: 1 t
+then: EOF
+readAt: 2 lo
+readString: last
+then: EOF
+readBytes: last
+then: EOF
+readSlice: last
+then: EOF
+interface: 3 abc
+then: EOF
+twin: 2 then true
+checked: 2 ok
+checked: end
+struct twin: 2 then true
+then: EOF

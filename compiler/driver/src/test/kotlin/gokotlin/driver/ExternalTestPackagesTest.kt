@@ -102,7 +102,7 @@ class ExternalTestPackagesTest {
                 "Main.kt" to "package app\n\nfun one(): Int = 1\n\nfun main() {\n    println(one())\n}\n",
                 "MainTest.kt" to "@file:GoExternalTest\npackage app\n\nimport gokotlin.GoExternalTest\nimport kotlin.test.Test\n\n@Test\nfun ones() {\n    check(one() == 1)\n}\n",
             ),
-            "package app (external tests) uses package app, the program's `main` package, which Go cannot import",
+            "MainTest.kt:1:1: error: @file:GoExternalTest is not allowed on a test of the program's `main` package, which Go cannot import",
         )
     }
 

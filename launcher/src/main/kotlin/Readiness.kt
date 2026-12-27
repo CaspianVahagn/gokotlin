@@ -261,7 +261,17 @@ private fun checkRt(root: String, expected: String, out: MutableList<Finding>) {
 
 private fun checkConfig(root: String, out: MutableList<Finding>) {
     val file = join(root, "gokt.yaml")
-    if (isFile(file)) out.add(Finding(Level.OK, "gokt.yaml", "present")) else out.add(Finding(Level.INFO, "gokt.yaml", "none: the defaults apply (sources in src/main/kotlin)"))
+    if (!isFile(file)) {
+        out.add(Finding(Level.INFO, "gokt.yaml", "none: the defaults apply (sources in src/main/kotlin)"))
+        return
+    }
+    // P-747: a file that a build would stop at (an unknown key) is no `present`
+    try {
+        GoktYaml.load(root)
+        out.add(Finding(Level.OK, "gokt.yaml", "present"))
+    } catch (e: GoktYamlException) {
+        out.add(Finding(Level.ERROR, "gokt.yaml", e.message ?: "cannot be read", "correct that line: gokt build stops at it"))
+    }
 }
 
 private val includeBuildLine = go.regexp.mustCompile("""includeBuild\(\s*"([^"]*gradle-plugin)/?"\s*\)""")
