@@ -27,12 +27,24 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * method without a result implements no interface that wants one, so the function (and every inherited copy of it) is declared with the result of the member that it
  * overrides, as the class sees it: `func (x *It) Next() int { panic(...) }`. A call of it keeps the type `Nothing`. The result that a type argument makes `Nothing` or
  * `Unit` (`Iterator<Nothing>`) is Go's `struct{}`, so it is `Unit` here. A reference to such a member is reported: Go's method value has the result, the type does not.
+ * A `toString`, `hashCode` or `equals` of `Any` with the result type `Nothing` is reported at its declaration (P-735).
  */
 class NothingOverrideLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val results = LinkedHashMap<IrSimpleFunction, IrType>()
         for (file in module.files) if (UserCode.isUser(file)) file.acceptVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+
+            // P-735: `toString`, `hashCode` and `equals` of `Any`: the JVM does not override them with a member of the result type `Nothing`
+            private fun reportAnyMember(f: IrSimpleFunction) {
+                val name = f.name.asString()
+                val declared = when (name) { "toString" -> "String"; "hashCode" -> "Int"; else -> "Boolean" }
+                val offset = f.startOffset.coerceAtLeast(0)
+                val fe = file.fileEntry
+                ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(offset) + 1, fe.getColumnNumber(offset) + 1,
+                    "unsupported: `$name` of the result type Nothing, which does not override the one of `Any` in JVM Kotlin (declare the result `$declared`, the body may still throw)"))
+            }
+
             override fun visitClass(declaration: IrClass) {
                 val members = declaration.declarations.flatMap { d ->
                     when (d) {
@@ -41,7 +53,11 @@ class NothingOverrideLowering : GoktLowering {
                         else -> emptyList()
                     }
                 }
-                for (f in members) if (TypeMapper.isNothing(f.returnType)) result(f, declaration, ctx)?.let { results[f] = it }
+                for (f in members) {
+                    if (!TypeMapper.isNothing(f.returnType)) continue
+                    if (!StdlibMembers.overridesAny(f)) result(f, declaration, ctx)?.let { results[f] = it }
+                    else if (!f.isFakeOverride) reportAnyMember(f)
+                }
                 visitElement(declaration)
             }
         })
@@ -71,8 +87,6 @@ class NothingOverrideLowering : GoktLowering {
 
     /** The result that [f], a member of [c] of the result type `Nothing`, has in Go: that of the member it overrides first; null when that has none. */
     private fun result(f: IrSimpleFunction, c: IrClass, ctx: GoktContext): IrType? {
-        // `toString`, `hashCode` and `equals` of `Any` stay: the JVM does not override them with a member of the result type `Nothing` either
-        if (StdlibMembers.overridesAny(f)) return null
         var root = f
         // the member that declares a result: the chain of overrides of the result type `Nothing` above it has none yet
         while (TypeMapper.isNothing(root.returnType)) {

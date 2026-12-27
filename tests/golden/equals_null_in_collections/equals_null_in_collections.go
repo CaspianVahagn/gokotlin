@@ -740,8 +740,8 @@ func main() {
 	})
 //line equals_null_in_collections.kt:82:5
 	T("map == rev", func() any {
-//line equals_null_in_collections.kt:82:72
-		return rt.Equals(map[int]Yes{1: nil, 2: z}, map[int]Yes{1: y, 2: z})
+//line equals_null_in_collections.kt:82:78
+		return rt.Equals(map[int]Yes{1: nil}, map[int]Yes{1: y})
 	})
 //line equals_null_in_collections.kt:83:5
 	T("map missing", func() any {

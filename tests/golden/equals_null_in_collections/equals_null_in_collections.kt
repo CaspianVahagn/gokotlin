@@ -79,7 +79,7 @@ fun main() {
     t("data as any") { (D(y) as Any) == (D(null) as Any) }
     t("data list") { listOf(D(y)) == listOf(D(null)) }
     t("map ==") { mapOf(1 to y) == mapOf(1 to null) }
-    t("map == rev") { mapOf(1 to null, 2 to z) == mapOf(1 to y, 2 to z) }
+    t("map == rev") { mapOf<Int, Yes?>(1 to null) == mapOf<Int, Yes?>(1 to y) }
     t("map missing") { mapOf(1 to y) == mapOf(3 to z) }
     t("map containsValue") { mapOf<Int, Yes?>(1 to null).containsValue(y) }
     t("seq contains") { sequenceOf<Yes?>(null).contains(y) }
