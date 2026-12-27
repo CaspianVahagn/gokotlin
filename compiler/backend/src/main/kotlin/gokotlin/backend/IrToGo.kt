@@ -8250,6 +8250,7 @@ class IrToGo(
                     val test = Call(Selector(Ident(imports.use(Templates.RT)), "IsNil"), listOf(expr(other) ?: return null), pos = p)
                     return if (kind.op == "!=") Unary("!", test, p) else test
                 }
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ") programEquality(kind.op, args, p)?.let { return it }
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
                 // P-506: a `LinkedHashMap` or `LinkedHashSet` is equal to any map or set with the same contents, in any order: its Equals
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.any { TypeMapper.isLinked(it.type) || TypeMapper.isLinkedView(it.type) }) {
@@ -8444,6 +8445,32 @@ class IrToGo(
                 sameClass -> return bin(op, a, b, p)
                 else -> return null
             }
+            return if (op == "!=") Unary("!", call, p) else call
+        }
+
+        /**
+         * P-668: `a == b` where `a` is of a class with an `equals` of its own and `b` of another type (an inlined `eq<Any>(E(1), D(1))`): the `equals` of the program, as on
+         * the JVM, which calls it with a null `b` too; a null `a` is equal to null (`rt.EqualsOther`). Null for any other pair.
+         */
+        private fun programEquality(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            val (a, b) = args
+            if (TypeMapper.isAny(a.type) || TypeMapper.isInterface(a.type) || TypeMapper.isTypeParam(a.type)) return null
+            val cls = TypeMapper.userClass(a.type)?.takeIf { !it.isValue && classes.hasEquals(it) } ?: return null
+            // what an `any` holds as Kotlin does: a class of the program, a primitive or `String` (also in the box of a nullable one), a collection that is not null
+            // an interface or a type parameter as b is compared at run time already
+            if (TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(b.type)) return null
+            val other = TypeMapper.userClass(b.type)
+            val held = when {
+                other != null -> other !== cls && !(other.isValue && b.type.isMarkedNullable())
+                TypeMapper.isCollection(b.type) -> true
+                else -> Builtins.isComparable(TypeMapper.unboxedFq(b.type) ?: TypeMapper.fqName(b.type))
+            }
+            if (!held) return null
+            val left = expr(a) ?: return null
+            var right = expr(b) ?: return null
+            if (isGoConstant(b) && TypeMapper.fqName(b.type) != null) right = typedForAny(b, right)
+            val call = if (a.type.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "EqualsOther"), listOf(left, right), pos = p)
+            else Call(Selector(left, "Equals", p), listOf(if (b.type.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "Erase"), listOf(right), pos = p) else right), pos = p)
             return if (op == "!=") Unary("!", call, p) else call
         }
 

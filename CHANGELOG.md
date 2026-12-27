@@ -12,6 +12,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-668: in an inlined body, type tests between types of the standard library have the answer of JVM Kotlin (`x is List<*>` of an `ArrayDeque`, `x is CharSequence` of a `StringBuilder`, `x is Array<String>` of an `arrayOf(1)`), and `a == b` calls the `equals` of the program when `b` is of another class (both were diagnostics).
 - P-675: `withIndex()` of an `Iterator<T>`.
 - P-674: `Iterator.asSequence()`, and `for` over the iterator of a range or a string kept as a value (`val r = (1..9).iterator(); r.next(); for (x in r)`).
 - P-672: `isNullOrEmpty` and `orEmpty` of an `Array<T>?`; `contentEquals`, `contentToString` and `contentHashCode` of an array that may be null; `contentDeepEquals`, `contentDeepToString` and `contentDeepHashCode`.
