@@ -18,5 +18,12 @@ Found by P-705 (probe `/var/tmp/sentinel/p705/noticed`). (1) `interface Named { 
 - out: other differences of names or enums
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod` (or a diagnostic with `.kt:line:col`)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod` (or a diagnostic with `.kt:line:col`)
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: (1) `ClassCodegen.interfaceNameMembers`: `Name()` / `Ordinal()` where an interface of the program declares them; another type is a diagnostic. (2) a `val` with a constant or a getter that overrides a member is read through the enum's method. (3) stays the diagnostic of P-705, which has the position and says what to write: the body of an enum member is a part of the dispatching method, and a `super` call is rare.
+- Deviations: (3) not built.
+- Findings: none.
+- Verification: goldens `enum_interface_name`, `enum_interface_name_errors`, `enum_entry_own_val` against JVM Kotlin (also `--prod`), goldens with enums.

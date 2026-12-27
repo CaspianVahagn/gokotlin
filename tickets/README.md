@@ -774,9 +774,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-704 | `a == b` with a null `b` does not call the `equals` of `a` (found by P-668; 0.21.0-alpha) | — | scout |
 | [x] | P-705 | An enum entry with a `toString` of its own is refused (`member toString has no Go name`, without a position; found by P-693; 0.21.0-alpha) | — | major |
 | [x] | P-706 | `override val message: String` in an exception is Go that does not compile (internal error; found by P-693; 0.21.0-alpha) | — | major |
-| [ ] | P-707 | The text of a nested exception class lacks the outer name (`Deep: d`, JVM `Outer$Deep: d`; found by P-706; 0.21.0-alpha) | — | scout |
-| [ ] | P-708 | `Result.toString` of a failure ignores the `toString` of the exception (found by P-706; 0.21.0-alpha) | — | scout |
-| [ ] | P-709 | Enum: `name` as an interface member is an internal error; an entry body cannot read its own `val` (found by P-705; 0.21.0-alpha) | — | scout |
+| [x] | P-707 | The text of a nested exception class lacks the outer name (`Deep: d`, JVM `Outer$Deep: d`; found by P-706; 0.21.0-alpha) | — | scout |
+| [x] | P-708 | `Result.toString` of a failure ignores the `toString` of the exception (found by P-706; 0.21.0-alpha) | — | scout |
+| [x] | P-709 | Enum: `name` as an interface member is an internal error; an entry body cannot read its own `val` (found by P-705; 0.21.0-alpha) | — | scout |
 | [x] | P-710 | A flow body that swallows an exception and emits again: operators in between run once more, an exception of the collector is let through (left by P-702; 0.21.0-alpha) | P-702 | major |
 | [x] | P-711 | A `@Test` inherited from a superclass does not run for the subclass; one of an abstract class is Go that does not compile (left by P-703; 0.21.0-alpha) | P-703 | scout |
 | [x] | P-712 | **Silently wrong.** Elements of a collection compared with null do not reach the program's `equals` (left by P-704; 0.21.0-alpha) | P-704 | scout |
@@ -791,7 +791,8 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-722 | Go that does not compile: an `iterator()` result of a narrower element type or of a stdlib iterator type, used as the `Iterable` (left by P-699; 0.21.0-alpha) | P-699 | scout |
 | [ ] | P-723 | Go that does not compile: the smart cast of a `var v: Iterator<Number> = It(1)` (`impossible type assertion`; found by P-722; 0.21.0-alpha) | — | scout |
 | [ ] | P-724 | Go that does not compile: an iterator whose `next()` returns `Nothing`, used as an `Iterator<T>` (found by P-722; 0.21.0-alpha) | — | scout |
-| [ ] | P-725 | `+` of a `String?` (`e.message + "!"`) is refused (found by the review of P-706; 0.21.0-alpha) | — | scout |
+| [x] | P-725 | `+` of a `String?` (`e.message + "!"`) is refused (found by the review of P-706; 0.21.0-alpha) | — | scout |
+| [ ] | P-726 | `super.toString()` in an exception class is refused (found by P-708; 0.21.0-alpha) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

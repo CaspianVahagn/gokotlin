@@ -20,9 +20,12 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrFunctionExpressionImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrReturnImpl
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
+import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import org.jetbrains.kotlin.name.Name
@@ -36,6 +39,10 @@ import org.jetbrains.kotlin.name.SpecialNames
  * reference to a property without a getter, or one that is used as a `KProperty` (`::x.isInitialized`, delegates) is left as it is.
  */
 class PropertyReferenceLowering : GoktLowering {
+    private companion object {
+        val PROPERTY_TYPES = setOf("KProperty0", "KProperty1", "KMutableProperty0", "KMutableProperty1").mapTo(HashSet()) { "kotlin.reflect.$it" }
+    }
+
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val parents = ArrayList<IrDeclarationParent>()
         val b = ctx.irBuiltIns
@@ -50,6 +57,18 @@ class PropertyReferenceLowering : GoktLowering {
                 override fun visitClass(declaration: IrClass): IrStatement {
                     parents += declaration
                     try { return super.visitClass(declaration) } finally { parents.removeAt(parents.size - 1) }
+                }
+
+                // P-725: `get` of a property reference is its `invoke` (the value is a Go function)
+                override fun visitCall(expression: IrCall): IrExpression {
+                    expression.transformChildrenVoid(this)
+                    val f = expression.symbol.owner
+                    val owner = (f.parent as? IrClass)?.kotlinFqName?.asString() ?: return expression
+                    if (f.name.asString() != "get" || owner !in PROPERTY_TYPES) return expression
+                    val invoke = b.functionN(expression.arguments.size - 1).functions.single { it.name.asString() == "invoke" }
+                    return IrCallImpl(expression.startOffset, expression.endOffset, expression.type, invoke.symbol, 0, IrStatementOrigin.INVOKE, null).also {
+                        for ((i, a) in expression.arguments.withIndex()) it.arguments[i] = a
+                    }
                 }
 
                 override fun visitPropertyReference(expression: IrPropertyReference): IrExpression {

@@ -13,6 +13,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### New
 
 - P-722: an `Iterable` whose `iterator()` returns a `ListIterator`, `MutableIterator` or `MutableListIterator`, or an iterator of a subtype of its element type, is an `Iterable` (was Go that did not compile).
+- P-725: `+` of a `String?` (`e.message + "!"`, `v += "z"`); `get` of a property reference (`Person::name.get(p)`, `p::name.get()`).
+- P-709: an enum that implements an interface with `val name: String` / `val ordinal: Int`; an entry body reads its own `override val`.
 - P-714: ranges of two integer types (`1..n` with `n: Long`, `until`, `downTo`, `in`), every pair of `Byte`, `Short`, `Int` and `Long` (were type errors).
 - P-720: a type parameter bounded by `AutoCloseable`, `Closeable`, `Iterator`, `Comparator`, `Iterable`, `Throwable` or a stdlib exception has that bound in Go: its members, `use` and `for` work (was Go that did not compile). A declaration that needs none of that stays `[T any]`.
 - P-699: an `Iterable` whose `iterator()` returns its own iterator class is an `Iterable` (was Go that did not compile); its Go method returns `rt.Iterator[E]`, a call casts to the class.
@@ -41,6 +43,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - P-721: `==` of two ranges over the same bounds is Go that `go vet` accepts (was `redundant and`).
+- P-708: an `override fun toString()` of an exception was ignored by `println(e)`, `Failure(...)`, stack traces, `Caused by:` and the uncaught report; `Error()` in Go gives it too.
 - P-711: `gokt test` runs an inherited `@Test` for each concrete subclass, as JUnit does (it ran for the declaring class only); a `@Test` of an abstract class was Go that did not compile. A nested test class makes its file a test file. `f(null)` of a `T` with an interface bound was Go that did not compile (P-720).
 - P-706: an exception class that overrides `message` as a `String`, or `cause` with a narrower type, compiles (was an internal error).
 - P-705: an enum entry may override `toString` (was `member toString has no Go name`, without a position); `name` of a library enum with its own `toString` compiles; a `super` call in an entry body is a diagnostic (was an internal error).
@@ -744,6 +747,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q197, Q370 | `Map` / `Set` are plain Go maps: no insertion order, iteration order unspecified (D14). `LinkedHashMap` / `LinkedHashSet` keep it since P-506 (ADR-0060) | owner 2026-12-02, 2026-12-25 | `docs/dialect.md` |
 | P-499 | `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `removeIf`, `replaceAll` of collections: members of `java.util`, outside the dialect; the message names `getOrPut`, `removeAll { }` or an assignment | owner 2026-12-25 | `not-supported.md` (with P-499) |
 | Q44 (rest) | `for (i in e - 2..e)` where only a caller passes `Long.MAX_VALUE` (or `Int.MAX_VALUE`) as `e` does not end: a test in every loop would make running programs slower; a limit that the source shows is guarded | 2026-12-27 (rule of P-700) | `docs/dialect.md` (ranges) |
+| P-707 | The text of an exception names its class without the outer class (`Deep: d`, on the JVM `Outer$Deep: d`): gokotlin prints simple class names everywhere, without package and outer class, as `ClassName@hash` and `simpleName` do | 2026-12-27 (documented difference) | `docs/dialect.md` (exceptions) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |

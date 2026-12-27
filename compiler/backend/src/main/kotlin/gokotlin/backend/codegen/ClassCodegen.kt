@@ -1299,6 +1299,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             sig = Signature(emptyList(), listOf(Param(null, string))), body = Block(listOf(Return(listOf(Index(Ident(namesVar), listOf(Ident(recv)), at)), at)), at), pos = at)
         decls += methods
         decls += entryFunctions
+        decls += interfaceNameMembers(c, recv, self, namesVar)
         decls += interfaceMarkers(c, recv, self)
         if (valueOf != null) {
             // Kotlin throws IllegalArgumentException("No enum constant Color.X"), which a `catch` sees (S4-02, Q90); P-470: the lookup is over the name table, in rt
@@ -1309,6 +1310,36 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         // P-430: the companion object of an enum class (`Preset.byId`) is a package-level singleton as for a class: `PresetByID`
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
+    }
+
+    /**
+     * P-709: `name` and `ordinal` are no Go methods of an enum (a use reads the name table or converts the number); where an interface of the program declares one of
+     * them, the enum has the method that the interface asks for.
+     */
+    private fun interfaceNameMembers(c: IrClass, recv: String, self: GoType, namesVar: String): List<GoDecl> {
+        fun declarers(f: IrSimpleFunction): List<IrSimpleFunction> = f.overriddenSymbols.map { it.owner }.flatMap { o ->
+            val owner = o.parent as? IrClass
+            if (owner == null || !isUserClass(owner)) emptyList() else if (o.isFakeOverride) declarers(o) else listOf(o)
+        }
+        return c.declarations.filterIsInstance<IrProperty>().filter { it.isFakeOverride }.mapNotNull { p ->
+            val getter = p.getter ?: return@mapNotNull null
+            val ordinal = when (p.name.asString()) { "name" -> false; "ordinal" -> true; else -> return@mapNotNull null }
+            val theirs = declarers(getter).ifEmpty { return@mapNotNull null }
+            val want = if (ordinal) "Int" else "String"
+            // Go has one signature: the type of the interface's property must be the one of the enum's (a type parameter is instantiated by it)
+            theirs.firstOrNull { o ->
+                val declared = TypeMapper.supertypeArguments(c, o.parent as IrClass)?.let { args -> o.returnType.substitute(args) } ?: o.returnType
+                declared.isMarkedNullable() || declared.classFqName?.asString() != "kotlin.$want"
+            }?.let { o ->
+                host.unsupported(c, "enum ${c.name} implements ${(o.parent as? IrClass)?.name}, which declares `${p.name}` with another type than `$want`: a Go method has one signature " +
+                    "(declare `val ${p.name}: $want` there, or give the property of the interface another name)")
+                return@mapNotNull null
+            }
+            val name = names.method(getter) ?: run { host.unsupported(c, "member ${p.name} of enum ${c.name} has no Go name"); return@mapNotNull null }
+            val at = host.pos(c)
+            val value = if (ordinal) Conversion(GoType.Named(null, "int"), Ident(recv), at) else Index(Ident(namesVar), listOf(Ident(recv)), at)
+            FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, GoType.Named(null, want.lowercase())))), body = Block(listOf(Return(listOf(value), at)), at), pos = at)
+        }
     }
 
     /** The name of the enum [c] in the message of `valueOf`, as the JVM's canonical name (P-703, Q1151): `shapes.Outer.Inner`, also after the class was lifted to its file. */
@@ -1432,10 +1463,23 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The call of a member that an enum entry body declares itself (`helper()` of `SUB { fun helper() = ... }`): the package function, the receiver first. */
     private fun entryCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
-        val fn = names.top(callee) ?: run { host.unsupported(c, "call of ${callee.name}: a property of an enum entry body has no Go form (P-09)"); return null }
+        val fn = names.top(callee) ?: run {
+            // P-709: an accessor of a property that overrides a member of the enum is the enum's method, which switches on the entry
+            if (callee.correspondingPropertySymbol != null && callee.overriddenSymbols.isNotEmpty()) {
+                val args = host.callArgs(c, callee, p) ?: return null
+                return entryMemberRead(callee, c.arguments[0], p, args.args)
+            }
+            host.unsupported(c, "call of ${callee.name}: a property of an enum entry body has no Go form (P-09)"); return null
+        }
         val recvArg = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
         val args = host.callArgs(c, callee, p) ?: return null
         return Call(Ident(fn), listOf(receiverExpr(recvArg) ?: return null) + args.args, args.ellipsis, pos = p)
+    }
+
+    private fun entryMemberRead(accessor: IrSimpleFunction, receiver: IrExpression?, p: SourcePos?, args: List<GoExpr> = emptyList()): GoExpr? {
+        // the accessor of the entry is named as the enum's member that it overrides
+        val name = accessor.overriddenSymbols.firstOrNull()?.owner?.let(names::method) ?: run { host.unsupported(accessor, "member ${accessor.name} of an enum entry has no Go name"); return null }
+        return Call(Selector(receiverExpr(receiver ?: return null) ?: return null, name, p), args, pos = p)
     }
 
     // ------------------------------------------------------------ enum constructors (S3-04, Q89)
@@ -2727,6 +2771,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         // the state of an enum entry body is a package variable of the entry (P-21, Q193)
         if ((property.parent as? IrClass)?.kind == ClassKind.ENUM_ENTRY) {
+            // P-709: a `val` with a constant that overrides a member is no variable: the entry reads it as everyone does, through the enum's method
+            if (!isEntryVariable(property)) property.getter?.takeIf { it.overriddenSymbols.isNotEmpty() }?.let { g -> return entryMemberRead(g, receiver, host.pos(at)) }
             if (!isEntryVariable(property)) { host.unsupported(at, "property ${property.name} of an enum entry body is a value of its dispatching member, not a variable (P-21: read it through the enum value)"); return null }
             return QualifiedName.expr(names.field(property) ?: run { host.unsupported(at, "property ${property.name} has no Go variable"); return null }, host.pos(at))
         }

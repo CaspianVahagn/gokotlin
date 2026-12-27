@@ -1,0 +1,43 @@
+Failure(TOLD)
+Failure(Data(x=1))
+TOLD
+TOLD
+TOLD
+TOLD
+TOLD
+TOLD
+Failure(TOLD)
+Data(x=2)
+Data(x=2)
+Data(x=2)
+Data(x=2)
+Data(x=2)
+Data(x=2)
+Failure(Data(x=2))
+Base<b>
+Base<b>
+Base<b>
+Base<b>
+Base<b>
+Base<b>
+Failure(Base<b>)
+IFACE i
+IFACE i
+IFACE i
+IFACE i
+IFACE i
+IFACE i
+Failure(IFACE i)
+[TOLD, Data(x=2), Base<b>, IFACE i]
+{k=TOLD}
+(TOLD, Data(x=2))
+TOLD
+[Caused by: Base<b>]
+Base<b>
+TOLD
+TOLD
+Data(x=3)
+TOLD TOLD
+TOLD
+Base<b>IFACE i
+
