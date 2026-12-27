@@ -19,8 +19,8 @@ Found by P-726 (before and after it): `object Err : Exception("obj")` with `fun 
 - out: —
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod` (or a diagnostic with the line and column of the object and a way out)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod` (or a diagnostic with the line and column of the object and a way out)
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
 - Date: 2026-12-27

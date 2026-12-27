@@ -19,9 +19,9 @@ Found by P-726 (probe `/var/tmp/sentinel/p726`, before and after it): a class wi
 - out: empty arrays (Q803), `object` declarations (one instance)
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod`
-- [ ] Only classes whose identity can be observed change their Go, or the cost is stated
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod`
+- [x] Only classes whose identity can be observed change their Go, or the cost is stated
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
 - Date: 2026-12-27
