@@ -20,5 +20,12 @@ Found while doing P-746. `GoNameRules.pickedUpByGo` (`codegen/GoNames.kt`, `byte
 - out: —
 
 ## Acceptance criteria
-- [ ] Golden with the nullable forms
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the nullable forms
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `GoNameRules.pickedUpByGo`: `bytes` takes a nullable slice and a non-null type parameter (`Box[[]uint8].MarshalText`); `anyParam` takes every type that is `any` in Go (`fun equals(other: Comparable<*>)` was the `Equals(any)` that `rt.Equals` calls: `a == b` was true where the JVM says false). The other entries (`String`, `GoString`, `Error`, `HashCode`, the Boolean result) have another Go signature when nullable (`*string`, `*int`, `*bool`).
+- Deviations from ticket/spec: the two neighbours above (the brief asked to check the rule).
+- Findings / open questions added: none.
+- Verification: golden member_marshal_nullable; goldens member_named_string, member_named_string_stringer.

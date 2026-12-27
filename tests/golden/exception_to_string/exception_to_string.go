@@ -249,7 +249,7 @@ func main() {
 	es := []rt.Throwable{NewTold(), NewData(2), NewSub(), NewIface()}
 	for _, e := range es {
 //line exception_to_string.kt:12:21
-		fmt.Println(e)
+		fmt.Println(rt.ToString(e))
 //line exception_to_string.kt:12:33
 		fmt.Println(rt.ToString(e))
 //line exception_to_string.kt:12:48
@@ -296,7 +296,7 @@ func main() {
 //line exception_to_string.kt:19:57
 	for _, t := range s.Suppressed() {
 //line exception_to_string.kt:19:81
-		fmt.Println(t)
+		fmt.Println(rt.ToString(t))
 	}
 //line exception_to_string.kt:20:29
 	_t6 := []*Data{NewData(3)}

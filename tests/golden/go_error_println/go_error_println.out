@@ -1,0 +1,28 @@
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+null
+GoError: EOF
+GoError: EOF
+GoError: EOFGoError: EOFGoError: EOF
+
+GoError: EOF, GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: EOF
+GoError: strconv.Atoi: parsing "x": invalid syntax
+GoError: strconv.Atoi: parsing "y": invalid syntax
+expected:<GoError: EOF> but was:<IllegalStateException: other>
+IllegalStateException: state
+IllegalStateException: state
+Failed: failed
+Exception: made here
+EOF
+EOF

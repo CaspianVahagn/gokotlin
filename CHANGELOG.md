@@ -4,6 +4,11 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-750, P-751)
+
+- P-750 (**silently wrong**): `println(e)` and `print(e)` of a `GoError` held as `GoError`, `Exception` or `Throwable` printed the Go text (`EOF`), also through `forEach(::println)`, `onFailure(::println)` and type inference; they print `GoError: EOF` as `"$e"` does. A Go function given the value still gets the Go error.
+- P-751 (**silently wrong**): a member `marshalText`, `marshalBinary`, `unmarshalText`, `unmarshalBinary`, `appendText` or `appendBinary` with a nullable byte slice (`Array<UByte>?`) or a type parameter as the slice was the Go method that the encoders call by themselves, and `fun equals(other: Comparable<*>)` was the `Equals(any)` that `==` calls. Each gets the suffix `_` in Go, as with the non-null slice and with `Any`.
+
 ### Fixed (P-746 to P-749)
 
 - P-746 (**silently wrong**): data that a Go `Read`, `ReadAt`, `ReadString`, `ReadBytes` or `ReadSlice` returns together with `io.EOF` was lost where the stub's parameter is nullable (`read(p: ByteArray?)`, a package whose API does not name `io`): the call threw `GoError: EOF` instead ([ADR-0054](docs/adr/0054-go-read-data-with-eof.md)).
@@ -21,6 +26,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-759: the binding cache hits after a commit or a new file in the checkout of `bind/` (a test run beside another one flaked on a `miss`). `gokt-bind` and `gokt-api` are built with `-buildvcs=false`, so their SHA-256 (part of the cache key) no longer carries the git state; the first build after upgrading misses once.
 
+- P-737 (**silently wrong**): a cast of a `null` of a final class type: `null as Any?`, `as? Any`, `as? I` was not `== null` afterwards, `null as F` (from `F?`) did not throw, `null as G?` threw a ClassCastException. The same for nullable enums and value classes.
+- P-737: `x is F` / `!is` / `when` branches of a `F?` (final class, `StringBuilder`, `Regex`, `Random`, `Segment?` value class), and `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` to itself or to another class, were refused.
+- P-733: `Result.success(null)` or `Result.success(1)` where a `Result<T?>` or `Result<Any?>` is expected was Go that does not compile.
 - P-742 (**silently wrong**): a branch of `when (x)` with `is Comparable<*>`, a generic interface with `*` (`is Source<*>`), an array (`is IntArray` was true for a `List<Int>`) or `is AutoCloseable` (true for any class with a `close()`) was true for values that are none. It is the diagnostic that `x is T` gives now. `when (s)` of a `String`, enum or value class with such a branch was Go that did not compile.
 - P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
 - P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.

@@ -128,8 +128,11 @@ object GoNameRules {
         val throws = f.annotations.any { it.type.classFqName?.asString() == "kotlin.Throws" }
         // a type parameter of a generic class may be the type: `Box[string]` has `String() string` when `Box[T]` has `String() T`
         fun result(fqName: String): Boolean = !throws && f.returnType.let { t -> (t as? IrSimpleType)?.classifier?.owner is IrTypeParameter || (TypeMapper.fqName(t) == fqName && !t.isMarkedNullable()) }
-        fun anyParam(): Boolean = params.singleOrNull()?.type?.let { it.classFqName?.asString() == "kotlin.Any" || (it as? IrSimpleType)?.classifier?.owner is IrTypeParameter } == true
-        fun bytes(t: IrType): Boolean = !t.isMarkedNullable() && (TypeMapper.map(t) as? GoType.Slice)?.elem.let { it is GoType.Named && it.pkg == null && (it.name == "uint8" || it.name == "byte") }
+        // P-751: also a type that is `any` in Go without being `Any` (`Comparable<*>`)
+        fun anyParam(): Boolean = params.singleOrNull()?.type?.let { TypeMapper.isGoAny(it) || (it as? IrSimpleType)?.classifier?.owner is IrTypeParameter } == true
+        // P-751: an `Array<UByte>?` is the same `[]uint8` as the non-null one, and `Box[[]uint8]` has it where `Box[T]` says `T` (a `T?` is another Go type, `rt.Opt[T]`)
+        fun bytes(t: IrType): Boolean = (t as? IrSimpleType)?.classifier?.owner is IrTypeParameter && !t.isMarkedNullable() ||
+            (TypeMapper.map(t) as? GoType.Slice)?.elem.let { it is GoType.Named && it.pkg == null && (it.name == "uint8" || it.name == "byte") }
         return when (goName) {
             "String", "GoString", "Error" -> params.isEmpty() && result("kotlin.String")
             "HashCode" -> params.isEmpty() && result("kotlin.Int")

@@ -689,7 +689,7 @@ func main() {
 			switch e := rt.ToThrowable(_t4).(type) {
 			case rt.Throwable:
 //line try_catch.kt:218:9
-				fmt.Println(e)
+				fmt.Println(rt.ToString(e))
 			}
 		}
 //line try_catch.kt:215:5

@@ -31,3 +31,8 @@ fun main() {
 ## Acceptance criteria
 - [ ] The result of JVM Kotlin, or a diagnostic
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Decision
+Owner, 2026-12-27: refused with a clear error (never silently wrong, ADR-0068), as `setOf<Any>(..)` and a data class as `T` are today. That some programs that are right today no longer compile is accepted. P-741 and P-755 are done together.
+- The message names a way out that really compiles and gives Kotlin's result: a concrete element type (`List<Exception>`), a key of an allowed type, or `distinctBy { }` / a list where that works. Each one is checked with a program.
+- `T` that is not a key (`fun <T> first(xs: List<T>)`) is not affected.

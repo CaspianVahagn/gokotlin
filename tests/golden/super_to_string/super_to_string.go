@@ -449,7 +449,7 @@ func (t *Twice) Kind() string {
 func exceptions() {
 	all := []rt.Throwable{NewBase(), NewKid(), NewMid(), NewLeaf(), NewPlainKid(), NewData(3), NewNarrow("nm"), NewNamed(), NewErr(), NewTh(), NewTwice()}
 	for _, e := range all {
-		fmt.Println(e)
+		fmt.Println(rt.ToString(e))
 		fmt.Println("t=" + rt.ToString(e) + " " + rt.ToString(e) + " " + rt.StrString(e.Message()))
 		var _t1 *rt.Result[int]
 //line super_to_string.kt:57:17

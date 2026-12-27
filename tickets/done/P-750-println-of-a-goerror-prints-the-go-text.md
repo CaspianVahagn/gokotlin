@@ -20,5 +20,12 @@ Found while doing P-749 (also before it).
 - out: a Go function that takes the value (`go.fmt.println(e)` prints the Go text by design)
 
 ## Acceptance criteria
-- [ ] Golden with the static types above, compared with `"$e"`
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the static types above, compared with `"$e"`
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `argFor` (IrToGo.kt) gives `fmt` the value `rt.ToString(e)` where the static type may hold a GoError (`GO_ERROR_STATIC_TYPES`: `GoError`, `Exception`, `Throwable`; nullable ones did already, type parameters go through `textOf`). `RuntimeException` and its subclasses hold no GoError and keep `fmt.Println(e)`, as do classes of the program and constructor calls (`println(Exception("x"))`). Templates, concatenation, `StringBuilder`, `joinToString`, lists, data classes, `error` / `check` / `require`, assertion messages and uncaught reports printed Kotlin's text already (probed).
+- Deviations from ticket/spec: the ticket names `RuntimeException`; a GoError is none, so its Go is unchanged.
+- Findings / open questions added: none.
+- Verification: golden go_error_println; goldens go_error_any_format, go_error_into_any, go_error_value_text.
