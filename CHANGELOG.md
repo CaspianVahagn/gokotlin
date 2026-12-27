@@ -12,6 +12,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-731 (**silently wrong**): a `Result<List<E>?>` or `Result<Map<K, V>?>` of `null` was equal to one of the empty list or map, had its hash and printed as `Success([])`.
+- P-719: `equals`, `hashCode`, sets, map keys, data classes and `is` / `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` were refused; they are by identity, as on the JVM.
+- P-730: `hashCode()` of an exception typed as a class of the standard library was refused.
+- P-732: `//line` of an anonymous object of an inline function of a library (or of the stdlib), and of a temporary of a loop over a map, named a place that does not belong to it, also one past the end of the file.
 - P-715 (**silently wrong**): `Result.success(1) == Result.success(1)` was false. `equals` and `hashCode` of a `Result` are those of its value or exception, in `==`, collections, sets, map keys and data classes.
 - P-716 (silently different): with an `equals` of the program that is not symmetric, `contains`, `indexOf`, `lastIndexOf` of an `Iterable` or `Sequence`, `containsValue` and `list - element` asked the other operand than JVM Kotlin.
 - P-717: `hashMapOf(k to v)` with keys compared by `equals` was Go that does not compile; `hashMapOf`, `hashSetOf`, `HashMap()`, `HashSet()` of data class keys were refused; `HashMap(original)` of a map with such keys did not copy it (an empty map, or Go that does not compile).

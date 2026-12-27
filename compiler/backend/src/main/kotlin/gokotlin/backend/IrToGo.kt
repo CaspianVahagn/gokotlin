@@ -3464,7 +3464,7 @@ class IrToGo(
                 holdsBytes(t) -> bytesToAny(g, t, g.pos) ?: g
                 isTypedNil(t) -> nilOrAny(g, t)
                 t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer -> Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = g.pos)
-                TypeMapper.userClass(t) != null && TypeMapper.map(t) is GoType.Pointer -> Conversion(GoType.Any(), g, g.pos)
+                (TypeMapper.userClass(t) != null || TypeMapper.isIdentityStdlib(t)) && TypeMapper.map(t) is GoType.Pointer -> Conversion(GoType.Any(), g, g.pos)
                 else -> g
             }
         }
@@ -4428,7 +4428,7 @@ class IrToGo(
             val userTarget = TypeMapper.userClass(t)
             // P-235: a ByteArray target sees a Go `[]byte` as the `[]int8` view (`rt.Unbytes` before a Go assertion, [unbytesCall]; rt's tests and casts themselves)
             val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS) || isByteArray(t) ||
-                goTypeTarget(t) ||
+                goTypeTarget(t) || TypeMapper.isIdentityStdlib(t) ||
                 (e.operator != IrTypeOperator.INSTANCEOF && e.operator != IrTypeOperator.NOT_INSTANCEOF && collectionCastTarget(t))
             return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
         }
@@ -5592,12 +5592,16 @@ class IrToGo(
             if (callee.name.asString() == "toString" && callee.isFakeOverride && c.arguments.size == 1 && c.arguments[0]?.let { FuncTypes.isFunctionType(it.type) } == true && StdlibMembers.overridesAny(callee))
                 return c.arguments[0]!!.let { f -> expr(f)?.let { functionText(f, it) } }
             // P-388: `eof!!.equals(e.err)` of a stdlib exception is its `==`, rt.Equals: a GoError compares the Go errors (rt's GoErrorBase.Equals), any other exception its identity
-            if (callee.name.asString() == "equals" && callee.isFakeOverride && c.arguments.getOrNull(0)?.type?.let { TypeMapper.isException(it) } == true &&
-                StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
+            // `ex.hashCode()` likewise (P-730): rt.HashCode, the identity of the exception unless it has a HashCode of its own
+            if ((callee.name.asString() == "equals" || callee.name.asString() == "hashCode") && callee.isFakeOverride &&
+                c.arguments.getOrNull(0)?.type?.let { TypeMapper.isException(it.makeNotNull()) } == true && StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `xs.toString()`, `xs.hashCode()`, `xs.equals(ys)` of a collection: a fake override of the member of `Any`, structural at run time (P-10, Q169);
             // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195); `Color.entries.toString()` is a list's (P-256, Q608);
             // `n.toString()` / `hashCode()` / `equals(m)` of a `Number` (an `any`, P-352) those of the value it holds
             if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.enums.EnumEntries" || it == "kotlin.Number" } == true &&
+                StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
+            // P-719: `sb.equals(x)` and `sb.hashCode()` of a StringBuilder, ByteBuilder, Regex or Random are the identity of its pointer, what rt.Equals and rt.HashCode give
+            if (callee.isFakeOverride && callee.name.asString() != "toString" && c.arguments.getOrNull(0)?.type?.let { TypeMapper.isIdentityStdlib(it.makeNotNull()) } == true &&
                 StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `it.hasNext()` on a receiver of the library type Iterator / Iterable (S3-19): the Go method of the rt interface
             // P-497: `xs.iterator()` of a list or a set outside of a `for`: the iterator of its view (`rt.SliceIterable[int](xs).Iterator()`)

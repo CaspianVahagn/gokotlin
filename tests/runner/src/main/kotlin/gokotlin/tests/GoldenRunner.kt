@@ -114,6 +114,7 @@ class GoldenRunner(
 
         val goFiles = compiled.files
         afterCompile(c, goFiles)
+        LineDirectives.problem(goFiles, c.sources)?.let { return fail(c, FailKind.LINE, "line", it) }
         writeGoMod(out, goFiles, if (demand != null) Driver.LIBRARY_IMPORT_PREFIX else "goldencase")
 
         // gofmt -l

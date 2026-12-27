@@ -34,10 +34,12 @@ func (r *Result[T]) parts() (any, Throwable, bool) {
 	if r == nil {
 		return nil, nil, false
 	}
-	return r.value, r.err, true
+	return component(r.value), r.err, true
 }
 
 // Equals is Kotlin's `equals` (P-715): two successes with equal values, or two failures with equal exceptions, whatever their type arguments are.
+// The value of a success is read as a component of a tuple is (component, P-731): a nil slice or map of a `Result<List<Int>?>` is null and not the
+// empty list, in equals, hashCode and toString.
 func (r *Result[T]) Equals(other any) bool {
 	o, ok := unOpt(other).(anyResult)
 	if !ok {
@@ -50,7 +52,7 @@ func (r *Result[T]) Equals(other any) bool {
 	case r.err != nil || err != nil:
 		return r.err != nil && err != nil && Equals(r.err, err)
 	}
-	return Equals(r.value, value)
+	return Equals(component(r.value), value)
 }
 
 // HashCode is Kotlin's `hashCode`: that of the value of a success, or of the exception of a failure.
@@ -58,7 +60,7 @@ func (r *Result[T]) HashCode() int {
 	if r.err != nil {
 		return HashCode(r.err)
 	}
-	return HashCode(r.value)
+	return HashCode(component(r.value))
 }
 
 // String is Kotlin's `toString`: `Success(5)` or `Failure(ArithmeticException: / by zero)`, the text of the value or the exception.
@@ -66,5 +68,5 @@ func (r *Result[T]) String() string {
 	if r.err != nil {
 		return "Failure(" + ThrowableText(r.err) + ")"
 	}
-	return "Success(" + ToString(r.value) + ")"
+	return "Success(" + ToString(component(r.value)) + ")"
 }

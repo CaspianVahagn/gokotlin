@@ -3,6 +3,8 @@ package gokotlin.backend.lower
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.codegen.AnonymousObjects
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrFileEntry
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
@@ -16,8 +18,11 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrInlinedFunctionBlock
+import org.jetbrains.kotlin.ir.expressions.IrReturnableBlock
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
 /**
  * Anonymous objects (S3-17): `object : Shape { ... }` in a function body is `IrBlock(OBJECT_LITERAL) { CLASS; CONSTRUCTOR_CALL }`. Go has no
@@ -30,6 +35,10 @@ import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
  *
  * The object of a default argument gets its captured values as arguments ([CapturedValues], P-581): the constructor call is copied to the calls of the function.
  *
+ * The object of an inline function of another file (a library's, the stdlib's) is a copy in this file whose offsets are those of the other one: `//line` of the
+ * lifted class would name a place of this file that has nothing to do with it, or one past its end (P-732). Its code points at the call of the inline function, as
+ * all code of an inlined body does ([ReturnableBlocks], which no longer sees the class); what a lambda of the call site puts into it keeps its own lines.
+ *
  * Objects inside the members of an object are lifted first (their names come from the member), so the order of the file's declarations is
  * the source order of the objects' outermost blocks, nested ones before their enclosing object.
  */
@@ -41,12 +50,22 @@ class LocalObjectLowering : GoktLowering {
             val names = ObjectNames(file)
             var inDefault = false // in the default value of a parameter, which DefaultArgsLowering copies to the calls
             fun <T> default(value: Boolean, body: () -> T): T { val saved = inDefault; inDefault = value; try { return body() } finally { inDefault = saved } }
+            var site: IrReturnableBlock? = null // the outermost inlined call around
+            var foreign = false // in the code of an inline function of another file
             file.transformChildren(object : IrElementTransformerVoid() {
                 override fun visitBlock(expression: IrBlock): IrExpression {
-                    val literal = ObjectLiteral.of(expression) ?: return super.visitBlock(expression)
+                    val literal = ObjectLiteral.of(expression) ?: run {
+                        val outerSite = site
+                        val outerForeign = foreign
+                        if (expression is IrReturnableBlock && site == null) site = expression
+                        // the body of an inline function, or a lambda, written in this file or in another one
+                        if (expression is IrInlinedFunctionBlock) foreign = expression.inlinedFunctionFileEntry !== file.fileEntry
+                        return super.visitBlock(expression).also { site = outerSite; foreign = outerForeign }
+                    }
                     val c = literal.cls
                     val call = if (inDefault) CapturedValues.pass(c, literal.call, CapturedValues.values(c)) else literal.call
                     default(false) { c.transformChildren(this, null) }
+                    site?.takeIf { foreign }?.let { relocate(c, file.fileEntry, it.startOffset, it.endOffset) }
                     names.name(c)
                     lifted += c
                     return call
@@ -77,6 +96,16 @@ class LocalObjectLowering : GoktLowering {
             if (lifted.isEmpty()) continue
             LocalObjectTypeParameters(file, lifted).add()
         }
+    }
+
+    /** Gives [e] and everything in it the offsets of the call ([start], [end]), except the lambdas written in [own], the file of the call. */
+    private fun relocate(e: IrElement, own: IrFileEntry, start: Int, end: Int) {
+        if (e is IrInlinedFunctionBlock && e.inlinedFunctionSymbol == null && e.inlinedFunctionFileEntry === own) return
+        e.startOffset = start
+        e.endOffset = end
+        e.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = relocate(element, own, start, end)
+        }, null)
     }
 
     /** The declaration whose value the temporary [d] of the inliner holds under another name, or [d] itself. */

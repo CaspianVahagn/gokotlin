@@ -109,10 +109,21 @@ func component[T any](x T) any {
 	case nil, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, string, bool:
 		return v // the common components, without the type's kind
 	}
-	if k := reflect.TypeFor[T]().Kind(); (k == reflect.Slice || k == reflect.Map) && reflect.ValueOf(v).IsNil() {
+	if k := reflect.TypeFor[T]().Kind(); (k == reflect.Slice || k == reflect.Map) && reflect.ValueOf(v).IsNil() && !isValueClass(v) {
 		return nil
 	}
 	return v
+}
+
+// isValueClass reports whether the slice or map v is a value class over a list or a map, by its generated methods: its nil is a value (`Ids(null)`),
+// the null of a `Ids?` is the nil pointer (P-731).
+func isValueClass(v any) bool {
+	_, ok := v.(interface {
+		Equals(other any) bool
+		HashCode() int
+		String() string
+	})
+	return ok
 }
 
 // String is the text of `toString()`: `(1, 2)`, each component printed as Kotlin prints it (`null`, `5.0`, ...).
