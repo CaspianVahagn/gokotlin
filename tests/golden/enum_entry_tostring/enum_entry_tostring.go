@@ -260,12 +260,6 @@ var fxNames = [...]string{"LOUD", "QUIET"}
 var fxLoudN int
 
 //line enum_entry_tostring.kt:40:1
-func init() {
-//line enum_entry_tostring.kt:42:9
-	fxLoudN = 0
-}
-
-//line enum_entry_tostring.kt:40:1
 func (f Fx) String() string {
 //line enum_entry_tostring.kt:40:1
 	switch f {
