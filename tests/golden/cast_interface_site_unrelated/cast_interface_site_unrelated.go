@@ -258,7 +258,10 @@ func (p *Plain) Title() string {
 func (p *Plain) IsTitled_() {}
 
 //line cast_interface_site_unrelated.kt:101:1
-type SizedOnly struct{}
+type SizedOnly struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line cast_interface_site_unrelated.kt:101:1
 func NewSizedOnly() *SizedOnly {
@@ -979,7 +982,10 @@ func (m *mainObj1) Name() string {
 func (m *mainObj1) IsNamed_() {}
 
 //line cast_interface_site_unrelated.kt:273:40
-type mainObj2 struct{}
+type mainObj2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line cast_interface_site_unrelated.kt:273:40
 func newMainObj2() *mainObj2 {

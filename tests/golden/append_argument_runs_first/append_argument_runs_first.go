@@ -202,7 +202,10 @@ func ConfigLimit() int {
 }
 
 //line append_argument_runs_first.kt:26:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line append_argument_runs_first.kt:26:1
 func NewPlain() *Plain {

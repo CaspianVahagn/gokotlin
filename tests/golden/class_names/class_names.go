@@ -61,7 +61,10 @@ func NewDog() *Dog {
 }
 
 //line class_names.kt:3:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line class_names.kt:3:1
 func NewPlain() *Plain {
@@ -90,7 +93,10 @@ func init() {
 var Counter = newCounter()
 
 //line class_names.kt:9:1
-type Box struct{}
+type Box struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line class_names.kt:9:1
 func NewBox() *Box {
@@ -99,7 +105,10 @@ func NewBox() *Box {
 }
 
 //line class_names.kt:10:5
-type BoxItem struct{}
+type BoxItem struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line class_names.kt:10:5
 func NewBoxItem() *BoxItem {

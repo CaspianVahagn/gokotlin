@@ -9,7 +9,10 @@ import (
 )
 
 //line store_test.kt:3:1
-type FakeStore struct{}
+type FakeStore struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line store_test.kt:3:1
 func NewFakeStore() *FakeStore {

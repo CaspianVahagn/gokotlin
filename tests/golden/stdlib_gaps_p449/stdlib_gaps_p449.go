@@ -45,7 +45,10 @@ func NewPublish(topic string) *Publish {
 func (p *Publish) IsPacket_() {}
 
 //line stdlib_gaps_p449.kt:15:1
-type Connect struct{}
+type Connect struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_gaps_p449.kt:15:1
 func NewConnect() *Connect {
@@ -63,7 +66,10 @@ func (c *Connect) String() string {
 func (c *Connect) IsPacket_() {}
 
 //line stdlib_gaps_p449.kt:19:1
-type Numbers struct{}
+type Numbers struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_gaps_p449.kt:19:1
 func NewNumbers() *Numbers {

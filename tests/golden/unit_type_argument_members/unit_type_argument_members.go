@@ -15,7 +15,10 @@ type Cmd[T any] interface {
 }
 
 //line unit_type_argument_members.kt:3:1
-type C struct{}
+type C struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_members.kt:3:1
 func NewC() *C {
@@ -70,7 +73,10 @@ type H[T any] interface {
 }
 
 //line unit_type_argument_members.kt:6:1
-type I struct{}
+type I struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_members.kt:6:1
 func NewI() *I {
@@ -323,7 +329,10 @@ type Two[K, V any] interface {
 }
 
 //line unit_type_argument_members.kt:19:1
-type W struct{}
+type W struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_members.kt:19:1
 func NewW() *W {
@@ -364,7 +373,10 @@ func named_exec(self Named) struct{} {
 }
 
 //line unit_type_argument_members.kt:21:1
-type N struct{}
+type N struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_members.kt:21:1
 func NewN() *N {
@@ -423,7 +435,10 @@ type G[T any] interface {
 }
 
 //line unit_type_argument_members.kt:25:1
-type Both struct{}
+type Both struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_members.kt:25:1
 func NewBoth() *Both {
@@ -477,7 +492,10 @@ func (e *Early) Exec() struct{} {
 func (e *Early) IsCmd_() {}
 
 //line unit_type_argument_members.kt:27:1
-type Other struct{}
+type Other struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_members.kt:27:1
 func NewOther() *Other {
@@ -627,7 +645,10 @@ func main() {
 }
 
 //line unit_type_argument_members.kt:45:13
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_members.kt:45:13
 func newMainObj1() *mainObj1 {

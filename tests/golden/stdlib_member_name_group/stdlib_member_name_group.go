@@ -17,7 +17,10 @@ type Shut interface {
 }
 
 //line stdlib_member_name_group.kt:5:1
-type Both struct{}
+type Both struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:5:1
 func NewBoth() *Both {
@@ -98,7 +101,10 @@ type Stop interface {
 }
 
 //line stdlib_member_name_group.kt:13:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:13:1
 func NewPlain() *Plain {
@@ -119,7 +125,10 @@ func (p *Plain) IsShut_() {}
 func (p *Plain) IsStop_() {}
 
 //line stdlib_member_name_group.kt:14:1
-type Stopper struct{}
+type Stopper struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:14:1
 func NewStopper() *Stopper {
@@ -137,7 +146,10 @@ func (s *Stopper) Close() {
 func (s *Stopper) IsStop_() {}
 
 //line stdlib_member_name_group.kt:17:1
-type Impl struct{}
+type Impl struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:17:1
 func NewImpl() *Impl {
@@ -179,7 +191,10 @@ func (b *ByShut) Close() {
 func (b *ByShut) IsShut_() {}
 
 //line stdlib_member_name_group.kt:19:1
-type Source struct{}
+type Source struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:19:1
 func NewSource() *Source {
@@ -225,7 +240,10 @@ type Force interface {
 }
 
 //line stdlib_member_name_group.kt:24:1
-type Forced struct{}
+type Forced struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:24:1
 func NewForced() *Forced {
@@ -255,7 +273,10 @@ type hidden interface {
 }
 
 //line stdlib_member_name_group.kt:31:1
-type secret struct{}
+type secret struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:31:1
 func newSecret() *secret {
@@ -292,7 +313,10 @@ func marked_mark(self Marked) string {
 }
 
 //line stdlib_member_name_group.kt:35:1
-type Mark struct{}
+type Mark struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:35:1
 func NewMark() *Mark {
@@ -368,7 +392,10 @@ type Order interface {
 }
 
 //line stdlib_member_name_group.kt:39:1
-type Down struct{}
+type Down struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:39:1
 func NewDown() *Down {
@@ -428,7 +455,10 @@ type Walk interface {
 }
 
 //line stdlib_member_name_group.kt:49:1
-type Pairs struct{}
+type Pairs struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:49:1
 func NewPairs() *Pairs {
@@ -476,7 +506,10 @@ type Sorts interface {
 }
 
 //line stdlib_member_name_group.kt:55:1
-type Backwards struct{}
+type Backwards struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:55:1
 func NewBackwards() *Backwards {
@@ -500,7 +533,10 @@ type Named interface {
 }
 
 //line stdlib_member_name_group.kt:59:1
-type Label struct{}
+type Label struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:59:1
 func NewLabel() *Label {
@@ -978,7 +1014,10 @@ func main() {
 }
 
 //line stdlib_member_name_group.kt:74:13
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group.kt:74:13
 func newMainObj1() *mainObj1 {

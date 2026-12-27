@@ -104,7 +104,10 @@ func (c *Counter) Label(ctx context.Context) string {
 func (c *Counter) IsSource_() {}
 
 //line suspend_basic.kt:54:1
-type Fixed struct{}
+type Fixed struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line suspend_basic.kt:54:1
 func NewFixed() *Fixed {
@@ -175,7 +178,10 @@ type Repo[T any] interface {
 }
 
 //line suspend_basic.kt:81:1
-type Names struct{}
+type Names struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line suspend_basic.kt:81:1
 func NewNames() *Names {

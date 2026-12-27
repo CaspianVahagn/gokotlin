@@ -233,7 +233,10 @@ func (f pFunc) P(fn ...int) int {
 func (f pFunc) IsP_() {}
 
 //line fun_interface_vararg.kt:11:1
-type C struct{}
+type C struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line fun_interface_vararg.kt:11:1
 func NewC() *C {
@@ -547,7 +550,10 @@ func main() {
 }
 
 //line fun_interface_vararg.kt:52:14
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line fun_interface_vararg.kt:52:14
 func newMainObj1() *mainObj1 {

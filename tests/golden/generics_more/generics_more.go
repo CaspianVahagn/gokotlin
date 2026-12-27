@@ -131,7 +131,10 @@ func transformer_twice[A, B any](self Transformer[A, B], a A, f func(B) A) A {
 	return f(self.Apply(a))
 }
 
-type Len struct{}
+type Len struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line generics_more.kt:39:1
 func NewLen() *Len {
@@ -181,7 +184,10 @@ func (c *Chain[A]) Twice(a A, f func(A) A) A {
 func (c *Chain[A]) IsTransformer_() {}
 
 //line generics_more.kt:47:1
-type Upper struct{}
+type Upper struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line generics_more.kt:47:1
 func NewUpper() *Upper {

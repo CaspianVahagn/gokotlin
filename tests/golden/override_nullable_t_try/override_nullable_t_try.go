@@ -37,7 +37,10 @@ type Source[T any] interface {
 }
 
 //line override_nullable_t_try.kt:4:1
-type I struct{}
+type I struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_try.kt:4:1
 func NewI() *I {
@@ -101,7 +104,10 @@ func (j *J) Next(n int) (result rt.Opt[int]) {
 func (j *J) IsSource_() {}
 
 //line override_nullable_t_try.kt:6:1
-type Kk struct{}
+type Kk struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_try.kt:6:1
 func NewKk() *Kk {
@@ -140,7 +146,10 @@ func (k *Kk) Next(n int) (result rt.Opt[[]int]) {
 func (k *Kk) IsSource_() {}
 
 //line override_nullable_t_try.kt:7:1
-type M struct{}
+type M struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_try.kt:7:1
 func NewM() *M {

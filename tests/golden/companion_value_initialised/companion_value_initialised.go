@@ -31,7 +31,10 @@ func Log(s string) string {
 }
 
 //line companion_value_initialised.kt:9:1
-type H struct{}
+type H struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:9:1
 func NewH() *H {
@@ -94,7 +97,10 @@ func (c hCompanionType) IsNamed_() {}
 var HCompanion = hCompanionType{}
 
 //line companion_value_initialised.kt:17:1
-type I struct{}
+type I struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:17:1
 func NewI() *I {
@@ -146,7 +152,10 @@ func (c iCompanionType) IsNamed_() {}
 var ICompanion = iCompanionType{}
 
 //line companion_value_initialised.kt:18:1
-type J struct{}
+type J struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:18:1
 func NewJ() *J {
@@ -200,7 +209,10 @@ func (c jCompanionType) IsNamed_() {}
 var JCompanion = jCompanionType{}
 
 //line companion_value_initialised.kt:19:1
-type K struct{}
+type K struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:19:1
 func NewK() *K {
@@ -254,7 +266,10 @@ func (c kCompanionType) IsNamed_() {}
 var KCompanion = kCompanionType{}
 
 //line companion_value_initialised.kt:20:1
-type L struct{}
+type L struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:20:1
 func NewL() *L {
@@ -308,7 +323,10 @@ func (c lCompanionType) IsNamed_() {}
 var LCompanion = lCompanionType{}
 
 //line companion_value_initialised.kt:21:1
-type M struct{}
+type M struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:21:1
 func NewM() *M {
@@ -362,7 +380,10 @@ func (c mCompanionType) IsNamed_() {}
 var MCompanion = mCompanionType{}
 
 //line companion_value_initialised.kt:22:1
-type N struct{}
+type N struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:22:1
 func NewN() *N {
@@ -416,7 +437,10 @@ func (c nCompanionType) IsNamed_() {}
 var NCompanion = nCompanionType{}
 
 //line companion_value_initialised.kt:23:1
-type O struct{}
+type O struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:23:1
 func NewO() *O {
@@ -470,7 +494,10 @@ func (c oCompanionType) IsNamed_() {}
 var OCompanion = oCompanionType{}
 
 //line companion_value_initialised.kt:24:1
-type P struct{}
+type P struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:24:1
 func NewP() *P {
@@ -524,7 +551,10 @@ func (c pCompanionType) IsNamed_() {}
 var PCompanion = pCompanionType{}
 
 //line companion_value_initialised.kt:25:1
-type Quiet struct{}
+type Quiet struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:25:1
 func NewQuiet() *Quiet {
@@ -557,7 +587,10 @@ func (c quietCompanionType) IsNamed_() {}
 var QuietCompanion = quietCompanionType{}
 
 //line companion_value_initialised.kt:26:1
-type R struct{}
+type R struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:26:1
 func NewR() *R {
@@ -611,7 +644,10 @@ func (c rCompanionType) IsNamed_() {}
 var RCompanion = rCompanionType{}
 
 //line companion_value_initialised.kt:27:1
-type A struct{}
+type A struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:27:1
 func NewA() *A {
@@ -665,7 +701,10 @@ func (c aCompanionType) IsNamed_() {}
 var ACompanion = aCompanionType{}
 
 //line companion_value_initialised.kt:28:1
-type B struct{}
+type B struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:28:1
 func NewB() *B {
@@ -719,7 +758,10 @@ func (c bCompanionType) IsNamed_() {}
 var BCompanion = bCompanionType{}
 
 //line companion_value_initialised.kt:29:1
-type D struct{}
+type D struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:29:1
 func NewD() *D {
@@ -773,7 +815,10 @@ func (c dCompanionType) IsNamed_() {}
 var DCompanion = dCompanionType{}
 
 //line companion_value_initialised.kt:30:1
-type E struct{}
+type E struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:30:1
 func NewE() *E {
@@ -827,7 +872,10 @@ func (c eCompanionType) IsNamed_() {}
 var ECompanion = eCompanionType{}
 
 //line companion_value_initialised.kt:31:1
-type F struct{}
+type F struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:31:1
 func NewF() *F {
@@ -881,7 +929,10 @@ func (c fCompanionType) IsNamed_() {}
 var FCompanion = fCompanionType{}
 
 //line companion_value_initialised.kt:32:1
-type G struct{}
+type G struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:32:1
 func NewG() *G {
@@ -935,7 +986,10 @@ func (c gCompanionType) IsNamed_() {}
 var GCompanion = gCompanionType{}
 
 //line companion_value_initialised.kt:33:1
-type S struct{}
+type S struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_value_initialised.kt:33:1
 func NewS() *S {

@@ -9,7 +9,10 @@ import (
 )
 
 //line reified_is_folded.kt:1:1
-type Real struct{}
+type Real struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line reified_is_folded.kt:1:1
 func NewReal() *Real {
@@ -18,7 +21,10 @@ func NewReal() *Real {
 }
 
 //line reified_is_folded.kt:2:1
-type Fake struct{}
+type Fake struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line reified_is_folded.kt:2:1
 func NewFake() *Fake {

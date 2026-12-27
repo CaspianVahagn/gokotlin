@@ -186,7 +186,10 @@ func (b *Box[T_]) IsNone() bool {
 }
 
 //line equals_null_in_collections_more.kt:13:1
-type Fnd[T_ any] struct{}
+type Fnd[T_ any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line equals_null_in_collections_more.kt:13:1
 func NewFnd[T_ any]() *Fnd[T_] {
@@ -897,7 +900,10 @@ func main() {
 }
 
 //line equals_null_in_collections_more.kt:15:21
-type hiddenObj1 struct{}
+type hiddenObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line equals_null_in_collections_more.kt:15:21
 func newHiddenObj1() *hiddenObj1 {

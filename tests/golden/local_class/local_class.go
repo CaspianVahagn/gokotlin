@@ -74,7 +74,10 @@ func made() *madeMade {
 	return newMadeMade(21)
 }
 
-type Registry struct{}
+type Registry struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line local_class.kt:52:1
 func NewRegistry() *Registry {
@@ -825,7 +828,10 @@ func init() {
 }
 
 //line local_class.kt:109:13
-type inObjectObj1 struct{}
+type inObjectObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line local_class.kt:109:13
 func newInObjectObj1() *inObjectObj1 {

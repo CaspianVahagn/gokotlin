@@ -68,7 +68,10 @@ type Constant interface {
 }
 
 //line go_twin_pair_results.kt:29:1
-type Dots struct{}
+type Dots struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_twin_pair_results.kt:29:1
 func NewDots() *Dots {

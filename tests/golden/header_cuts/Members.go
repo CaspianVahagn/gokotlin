@@ -228,7 +228,10 @@ func init() {
 }
 
 //line ../Members.kt:36:1
-type Hidden2 struct{}
+type Hidden2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Members.kt:36:1
 func NewHidden2() *Hidden2 {

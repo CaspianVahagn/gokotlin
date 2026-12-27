@@ -2026,7 +2026,10 @@ func (n *nulObj1) Next() int {
 func (n *nulObj1) IsP_() {}
 
 //line anonymous_object_inferred.kt:53:125
-type nulObj2 struct{}
+type nulObj2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_inferred.kt:53:125
 func newNulObj2() *nulObj2 {
@@ -2106,7 +2109,10 @@ func (a *allObj2) Next() int {
 func (a *allObj2) IsP_() {}
 
 //line anonymous_object_inferred.kt:64:31
-type strObj1 struct{}
+type strObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_inferred.kt:64:31
 func newStrObj1() *strObj1 {

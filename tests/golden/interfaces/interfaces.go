@@ -149,7 +149,10 @@ func (s *Square) IsScalable_() {}
 func (s *Square) IsShape_() {}
 
 //line interfaces.kt:32:1
-type Butler struct{}
+type Butler struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line interfaces.kt:32:1
 func NewButler() *Butler {

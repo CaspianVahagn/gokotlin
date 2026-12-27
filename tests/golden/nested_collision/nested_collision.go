@@ -9,7 +9,10 @@ import (
 )
 
 //line nested_collision.kt:1:1
-type Box struct{}
+type Box struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nested_collision.kt:1:1
 func NewBox() *Box {
@@ -68,7 +71,10 @@ func init() {
 }
 
 //line nested_collision.kt:12:1
-type Disk struct{}
+type Disk struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nested_collision.kt:12:1
 func NewDisk() *Disk {

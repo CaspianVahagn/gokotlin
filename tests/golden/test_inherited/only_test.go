@@ -40,7 +40,10 @@ func (d *DiskT) Filled() {
 }
 
 //line only_test.kt:12:1
-type hiddenT struct{}
+type hiddenT struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line only_test.kt:12:1
 func newHiddenT() *hiddenT {
@@ -72,7 +75,10 @@ func Use() Closes {
 }
 
 //line only_test.kt:16:5
-type useLocal struct{}
+type useLocal struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line only_test.kt:16:5
 func newUseLocal() *useLocal {
@@ -96,7 +102,10 @@ func init() {
 func (l *useLocal) IsCloses_() {}
 
 //line only_test.kt:15:17
-type useObj1 struct{}
+type useObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line only_test.kt:15:17
 func newUseObj1() *useObj1 {

@@ -36,7 +36,10 @@ var Label = rt.Ptr("start")
 //line toplevel_nullable_var.kt:7:9
 var big *int64 = nil
 
-type Holder struct{}
+type Holder struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line toplevel_nullable_var.kt:9:1
 func NewHolder() *Holder {

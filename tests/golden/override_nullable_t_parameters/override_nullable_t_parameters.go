@@ -390,7 +390,10 @@ func (s *S) D(x rt.Opt[string], type_ rt.Opt[string]) int {
 func (s *S) IsSink_() {}
 
 //line override_nullable_t_parameters.kt:21:1
-type L struct{}
+type L struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_parameters.kt:21:1
 func NewL() *L {

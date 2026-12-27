@@ -64,7 +64,10 @@ func Reg() *reg {
 }
 
 //line template_text_order_shared.kt:4:1
-type Comp struct{}
+type Comp struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line template_text_order_shared.kt:4:1
 func NewComp() *Comp {

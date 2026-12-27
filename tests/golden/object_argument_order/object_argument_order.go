@@ -186,7 +186,10 @@ type Cmp interface {
 }
 
 //line object_argument_order.kt:6:1
-type H struct{}
+type H struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:6:1
 func NewH() *H {
@@ -308,7 +311,10 @@ func named_hello(self Named) string {
 }
 
 //line object_argument_order.kt:18:1
-type Ck struct{}
+type Ck struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:18:1
 func NewCk() *Ck {
@@ -368,7 +374,10 @@ func SetCkN(v int) {
 }
 
 //line object_argument_order.kt:19:1
-type Ce struct{}
+type Ce struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:19:1
 func NewCe() *Ce {
@@ -386,7 +395,10 @@ func CeAdd(i int) {
 }
 
 //line object_argument_order.kt:20:1
-type Ih struct{}
+type Ih struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:20:1
 func NewIh() *Ih {
@@ -440,7 +452,10 @@ func (c ihCompanionType) IsNamed_() {}
 var IhCompanion = ihCompanionType{}
 
 //line object_argument_order.kt:21:1
-type Ii struct{}
+type Ii struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:21:1
 func NewIi() *Ii {
@@ -494,7 +509,10 @@ func (c iiCompanionType) IsNamed_() {}
 var IiCompanion = iiCompanionType{}
 
 //line object_argument_order.kt:22:1
-type Cj struct{}
+type Cj struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:22:1
 func NewCj() *Cj {
@@ -514,7 +532,10 @@ func initCjCompanion() {
 }
 
 //line object_argument_order.kt:23:1
-type Cl struct{}
+type Cl struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:23:1
 func NewCl() *Cl {
@@ -537,7 +558,10 @@ func initClCompanion() {
 }
 
 //line object_argument_order.kt:24:1
-type Cm struct{}
+type Cm struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_argument_order.kt:24:1
 func NewCm() *Cm {

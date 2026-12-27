@@ -52,7 +52,10 @@ func (f ruleFunc) IsRule_() {}
 func (f ruleFunc) IsNamed_() {}
 
 //line prod_sam.kt:14:1
-type Positive struct{}
+type Positive struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_sam.kt:14:1
 func NewPositive() *Positive {
@@ -97,7 +100,10 @@ func (f formatFunc) Format(x int) string {
 func (f formatFunc) IsFormat_() {}
 
 //line prod_sam.kt:23:1
-type Hex struct{}
+type Hex struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_sam.kt:23:1
 func NewHex() *Hex {

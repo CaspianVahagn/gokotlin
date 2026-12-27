@@ -16,7 +16,10 @@ type Store interface {
 }
 
 //line inline_param_smart_cast.kt:6:1
-type Gated struct{}
+type Gated struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line inline_param_smart_cast.kt:6:1
 func NewGated() *Gated {

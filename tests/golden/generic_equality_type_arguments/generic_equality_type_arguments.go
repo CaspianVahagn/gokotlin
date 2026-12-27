@@ -97,7 +97,10 @@ func NamedArg[T Named](t T) string {
 }
 
 //line generic_equality_type_arguments.kt:6:1
-type Dog struct{}
+type Dog struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line generic_equality_type_arguments.kt:6:1
 func NewDog() *Dog {

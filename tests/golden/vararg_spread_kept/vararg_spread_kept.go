@@ -16,7 +16,10 @@ type I interface {
 }
 
 //line vararg_spread_kept.kt:3:1
-type C struct{}
+type C struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_spread_kept.kt:3:1
 func NewC() *C {

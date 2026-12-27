@@ -75,7 +75,10 @@ func (f *F) SetCur(v rt.Opt[func(int) int]) {
 func (f *F) IsSrc_() {}
 
 //line nullable_t_function_type_more.kt:4:1
-type U struct{}
+type U struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nullable_t_function_type_more.kt:4:1
 func NewU() *U {

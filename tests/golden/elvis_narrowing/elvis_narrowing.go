@@ -72,7 +72,10 @@ func (s *Shout) IsLoud_() {}
 func (s *Shout) IsOp_() {}
 
 //line elvis_narrowing.kt:6:1
-type Ping struct{}
+type Ping struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line elvis_narrowing.kt:6:1
 func NewPing() *Ping {

@@ -143,7 +143,10 @@ type Bag interface {
 }
 
 //line covariant_iterator.kt:7:1
-type B struct{}
+type B struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line covariant_iterator.kt:7:1
 func NewB() *B {
@@ -244,7 +247,10 @@ func (i *In) HasNext() bool {
 }
 
 //line covariant_iterator.kt:11:1
-type Coll struct{}
+type Coll struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line covariant_iterator.kt:11:1
 func NewColl() *Coll {
@@ -423,7 +429,10 @@ func main() {
 }
 
 //line covariant_iterator.kt:25:13
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line covariant_iterator.kt:25:13
 func newMainObj1() *mainObj1 {

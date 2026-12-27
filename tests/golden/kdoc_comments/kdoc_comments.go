@@ -255,7 +255,10 @@ func init() {
 var Registry = newRegistry()
 
 //line kdoc_comments.kt:77:1
-type Holder struct{}
+type Holder struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line kdoc_comments.kt:77:1
 func NewHolder() *Holder {

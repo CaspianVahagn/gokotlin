@@ -417,7 +417,10 @@ func Tables() *tables {
 }
 
 //line fixed_size_array_table.kt:104:1
-type Holder struct{}
+type Holder struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line fixed_size_array_table.kt:104:1
 func NewHolder() *Holder {

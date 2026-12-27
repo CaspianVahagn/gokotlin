@@ -79,7 +79,10 @@ func (o *Other[T]) VAny() any {
 	return rt.Erase(o.V)
 }
 
-type Fake struct{}
+type Fake struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line generic_class_nominal_type_tests.kt:15:1
 func NewFake() *Fake {
@@ -94,7 +97,10 @@ func (f *Fake) VAny() any {
 }
 
 //line generic_class_nominal_type_tests.kt:20:1
-type Tag[T any] struct{}
+type Tag[T any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line generic_class_nominal_type_tests.kt:20:1
 func NewTag[T any]() *Tag[T] {
@@ -442,7 +448,10 @@ func (d *Duo[A, B]) BAny() any {
 }
 
 //line generic_class_nominal_type_tests.kt:52:1
-type Outer struct{}
+type Outer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line generic_class_nominal_type_tests.kt:52:1
 func NewOuter() *Outer {

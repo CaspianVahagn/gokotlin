@@ -111,7 +111,10 @@ func (r *ReaderOnly) Read(p []byte) (_r1 int, err error) {
 var _ io.Reader = (*ReaderOnly)(nil)
 
 //line go_reader_impl_eof.kt:46:1
-type TruncatedReader struct{}
+type TruncatedReader struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_reader_impl_eof.kt:46:1
 func NewTruncatedReader() *TruncatedReader {

@@ -83,7 +83,10 @@ type Val interface {
 }
 
 //line sequence_builder_places.kt:13:1
-type V1 struct{}
+type V1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line sequence_builder_places.kt:13:1
 func NewV1() *V1 {
@@ -106,7 +109,10 @@ func (v *V1) V(yield func(int) bool) (any, bool) {
 func (v *V1) IsVal_() {}
 
 //line sequence_builder_places.kt:14:1
-type V2 struct{}
+type V2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line sequence_builder_places.kt:14:1
 func NewV2() *V2 {
@@ -172,7 +178,10 @@ func init() {
 var Help = newHelp()
 
 //line sequence_builder_places.kt:17:1
-type WithC struct{}
+type WithC struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line sequence_builder_places.kt:17:1
 func NewWithC() *WithC {
@@ -1230,7 +1239,10 @@ func init() {
 }
 
 //line sequence_builder_places.kt:38:46
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line sequence_builder_places.kt:38:46
 func newMainObj1() *mainObj1 {

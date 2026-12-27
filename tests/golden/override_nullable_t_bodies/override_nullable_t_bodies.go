@@ -39,7 +39,10 @@ func (e *Err) Kind() string {
 }
 
 //line override_nullable_t_bodies.kt:4:1
-type priv struct{}
+type priv struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_bodies.kt:4:1
 func newPriv() *priv {

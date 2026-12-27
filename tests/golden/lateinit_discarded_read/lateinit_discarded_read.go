@@ -88,7 +88,10 @@ func (b *Box) ReadList() {
 }
 
 //line lateinit_discarded_read.kt:12:1
-type Other struct{}
+type Other struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line lateinit_discarded_read.kt:12:1
 func NewOther() *Other {

@@ -103,7 +103,10 @@ func (w *WordIt) Next() string {
 	return w.words[_t1]
 }
 
-type hidden struct{}
+type hidden struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterable_values.kt:29:1
 func newHidden() *hidden {

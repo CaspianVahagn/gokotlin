@@ -7,7 +7,10 @@ package main
 import _ "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 
 //line fast.kt:5:1
-type Fast struct{}
+type Fast struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line fast.kt:5:1
 func NewFast() *Fast {

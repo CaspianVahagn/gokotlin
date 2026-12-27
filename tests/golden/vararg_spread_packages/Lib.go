@@ -80,7 +80,10 @@ func init() {
 func (f *FirstBase) IsSink_() {}
 
 //line ../Lib.kt:6:1
-type Reads struct{}
+type Reads struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:6:1
 func NewReads() *Reads {
@@ -134,7 +137,10 @@ func NewRow(xs []string, sep string) *Row {
 }
 
 //line ../Lib.kt:9:1
-type hidden struct{}
+type hidden struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:9:1
 func newHidden() *hidden {

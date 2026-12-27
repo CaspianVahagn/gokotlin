@@ -111,7 +111,10 @@ func testHelpersKeepTheirMeaning() {
 }
 
 //line parser_test.kt:35:1
-type TestSuite struct{}
+type TestSuite struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line parser_test.kt:35:1
 func NewTestSuite() *TestSuite {

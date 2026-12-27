@@ -16,7 +16,10 @@ type Animal interface {
 }
 
 //line prod_exclusions.kt:8:1
-type Dog struct{}
+type Dog struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_exclusions.kt:8:1
 func NewDog() *Dog {
@@ -34,7 +37,10 @@ func (d *Dog) Sound() string {
 func (d *Dog) IsAnimal_() {}
 
 //line prod_exclusions.kt:9:1
-type Cat struct{}
+type Cat struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_exclusions.kt:9:1
 func NewCat() *Cat {
@@ -58,7 +64,10 @@ type Source[T any] interface {
 }
 
 //line prod_exclusions.kt:13:1
-type Constant struct{}
+type Constant struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_exclusions.kt:13:1
 func NewConstant() *Constant {
@@ -83,7 +92,10 @@ type Label interface {
 }
 
 //line prod_exclusions.kt:18:1
-type Tag struct{}
+type Tag struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_exclusions.kt:18:1
 func NewTag() *Tag {
@@ -259,7 +271,10 @@ type Factory interface {
 }
 
 //line prod_exclusions.kt:37:1
-type Widget struct{}
+type Widget struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_exclusions.kt:37:1
 func NewWidget() *Widget {
@@ -384,7 +399,10 @@ func main() {
 }
 
 //line prod_exclusions.kt:52:16
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_exclusions.kt:52:16
 func newMainObj1() *mainObj1 {

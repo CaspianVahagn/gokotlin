@@ -22,7 +22,10 @@ func Show_String(s string) string {
 }
 
 //line export_mangled.kt:7:1
-type Printer struct{}
+type Printer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line export_mangled.kt:7:1
 func NewPrinter() *Printer {

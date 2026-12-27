@@ -16,6 +16,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-719: `equals`, `hashCode`, sets, map keys, data classes and `is` / `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` were refused; they are by identity, as on the JVM.
 - P-730: `hashCode()` of an exception typed as a class of the standard library was refused.
 - P-732: `//line` of an anonymous object of an inline function of a library (or of the stdlib), and of a temporary of a loop over a map, named a place that does not belong to it, also one past the end of the file.
+- P-728 (**silently wrong**): two instances of a final class without fields were one object in Go (`E() == E()` was true, a set of two had one element). The struct of such a class now has one field, `_ byte`.
+- P-727: `object X : Exception(..)` (also `data object`, any stdlib exception) was refused.
 - P-715 (**silently wrong**): `Result.success(1) == Result.success(1)` was false. `equals` and `hashCode` of a `Result` are those of its value or exception, in `==`, collections, sets, map keys and data classes.
 - P-716 (silently different): with an `equals` of the program that is not symmetric, `contains`, `indexOf`, `lastIndexOf` of an `Iterable` or `Sequence`, `containsValue` and `list - element` asked the other operand than JVM Kotlin.
 - P-717: `hashMapOf(k to v)` with keys compared by `equals` was Go that does not compile; `hashMapOf`, `hashSetOf`, `HashMap()`, `HashSet()` of data class keys were refused; `HashMap(original)` of a map with such keys did not copy it (an empty map, or Go that does not compile).
@@ -23,6 +25,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-723: the smart cast of a `var` of a wider `Iterator` type to the class assigned to it (`var v: Iterator<Number> = It(1); v.next()`; was Go that did not compile).
+- P-724: a member of the result type `Nothing` that overrides one with a result (`next(): Nothing` of an `Iterator<Int>`) implements the Go interface (was Go that did not compile, or `unsupported: ... covariant` for your own interfaces).
 - P-722: an `Iterable` whose `iterator()` returns a `ListIterator`, `MutableIterator` or `MutableListIterator`, or an iterator of a subtype of its element type, is an `Iterable` (was Go that did not compile).
 - P-725: `+` of a `String?` (`e.message + "!"`, `v += "z"`); `get` of a property reference (`Person::name.get(p)`, `p::name.get()`).
 - P-709: an enum that implements an interface with `val name: String` / `val ordinal: Int`; an entry body reads its own `override val`.
@@ -53,6 +57,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-726: `super.toString()` in an exception class, and `super.toString()`, `super.equals()`, `super.hashCode()`, `super.message`, `super.cause` wherever no class of the program above has the member (ordinary classes, enum classes, objects), compile and print what JVM Kotlin prints (were diagnostics).
 - P-721: `==` of two ranges over the same bounds is Go that `go vet` accepts (was `redundant and`).
 - P-708: an `override fun toString()` of an exception was ignored by `println(e)`, `Failure(...)`, stack traces, `Caused by:` and the uncaught report; `Error()` in Go gives it too.
 - P-711: `gokt test` runs an inherited `@Test` for each concrete subclass, as JUnit does (it ran for the declaring class only); a `@Test` of an abstract class was Go that did not compile. A nested test class makes its file a test file. `f(null)` of a `T` with an interface bound was Go that did not compile (P-720).
@@ -759,6 +764,8 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | P-499 | `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `removeIf`, `replaceAll` of collections: members of `java.util`, outside the dialect; the message names `getOrPut`, `removeAll { }` or an assignment | owner 2026-12-25 | `not-supported.md` (with P-499) |
 | Q44 (rest) | `for (i in e - 2..e)` where only a caller passes `Long.MAX_VALUE` (or `Int.MAX_VALUE`) as `e` does not end: a test in every loop would make running programs slower; a limit that the source shows is guarded | 2026-12-27 (rule of P-700) | `docs/dialect.md` (ranges) |
 | P-707 | The text of an exception names its class without the outer class (`Deep: d`, on the JVM `Outer$Deep: d`): gokotlin prints simple class names everywhere, without package and outer class, as `ClassName@hash` and `simpleName` do | 2026-12-27 (documented difference) | `docs/dialect.md` (exceptions) |
+| P-734 | A type test through `Any` (`is`, `as`, `as?`, `when`) does not see the class of an object that was given as an `Iterable`, `Iterator` or `Comparator` of a wider type before (`fun f(v: Iterator<Number>) { val a: Any = v; println(a is MyIntIterator) }`: false, JVM true). A fix would add work to type tests of programs that are right today; test the value before it becomes an `Any` | owner 2026-12-27 | `docs/dialect.md` (views of `Iterable` and `Iterator`) |
+| P-740 | Two instances of a generic class whose only fields hold `Unit` may be one object (`class Box<T>(val t: T)`: `setOf(Box(Unit), Box(Unit)).size` is 1, JVM 2): Go gives values of size zero one address. A fix would make every other `Box<T>` larger | owner 2026-12-27 | `docs/dialect.md` (a class without fields) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |

@@ -45,7 +45,10 @@ func (i *It) Left() int {
 }
 
 //line iterator_narrower_result.kt:4:1
-type R struct{}
+type R struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:4:1
 func NewR() *R {
@@ -60,7 +63,10 @@ func (r *R) Iterator() rt.Iterator[any] {
 }
 
 //line iterator_narrower_result.kt:5:1
-type L struct{}
+type L struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:5:1
 func NewL() *L {
@@ -75,7 +81,10 @@ func (l *L) Iterator() rt.Iterator[int] {
 }
 
 //line iterator_narrower_result.kt:6:1
-type Ln struct{}
+type Ln struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:6:1
 func NewLn() *Ln {
@@ -107,7 +116,10 @@ func (m *M) Iterator() rt.Iterator[int] {
 }
 
 //line iterator_narrower_result.kt:8:1
-type Ml struct{}
+type Ml struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:8:1
 func NewMl() *Ml {
@@ -122,7 +134,10 @@ func (m *Ml) Iterator() rt.Iterator[int] {
 }
 
 //line iterator_narrower_result.kt:9:1
-type D struct{}
+type D struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:9:1
 func NewD() *D {
@@ -137,7 +152,10 @@ func (d *D) Iterator() rt.Iterator[any] {
 }
 
 //line iterator_narrower_result.kt:10:1
-type Q struct{}
+type Q struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:10:1
 func NewQ() *Q {
@@ -239,7 +257,10 @@ type Bag interface {
 }
 
 //line iterator_narrower_result.kt:15:1
-type B struct{}
+type B struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:15:1
 func NewB() *B {
@@ -364,7 +385,10 @@ func (m *MI) Tag() string {
 func (m *MI) IsMyIt_() {}
 
 //line iterator_narrower_result.kt:20:1
-type W struct{}
+type W struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:20:1
 func NewW() *W {
@@ -438,7 +462,10 @@ func (s *SqIt) Peek() string {
 }
 
 //line iterator_narrower_result.kt:24:1
-type Shapes struct{}
+type Shapes struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iterator_narrower_result.kt:24:1
 func NewShapes() *Shapes {

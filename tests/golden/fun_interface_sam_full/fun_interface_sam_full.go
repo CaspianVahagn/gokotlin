@@ -189,7 +189,10 @@ func (f mapperFunc[T]) Twice(x T) T {
 func (f mapperFunc[T]) IsMapper_() {}
 
 //line fun_interface_sam_full.kt:30:1
-type Upper struct{}
+type Upper struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line fun_interface_sam_full.kt:30:1
 func NewUpper() *Upper {

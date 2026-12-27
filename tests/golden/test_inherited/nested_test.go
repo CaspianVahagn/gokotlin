@@ -9,7 +9,10 @@ import (
 )
 
 //line nested_test.kt:2:1
-type Group struct{}
+type Group struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nested_test.kt:2:1
 func NewGroup() *Group {
@@ -18,7 +21,10 @@ func NewGroup() *Group {
 }
 
 //line nested_test.kt:3:5
-type GroupNestedT struct{}
+type GroupNestedT struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nested_test.kt:3:5
 func NewGroupNestedT() *GroupNestedT {

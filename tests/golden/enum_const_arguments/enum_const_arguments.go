@@ -27,7 +27,10 @@ const HUGE int64 = 9223372036854775807
 //line enum_const_arguments.kt:8:7
 const ON = true
 
-type Limits struct{}
+type Limits struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line enum_const_arguments.kt:10:1
 func NewLimits() *Limits {

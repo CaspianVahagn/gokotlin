@@ -15,7 +15,10 @@ type Greeter interface {
 }
 
 //line prod_nil_receiver.kt:8:1
-type Hello struct{}
+type Hello struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line prod_nil_receiver.kt:8:1
 func NewHello() *Hello {

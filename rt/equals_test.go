@@ -172,6 +172,22 @@ func TestToStringClassName(t *testing.T) {
 	}
 }
 
+type hashedObj struct{ v int }
+
+func (*hashedObj) HashCode() int  { return 7 }
+func (*hashedObj) String() string { return "own" }
+
+// P-726: what `super.toString()` and `super.hashCode()` give a class that has both: the name with the hash of hashCode(), and the hash of the address
+func TestIdentityOfClassWithOwnMembers(t *testing.T) {
+	a, b := &hashedObj{1}, &hashedObj{1}
+	if got := IdentityString(a); got != "hashedObj@7" {
+		t.Errorf("IdentityString = %q, want hashedObj@7", got)
+	}
+	if IdentityHashCode(a) != IdentityHashCode(a) || IdentityHashCode(a) == IdentityHashCode(b) {
+		t.Errorf("IdentityHashCode does not tell instances apart")
+	}
+}
+
 // P-461: a function value is equal to itself only.
 func TestEqualsFunctions(t *testing.T) {
 	made := func(n int) func() int { return func() int { return n } }

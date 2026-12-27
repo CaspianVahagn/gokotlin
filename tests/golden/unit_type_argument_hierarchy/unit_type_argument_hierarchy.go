@@ -75,7 +75,10 @@ type Sub interface {
 }
 
 //line unit_type_argument_hierarchy.kt:6:1
-type S struct{}
+type S struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_hierarchy.kt:6:1
 func NewS() *S {
@@ -132,7 +135,10 @@ type A[T any] interface {
 }
 
 //line unit_type_argument_hierarchy.kt:9:1
-type AU struct{}
+type AU struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_hierarchy.kt:9:1
 func NewAU() *AU {
@@ -186,7 +192,10 @@ type W[T any] interface {
 }
 
 //line unit_type_argument_hierarchy.kt:12:1
-type WU struct{}
+type WU struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_hierarchy.kt:12:1
 func NewWU() *WU {

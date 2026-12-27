@@ -332,7 +332,10 @@ func (b *Box[T]) String_() T {
 	return b.V
 }
 
-type Log struct{}
+type Log struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line member_named_string.kt:29:1
 func NewLog() *Log {

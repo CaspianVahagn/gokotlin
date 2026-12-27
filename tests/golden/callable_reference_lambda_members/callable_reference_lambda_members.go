@@ -278,7 +278,10 @@ type Op interface {
 }
 
 //line callable_reference_lambda_members.kt:29:1
-type Dbl struct{}
+type Dbl struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line callable_reference_lambda_members.kt:29:1
 func NewDbl() *Dbl {

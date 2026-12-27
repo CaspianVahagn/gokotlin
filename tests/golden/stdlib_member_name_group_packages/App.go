@@ -10,7 +10,10 @@ import (
 )
 
 //line App.kt:6:1
-type Both struct{}
+type Both struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:6:1
 func NewBoth() *Both {

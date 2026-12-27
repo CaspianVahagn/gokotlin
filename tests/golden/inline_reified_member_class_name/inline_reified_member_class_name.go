@@ -190,7 +190,10 @@ func init() {
 var Single = newSingle()
 
 //line inline_reified_member_class_name.kt:30:1
-type WithCompanion struct{}
+type WithCompanion struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line inline_reified_member_class_name.kt:30:1
 func NewWithCompanion() *WithCompanion {
@@ -273,7 +276,10 @@ func runs_run(self Runs) string {
 }
 
 //line inline_reified_member_class_name.kt:52:1
-type Runner struct{}
+type Runner struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line inline_reified_member_class_name.kt:52:1
 func NewRunner() *Runner {

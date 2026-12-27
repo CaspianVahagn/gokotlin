@@ -126,7 +126,10 @@ func Handed[C any](x C) string {
 }
 
 //line App.kt:17:92
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:17:92
 func newMainObj1() *mainObj1 {

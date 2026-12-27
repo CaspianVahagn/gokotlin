@@ -254,7 +254,10 @@ func Peek(b BoxAny) any {
 }
 
 //line ../Lib.kt:23:1
-type Outer struct{}
+type Outer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:23:1
 func NewOuter() *Outer {

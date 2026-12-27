@@ -1,0 +1,104 @@
+Base<Base: b>
+t=Base<Base: b> Base<Base: b> b
+Failure(Base<Base: b>)
+Kid<Base<Kid: b>>
+t=Kid<Base<Kid: b>> Kid<Base<Kid: b>> b
+Failure(Kid<Base<Kid: b>>)
+Base<Mid: b>
+t=Base<Mid: b> Base<Mid: b> b
+Failure(Base<Mid: b>)
+Leaf<Base<Leaf: b>>
+t=Leaf<Base<Leaf: b>> Leaf<Base<Leaf: b>> b
+Failure(Leaf<Base<Leaf: b>>)
+PlainKid<PlainKid>
+t=PlainKid<PlainKid> PlainKid<PlainKid> null
+Failure(PlainKid<PlainKid>)
+Data(3) Data: d3
+t=Data(3) Data: d3 Data(3) Data: d3 d3
+Failure(Data(3) Data: d3)
+Narrow Narrow: nm | null | nm
+t=Narrow Narrow: nm | null | nm Narrow Narrow: nm | null | nm nm
+Failure(Narrow Narrow: nm | null | nm)
+Named Named: over n n why
+t=Named Named: over n n why Named Named: over n n why over n
+Failure(Named Named: over n n why)
+Err: e!
+t=Err: e! Err: e! e
+Failure(Err: e!)
+Th?
+t=Th? Th? null
+Failure(Th?)
+Twice: x Twice: x Twice: x
+t=Twice: x Twice: x Twice: x Twice: x Twice: x Twice: x x
+Failure(Twice: x Twice: x Twice: x)
+other Named: over n
+Anon anon
+Failure(Anon anon)
+null
+Kid2 Kid2: kid 3
+Own: M(own)
+Own2: N(M(own)) / M(own) / c
+N(M(own))
+[Rec: rec r]
+[Rec: rec r1]
+Rec: rec r and [Rec: rec r]
+Rec: rec r
+anon Rec: rec r
+Lazy1: lazy
+Cz Cz: custom Boom: boom
+custom Boom: boom
+true
+true
+Hash: h
+custom Boom: boom
+custom Boom: boom
+custom Boom: boom
+Caused by: custom Boom: boom
+Ord Ord
+true
+false
+true
+Sq Sq
+true
+false
+B B
+false
+true
+true
+true
+false
+true
+true
+B
+color RED
+color GREEN
+A
+true
+true
+true
+false
+C hi
+anon true
+true
+false
+true
+Point
+Registry Registry
+n Nested
+true
+[Outer]
+Outer
+Outer
+Outer!
+true
+Gen(3) Gen
+true
+false
+false
+false
+Impl Impl
+entry A
+B
+Atrue
+true
+false

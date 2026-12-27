@@ -32,7 +32,10 @@ func (c *C) M(x int) int {
 }
 
 //line function_compared_with_null.kt:5:1
-type D struct{}
+type D struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line function_compared_with_null.kt:5:1
 func NewD() *D {

@@ -231,7 +231,10 @@ type I interface {
 }
 
 //line inlined_identity_of_other_objects.kt:11:1
-type J struct{}
+type J struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line inlined_identity_of_other_objects.kt:11:1
 func NewJ() *J {

@@ -43,7 +43,10 @@ func (i *Ints) Next() rt.Opt[int] {
 func (i *Ints) IsSource_() {}
 
 //line override_nullable_t.kt:4:1
-type Direct struct{}
+type Direct struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t.kt:4:1
 func NewDirect() *Direct {
@@ -61,7 +64,10 @@ func (d *Direct) Next() rt.Opt[int] {
 func (d *Direct) IsSource_() {}
 
 //line override_nullable_t.kt:5:1
-type Null struct{}
+type Null struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t.kt:5:1
 func NewNull() *Null {

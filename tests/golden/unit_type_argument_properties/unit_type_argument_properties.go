@@ -16,7 +16,10 @@ type Cmd[T any] interface {
 }
 
 //line unit_type_argument_properties.kt:4:1
-type C struct{}
+type C struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_properties.kt:4:1
 func NewC() *C {
@@ -197,7 +200,10 @@ func PO() *po {
 }
 
 //line unit_type_argument_properties.kt:17:1
-type PG struct{}
+type PG struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_properties.kt:17:1
 func NewPG() *PG {

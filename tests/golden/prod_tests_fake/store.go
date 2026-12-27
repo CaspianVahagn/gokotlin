@@ -11,7 +11,10 @@ type Store interface {
 }
 
 //line store.kt:7:1
-type FileStore struct{}
+type FileStore struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line store.kt:7:1
 func NewFileStore() *FileStore {
@@ -35,7 +38,10 @@ type Clock interface {
 }
 
 //line store.kt:15:1
-type SystemClock struct{}
+type SystemClock struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line store.kt:15:1
 func NewSystemClock() *SystemClock {

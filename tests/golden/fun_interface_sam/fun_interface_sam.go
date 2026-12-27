@@ -65,7 +65,10 @@ func (f transformFunc[T, R]) Apply(value T) R {
 func (f transformFunc[T, R]) IsTransform_() {}
 
 //line fun_interface_sam.kt:13:1
-type EvenCheck struct{}
+type EvenCheck struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line fun_interface_sam.kt:13:1
 func NewEvenCheck() *EvenCheck {

@@ -262,7 +262,10 @@ func (a *A5) Put(x rt.Opt[rune]) string {
 func (a *A5) IsSource_() {}
 
 //line override_nullable_t_null_tail.kt:24:1
-type A6 struct{}
+type A6 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_null_tail.kt:24:1
 func NewA6() *A6 {

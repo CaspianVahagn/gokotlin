@@ -12,7 +12,10 @@ import (
 )
 
 //line companion_lateinit_suspend_values.kt:3:1
-type Q struct{}
+type Q struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_lateinit_suspend_values.kt:3:1
 func NewQ() *Q {

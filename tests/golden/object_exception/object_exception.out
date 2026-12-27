@@ -1,0 +1,38 @@
+Err: obj
+Dat
+Bare
+Caused: c
+Over: over
+Str!
+Wrap: RuntimeException: w
+obj
+null
+IllegalStateException: inner
+over
+RuntimeException: w
+true
+obj
+true
+obj
+true
+caught Str!
+M missing Missing: missing
+C closed Closed
+O3 other 3 Other: other 3
+Missing: missing
+Closed
+0
+1
+1
+Err: obj
+true
+2
+true
+true
+9
+u
+Named: n
+Err: obj
+true
+Err: obj and Dat
+true

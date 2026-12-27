@@ -28,7 +28,10 @@ type Labeled interface {
 }
 
 //line companion_supertype.kt:10:1
-type P struct{}
+type P struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_supertype.kt:10:1
 func NewP() *P {

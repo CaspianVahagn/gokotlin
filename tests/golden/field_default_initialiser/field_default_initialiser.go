@@ -732,7 +732,10 @@ func (d *Dele) Fill() {
 }
 
 //line field_default_initialiser.kt:22:1
-type Lz struct{}
+type Lz struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line field_default_initialiser.kt:22:1
 func NewLz() *Lz {

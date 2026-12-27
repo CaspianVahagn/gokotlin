@@ -12,7 +12,10 @@ import (
 )
 
 //line App.kt:14:1
-type Mine struct{}
+type Mine struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:14:1
 func NewMine() *Mine {

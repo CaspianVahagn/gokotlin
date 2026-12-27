@@ -21,7 +21,10 @@ func NewPingA(n int) *PingA {
 }
 
 //line reified_casts.kt:2:1
-type PingB struct{}
+type PingB struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line reified_casts.kt:2:1
 func NewPingB() *PingB {

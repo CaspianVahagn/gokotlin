@@ -118,7 +118,10 @@ func (p *Printing) String() string {
 }
 
 //line template_text_order_unseen.kt:26:1
-type Failing struct{}
+type Failing struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line template_text_order_unseen.kt:26:1
 func NewFailing() *Failing {

@@ -121,7 +121,10 @@ func Registry() *registry {
 }
 
 //line list_read_eval_order.kt:41:1
-type Holder struct{}
+type Holder struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line list_read_eval_order.kt:41:1
 func NewHolder() *Holder {
@@ -177,7 +180,10 @@ func (s *Same) HashCode() int {
 
 var Label = "a"
 
-type Labeller struct{}
+type Labeller struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line list_read_eval_order.kt:63:1
 func NewLabeller() *Labeller {

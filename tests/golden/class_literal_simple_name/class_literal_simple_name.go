@@ -114,7 +114,10 @@ type Shape interface {
 }
 
 //line class_literal_simple_name.kt:10:1
-type Outer struct{}
+type Outer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line class_literal_simple_name.kt:10:1
 func NewOuter() *Outer {
@@ -123,7 +126,10 @@ func NewOuter() *Outer {
 }
 
 //line class_literal_simple_name.kt:11:5
-type OuterInner struct{}
+type OuterInner struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line class_literal_simple_name.kt:11:5
 func NewOuterInner() *OuterInner {

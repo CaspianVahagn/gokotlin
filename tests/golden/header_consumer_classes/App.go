@@ -157,7 +157,10 @@ func Outer_twice(o *model.Outer) int {
 }
 
 //line App.kt:43:1
-type Holder struct{}
+type Holder struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:43:1
 func NewHolder() *Holder {

@@ -11,7 +11,10 @@ import (
 )
 
 //line work_test.kt:5:1
-type WorkTest struct{}
+type WorkTest struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line work_test.kt:5:1
 func NewWorkTest() *WorkTest {

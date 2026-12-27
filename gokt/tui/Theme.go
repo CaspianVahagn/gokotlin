@@ -155,7 +155,10 @@ var _ huh.Theme = (*RosePine)(nil)
 
 // A theme without colours: huh's base theme with the colours of the buttons and the placeholder taken out. Used in accessible mode and with `NO_COLOR`,
 // where a colour escape sequence would be noise (huh writes the theme's sequences even in accessible mode, Q463).
-type NoColorTheme struct{}
+type NoColorTheme struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../../../src/main/kotlin/tui/Theme.kt:117:1
 func NewNoColorTheme() *NoColorTheme {

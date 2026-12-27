@@ -27,11 +27,13 @@ import org.jetbrains.kotlin.ir.expressions.IrEnumConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetEnumValueImpl
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrGetField
@@ -379,6 +381,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (base != null) decls += FuncDecl(Receiver(recv, self), base.name, sig = base.sig, body = Block(listOf(Return(listOf(Ident(recv, host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
             selfDecls(c, tps, recv, self, structName, typeName)?.let { decls += it }
         } else {
+            // P-728: Go has one address for every value of size zero, so two instances of a class without fields would be one object (an `object` is one)
+            if (c.kind == ClassKind.CLASS && fields.isEmpty()) fields += Field("_", GoType.Named(null, "byte"), doc = listOf("Gives every instance an address of its own."))
             // the name the user sees of an object is its value: the KDoc is there ([objectInstance])
             decls += TypeDecl(typeName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c), doc = if (c.kind == ClassKind.OBJECT) emptyList() else host.doc(c))
             decls += ctors
@@ -461,7 +465,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * whose struct has another name is registered, so the common class costs nothing; a generic class or an anonymous object prints its Go name.
      */
     private fun registerClassName(c: IrClass, structName: String, decls: MutableList<GoDecl>) {
-        if (c.typeParameters.isNotEmpty() || names.anonymousObject(c) != null || structName == c.name.asString() || hasToString(c)) return
+        if (c.typeParameters.isNotEmpty() || names.anonymousObject(c) != null || structName == c.name.asString() || (hasToString(c) && (isException(c) || !printsIdentity(c)))) return
         val at = host.pos(c)
         val register = Call(Selector(Ident(host.importPkg(Templates.RT)), "RegisterClassName"), listOf(Call(Ident("new"), listOf(Ident(structName)), pos = at), BasicLit.string(c.name.asString(), at)), pos = at)
         decls += FuncDecl(null, "init", sig = Signature(), body = Block(listOf(ExprStmt(register, at)), at), pos = at)
@@ -564,9 +568,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     private fun delegateField(f: IrField): String = (f.type.classOrNull?.owner?.name?.asString() ?: "delegate").lowercase() + "_"
 
-    /** The stdlib exception class that [c] extends directly (`class AppEx : Exception()`), or null. */
+    /** The stdlib exception class that [c] extends directly (`class AppEx : Exception()`, P-727: `object Err : Exception()`), or null. */
     private fun exceptionSuper(c: IrClass): IrClass? =
-        if (c.kind != ClassKind.CLASS) null else c.superTypes.firstNotNullOfOrNull { TypeMapper.exceptionClass(it) }
+        if (c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT) null else c.superTypes.firstNotNullOfOrNull { TypeMapper.exceptionClass(it) }
 
     /** True when [c] is an exception class of the user's code: its chain of superclasses ends in a stdlib exception (S4-01, ADR-0006). */
     private fun isException(c: IrClass): Boolean = exceptionSuper(c) != null || superclass(c)?.let(::isException) == true
@@ -3135,6 +3139,60 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val ownArgs = c.typeArguments.map { it ?: run { host.unsupported(c, "call of ${callee.name} without all its type arguments"); return null } }
         val targs = host.typeArguments(c, callee, cls.typeParameters + callee.typeParameters, classArgs + ownArgs, args, recvArg to recv) ?: return null
         return Call(QualifiedName.expr(fn, p), listOf(recv) + args.args, args.ellipsis, targs, pos = p)
+    }
+
+    /**
+     * P-726: `super.toString()`, `super.equals(x)`, `super.hashCode()`, `super.message` and `super.cause` where no class of the program above has the member, so
+     * Kotlin's is the one of `Throwable`, `Enum` or `Any`; null (not mine) for every other call. It is what the class of `this` has, whatever `super<..>` names:
+     * an exception reads its `rt` base (`b.ExceptionBase.String()`, the text of `Throwable.toString`, never the override that calls it), an enum gives the entry
+     * name, `==` and the hash of the entry, any other class `ClassName@hash`, the identity and the identity hash (rt.IdentityString, rt.IdentityHashCode).
+     */
+    fun inheritedSuperMember(c: IrCall): Pair<Unit, GoExpr?>? {
+        if (c.superQualifierSymbol == null) return null
+        val callee = c.symbol.owner
+        val name = callee.name.asString()
+        val ofThrowable = (name == "<get-message>" || name == "<get-cause>") &&
+            (StdlibMembers.overridesThrowable(callee) || (callee.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Throwable")
+        if (!ofThrowable && !StdlibMembers.overridesAny(callee) && !StdlibMembers.isAnyMember(callee)) return null
+        val real = if (callee.isFakeOverride) callee.resolveFakeOverride() else callee
+        if (real != null && isMember(real)) return null // the body of a class of the program: a static call on its struct
+        val recvArg = c.arguments[0] ?: return null
+        // in a default argument, which the call site evaluates, `this` is the variable that holds the receiver
+        val written = thisClassOf(recvArg)
+        val own = (written ?: (recvArg as? IrGetValue)?.let { (it.type as? IrSimpleType)?.classOrNull?.owner }?.takeIf(::isUserClass))?.takeUnless { it.isValue } ?: return null
+        val p = host.pos(c)
+        fun done(e: GoExpr?): Pair<Unit, GoExpr?> = Unit to e
+        fun rt(member: String): Selector = Selector(Ident(host.importPkg(Templates.RT), p), member, p)
+        val enum = enumOfEntry(own) ?: own.takeIf { it.kind == ClassKind.ENUM_CLASS }
+        if (enum == null && isException(own) && name != "hashCode" && name != "equals") {
+            if (written == null && TypeMapper.isOpenClass(own)) return null // the variable holds the interface value, not the struct
+            val embedded = superclass(own)?.let(::embeddedField) ?: exceptionSuper(own)?.let { TypeMapper.exceptionName(it) + "Base" } ?: return null
+            val method = when (name) { "<get-message>" -> "Message"; "<get-cause>" -> "Cause"; else -> "String" }
+            return done(Call(Selector(Selector(receiverExpr(recvArg) ?: return done(null), embedded, p), method, p), emptyList(), pos = p))
+        }
+        val self = host.expr(recvArg) ?: return done(null)
+        return done(when (name) {
+            "toString" -> if (enum != null) nameRead(enum, self, p, c) else Call(rt("IdentityString"), listOf(self), pos = p)
+            "hashCode" -> Call(rt(if (enum != null) "HashCode" else "IdentityHashCode"), listOf(self), pos = p)
+            "equals" -> {
+                val other = c.arguments[1] ?: return done(null)
+                val value = host.exprAs(other, callee.parameters[1].type) ?: return done(null)
+                Binary("==", self, if (TypeMapper.isAny(other.type) || (other as? IrConst)?.value == null && other is IrConst) value else Conversion(GoType.Any(), value, p), p)
+            }
+            else -> { host.unsupported(c, "super call `super.$name()` of ${own.name}"); null }
+        })
+    }
+
+    /** True when [c] or a class above it calls `super.toString()` of `Any` (P-726): `ClassName@hash` is printed although the class has a `toString`. */
+    private fun printsIdentity(c: IrClass): Boolean {
+        var found = false
+        for (cls in generateSequence(c, ::superclass)) cls.acceptChildrenVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) {
+                if (element is IrCall && element.superQualifierSymbol != null && element.symbol.owner.let { it.name.asString() == "toString" && it.resolveFakeOverride()?.let(::isMember) != true }) found = true
+                if (!found) element.acceptChildrenVoid(this)
+            }
+        })
+        return found
     }
 
     /**

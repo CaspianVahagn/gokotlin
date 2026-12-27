@@ -770,7 +770,10 @@ func (f fFunc[T]) F(x T) T {
 func (f fFunc[T]) IsF_() {}
 
 //line supertype_nullable_t.kt:23:1
-type FF[A any] struct{}
+type FF[A any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line supertype_nullable_t.kt:23:1
 func NewFF[A any]() *FF[A] {
@@ -1108,7 +1111,10 @@ func main() {
 }
 
 //line supertype_nullable_t.kt:48:13
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line supertype_nullable_t.kt:48:13
 func newMainObj1() *mainObj1 {

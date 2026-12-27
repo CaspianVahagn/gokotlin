@@ -92,7 +92,10 @@ func (r *Rifle) WithBarrel(block func()) {
 func (r *Rifle) IsGun_() {}
 
 //line Lib.kt:30:1
-type Mortar struct{}
+type Mortar struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line Lib.kt:30:1
 func NewMortar() *Mortar {

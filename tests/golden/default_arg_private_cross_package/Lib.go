@@ -205,7 +205,10 @@ func Registry_keyDefaultP(id int) string {
 	return Registry.prefix + strconv.Itoa(id)
 }
 
-type Unit2 struct{}
+type Unit2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:46:1
 func NewUnit2() *Unit2 {

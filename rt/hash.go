@@ -151,10 +151,16 @@ func HashCode(v any) int {
 		case isScalarKind(rv.Elem().Kind()):
 			return HashCode(rv.Elem().Interface())
 		case rv.Elem().Kind() == reflect.Struct:
-			return HashLong(int64(rv.Pointer()))
+			return IdentityHashCode(v)
 		}
 	}
 	panic(fmt.Sprintf("hashCode of a value of type %T is not supported (Q107)", v))
+}
+
+// IdentityHashCode is Kotlin's `super.hashCode()` of a class without a hashCode above it (P-726): the hash of the address of the instance that the pointer v
+// holds, also when its class has a HashCode method.
+func IdentityHashCode(v any) int {
+	return HashLong(int64(reflect.ValueOf(v).Pointer()))
 }
 
 // definedHash is the hash of a value of a defined Go number, string, bool or array type (`time.Duration`, `[16]byte`): the hash of the underlying

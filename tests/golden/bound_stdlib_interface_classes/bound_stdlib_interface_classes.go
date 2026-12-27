@@ -9,7 +9,10 @@ import (
 )
 
 //line bound_stdlib_interface_classes.kt:2:1
-type R struct{}
+type R struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line bound_stdlib_interface_classes.kt:2:1
 func NewR() *R {

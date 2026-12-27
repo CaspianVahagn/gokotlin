@@ -56,7 +56,10 @@ const WRAP int64 = -9223372036854775808
 //line const_source_form.kt:25:7
 const HALF int64 = 9223372036854775807
 
-type Config struct{}
+type Config struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line const_source_form.kt:27:1
 func NewConfig() *Config {

@@ -83,7 +83,10 @@ func NewAI() *AI {
 func (a *AI) IsI_() {}
 
 //line vararg_spread_overrides.kt:5:1
-type R struct{}
+type R struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_spread_overrides.kt:5:1
 func NewR() *R {
@@ -114,7 +117,10 @@ type Rd interface {
 }
 
 //line vararg_spread_overrides.kt:7:1
-type Rd1 struct{}
+type Rd1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_spread_overrides.kt:7:1
 func NewRd1() *Rd1 {
@@ -132,7 +138,10 @@ func (r *Rd1) G(xs ...string) string {
 func (r *Rd1) IsRd_() {}
 
 //line vararg_spread_overrides.kt:8:1
-type Rd2 struct{}
+type Rd2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_spread_overrides.kt:8:1
 func NewRd2() *Rd2 {
@@ -491,7 +500,10 @@ type S interface {
 }
 
 //line vararg_spread_overrides.kt:20:1
-type S1 struct{}
+type S1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_spread_overrides.kt:20:1
 func NewS1() *S1 {
@@ -680,7 +692,10 @@ func main() {
 }
 
 //line vararg_spread_overrides.kt:48:14
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_spread_overrides.kt:48:14
 func newMainObj1() *mainObj1 {

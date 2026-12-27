@@ -73,7 +73,10 @@ func main() {
 }
 
 //line App.kt:17:128
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:17:128
 func newMainObj1() *mainObj1 {
