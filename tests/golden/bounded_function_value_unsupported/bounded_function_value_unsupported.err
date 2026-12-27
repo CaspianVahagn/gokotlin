@@ -1,0 +1,6 @@
+bounded_function_value_unsupported.kt:3:40: error: unsupported: call of a value of the type parameter F, whose bound is a function type: give it the function type itself instead of F
+bounded_function_value_unsupported.kt:4:42: error: unsupported: call of a value of the type parameter F, whose bound is a function type: give it the function type itself instead of F
+bounded_function_value_unsupported.kt:5:66: error: unsupported: function made of a value of the type parameter F, whose bound is a function type: give it the function type itself instead of F
+bounded_function_value_unsupported.kt:6:45: error: unsupported: function made of a value of the type parameter F, whose bound is a function type: give it the function type itself instead of F
+bounded_function_value_unsupported.kt:7:57: error: unsupported: function made of a value of the type parameter F, whose bound is a function type: give it the function type itself instead of F
+bounded_function_value_unsupported.kt:8:80: error: unsupported: function made of a value of the type parameter F, whose bound is a function type: give it the function type itself instead of F

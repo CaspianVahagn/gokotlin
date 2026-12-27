@@ -68,12 +68,16 @@ class ForLoopsLowering : GoktLowering {
     /** Stdlib intrinsics the loops use (P-497): the element of a map's entries and of `withIndex()` as a whole (`rt.Entry[K, V]{...}`, `rt.IndexedValue[T]{...}`), the iterator of a range. */
     private class ElementLib(
         val mapEntry: IrSimpleFunctionSymbol?, val mapReads: (String) -> MapReads?, val indexedValue: IrSimpleFunctionSymbol?, val rangeIterator: IrSimpleFunctionSymbol?, val untilIterator: IrSimpleFunctionSymbol?,
+        val progressionLast: (String) -> IrSimpleFunctionSymbol?,
     ) {
         companion object {
             fun find(module: IrModuleFragment): ElementLib {
                 fun one(pkg: String, name: String) = module.files.asSequence().filter { it.packageFqName.asString() == pkg }.flatMap { it.declarations.asSequence() }
                     .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == name }?.symbol
-                return ElementLib(one("kotlin.collections", "mapEntry"), MapReads.of(module), one("gokotlin.internal", "indexedValue"), one("kotlin.ranges", "rangeIterator"), one("kotlin.ranges", "untilIterator"))
+                return ElementLib(one("kotlin.collections", "mapEntry"), MapReads.of(module), one("gokotlin.internal", "indexedValue"), one("kotlin.ranges", "rangeIterator"), one("kotlin.ranges", "untilIterator")) { element ->
+                    module.files.asSequence().filter { it.packageFqName.asString() == "kotlin.ranges" }.flatMap { it.declarations.asSequence() }
+                        .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "progressionLast" && it.parameters[0].type.fq() == element }?.symbol
+                }
             }
         }
     }
@@ -91,6 +95,8 @@ class ForLoopsLowering : GoktLowering {
     private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit, private val lib: ElementLib) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
         private val shapes = RangeShapes(ctx, "in a for loop") { at, message -> report(at, message) }
+
+        private val limits = RangeLimits(file)
 
         /**
          * P-144: the initializer of a top-level property has no function around it, yet its inlined calls leave loops and temporaries. They are lowered with a
@@ -285,20 +291,20 @@ class ForLoopsLowering : GoktLowering {
             val op = if (prog.down) Cmp.GE else if (prog.exclusive) Cmp.LT else Cmp.LE
             // Q44: a constant end so close to the limit of its type that `i += step` could wrap makes the loop guarded (see GoktOrigins.RANGE_FOR_GUARDED)
             val guardLast = overflowGuard(prog, namedConstant(prog.last) ?: last, loopVar)
-            if (guardLast != null && !kit.isStable(first) && stmts.none { (it as? IrVariable)?.initializer === first }) {
+            // P-700: the source shows that the end may be the limit of its type (`fun end() = Long.MAX_VALUE`)
+            val limit = guardLast == null && (loopVar.type.fq() !in UNSIGNED_TYPES || !prog.down) && limits.mayPass(prog)
+            if ((guardLast != null || limit) && !kit.isStable(first) && stmts.none { (it as? IrVariable)?.initializer === first }) {
                 val t = kit.temp(owner, first)
                 stmts += t
                 first = kit.read(t, first)
             }
+            if (limit) return limitLoop(block, owner, prog, op, stmts, first, last, loopVar, loop, body) ?: run { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); null }
             val cond = kit.cmp(op, if (guardLast != null) first.deepCopyWithSymbols() else kit.read(loopVar, loop), last, prog.at)
             if (cond == null) { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); return null }
 
             loopVar.initializer = first
             loopVar.isVar = true
-            val signed = if (prog.down) -prog.step else prog.step
-            val stepConst = if (signed == signed.toInt().toLong()) IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
-                else IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, signed) // `step Int.MAX_VALUE`
-            val step = IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, stepConst, GoktOrigins.RANGE_STEP)
+            val step = stepOf(prog, loopVar, loop)
             // the test of the next element, made before the step (`i <= max - step`): the one that cannot wrap
             // (carried as an assignment to the induction variable, which the expression lowering keeps; IrToGo reads the value as the test)
             val nextTest: IrExpression? = guardLast?.let { (nextOp, bound) ->
@@ -306,17 +312,98 @@ class ForLoopsLowering : GoktLowering {
             }
             if (guardLast != null && nextTest == null) { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); return null }
 
-            val user = body.statements.drop(1)
-            val userStmts = if (user.size == 1 && user[0] is IrBlock && (user[0] as IrBlock).origin == null) (user[0] as IrBlock).statements.toList() else user
+            val userStmts = bodyOf(body)
             loop.condition = cond
             loop.origin = if (nextTest != null) GoktOrigins.RANGE_FOR_GUARDED else GoktOrigins.RANGE_FOR
             loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, userStmts + listOfNotNull(nextTest, step))
             val some = until?.let { kit.cmp(Cmp.GT, it.deepCopyWithSymbols(), last.deepCopyWithSymbols(), prog.at) }
             if (some == null) { stmts += loopVar; stmts += loop }
-            else stmts += IrWhenImpl(block.startOffset, block.endOffset, ctx.irBuiltIns.unitType, IrStatementOrigin.IF).also {
+            else stmts += onlyIf(some, block, loopVar, loop)
+            return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /** `i = <signed step>`, the last statement of a counting loop. */
+        private fun stepOf(prog: Prog, loopVar: IrVariable, loop: IrWhileLoop): IrStatement {
+            val signed = if (prog.down) -prog.step else prog.step
+            val stepConst = if (signed == signed.toInt().toLong()) IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
+                else IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, signed) // `step Int.MAX_VALUE`
+            return IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, stepConst, GoktOrigins.RANGE_STEP)
+        }
+
+        /** The statements of the user in the [body] of a `for`, after its loop variable. */
+        private fun bodyOf(body: IrContainerExpression): List<IrStatement> {
+            val user = body.statements.drop(1)
+            return if (user.size == 1 && user[0] is IrBlock && (user[0] as IrBlock).origin == null) (user[0] as IrBlock).statements.toList() else user
+        }
+
+        /** `if (some) { for i := .. }` */
+        private fun onlyIf(some: IrExpression, block: IrBlock, loopVar: IrVariable, loop: IrWhileLoop): IrStatement =
+            IrWhenImpl(block.startOffset, block.endOffset, ctx.irBuiltIns.unitType, IrStatementOrigin.IF).also {
                 it.branches += IrBranchImpl(block.startOffset, block.endOffset, some, IrBlockImpl(block.startOffset, block.endOffset, ctx.irBuiltIns.unitType, IrStatementOrigin.FOR_LOOP, listOf(loopVar, loop)))
             }
+
+        /**
+         * P-700: the loop over [prog] whose end [last] is no constant but may be the limit of its type ([RangeLimits]). [first] and [last] are read more than once. The step that
+         * wraps around is no harm when the loop ends by `!=`: `if a <= b { for i := a; i != b+1; i++ { } }`, which costs nothing per element. It needs a start that the loop cannot
+         * reach again; any other start (`Long.MIN_VALUE..end()`) has the guarded form of a constant end ([GoktOrigins.RANGE_FOR_GUARDED]). With a step the last element is computed
+         * first, as Kotlin does (`rt.ProgressionLast`).
+         */
+        private fun limitLoop(
+            block: IrBlock, owner: IrFunction, prog: Prog, op: Cmp, stmts: MutableList<IrStatement>, first: IrExpression, last: IrExpression, loopVar: IrVariable, loop: IrWhileLoop, body: IrContainerExpression,
+        ): IrExpression? {
+            fun IrExpression.copy() = deepCopyWithSymbols()
+            val unsigned = loopVar.type.fq() in UNSIGNED_TYPES
+            val some = kit.cmp(op, first.copy(), last.copy(), prog.at) ?: return null
+            var end = if (prog.exclusive) shapes.minusOne(last.copy()) ?: last.copy() else last.copy()
+            if (prog.step > 1 && !unsigned) {
+                val f = lib.progressionLast(loopVar.type.fq() ?: return null) ?: return null
+                val at = prog.at
+                val signed = if (prog.down) -prog.step else prog.step
+                val call = IrCallImpl(at.startOffset, at.endOffset, loopVar.type, f, 0, null, null)
+                call.arguments[0] = first.copy()
+                call.arguments[1] = end
+                call.arguments[2] = like(loopVar.type, signed, at)
+                val t = kit.temp(owner, call)
+                stmts += t
+                end = kit.read(t, at)
+            }
+            val user = bodyOf(body)
+            loopVar.initializer = first
+            loopVar.isVar = true
+            val step = stepOf(prog, loopVar, loop)
+            if (shapes.isSmall(prog.first) && prog.step < Int.MAX_VALUE) {
+                val past = arithmetic(if (prog.down) "minus" else "plus", end, like(loopVar.type, prog.step, prog.at), prog.at) ?: return null
+                loop.condition = kit.notEqual(kit.read(loopVar, loop), past, prog.at)
+                loop.origin = GoktOrigins.RANGE_FOR
+                loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, user + step)
+                stmts += onlyIf(some, block, loopVar, loop)
+            } else {
+                val i = kit.read(loopVar, loop)
+                // of two unsigned numbers the end is not below the element, so the difference is no less than what it is
+                val more = if (!unsigned || prog.step == 1L) kit.cmp(if (prog.down) Cmp.GT else Cmp.LT, i, end, prog.at)
+                    else arithmetic("minus", end, i, prog.at)?.let { kit.cmp(Cmp.GE, it, like(loopVar.type, prog.step, prog.at), prog.at) }
+                loop.condition = some
+                loop.origin = GoktOrigins.RANGE_FOR_GUARDED
+                val next = IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, more ?: return null, GoktOrigins.RANGE_NEXT)
+                loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, user + next + step)
+                stmts += loopVar
+                stmts += loop
+            }
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /** The constant [n] of the integer type [type]. */
+        private fun like(type: IrType, n: Long, at: IrElement): IrExpression =
+            if ((type.fq() == "kotlin.Int" || type.fq() == "kotlin.UInt") && n == n.toInt().toLong()) IrConstImpl(at.startOffset, at.endOffset, type, IrConstKind.Int, n.toInt())
+            else IrConstImpl(at.startOffset, at.endOffset, type, IrConstKind.Long, n)
+
+        /** `l + r` or `l - r` ([name]) of two values of one integer type. */
+        private fun arithmetic(name: String, l: IrExpression, r: IrExpression, at: IrElement): IrExpression? {
+            val f = l.type.classOrNull?.owner?.functions?.firstOrNull { it.name.asString() == name && it.parameters.size == 2 && it.parameters[1].type.fq() == l.type.fq() } ?: return null
+            return IrCallImpl(at.startOffset, at.endOffset, f.returnType, f.symbol, 0, if (name == "plus") IrStatementOrigin.PLUS else IrStatementOrigin.MINUS, null).also {
+                it.arguments[0] = l
+                it.arguments[1] = r
+            }
         }
 
         /** P-479: the end of a range that is a Go constant under a name (`x..MAX` of a `const val`) as the constant it is, so that Q44 applies to it. */
@@ -335,7 +422,7 @@ class ForLoopsLowering : GoktLowering {
          * Q44: the Go loop `for i := a; i <= b; i += s` never ends when `i += s` wraps past the limit of the type before `i <= b` is false
          * (`Long.MAX_VALUE` as end, a `step` that jumps over it). Provable only for a constant end: when it is closer to the limit than
          * the step the loop is guarded, the result is the comparison and its constant of the *next* element (`i <= b - s`, `i < b` for
-         * step 1). A bound that is a variable stays a plain loop (its value would have to be within [step] of the limit of the 64 bit type).
+         * step 1). A bound that is a variable stays a plain loop, unless the source shows that it may be the limit ([RangeLimits], [limitLoop]).
          * Returns null for a plain loop.
          */
         private fun overflowGuard(prog: Prog, last: IrExpression, loopVar: IrVariable): Pair<Cmp, IrExpression>? {

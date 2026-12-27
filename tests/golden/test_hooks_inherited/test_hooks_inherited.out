@@ -1,0 +1,32 @@
+=== RUN   TestBaseT_own
+before BaseT
+again BaseT
+replaced BaseT: never for SubT
+test of BaseT
+after BaseT [base]
+--- PASS: TestBaseT_own
+=== RUN   TestSubT_passes
+before BaseT
+before MiddleT
+before Traced
+before SubT
+again SubT
+test of SubT
+after SubT
+after MiddleT
+after BaseT [base, middle, sub]
+--- PASS: TestSubT_passes
+=== RUN   TestSubT_fails
+before BaseT
+before MiddleT
+before Traced
+before SubT
+again SubT
+after SubT
+after MiddleT
+after BaseT [base, middle, sub]
+    sub_test.kt:56: expected:<5> but was:<4>
+--- FAIL: TestSubT_fails
+FAIL
+FAIL	goldencase
+FAIL

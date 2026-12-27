@@ -1,0 +1,3 @@
+stdlib_member_name_group_rejected.kt:6:47: error: unsupported: member close implements a stdlib interface and the Go method Close with another signature: the Go name Close cannot have both
+stdlib_member_name_group_rejected.kt:8:34: error: @GoName("Shut"): `close` is also the `close` of a stdlib interface in a class of the program, which has the Go name Close
+stdlib_member_name_group_rejected.kt:15:14: error: unsupported: Metre would have two Go methods CompareTo, of `compareTo(Metre)` and `compareTo(Mile)`: a stdlib interface prescribes the name of both

@@ -105,8 +105,6 @@ func NewSub(r io.Reader) *Sub {
 	lib.SetOpenSelf(&s.OpenBase, s)
 //line App.kt:23:1
 	lib.InitOpen(&s.OpenBase, r)
-//line App.kt:23:34
-	s.N = 0
 //line App.kt:23:10
 	return s
 }

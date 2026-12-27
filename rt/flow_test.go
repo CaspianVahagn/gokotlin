@@ -170,3 +170,52 @@ func TestFlowStopThrownOnByACatch(t *testing.T) {
 		panic(NewRuntimeException(Ptr("own"), nil))
 	}))
 }
+
+// P-702: what a body emits after it swallowed the stop reaches no collector: the emit throws an IllegalStateException, which leaves the collection when no
+// `catch` takes it.
+func TestFlowEmitAfterTheStop(t *testing.T) {
+	var seen []string
+	body := func(catches bool) Flow[int] {
+		return NewFlow(func(ctx context.Context, emit func(context.Context, int)) {
+			for i := 1; i <= 4; i++ {
+				func() {
+					defer func() {
+						if r := recover(); r != nil {
+							e := ToThrowable(r)
+							seen = append(seen, e.Kind())
+							if !catches && !isCancellation(e) {
+								panic(e)
+							}
+						}
+					}()
+					emit(ctx, i)
+				}()
+			}
+		})
+	}
+	tests := []struct {
+		name    string
+		catches bool
+		run     func(Flow[int]) any
+		want    any
+		seen    []string
+	}{
+		{"first", true, func(f Flow[int]) any { return FlowFirst(context.Background(), f) }, 1, []string{"AbortFlowException", "IllegalStateException", "IllegalStateException", "IllegalStateException"}},
+		{"take", true, func(f Flow[int]) any { return len(toSlice(context.Background(), FlowTake(f, 3))) }, 3, []string{"AbortFlowException", "IllegalStateException"}},
+		{"first, not caught", false, func(f Flow[int]) any { return FlowFirst(context.Background(), f) }, nil, []string{"AbortFlowException", "IllegalStateException"}},
+		{"take, not caught", false, func(f Flow[int]) any { return toSlice(context.Background(), FlowTake(f, 1)) }, nil, []string{"AbortFlowException", "IllegalStateException"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			seen = nil
+			var got any
+			e := thrown(func() { got = tt.run(body(tt.catches)) })
+			if got != tt.want || (e != nil) != (tt.want == nil) {
+				t.Errorf("got %v, thrown %v, want %v", got, e, tt.want)
+			}
+			if !slices.Equal(seen, tt.seen) {
+				t.Errorf("the catches saw %v, want %v", seen, tt.seen)
+			}
+		})
+	}
+}

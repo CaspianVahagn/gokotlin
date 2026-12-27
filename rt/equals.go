@@ -62,6 +62,27 @@ func Equals(a, b any) bool {
 	return scalarEqual(a, b)
 }
 
+// EqualsWithNull is `a == b` in a program that has a class whose equals does something for null, or is true for it (P-704): as on the JVM a value a that
+// is not null decides itself for a null b too. Everything else is as in Equals.
+func EqualsWithNull(a, b any) bool {
+	if isNilValue(unOpt(b)) {
+		if e, ok := unOpt(a).(Equaler); ok && !isNilValue(e) {
+			return e.Equals(nil)
+		}
+	}
+	return Equals(a, b)
+}
+
+// EqualsNullsWithNull is EqualsWithNull of values whose static types say which nil slices and maps are null, see EqualsNulls.
+func EqualsNullsWithNull(a, b any, na, nb Nulls) bool {
+	if isNullAt(unOpt(b), nb) {
+		if e, ok := unOpt(a).(Equaler); ok && !isNilValue(e) {
+			return e.Equals(nil)
+		}
+	}
+	return EqualsNulls(a, b, na, nb)
+}
+
 // Same is Kotlin's `a === b` of two values of a type parameter (P-447, NG-001), whatever the type argument is. Two references are the same when they are one object:
 // one pointer, one list, array or map (the same backing memory and length, as SameArray), one function value. A value type has no identity of its own in Go: numbers,
 // strings, enums and value classes, also in the box of a nullable one, are the same when they are equal. Null is the same only as null. A Go error is wrapped each time it is read, so

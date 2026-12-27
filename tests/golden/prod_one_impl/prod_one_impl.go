@@ -93,7 +93,6 @@ func NewUp() *Up {
 	u.CounterBase.self = u
 //line prod_one_impl.kt:21:1
 	initCounter(&u.CounterBase)
-	u.n = 0
 //line prod_one_impl.kt:21:1
 	return u
 }

@@ -479,7 +479,7 @@ loop:
 //line range_collection_functions.kt:46:34
 	result_24 := []uint{}
 //line range_collection_functions.kt:46:34
-	for element := uint(0); element <= _t9; element++ {
+	for element, _t10 := uint(0), 0 <= _t9; _t10; element, _t10 = element+1, element < _t9 {
 //line range_collection_functions.kt:46:34
 		result_24 = append(result_24, element)
 //line range_collection_functions.kt:46:34
@@ -490,17 +490,17 @@ loop:
 	}
 //line range_collection_functions.kt:46:5
 	fmt.Println(rt.ToString(result_24))
-	var _t10 int
+	var _t11 int
 //line range_collection_functions.kt:47:44
 loop2:
 //line range_collection_functions.kt:47:44
 	for {
 //line range_collection_functions.kt:47:44
-		for it, _t11 := -9223372036854775808, true; _t11; it, _t11 = it+1, it < 9223372036854775807 {
+		for it, _t12 := -9223372036854775808, true; _t12; it, _t12 = it+1, it < 9223372036854775807 {
 //line range_collection_functions.kt:47:44
 			if it > -9223372036854775808+2 {
 //line range_collection_functions.kt:47:44
-				_t10 = it
+				_t11 = it
 //line range_collection_functions.kt:47:44
 				break loop2
 			}
@@ -509,20 +509,20 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line range_collection_functions.kt:47:5
-	fmt.Println(_t10 == -9223372036854775808+3)
+	fmt.Println(_t11 == -9223372036854775808+3)
 	result_25 := make([]int, 0, 1)
 //line range_collection_functions.kt:48:63
-	for element, _t12 := -9223372036854775808, true; _t12; element, _t12 = element+9223372036854775807, element <= 0 {
+	for element, _t13 := -9223372036854775808, true; _t13; element, _t13 = element+9223372036854775807, element <= 0 {
 //line range_collection_functions.kt:48:63
 		result_25 = append(result_25, element)
 	}
 //line range_collection_functions.kt:48:5
 	fmt.Println(len(result_25))
-	var _t13 int64 = 9223372036854775807 - 3
+	var _t14 int64 = 9223372036854775807 - 3
 //line range_collection_functions.kt:49:57
-	result_26 := make([]int64, 0, rt.RangeCap(_t13, 9223372036854775807, 2))
+	result_26 := make([]int64, 0, rt.RangeCap(_t14, 9223372036854775807, 2))
 //line range_collection_functions.kt:49:57
-	for element, _t14 := _t13, _t13 <= 9223372036854775807; _t14; element, _t14 = element+2, element <= 9223372036854775805 {
+	for element, _t15 := _t14, _t14 <= 9223372036854775807; _t15; element, _t15 = element+2, element <= 9223372036854775805 {
 //line range_collection_functions.kt:49:57
 		result_26 = append(result_26, element)
 	}
@@ -539,11 +539,11 @@ loop2:
 	// a local val: its bounds are read once, where it is declared
 //line range_collection_functions.kt:53:5
 	end := 3
-	_t15 := end
+	_t16 := end
 	end = 9
-	result_28 := make([]int, 0, rt.RangeCap(1, _t15, 1))
+	result_28 := make([]int, 0, rt.RangeCap(1, _t16, 1))
 //line range_collection_functions.kt:56:15
-	for it := 1; it <= _t15; it++ {
+	for it := 1; it <= _t16; it++ {
 //line range_collection_functions.kt:56:15
 		result_28 = append(result_28, it*2)
 	}
@@ -551,35 +551,35 @@ loop2:
 	fmt.Println(rt.ToString(result_28))
 	total_4 := 0
 //line range_collection_functions.kt:57:15
-	for element := 1; element <= _t15; element++ {
+	for element := 1; element <= _t16; element++ {
 //line range_collection_functions.kt:57:15
 		total_4 += element
 	}
 //line range_collection_functions.kt:57:25
-	if 1 > _t15 {
+	if 1 > _t16 {
 //line range_collection_functions.kt:57:25
-		panic(rt.NewNoSuchElementException(rt.Ptr("Progression 1.."+strconv.Itoa(_t15)+" is empty."), nil))
+		panic(rt.NewNoSuchElementException(rt.Ptr("Progression 1.."+strconv.Itoa(_t16)+" is empty."), nil))
 	}
 //line range_collection_functions.kt:57:37
-	if 1 > _t15 {
+	if 1 > _t16 {
 //line range_collection_functions.kt:57:37
-		panic(rt.NewNoSuchElementException(rt.Ptr("Progression 1.."+strconv.Itoa(_t15)+" is empty."), nil))
+		panic(rt.NewNoSuchElementException(rt.Ptr("Progression 1.."+strconv.Itoa(_t16)+" is empty."), nil))
 	}
 //line range_collection_functions.kt:57:5
-	fmt.Println(total_4 + 1 + _t15 + rt.RangeLen(1, _t15, 1))
+	fmt.Println(total_4 + 1 + _t16 + rt.RangeLen(1, _t16, 1))
 //line range_collection_functions.kt:59:17
-	result_29 := make([]int, 0, rt.RangeCap(1, _t15, 2))
+	result_29 := make([]int, 0, rt.RangeCap(1, _t16, 2))
 //line range_collection_functions.kt:59:17
-	for element := 1; element <= _t15; element += 2 {
+	for element := 1; element <= _t16; element += 2 {
 //line range_collection_functions.kt:59:17
 		result_29 = append(result_29, element)
 	}
 //line range_collection_functions.kt:59:5
 	fmt.Println(rt.ToString(result_29))
 //line range_collection_functions.kt:61:29
-	result_30 := make([]int, 0, rt.RangeCap(_t15, 1, -1))
+	result_30 := make([]int, 0, rt.RangeCap(_t16, 1, -1))
 //line range_collection_functions.kt:61:29
-	for element := _t15; element >= 1; element-- {
+	for element := _t16; element >= 1; element-- {
 //line range_collection_functions.kt:61:29
 		result_30 = append(result_30, element)
 	}
@@ -589,7 +589,7 @@ loop2:
 //line range_collection_functions.kt:62:21
 		total_5 := 0
 //line range_collection_functions.kt:62:21
-		for element := 1; element <= _t15; element++ {
+		for element := 1; element <= _t16; element++ {
 //line range_collection_functions.kt:62:21
 			total_5 += element
 		}
@@ -600,9 +600,9 @@ loop2:
 	fmt.Println(total())
 	result_31 := make([]int, 0, rt.RangeCap(1, end, 1))
 //line range_collection_functions.kt:64:17
-	_t16 := end
+	_t17 := end
 //line range_collection_functions.kt:64:22
-	for it := 1; it <= _t16; it++ {
+	for it := 1; it <= _t17; it++ {
 		end = 0
 //line range_collection_functions.kt:64:22
 		result_31 = append(result_31, it)

@@ -2,6 +2,7 @@ package rt
 
 import (
 	"fmt"
+	"io"
 	"math"
 	"slices"
 	"strings"
@@ -399,5 +400,51 @@ func TestEqualsOther(t *testing.T) {
 	}
 	if len(calls) != 3 || calls[1] != nil {
 		t.Errorf("Equals was called with %v", calls)
+	}
+}
+
+func TestEqualsWithNull(t *testing.T) {
+	var calls []any
+	a := &equalsNothing{&calls}
+	var none *equalsNothing
+	var box *int
+	var list []int
+	cases := []struct {
+		name string
+		a, b any
+		want bool
+	}{
+		{"null b is given to Equals", a, nil, true},
+		{"a typed nil b is null", a, box, true},
+		{"another value", a, 1, false},
+		{"null a and null b", none, box, true},
+		{"null a", none, 1, false},
+		{"no Equals", 1, nil, false},
+		{"no Equals, equal", 1, 1, true},
+	}
+	for _, c := range cases {
+		if got := EqualsWithNull(c.a, c.b); got != c.want {
+			t.Errorf("EqualsWithNull, %s: %v, want %v", c.name, got, c.want)
+		}
+		if got := EqualsNullsWithNull(c.a, c.b, NullsAll, NullsAll); got != c.want {
+			t.Errorf("EqualsNullsWithNull, %s: %v, want %v", c.name, got, c.want)
+		}
+	}
+	if len(calls) != 6 || calls[0] != nil || calls[1] != nil || calls[3] != nil {
+		t.Errorf("Equals was called with %v", calls)
+	}
+	if got := EqualsNullsWithNull(a, list, NullsAll, NullsAll); !got {
+		t.Errorf("a nil list that is null: false")
+	}
+}
+
+// The classes of rt that have an Equals answer false for null, which EqualsWithNull gives them.
+func TestEqualsNilOfRuntimeClasses(t *testing.T) {
+	m := LinkedMapOf(Entry[string, int]{"a", 1})
+	for _, a := range []any{new(HashMap[string, int]), new(HashSet[string]), m, new(LinkedSet[string]),
+		m.KeyView(), m.ValueView(), m.EntryView(), Entry[string, int]{}, &Pair[int, int]{}, &Triple[int, int, int]{}, NewGoError(io.EOF)} {
+		if EqualsWithNull(a, nil) || EqualsNullsWithNull(a, nil, NullsAll, NullsAll) || EqualsWithNull(nil, a) {
+			t.Errorf("%T is equal to null", a)
+		}
 	}
 }

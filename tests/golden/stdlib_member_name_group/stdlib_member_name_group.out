@@ -1,0 +1,49 @@
+Both closed
+Both closed
+Base closed
+use Derived
+Base closed
+Base closed
+Plain closed
+Plain closed
+Stopper closed
+Stopper closed
+Impl closed
+use ByShut
+Impl closed
+Source closed
+Source closed
+Forced closed
+Forced closed
+Forced true
+Secret closed
+Secret closed
+object closed
+use object
+object closed
+object closed
+marked
+Mark closed
+use Marked
+Mark closed
+Round closed
+use Round
+Round closed
+1
+[3, 2, 1]
+0
+1
+2
+0
+1
+2
+1
+2
+[2, 4]
+-1
+[1, 3]
+1
+[3, 2, 1]
+Label
+Label
+Label closed

@@ -28,27 +28,21 @@ var opNames = [...]string{"ADD", "SUB", "MUL"}
 //line enum_entry_state.kt:1:15
 var opSym = [...]string{"+", "-", "*"}
 
-var opAddExtra int
+var opAddExtra = 1
 
 //line enum_entry_state.kt:7:9
 var opSubCalls int
 
 //line enum_entry_state.kt:21:9
-var opMulTable []int
+var opMulTable = []int{1, 2, 3}
 
 //line enum_entry_state.kt:22:9
 var opMulTotal int
 
 //line enum_entry_state.kt:1:1
 func init() {
-//line enum_entry_state.kt:3:9
-	opAddExtra = 1
-//line enum_entry_state.kt:7:9
-	opSubCalls = 0
 //line enum_entry_state.kt:9:13
 	fmt.Println("sub ready " + OpSub.String())
-//line enum_entry_state.kt:21:9
-	opMulTable = []int{1, 2, 3}
 //line enum_entry_state.kt:23:9
 	{
 		t := 0
@@ -157,17 +151,13 @@ var levelNames = [...]string{"LOW", "HIGH", "NONE"}
 var levelBonus = [...]int{0, 0, 0}
 
 //line enum_entry_state.kt:38:18
-var levelLowBonus int
+var levelLowBonus = 10
 
 //line enum_entry_state.kt:41:18
-var levelHighBonus int
+var levelHighBonus = 100
 
 //line enum_entry_state.kt:36:1
 func init() {
-//line enum_entry_state.kt:38:18
-	levelLowBonus = 10
-//line enum_entry_state.kt:41:18
-	levelHighBonus = 100
 //line enum_entry_state.kt:43:13
 	levelHighBonus += 5
 }

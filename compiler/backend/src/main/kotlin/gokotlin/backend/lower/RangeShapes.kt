@@ -123,6 +123,9 @@ internal class RangeShapes(private val ctx: GoktContext, private val where: Stri
         }
     }
 
+    /** P-700: true for a signed integer whose absolute value is at most 2^62: a loop from it to any end cannot come round to it again. */
+    fun isSmall(e: IrExpression): Boolean = e.type.fq() in INTEGERS && bits(e, 0).let { it != null && it <= 62 }
+
     private companion object {
         /** No list, text or map has 2^48 elements. */
         const val SIZE_BITS = 48
