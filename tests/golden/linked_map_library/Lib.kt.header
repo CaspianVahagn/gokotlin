@@ -17,11 +17,11 @@ package lib
     @gokotlin.internal.GoHeaderNames("field=Points") val points: kotlin.collections.LinkedHashMap<lib.Point, kotlin.String>
 }
 
-@gokotlin.internal.GoHeaderNames("func=LastKey") fun <K, V> lastKey(m: LinkedHashMap<K, V>): K?
+@gokotlin.internal.GoHeaderNames("func=LastKey", "keys=K") fun <K, V> lastKey(m: LinkedHashMap<K, V>): K?
 
-@gokotlin.internal.GoHeaderNames("func=DistinctOf") fun <T> distinctOf(xs: List<T>): LinkedHashSet<T>
+@gokotlin.internal.GoHeaderNames("func=DistinctOf", "keys=T") fun <T> distinctOf(xs: List<T>): LinkedHashSet<T>
 
-@gokotlin.internal.GoHeaderNames("func=LinkedHashMap_eachEntry") inline fun <K, V> LinkedHashMap<K, V>.eachEntry(action: (K, V) -> Unit) {
+@gokotlin.internal.GoHeaderNames("func=LinkedHashMap_eachEntry", "keys=K") inline fun <K, V> LinkedHashMap<K, V>.eachEntry(action: (K, V) -> Unit) {
     for ((k, v) in this) action(k, v)
 }
 

@@ -4,9 +4,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-### Fixed (P-761)
+### Changed
 
-- P-761 (**silently wrong**, also in 0.20.0-alpha and before): `./gradlew goktRun goktTest` in one call could run `go test` without the tests (`? .../gen/cmd/app [no test files]`, `BUILD SUCCESSFUL`): `goktRun` rebuilt `gen/` without them. The `gokt*` tasks of one project now run one at a time, `goktRun` and `goktDebug` after the others of that project; other projects still run beside it. Two `gokt` commands in one project (two shells, the IDE beside a shell) take turns on `build/gokt.lock`; `gokt run` and `gokt debug` give it up before the program or Delve starts. `gokt test` of a project with test sources and no `_test.go` in `gen/` fails.
+- **Breaking** (P-741, P-755): a generic declaration that uses its `T` as a map key or set element is reported for `T` = `Any`, `Any?`, `Comparable<*>` and `Number`, and for a stdlib exception type when an exception class below it has its own `equals` / `hashCode`. These compiled to a Go map of `T`, which was **silently wrong** (data classes counted twice, `equals` not called) or panicked (lists). Some programs that were right are refused too, e.g. `count<Any>(listOf(1, "a"))`. Write the declaration without `T` (`linkedSetOf<Any>()`, `List<Exception>`) or search a list with `in`. Also reported now, where it was silently wrong: such a type argument, a data class or a list given to a generic supertype (`class Seen : Base<P>()`), and a generic of a library compiled against its header.
 
 ### Fixed (P-750, P-751)
 
@@ -33,6 +33,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-737 (**silently wrong**): a cast of a `null` of a final class type: `null as Any?`, `as? Any`, `as? I` was not `== null` afterwards, `null as F` (from `F?`) did not throw, `null as G?` threw a ClassCastException. The same for nullable enums and value classes.
 - P-737: `x is F` / `!is` / `when` branches of a `F?` (final class, `StringBuilder`, `Regex`, `Random`, `Segment?` value class), and `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` to itself or to another class, were refused.
 - P-733: `Result.success(null)` or `Result.success(1)` where a `Result<T?>` or `Result<Any?>` is expected was Go that does not compile.
+- P-744: a `Result` that exists already, passed on as a wider `Result` (`Result<Int>` as `Result<Int?>` or `Result<Any?>`, also in a `Pair`, a list or a function type), or read with the narrower type after an assignment, was Go that does not compile. Where the value has no conversion (`Result<List<Int>>` as `Result<List<Any>>`) it is a diagnostic.
+- P-744: `val r = try { .. } catch { .. }; return r` at the end of a function whose result type is wider than that of `r` (`Int` as `Int?`, `List<Int>` as `List<Any>`), also `val r = runCatching { .. }; return r` for a wider `Result`, was Go that does not compile.
 - P-742 (**silently wrong**): a branch of `when (x)` with `is Comparable<*>`, a generic interface with `*` (`is Source<*>`), an array (`is IntArray` was true for a `List<Int>`) or `is AutoCloseable` (true for any class with a `close()`) was true for values that are none. It is the diagnostic that `x is T` gives now. `when (s)` of a `String`, enum or value class with such a branch was Go that did not compile.
 - P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
 - P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.

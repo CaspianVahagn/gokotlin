@@ -12,6 +12,32 @@ type Result[T any] struct {
 // ResultSuccess is `Result.success(value)`.
 func ResultSuccess[T any](value T) *Result[T] { return &Result[T]{value: value} }
 
+// WidenResult is the Result r as a Result of W (P-744): Kotlin's `Result<out T>` is covariant, Go's generic types are not, so this is a new one (a
+// Result has no identity in Kotlin). A failure keeps its exception. The value is read as equals reads it (component) and converted as a component of a
+// tuple is (Widen): a box is its value in an interface and a value is boxed where W is the box. The same serves a smart cast to a narrower W. A nil r
+// (the null of a `Result<T>?`) stays nil.
+func WidenResult[W, T any](r *Result[T]) *Result[W] {
+	if r == nil {
+		return nil
+	}
+	if r.err != nil {
+		return &Result[W]{err: r.err}
+	}
+	return &Result[W]{value: Widen[W](Widen[any](component(r.value)))}
+}
+
+// WidenResultList is the list rs of Results as a list of Results of W, each one converted by WidenResult (P-744). A nil list stays nil.
+func WidenResultList[W, T any](rs []*Result[T]) []*Result[W] {
+	if rs == nil {
+		return nil
+	}
+	out := make([]*Result[W], len(rs))
+	for i, r := range rs {
+		out[i] = WidenResult[W](r)
+	}
+	return out
+}
+
 // ResultFailure is `Result.failure(exception)`: the exception is kept as it is (the same object, `getOrThrow` throws it again).
 func ResultFailure[T any](exception Throwable) *Result[T] { return &Result[T]{err: exception} }
 

@@ -692,6 +692,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             return when {
                 arg is IrContainerExpression || arg is IrWhen -> { retypeBlock(arg, target); arg }
                 isErased(target) -> arg
+                // P-744: two `Result`s of other value types are two Go types: the cast is a conversion
+                TypeMapper.isResult(arg.type) && TypeMapper.isResult(target) && TypeMapper.map(arg.type.makeNotNull()) != TypeMapper.map(target.makeNotNull()) -> expression
                 !unboxes && arg.type.fq() != null && arg.type.fq() == target.fq() -> arg
                 // an upcast (`MutableList<Int>` to `List<Int>`) changes nothing at run time
                 !unboxes && target.classOrNull?.let { c -> arg.type.isSubtypeOfClass(c) } == true && arg.type.fq() != null -> arg

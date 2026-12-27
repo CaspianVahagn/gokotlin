@@ -289,16 +289,16 @@ func Same[T any](a T, b T) bool {
 }
 
 //line exception_identity_keys.kt:18:1
-func Count[T comparable](xs []T) int {
-//line exception_identity_keys.kt:18:38
-	result := map[T]struct{}{}
-//line exception_identity_keys.kt:18:38
+func Count(xs []rt.Throwable) int {
+//line exception_identity_keys.kt:18:42
+	result := rt.HashSetOf[rt.Throwable]()
+//line exception_identity_keys.kt:18:42
 	for _, element := range xs {
-//line exception_identity_keys.kt:18:38
-		result[element] = struct{}{}
+//line exception_identity_keys.kt:18:42
+		result.Add(element)
 	}
-//line exception_identity_keys.kt:18:50
-	return len(result)
+//line exception_identity_keys.kt:18:54
+	return result.Len()
 }
 
 //line exception_identity_keys.kt:19:1

@@ -405,7 +405,7 @@ object Driver {
             if (emit != null && src.toString() !in emit) return@mapNotNull null
             val f = bySource[src.toFile().path] ?: return@mapNotNull null
             val target = request.outDir.resolve(base.relativize(src.toAbsolutePath().normalize()).toString())
-            val effects = irFiles[src.toFile().path]?.let { ir -> ctx.memberEffects.records(ir) { it in kept } + gokotlin.backend.lower.NullEqualsLowering.records(ir, ctx) { it in kept } + ctx.catchingFunctions[ir].orEmpty() }.orEmpty() // P-693, P-712, P-710
+            val effects = irFiles[src.toFile().path]?.let { ir -> ctx.memberEffects.records(ir) { it in kept } + gokotlin.backend.lower.NullEqualsLowering.records(ir, ctx) { it in kept } + ctx.catchingFunctions[ir].orEmpty() + gokotlin.backend.TypeMapper.ownEqualsClasses(listOf(ir)).map { it.record() } }.orEmpty() // P-693, P-712, P-710
             OutputFiles.write(target, f.text({ d -> toGo.headerNames(d, ctx.defaultHelpers) }, effects))
             target
         }

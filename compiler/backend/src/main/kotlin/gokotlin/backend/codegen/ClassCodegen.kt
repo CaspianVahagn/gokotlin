@@ -2240,6 +2240,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun supported(c: IrClass): Boolean {
         fun no(what: String): Boolean { host.unsupported(c, what); return false }
         if (c.isValue) valueProblem(c)?.let { return no(it) }
+        // P-755: the type arguments of a supertype are no call, which checks them: `class Seen : Base<Any>()` of a `Base<T>` with a set of `T`
+        c.superTypes.firstNotNullOfOrNull(TypeMapper::supertypeKeyProblem)?.let { return no(it) }
         return when {
             c.kind == ClassKind.ANNOTATION_CLASS -> true
             c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE && c.kind != ClassKind.ENUM_CLASS && c.kind != ClassKind.OBJECT -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")

@@ -293,11 +293,13 @@ object TypeMapper {
     const val NULLABLE_ROLE = "nullable"
 
     /** The generic classes and functions of [files] with a type parameter in [nullableUses], and the names of these, for the library header (P-510). A lookup table, never iterated. */
-    fun nullableParameters(files: List<IrFile>): Map<IrDeclaration, List<String>> {
+    fun nullableParameters(files: List<IrFile>): Map<IrDeclaration, List<String>> = parameterNames(files, ::nullableUses)
+
+    private fun parameterNames(files: List<IrFile>, usesOf: (IrTypeParametersContainer) -> Set<Int>): Map<IrDeclaration, List<String>> {
         val out = java.util.IdentityHashMap<IrDeclaration, List<String>>()
         fun add(d: IrDeclaration) {
             val owner = d as? IrTypeParametersContainer ?: return
-            nullableUses(owner).takeIf { it.isNotEmpty() }?.let { uses -> out[d] = uses.sorted().map { owner.typeParameters[it].name.asString() } }
+            usesOf(owner).takeIf { it.isNotEmpty() }?.let { uses -> out[d] = uses.sorted().map { owner.typeParameters[it].name.asString() } }
         }
         for (f in files) f.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -426,6 +428,10 @@ object TypeMapper {
             }
             for (a in t.arguments) if (a is IrTypeProjection) scan(a.type)
         }
+        // a library's header has no bodies: it names the parameters that they use as keys (P-755)
+        if (HeaderDeclarations.inHeader(owner)) HeaderDeclarations.recordedName(owner, KEYS_ROLE)?.split(',')?.forEach { name ->
+            owner.typeParameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 }?.let { found += it }
+        }
         (owner as IrElement).acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitValueParameter(declaration: IrValueParameter) { scan(declaration.type); super.visitValueParameter(declaration) }
@@ -441,15 +447,19 @@ object TypeMapper {
         return found
     }
 
+    /** The role of a library header (`@GoHeaderNames`) that lists the type parameters of a declaration in [keyUses], by name: `keys=A,B`. */
+    const val KEYS_ROLE = "keys"
+
+    /** The generic classes and functions of [files] with a type parameter in [keyUses], and the names of these, for the library header. A lookup table, never iterated. */
+    fun keyParameters(files: List<IrFile>): Map<IrDeclaration, List<String>> = parameterNames(files, ::keyUses)
+
     /** True when a value of [type] can be `null` as a Go `nil` once its type parameters are instantiated: a class reference, an interface, `Any`, a box. */
     private fun nilableArgument(type: IrType): Boolean = isTypeParam(type) || isNilable(type) || isBoxed(type)
 
-    /**
-     * Why the type argument [arg] cannot instantiate the type parameter [tp], or null. A declaration that uses [tp] as `T?` ([nullableUses]) needs a
-     * nullable argument: `Box<Int>` has no Go type, `Box<Int?>` is `Box[*int]`.
-     */
-    fun argumentProblem(tp: IrTypeParameter, arg: IrType): String? {
+    /** The part of [argumentProblem] for a [tp] that is used as a key ([keyUses]): also what a supertype argument is checked for (`class Seen : Base<Any>()`). */
+    fun keyArgumentProblem(tp: IrTypeParameter, arg: IrType): String? {
         val owner = tp.parent as? IrTypeParametersContainer ?: return null
+        keyedByEquals(owner, tp, arg)?.let { return it }
         // P-729: a declaration that keeps its `Set<T>` to itself has a Go map for a stdlib exception too, keyed by identity
         if (owner.typeParameters.indexOf(tp) in keyUses(owner) && isHashKey(arg) && (!isException(arg) || keysInSignature(owner, tp))) {
             val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
@@ -463,6 +473,23 @@ object TypeMapper {
             val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
             return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a nullable key is a Go pointer, which a Go map compares by address (P-506); write the function for this type or use a key that is never null"
         }
+        return null
+    }
+
+    /** [keyArgumentProblem] of the type arguments that [supertype] gives a generic class or interface of the program, or null. */
+    fun supertypeKeyProblem(supertype: IrType): String? {
+        val c = userClass(supertype) ?: return null
+        val args = (supertype as IrSimpleType).arguments
+        return c.typeParameters.indices.firstNotNullOfOrNull { i -> (args.getOrNull(i) as? IrTypeProjection)?.type?.let { keyArgumentProblem(c.typeParameters[i], it) } }
+    }
+
+    /**
+     * Why the type argument [arg] cannot instantiate the type parameter [tp], or null. A declaration that uses [tp] as `T?` ([nullableUses]) needs a
+     * nullable argument: `Box<Int>` has no Go type, `Box<Int?>` is `Box[*int]`.
+     */
+    fun argumentProblem(tp: IrTypeParameter, arg: IrType): String? {
+        val owner = tp.parent as? IrTypeParametersContainer ?: return null
+        keyArgumentProblem(tp, arg)?.let { return it }
         // P-480 (Q571): the `U?` of a generic declaration is an `rt.Opt[U]`, which has no members, so it is no Go type argument of a `T` with a bound
         if (isOpt(arg) && tp.superTypes.any { it.classFqName?.asString().let { fq -> fq != null && fq != "kotlin.Any" && fq != "kotlin.Number" } }) {
             val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
@@ -473,6 +500,72 @@ object TypeMapper {
         val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
         return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a nullable type argument such as $use (" +
             (if (isUnit(arg)) "`Unit?` has no Go type: give the lambda a value" else "a `${tp.name}?` inside another type is a Go nil only for a nullable argument: write ${describe(arg)}?") + ", ADR-0021)"
+    }
+
+    /**
+     * P-741 / P-755: why [arg] cannot be a `T` that [owner] uses as a key, although its Go type is a key of a Go map: the map would not compare as Kotlin's
+     * `equals` does. That is a type whose Go type is `any` (the values in it are compared by their Go type: a data class by address, a list not at all), and a
+     * stdlib exception type when an exception class below it has an `equals` / `hashCode` of its own.
+     */
+    private fun keyedByEquals(owner: IrTypeParametersContainer, tp: IrTypeParameter, arg: IrType): String? {
+        val open = isAny(arg) || isComparable(arg) || isNumber(arg)
+        if (!open && (!isException(arg) || arg.isMarkedNullable())) return null
+        if (owner.typeParameters.indexOf(tp) !in keyUses(owner)) return null
+        val name = (owner as? IrClass)?.name ?: (owner as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.name ?: (owner as? IrFunction)?.name
+        val type = describe(arg).removePrefix("kotlin.").let { if (isComparable(arg)) it.replaceFirst("Comparable", "Comparable<*>") else it }
+        val uses = "`${tp.name}` of `$name` is `$type` here, and `$name` uses a `${tp.name}` as a map key or set element"
+        val list = "keep the values in a list and search it with `in` (`if (x !in seen) seen.add(x)`), which calls `equals`"
+        val any = if (arg.isMarkedNullable()) "Any?" else "Any"
+        if (open) return "$uses: a value of type `$type` cannot be compared as a key the way `equals` compares it. " +
+            "Write the declaration without `${tp.name}`, with `linkedSetOf<$any>()` or `linkedMapOf<$any, V>()`, or $list"
+        val own = ownEqualsBelow(arg) ?: return null
+        return "$uses: the exception class $own has its own `equals` / `hashCode` (a data class has them), which would not be called. " +
+            "Write the declaration for `$type` itself, without `${tp.name}` (`List<$type>`, `Set<$type>`), or $list"
+    }
+
+    /** An exception class with an `equals` / `hashCode` of its own ([name] for a message) and the full names of the classes it is below. */
+    class OwnEquals(val name: String, val above: Set<String>) {
+        /** The string of a library header (`@file:GoHeaderEffects`): `ownEquals=Name:a.B,c.D`. */
+        fun record(): String = OWN_EQUALS_RECORD + name + ":" + above.joinToString(",")
+    }
+
+    private const val OWN_EQUALS_RECORD = "ownEquals="
+
+    /** The classes of [files] that are [OwnEquals], in the order of the sources, local and anonymous ones included (a header has no bodies: it records them). */
+    fun ownEqualsClasses(files: List<IrFile>): List<OwnEquals> {
+        val out = ArrayList<OwnEquals>()
+        for (file in files) file.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitClass(declaration: IrClass) {
+                ownEquals(declaration)?.let { out += it }
+                super.visitClass(declaration)
+            }
+        }, null)
+        return out
+    }
+
+    /** What the header [file] of a library records of its [OwnEquals] classes; empty for any other file. */
+    fun recordedOwnEquals(file: IrFile): List<OwnEquals> = HeaderDeclarations.effects(file).filter { it.startsWith(OWN_EQUALS_RECORD) }.map { r ->
+        val text = r.removePrefix(OWN_EQUALS_RECORD)
+        OwnEquals(text.substringBefore(':'), text.substringAfter(':').split(',').toSet())
+    }
+
+    /** [c] as [OwnEquals] when it is an exception class that declares `equals` / `hashCode` (a data class does) or inherits one from a class below the stdlib's. */
+    private fun ownEquals(c: IrClass): OwnEquals? {
+        if (exceptionName(c) != null) return null
+        val chain = generateSequence(c) { superclass(it) }.toList()
+        val stdlib = chain.indexOfFirst { exceptionName(it) != null }
+        if (stdlib < 0 || chain.take(stdlib).none { k -> k.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && (it.name.asString() == "equals" || it.name.asString() == "hashCode") } }) return null
+        val name = if (AnonymousObjects.isAnonymous(c)) "of an anonymous object" else "`${c.name}`"
+        return OwnEquals(name, chain.drop(stdlib).mapTo(LinkedHashSet()) { it.kotlinFqName.asString() })
+    }
+
+    /** The [OwnEquals] classes of the compile and its libraries: found when first asked for. */
+    private val ownEqualsExceptions = ThreadLocal<Lazy<List<OwnEquals>>?>()
+
+    private fun ownEqualsBelow(arg: IrType): String? {
+        val above = exceptionClass(arg)?.kotlinFqName?.asString() ?: return null
+        return ownEqualsExceptions.get()?.value?.firstOrNull { above in it.above }?.name
     }
 
     /** Why a use of a generic class, or a type with one as an argument, has no Go type, or null (the reason of [keyProblem] is tried by the caller first). */
@@ -835,7 +928,8 @@ object TypeMapper {
      * Runs [body] with [names] telling the Go type name of every user class. The mapping of a class type needs the final Go name (`GoNaming`),
      * which no `IrType` carries; this keeps the many `TypeMapper.map` callers free of a naming parameter.
      */
-    fun <T> withClassNames(names: (IrClass) -> String?, typeParams: (IrTypeParameter) -> String = { it.name.asString() }, keys: (IrClass) -> String? = { null }, body: () -> T): T {
+    fun <T> withClassNames(names: (IrClass) -> String?, typeParams: (IrTypeParameter) -> String = { it.name.asString() }, keys: (IrClass) -> String? = { null },
+            ownEquals: Lazy<List<OwnEquals>>? = null, body: () -> T): T {
         val saved = classNames.get()
         val savedParams = typeParamNames.get()
         val savedCache = nullableCache.get()
@@ -843,6 +937,8 @@ object TypeMapper {
         val savedKeyUses = keyUseCache.get()
         val savedKeys = keyNames.get()
         val savedSams = samOpts.get()
+        val savedOwnEquals = ownEqualsExceptions.get()
+        ownEqualsExceptions.set(ownEquals)
         samOpts.set(java.util.IdentityHashMap())
         classNames.set(names)
         typeParamNames.set(typeParams)
@@ -850,7 +946,7 @@ object TypeMapper {
         nullableCache.set(HashMap())
         nullableFactsCache.set(HashMap())
         keyUseCache.set(HashMap())
-        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); nullableFactsCache.set(savedFacts); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys); samOpts.set(savedSams) }
+        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); nullableFactsCache.set(savedFacts); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys); samOpts.set(savedSams); ownEqualsExceptions.set(savedOwnEquals) }
     }
 
     /** The Go name of the key struct of a data class that is a map or set key (P-18, ADR-0024), set by [withClassNames]. */
