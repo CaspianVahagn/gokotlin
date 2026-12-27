@@ -810,6 +810,8 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-747 | Messages of `gokt` that mislead: `doctor` with a broken `gokt.yaml`, `path:` of a library, `api-check` (0.21.0-alpha) | — | scout |
 | [ ] | P-748 | An external test of the `main` package: refused without a position, or accepted against the documentation (0.21.0-alpha) | — | scout |
 | [ ] | P-749 | `println(e.err)` prints `NumError@<hash>` instead of the text of the Go error (0.21.0-alpha) | — | scout |
+| [ ] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
+| [ ] | P-754 | Checks before the release of 0.21.0-alpha (showcases, bench, full gate, release notes, open owner decisions) | all others except P-514 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

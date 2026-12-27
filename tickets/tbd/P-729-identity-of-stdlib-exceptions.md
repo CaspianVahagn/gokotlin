@@ -21,3 +21,7 @@ Found by P-727 (also with exception classes): `catch (e: Exception) { println(e 
 ## Acceptance criteria
 - [ ] Golden with the output of JVM Kotlin, normal and `--prod`
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Notes
+- P-738 (a stdlib exception as a map key) was merged into this ticket.
+- `e === Missing` with `e: Exception` and `object Missing : Exception("missing")` belongs to it (docs check, 2026-12-27).

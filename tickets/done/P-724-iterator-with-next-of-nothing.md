@@ -33,3 +33,4 @@ fun main() { f(object : Iterator<Int> { override fun hasNext() = false; override
 - Deviations from ticket/spec: none
 - Findings / open questions added to docs/open-questions.md: P-734, P-735, Q1450.
 - Verification: probes against JVM Kotlin, normal and `--prod`; goldens `nothing_override`, `nothing_override_reference`.
+- 2026-12-27, sentinel: golden `nothing_override` updated for P-728 (one byte in classes without fields; nothing else changed).
