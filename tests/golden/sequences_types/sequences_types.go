@@ -148,7 +148,7 @@ func main() {
 //line sequences_types.kt:30:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(float64) bool) {
 //line sequences_types.kt:30:34
-		for _, element := range rt.SortedOrdered(rt.SeqToList(_t7)) {
+		for _, element := range rt.Sorted(rt.SeqToList(_t7)) {
 //line sequences_types.kt:30:34
 			if !yield(element) {
 //line sequences_types.kt:30:34

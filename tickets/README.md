@@ -736,9 +736,13 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-660 | A type of an internal package that an alias exports has no members and no values (`FormatRGBA8`, `ImageBuf.Width` of gg; found by P-643; 0.21.0-alpha) | P-643 | major |
 | [x] | P-661 | Callable references that are still a diagnostic: bound extensions, companion members, constructors, `::limit` (found by P-644; 0.21.0-alpha) | P-644 | major |
 | [ ] | P-662 | `Unit?` (`getOrNull()` of a `Result<Unit>`) and a lambda without a value for a `() -> T` (found by P-648; 0.21.0-alpha) | P-648 | research and ADR → major |
-| [ ] | P-663 | `a is Double` in an inline function whose `T` is a primitive: refused, or `true && true` in Go (found by P-650; 0.21.0-alpha) | P-650 | scout |
-| [ ] | P-664 | **Silently wrong.** `sorted()` of an `Array<Double>` or a sequence with NaN, `min()` with NaN or two zeros (found by P-650; 0.21.0-alpha) | P-650 | scout |
-| [ ] | P-665 | Missing: `maxOf(1f, 2f, 3f)`, `maxOf { }` with a `Float`, `compareValuesBy` (found by P-650; 0.21.0-alpha) | — | drone |
+| [x] | P-663 | `a is Double` in an inline function whose `T` is a primitive: refused, or `true && true` in Go (found by P-650; 0.21.0-alpha) | P-650 | scout |
+| [x] | P-664 | **Silently wrong.** `sorted()` of an `Array<Double>` or a sequence with NaN, `min()` with NaN or two zeros (found by P-650; 0.21.0-alpha) | P-650 | scout |
+| [x] | P-665 | Missing: `maxOf(1f, 2f, 3f)`, `maxOf { }` with a `Float`, `compareValuesBy` (found by P-650; 0.21.0-alpha) | — | drone |
+| [ ] | P-666 | **Silently wrong.** A read of a `lateinit` local whose value is not used does not throw (found by P-663; 0.21.0-alpha) | — | drone |
+| [ ] | P-667 | `val a = ::top; a == null` is Go that does not compile (`declared and not used`; found by P-663; 0.21.0-alpha) | — | drone |
+| [ ] | P-668 | Refused in an inlined body: `x is List<*>` of an `ArrayDeque`, `x is CharSequence` of a `StringBuilder`, `x is Array<String>` of an `Array<Int>` (found by P-663; 0.21.0-alpha) | P-663 | scout |
+| [ ] | P-669 | Missing: `maxOf { }` with a `String` or another `Comparable`, `maxOf(1, 2, 3, 4)`, `maxOf("a", "b", "c")` (found by P-665; 0.21.0-alpha) | P-665 | drone |
 | [x] | P-670 | `go mod tidy` before the first build: the type check warns that `rt` cannot be imported (GG-013, from P-645) | — | scout |
 | [ ] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
 | [ ] | P-672 | Refused: `arr.iterator()`, `arr.withIndex()` as a value, `xs?.indices` of a nullable list or array (Q1421) | — | scout |

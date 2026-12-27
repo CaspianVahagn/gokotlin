@@ -62,6 +62,12 @@ public fun maxOf(a: Double, b: Double, c: Double): Double
 @GoIntrinsic("min(\$0, \$1, \$2)")
 public fun minOf(a: Double, b: Double, c: Double): Double
 
+@GoIntrinsic("max(\$0, \$1, \$2)")
+public fun maxOf(a: Float, b: Float, c: Float): Float
+
+@GoIntrinsic("min(\$0, \$1, \$2)")
+public fun minOf(a: Float, b: Float, c: Float): Float
+
 // Any other `Comparable` (`String`, `Char`, the unsigned numbers, a user class) compares with `compareTo`; on a tie the first
 // argument is the result, as in Kotlin (`a >= b` / `a <= b`).
 

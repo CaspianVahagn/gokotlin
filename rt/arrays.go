@@ -3,6 +3,7 @@ package rt
 import (
 	"cmp"
 	"maps"
+	"math"
 	"slices"
 	"unsafe"
 )
@@ -27,7 +28,102 @@ func SortedOrdered[T cmp.Ordered](xs []T) []T {
 
 // SortInPlace is `a.sort()` of an array of Double / Float or of a type whose order is Compare (a class with a CompareTo, NaN last): stable.
 func SortInPlace[T any](a []T) {
-	slices.SortStableFunc(a, Compare[T])
+	if !sortedFloats(a) {
+		slices.SortStableFunc(a, Compare[T])
+	}
+}
+
+// sortedFloats sorts a in Kotlin's order when it holds Doubles or Floats (P-664), without a call of Compare for each pair; it reports whether it did.
+func sortedFloats[T any](a []T) bool {
+	switch s := any(a).(type) {
+	case []float64:
+		sortFloats(s)
+	case []float32:
+		sortFloats(s)
+	default:
+		return false
+	}
+	return true
+}
+
+// sortFloats sorts a in the order of Kotlin's Double.compareTo. slices.Sort has the NaNs first and takes 0.0 and -0.0 as equal: the NaNs go to the end
+// and the zeros are written in order.
+func sortFloats[F float32 | float64](a []F) {
+	slices.Sort(a)
+	nans := 0
+	for nans < len(a) && a[nans] != a[nans] {
+		nans++
+	}
+	if nans > 0 {
+		head := slices.Clone(a[:nans])
+		copy(a, a[nans:])
+		copy(a[len(a)-nans:], head)
+	}
+	numbers := a[:len(a)-nans]
+	first, end := 0, len(numbers)
+	for first < end { // the first number that is not negative
+		if m := (first + end) / 2; numbers[m] < 0 {
+			first = m + 1
+		} else {
+			end = m
+		}
+	}
+	negative := 0
+	for ; end < len(numbers) && numbers[end] == 0; end++ {
+		if math.Signbit(float64(numbers[end])) {
+			negative++
+		}
+	}
+	if negative == 0 || negative == end-first {
+		return
+	}
+	for i := first; i < end; i++ {
+		numbers[i] = 0
+		if i < first+negative {
+			numbers[i] = F(math.Copysign(0, -1))
+		}
+	}
+}
+
+// MinFloats is `a.min()` of an array or a list of Doubles or Floats with at least one element (P-664): NaN if an element is NaN, -0.0 is less than 0.0, as Go's min.
+// Four minima at once: each min waits for the one before it.
+func MinFloats[F float32 | float64](a []F) F {
+	least := a[0]
+	if len(a) >= 16 {
+		b, c, d := least, least, least
+		for len(a) >= 4 {
+			least = min(least, a[0])
+			b = min(b, a[1])
+			c = min(c, a[2])
+			d = min(d, a[3])
+			a = a[4:]
+		}
+		least = min(least, b, c, d)
+	}
+	for _, x := range a {
+		least = min(least, x)
+	}
+	return least
+}
+
+// MaxFloats is `a.max()` of an array or a list of Doubles or Floats with at least one element: NaN if an element is NaN (see MinFloats).
+func MaxFloats[F float32 | float64](a []F) F {
+	greatest := a[0]
+	if len(a) >= 16 {
+		b, c, d := greatest, greatest, greatest
+		for len(a) >= 4 {
+			greatest = max(greatest, a[0])
+			b = max(b, a[1])
+			c = max(c, a[2])
+			d = max(d, a[3])
+			a = a[4:]
+		}
+		greatest = max(greatest, b, c, d)
+	}
+	for _, x := range a {
+		greatest = max(greatest, x)
+	}
+	return greatest
 }
 
 // CopyInto is Kotlin's `source.copyInto(destination, destinationOffset, startIndex, endIndex)`: the elements [startIndex, endIndex) of source are copied to
@@ -51,7 +147,7 @@ func SortedDescending[T any](xs []T) []T {
 	if out == nil {
 		out = []T{}
 	}
-	slices.SortStableFunc(out, func(a, b T) int { return Compare(b, a) })
+	SortDescendingFunc(out)
 	return out
 }
 
@@ -63,6 +159,10 @@ func SortDescendingOrdered[T cmp.Ordered](a []T) {
 
 // SortDescendingFunc is `a.sortDescending()` of an array of Doubles, Floats or a type whose order is Compare: stable, NaN first.
 func SortDescendingFunc[T any](a []T) {
+	if sortedFloats(a) {
+		slices.Reverse(a)
+		return
+	}
 	slices.SortStableFunc(a, func(x, y T) int { return Compare(y, x) })
 }
 

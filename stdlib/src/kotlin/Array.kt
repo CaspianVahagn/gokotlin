@@ -726,7 +726,7 @@ public fun DoubleArray.sorted(): List<Double>
 
 // ------------------------------------------------------------ reverse, sortDescending, min, max (P-24, Q207)
 // `reverse` is `slices.Reverse`; `sortDescending` sorts, then reverses (a Go ordered element) or is `rt.SortDescendingFunc` (Double / Float / a class: Compare, NaN first);
-// `min` / `max` fail on an empty array (Kotlin: NoSuchElementException); `min` / `max` of Doubles and Floats are NaN when an element is NaN, as in Kotlin (-0.0 and 0.0 are not told apart).
+// `min` / `max` fail on an empty array (Kotlin: NoSuchElementException); `min` / `max` of Doubles and Floats are NaN when an element is NaN, as in Kotlin, and -0.0 is less than 0.0 (`rt.MinFloats`, P-664).
 /** Reverses the array in place. */
 @GoIntrinsic("slices.Reverse(\$0)", statement = true)
 public fun <T> Array<T>.reverse()
@@ -897,15 +897,15 @@ public inline fun DoubleArray.min(): Double {
     if (size == 0) {
         panicEmptyCollection("Array is empty.")
     }
-    var best = this[0]
-    for (i in 1 until size) {
-        val v = this[i]
-        if (v != v) return v
-        if (v < best) {
-            best = v
-        }
+    return minFloats(this)
+}
+
+/** As [DoubleArray.min]. */
+public inline fun Array<Double>.min(): Double {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
     }
-    return best
+    return minFloats(this)
 }
 
 /** The greatest element; fails on an empty array (Kotlin: NoSuchElementException). */
@@ -913,15 +913,15 @@ public inline fun DoubleArray.max(): Double {
     if (size == 0) {
         panicEmptyCollection("Array is empty.")
     }
-    var best = this[0]
-    for (i in 1 until size) {
-        val v = this[i]
-        if (v != v) return v
-        if (v > best) {
-            best = v
-        }
+    return maxFloats(this)
+}
+
+/** As [DoubleArray.max]. */
+public inline fun Array<Double>.max(): Double {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
     }
-    return best
+    return maxFloats(this)
 }
 
 /** The smallest element; fails on an empty array (Kotlin: NoSuchElementException). */
@@ -929,15 +929,15 @@ public inline fun FloatArray.min(): Float {
     if (size == 0) {
         panicEmptyCollection("Array is empty.")
     }
-    var best = this[0]
-    for (i in 1 until size) {
-        val v = this[i]
-        if (v != v) return v
-        if (v < best) {
-            best = v
-        }
+    return minFloats(this)
+}
+
+/** As [FloatArray.min]. */
+public inline fun Array<Float>.min(): Float {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
     }
-    return best
+    return minFloats(this)
 }
 
 /** The greatest element; fails on an empty array (Kotlin: NoSuchElementException). */
@@ -945,16 +945,50 @@ public inline fun FloatArray.max(): Float {
     if (size == 0) {
         panicEmptyCollection("Array is empty.")
     }
-    var best = this[0]
-    for (i in 1 until size) {
-        val v = this[i]
-        if (v != v) return v
-        if (v > best) {
-            best = v
-        }
-    }
-    return best
+    return maxFloats(this)
 }
+
+/** As [FloatArray.max]. */
+public inline fun Array<Float>.max(): Float {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    return maxFloats(this)
+}
+
+/** The least element of an array that is not empty: NaN if an element is NaN, -0.0 is less than 0.0 (P-664). Stdlib-internal. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MinFloats(\$0)")
+@PublishedApi
+internal fun minFloats(array: DoubleArray): Double
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MinFloats(\$0)")
+@PublishedApi
+internal fun minFloats(array: Array<Double>): Double
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MinFloats(\$0)")
+@PublishedApi
+internal fun minFloats(array: FloatArray): Float
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MinFloats(\$0)")
+@PublishedApi
+internal fun minFloats(array: Array<Float>): Float
+
+/** The greatest element of an array that is not empty: NaN if an element is NaN, -0.0 is less than 0.0 (P-664). Stdlib-internal. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MaxFloats(\$0)")
+@PublishedApi
+internal fun maxFloats(array: DoubleArray): Double
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MaxFloats(\$0)")
+@PublishedApi
+internal fun maxFloats(array: Array<Double>): Double
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MaxFloats(\$0)")
+@PublishedApi
+internal fun maxFloats(array: FloatArray): Float
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MaxFloats(\$0)")
+@PublishedApi
+internal fun maxFloats(array: Array<Float>): Float
 
 // ------------------------------------------------------------ primitive array operations (P-335, MK-25, MK-15)
 // `all`, `any`, `none`, `count`, `forEach`, `forEachIndexed`, `indexOfFirst`, `contains` and `lastIndex` of the primitive arrays run the `List` code over `asList()`

@@ -14,7 +14,7 @@ package gokotlin.internal
  * [statement] marks a target that is a Go call statement without a value (`delete(m, k)`); it too is only valid as a statement.
  * [refTarget] is the template for a call whose result is a nullable class reference or interface (`V?` with `V` a class): that Go type has `nil`
  * itself, while `Int?` / `String?` is a pointer to a box and uses [target] (`m[k]` is `rt.Lookup(m, k)` for the box, `m[k]` for a reference).
- * [unorderedTarget] is the template for a call whose first type argument is a type parameter or a class of the program, which is not a Go `cmp.Ordered` type
+ * [unorderedTarget] is the template for a call whose first type argument is a type parameter or a class of the program, which is not a Go `cmp.Ordered` type, or `Double` / `Float`, which Go orders in another way (P-664)
  * (`sorted()`: `slices.Sorted` for `Int`, `rt.Sorted` for a `T : Comparable<T>`, which orders with `rt.Compare`; S3-23).
  * [unitTarget] is the template for a call whose first type argument is `Unit`: a function type with a `Unit` result has no Go result, so a generic Go function
  * `F[T any](f func() T)` cannot take it and rt has a second, non-generic one (`runBlocking { println() }` is `rt.RunBlockingUnit`; P-27).

@@ -77,12 +77,12 @@ func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
 	return out
 }
 
-// SortedKeysFunc is SortedKeys for keys without a Go order (an enum or a value class): the order of Compare.
+// SortedKeysFunc is SortedKeys for keys without a Go order (an enum or a value class) or of Doubles: the order of Compare.
 func SortedKeysFunc[K comparable, V any](m map[K]V) []K {
 	out := make([]K, 0, len(m))
 	for k := range m {
 		out = append(out, k)
 	}
-	slices.SortStableFunc(out, Compare[K])
+	SortInPlace(out)
 	return out
 }

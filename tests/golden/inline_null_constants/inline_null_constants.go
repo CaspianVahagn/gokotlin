@@ -184,23 +184,16 @@ func Holders() {
 //line inline_null_constants.kt:52:10
 		n++
 //line inline_null_constants.kt:52:23
-		if !false {
-//line inline_null_constants.kt:52:23
-			break
-		}
+		break
 	}
 //line inline_null_constants.kt:53:5
 	fmt.Println(n)
 	_ = []int{1}
-//line inline_null_constants.kt:54:23
-	var _t4 *int
 //line inline_null_constants.kt:54:5
-	fmt.Println(rt.StrInt(_t4))
+	fmt.Println(rt.StrInt(nil))
 	_ = []int{1}
-//line inline_null_constants.kt:55:23
-	var _t5 *int
 //line inline_null_constants.kt:55:5
-	fmt.Println(_t5 == nil)
+	fmt.Println(true)
 	_ = []int{1}
 //line inline_null_constants.kt:56:5
 	fmt.Println(rt.StrInt(nil))
