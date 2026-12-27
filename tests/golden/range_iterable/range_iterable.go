@@ -112,7 +112,7 @@ func main() {
 //line range_iterable.kt:37:5
 	fmt.Println()
 //line range_iterable.kt:39:38
-	result_1 := &[]int{}
+	result_1 := &[]any{}
 //line range_iterable.kt:39:38
 	*result_1 = slices.Grow(*result_1, 3)
 //line range_iterable.kt:39:38
@@ -121,7 +121,7 @@ func main() {
 		*result_1 = append(*result_1, element)
 	}
 //line range_iterable.kt:39:5
-	list := rt.WidenIterable[any, int](rt.PtrIterable[int](result_1))
+	list := rt.PtrIterable[any](result_1)
 	joined := new(strings.Builder)
 //line range_iterable.kt:40:18
 	first := true
