@@ -24,5 +24,12 @@ fun main() { a() && a(); a() || a() }
 - in: the statement form, also as the last statement of a `Unit` lambda or a branch: `if a() { a() }`, `if !a() { a() }`; an operand whose evaluation does nothing leaves no code
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: new lowering `LogicalStatements` before the expression lowering rewrites a `&&` / `||` whose value nothing reads into an `if` without a value (blocks, coercions to `Unit`, branches, `try`). An operand of type `Nothing` is left to the path of P-496.
+- Deviations: none.
+- Findings: none.
+- Verification: golden `logical_statements` (output of JVM Kotlin, normal and --prod), the related golden set, unit tests of backend, driver, frontend-bridge.

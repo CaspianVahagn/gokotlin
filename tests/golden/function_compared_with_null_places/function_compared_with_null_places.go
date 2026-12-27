@@ -191,7 +191,6 @@ func main() {
 	if Eff() == 1 {
 //line function_compared_with_null_places.kt:23:19
 		_ = Eff() == 2
-	} else {
 	}
 //line function_compared_with_null_places.kt:24:5
 	loc := func(x int) int {

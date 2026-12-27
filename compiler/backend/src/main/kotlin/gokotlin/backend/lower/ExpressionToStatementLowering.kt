@@ -2013,6 +2013,8 @@ private class FunctionLowering(
         // `addAll(array)` as one `append`: the hidden function of the stdlib, not a member
         if (callee.name.asString() == "appendArray" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.collections") return "kotlin.collections.appendArray"
         val owner = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return if (c.type == builtIns.unitType) "unit" else null
+        // P-694: `add(index, element)` has no result, unlike the `add(element)` of the same name
+        if (callee.returnType.isUnit()) return "unit"
         val key = (owner + "." + callee.name.asString()).takeIf { it in valueForms } ?: return if (c.type == builtIns.unitType) "unit" else null
         // an rt.HashSet's Add / Remove is an expression that already returns the Boolean (HashedCollections): no value form, no `!Has` + `Add` (P-138)
         if (key.startsWith("kotlin.collections.MutableSet.") && c.arguments.firstOrNull()?.type?.let { TypeMapper.isHashed(it) } == true) return null

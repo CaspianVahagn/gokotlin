@@ -35,6 +35,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-694: the value of `list.add(index, element)` is `kotlin.Unit` (was `true`).
+- P-695: `a() && b()` and `a() || b()` as statements compile, as `if a() { b() }` and `if !a() { b() }` (were `unsupported: when with origin ANDAND`).
+- P-696: a class or object that implements a generic interface or base class with `Unit` as the type argument (`Cmd<Unit>`) is a value of it (was Go that does not compile): the overriding member has the result `struct{}`.
 - P-666: a read of an unset `lateinit` local or property whose value nothing uses throws, as in Kotlin (`s` as a statement, `s.let { }`, `s == null`, the subject of a `when`, an argument that an inlined function does not read; was silently skipped).
 - P-667: a function value, or another value that cannot be null, compared with null as the only use of its variable (`val a = ::top; a == null`; was Go that does not compile). `x == null` of a `lateinit` array too, and `f() ?: "a"` as a statement (was `declared and not used`).
 - P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`.

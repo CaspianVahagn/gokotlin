@@ -760,8 +760,10 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-690 | `goldenTest` and `goldenProdTest` over several processes (owner) | S0-06, P-401 | sentinel |
 | [ ] | P-691 | `o?.size` and `o ?: return` of an `Array<T>?` that is already smart-cast are refused (`operator EQEQ on kotlin.Array`; found by P-673; 0.21.0-alpha) | — | scout |
 | [ ] | P-692 | **Silently wrong.** `"$xs ${xs.add(2)}"`: the text of a collection is made after a later part has changed it (found by P-673; 0.21.0-alpha) | — | major |
-| [ ] | P-695 | `a() && b()` as a statement is refused (`when with origin ANDAND`; found by P-666; 0.21.0-alpha) | — | drone |
-| [ ] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
+| [x] | P-694 | `"${i.set(8)}"`: a `Unit` member as a value (compiles since P-662); `list.add(index, element)` as a value was `true` (0.21.0-alpha) | — | scout |
+| [x] | P-695 | `a() && b()` as a statement is refused (`when with origin ANDAND`; found by P-666; 0.21.0-alpha) | — | drone |
+| [x] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
+| [ ] | P-697 | A class that is `AutoCloseable` and overrides the same `close()` of its own interface is Go that does not compile (`Close_None`; found by P-696; 0.21.0-alpha) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
