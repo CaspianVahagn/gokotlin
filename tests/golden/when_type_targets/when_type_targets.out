@@ -1,0 +1,13 @@
+?, no
+color GREEN, color or null
+signal 1, no
+op 4, no
+op 2, no
+?, no
+color or null, color or null
+[1, 7, -1]
+source 1 ?
+c 1 ?
+c t c RED n n 2 c 3
+closeable ?
+[builder, random, char, uint, ?]

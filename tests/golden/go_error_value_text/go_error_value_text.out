@@ -1,0 +1,18 @@
+strconv.Atoi: parsing "x": invalid syntax
+template strconv.Atoi: parsing "x": invalid syntax
+strconv.Atoi: parsing "x": invalid syntax
+concat strconv.Atoi: parsing "x": invalid syntax
+[strconv.Atoi: parsing "x": invalid syntax, GoError: file does not exist]
+{k=strconv.Atoi: parsing "x": invalid syntax}
+Report(step=parse, cause=strconv.Atoi: parsing "x": invalid syntax)
+(strconv.Atoi: parsing "x": invalid syntax, 1)
+strconv.Atoi: parsing "x": invalid syntax; strconv.Atoi: parsing "x": invalid syntax
+strconv.Atoi: parsing "x": invalid syntax!
+generic strconv.Atoi: parsing "x": invalid syntax
+strconv.Atoi: parsing "x": invalid syntax
+strconv.Atoi: parsing "x": invalid syntax
+null
+GoError: strconv.Atoi: parsing "x": invalid syntax
+[GoError: strconv.Atoi: parsing "x": invalid syntax, IllegalStateException: boom]
+open /does/not/exist: no such file or directory
+open /does/not/exist: no such file or directory

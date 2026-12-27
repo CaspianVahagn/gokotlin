@@ -11,7 +11,7 @@ commands:
   gokt bind [options]                               write the Go binding stubs to build/gokt/bindings without compiling (what the IDE reads); prints the directory
   gokt export --out <dir> [options]                 write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK
   gokt api-dump [options]                           write the exported Go surface of the library (gen/, built with --export-check first) to api.txt
-  gokt api-check [options]                          fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)
+  gokt api-check [options]                          compare the exported Go surface with the committed api.txt: fail when something is gone or changed, with --strict also when something is new (prints - and + lines)
   gokt clean [--all]                                remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)
 
 options of every command: --help, --version, --verbose; `gokt <command> --help` lists the options of a command
@@ -161,7 +161,7 @@ exit code: 0 ok, 1 the project does not build or the Go packages do not load
 === help api-check
 usage: gokt api-check [options]
 
-fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)
+compare the exported Go surface with the committed api.txt: fail when something is gone or changed, with --strict also when something is new (prints - and + lines)
 
 options:
   --api <file>  the committed file (default api.txt in the project root)

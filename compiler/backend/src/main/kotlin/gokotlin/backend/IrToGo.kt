@@ -76,6 +76,7 @@ import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
@@ -3467,6 +3468,8 @@ class IrToGo(
                 isTypedNil(t) -> nilOrAny(g, t)
                 t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer -> Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = g.pos)
                 (TypeMapper.userClass(t) != null || TypeMapper.isIdentityStdlib(t)) && TypeMapper.map(t) is GoType.Pointer -> Conversion(GoType.Any(), g, g.pos)
+                // P-742: `when (s: String) { is Comparable<*> -> }`, an enum or value class subject: Go switches on interfaces only
+                !t.isMarkedNullable() && (TypeMapper.isPrimitive(t) || TypeMapper.isEnum(t) || TypeMapper.userClass(t)?.isValue == true) -> Conversion(GoType.Any(), g, g.pos)
                 else -> g
             }
         }
@@ -3680,6 +3683,8 @@ class IrToGo(
                 // P-352: `is Number` is the case of every Go type a number has (`case int8, int16, int, int64, float32, float64:`); a case of several types binds the
                 // subject's `any`, which is what a `Number` is, so the branch reads the subject as it is (no narrowing)
                 if (c is IrTypeOperatorCall && TypeMapper.isNumber(tested)) { out += TypeMapper.numberGoTypes(); return true }
+                // P-743: a target without a Go type is a test that is not supported, not only a type that is not; P-742: so is one whose case would take more than Kotlin's test
+                if (c is IrTypeOperatorCall && (TypeMapper.map(tested) == null || !exactCase(arg.type, tested))) { unsupported(c, typeOperatorProblem(c)); return false }
                 val t = goType(c, tested) ?: return false
                 out += t
                 return true
@@ -3741,6 +3746,18 @@ class IrToGo(
             }
             val used = uses.any { it.used }
             return TypeSwitch(bind = if (used) bind else null, x = x, cases = cases, pos = pos(w))
+        }
+
+        /**
+         * P-742 (ADR-0068): false when `case T:` takes values that Kotlin's `is T` does not, and the static type of the subject does not rule them out: `T` is
+         * Go's `any` without being `Any` (`Comparable<*>`, an erased generic interface), an array (its slice is that of a list too) or `AutoCloseable` / `Closeable`
+         * (Go interfaces that every class with a `close()` satisfies). `ByteArray` is supported (P-235).
+         */
+        private fun exactCase(subject: IrType, t: IrType): Boolean {
+            val fq = TypeMapper.fqName(t) ?: return true
+            val wider = TypeMapper.isGoAny(t) && !TypeMapper.isAny(t) || Builtins.isArrayClass(fq) && !isByteArray(t) || fq == "kotlin.AutoCloseable" || fq == "kotlin.Closeable"
+            // an array subject is a slice, which Go cannot switch on
+            return !wider || !Builtins.isArrayClass(fq) && t.classOrNull?.let { subject.isSubtypeOfClass(it) } == true
         }
 
         private fun IrExpression.isTrueConst(): Boolean = this is IrConst && value == true
@@ -3917,7 +3934,7 @@ class IrToGo(
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isAny(e.typeOperand) && !e.typeOperand.isMarkedNullable() && arg.type.isMarkedNullable() && TypeMapper.isNilable(arg.type) &&
                 !TypeMapper.isBoxed(arg.type) && !TypeMapper.isOpt(arg.type) && !TypeMapper.isTypeParam(arg.type)) return expr(arg)
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand) && !TypeMapper.hasErasedInterface(e.typeOperand)) {
-                unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a use-site variant generic class (`Box<in X>`) is erased to `any`, Go cannot test for it (cast to a concrete instantiation or use `Box<*>`, ADR-0021)"); return null
+                unsupported(e, typeOperatorProblem(e)); return null
             }
             // `x is Pair<*, *>` (S3-27): Kotlin erases the type arguments of a tuple too, so the test is the class: the marker method of rt (rt/tuples.go)
             if ((e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) && TypeMapper.isTuple(e.typeOperand)) {
@@ -4645,16 +4662,11 @@ class IrToGo(
             val c = TypeMapper.goClass(target) ?: return null
             val goError = TypeMapper.fqName(e.argument.type.makeNotNull()) == "kotlin.GoError"
             if (!goError && GoStub.isInterface(c)) return null
-            val op = when (e.operator) {
-                IrTypeOperator.INSTANCEOF -> "is"
-                IrTypeOperator.NOT_INSTANCEOF -> "!is"
-                IrTypeOperator.SAFE_CAST -> "as?"
-                else -> "as"
-            }
+            val op = operatorText(e)
             val name = c.name.asString()
-            val operand = TypeMapper.describe(e.argument.type)
-            return if (goError) "`$op $name` of a $operand: a GoError is the Kotlin exception around a Go error, never a Go type; test or cast the Go error itself, `e.err $op $name` (Go's type assertion on the error; P-322)"
-            else "`$op $name` of a $operand: a Kotlin exception is never a Go struct or named type; a Go error caught as GoError is tested through its Go error, `(e as? GoError)?.err $op $name` (P-322)"
+            val operand = written(e.argument.type)
+            return if (goError) "`$op $name` of a $operand: a GoError is the Kotlin exception around a Go error, never a Go type; test or cast the Go error itself, `e.err $op $name` (Go's type assertion on the error)"
+            else "`$op $name` of a $operand: a Kotlin exception is never a Go struct or named type; a Go error caught as GoError is tested through its Go error, `(e as? GoError)?.err $op $name`"
         }
 
         private fun structTarget(t: IrType): GoType.Named? {
@@ -4667,16 +4679,95 @@ class IrToGo(
             IrTypeOperator.SAM_CONVERSION -> "SAM conversion to `${TypeMapper.describe(e.typeOperand)}`"
             // P-30 (ADR-0029 section 6, Q154): `chan<- T` and `<-chan T` are the same run-time type, a Go type assertion cannot tell the direction
             IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST ->
-                if (TypeMapper.isChan(e.typeOperand)) "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a Go channel has no direction at run time, so a channel type cannot be tested for or cast to (use the static types; Q154, ADR-0029 section 6)"
+                if (TypeMapper.isChan(e.typeOperand)) "`${operatorText(e)} ${written(e.typeOperand)}`: a Go channel has no direction at run time, so a channel type cannot be tested for or cast to (use the static types)"
                 else typeOperatorMessage(e)
             IrTypeOperator.IMPLICIT_CAST -> typeOperatorMessage(e)
             else -> "type operator ${e.operator}"
         }
 
-        private fun typeOperatorMessage(e: IrTypeOperatorCall): String =
-            goErrorProblem(e) ?: if (e.operator != IrTypeOperator.IMPLICIT_CAST && genericGoTarget(e.typeOperand.makeNotNull()))
-                "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a generic Go type cannot be tested for or cast to (Kotlin erases the type arguments, Go's type assertion needs them; P-322)"
-            else "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code or a Go interface, the target a primitive, Any, a class or interface of the user's code or a non-generic Go class or interface; S3-08)${if (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) ". `if (x is T)` smart casts the operand without a cast" else ""}"
+        private fun typeOperatorMessage(e: IrTypeOperatorCall): String = goErrorProblem(e) ?: run {
+            val test = "`${operatorText(e)} ${written(e.typeOperand)}`"
+            if (e.operator != IrTypeOperator.IMPLICIT_CAST && genericGoTarget(e.typeOperand.makeNotNull()))
+                "$test: a generic Go type cannot be tested for or cast to (Kotlin erases the type arguments, Go's type assertion needs them)"
+            else "$test of a value of type `${written(e.argument.type)}`: ${typeTestReason(e)}"
+        }
+
+        /** `is`, `!is`, `as`, `as?` as the program writes it; a smart cast has no operator. */
+        private fun operatorText(e: IrTypeOperatorCall): String = when (e.operator) {
+            IrTypeOperator.INSTANCEOF -> "is"
+            IrTypeOperator.NOT_INSTANCEOF -> "!is"
+            IrTypeOperator.SAFE_CAST -> "as?"
+            IrTypeOperator.CAST -> "as"
+            else -> "smart cast to"
+        }
+
+        /** [t] as a program writes it, without packages: `List<*>`, `Color?`, `(Int) -> Int`. */
+        private fun written(t: IrType): String {
+            val type = t as? IrSimpleType
+            val cls = type?.classOrNull?.takeIf { it.isBound }?.owner ?: return TypeMapper.describe(t)
+            val args = type.arguments.map { a -> (a as? IrTypeProjection)?.let { (if (a.variance == Variance.INVARIANT) "" else "${a.variance.label} ") + written(a.type) } ?: "*" }
+            val question = if (t.isMarkedNullable()) "?" else ""
+            if (FuncTypes.isFunctionType(t) && args.isNotEmpty()) {
+                val function = "(${args.dropLast(1).joinToString()}) -> ${args.last()}"
+                return if (question.isEmpty()) function else "($function)?"
+            }
+            val name = generateSequence(cls) { it.parent as? IrClass }.toList().asReversed().joinToString(".") { it.name.asString() }
+            return name + (if (args.isEmpty()) "" else args.joinToString(prefix = "<", postfix = ">")) + question
+        }
+
+        /** P-743 (ADR-0068): why the test or cast [e] is not supported, and what to write instead. */
+        private fun typeTestReason(e: IrTypeOperatorCall): String {
+            val operand = e.argument.type
+            val target = e.typeOperand.makeNotNull()
+            val fq = TypeMapper.fqName(target).orEmpty()
+            val cast = e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST
+            val sealed = "use a sealed interface for the kinds of value you expect"
+            val collection = fq.startsWith("kotlin.collections.") && fq != "kotlin.collections.Map.Entry" || fq == "kotlin.sequences.Sequence" || Builtins.isArrayClass(fq)
+            // a final type: its values are no Go interface, which alone Go tests
+            val fixed = !TypeMapper.isGoAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand) &&
+                !(cast && TypeMapper.userClass(operand) != null)
+            if (fixed) return "a value of this type cannot be tested for or cast to another type at run time. Use it as the type it is declared with"
+            if (collection) {
+                val name = fq.substringAfterLast('.')
+                val noun = when {
+                    Builtins.isArrayClass(fq) -> "an array"
+                    name.endsWith("Map") -> "a map"
+                    name.endsWith("Set") -> "a set"
+                    name.endsWith("List") -> "a list"
+                    else -> "`$name`"
+                }
+                return if (cast && noun != "an array" && name != "Sequence" && !name.startsWith("Linked"))
+                    "a cast can name a `List`, `Collection`, `Set` or `Map` (also mutable) with type arguments without `*`, `in` or `out`, such as `as List<Int>`. Cast to one of them, or declare the value with the type you need"
+                else "$noun has no type of its own at run time in Go. Declare the value with the type you need, or $sealed"
+            }
+            if (TypeMapper.userClass(target) != null && TypeMapper.isErased(target))
+                return "`${written(target).substringBefore('<')}` is generic, and Go cannot test for it with `*`, `in` or `out`. Test for a class that implements it, or declare the value with the type you need"
+            if (FuncTypes.isFunctionType(target)) return "a function cannot be told apart by its type at run time. Declare the value with that function type, or wrap it in a class of your own and test for the class"
+            val enum = TypeMapper.userClass(target)?.takeIf { it.kind == ClassKind.ENUM_CLASS }
+            if (enum != null) {
+                val entry = enum.declarations.filterIsInstance<IrEnumEntry>().firstOrNull()?.name?.asString()
+                // the value read in an `is Color?` branch of such a `when`
+                if (e.operator == IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable())
+                    return "an enum is a plain number in Go, and a value cannot be read as `${written(e.typeOperand)}` after this test. Test for `is ${written(target)}` and leave `null` to the `else`"
+                return "an enum is a plain number in Go, and outside a `when` this test or cast of it is not supported. Test for it in a `when (x)` whose branches are all `is` tests " +
+                    "(`is ${written(target)} ->`), declare the value as `${written(target)}`" + (entry?.let { ", or compare it with an entry (`== ${written(target).substringBefore('<')}.$it`)" } ?: "")
+            }
+            return when (fq) {
+                "kotlin.Pair", "kotlin.Triple", "kotlin.collections.Map.Entry" -> {
+                    val name = written(target).substringBefore('<')
+                    val why = "`$name` has its type arguments in its Go type, which `*` does not name"
+                    val declare = "declare the value with the type you need, or use a data class of your own and test for that"
+                    when {
+                        fq == "kotlin.collections.Map.Entry" -> "$why. ${declare.replaceFirstChar(Char::uppercase)}"
+                        cast -> "$why. Cast with the type arguments (`as $name<${List(if (fq == "kotlin.Pair") 2 else 3) { "Int" }.joinToString()}>`), or declare the value with the type you need"
+                        else -> "$why, so its values cannot be read after this test. To only test for it, write `if (x is ${written(target)})` or a `when` without a subject. To read the values, $declare"
+                    }
+                }
+                "kotlin.CharSequence" -> "there is no `CharSequence` at run time, the only text type here is `String`. Test for `String`"
+                "kotlin.Comparable" -> "`Comparable` is no type at run time in Go. Test for the types you expect, such as `String` or `Int`, or for an interface of your own"
+                else -> "`${written(target)}` cannot be tested for or cast to at run time. Declare the value with that type, or $sealed"
+            }
+        }
 
         /**
          * P-261 (GK-104): the synthetic `else -> noWhenBranchMatchedException()` of a `when` that Kotlin sees as exhaustive only through what an earlier `return`
@@ -8591,7 +8682,7 @@ class IrToGo(
                 }
                 // P-447 (NG-001): `a === b` with an operand of a type parameter: the type argument may be a class (its pointer), a list, a function (which Go's `==` cannot compare)
                 // or a value type (equality): rt.Same decides at run time. A type parameter whose bound is a class of the program is always a pointer or an interface: `any(a) == any(b)`
-                if (identity && nullIndex < 0 && args.any { TypeMapper.isTypeParam(it.type) } && args.all { TypeMapper.isTypeParam(it.type) || TypeMapper.isAny(it.type) || (TypeMapper.isNilable(it.type) && TypeMapper.userClass(it.type) != null) }) {
+                if (identity && nullIndex < 0 && args.any { TypeMapper.isTypeParam(it.type) } && args.all { TypeMapper.isTypeParam(it.type) || TypeMapper.isAny(it.type) || isExceptionReference(it.type) || (TypeMapper.isNilable(it.type) && TypeMapper.userClass(it.type) != null) }) {
                     val l = wholeRead(args[0]) ?: return null
                     val r = wholeRead(args[1]) ?: return null
                     if (args.all { boundedByClass(it.type) } && args[0].type == args[1].type)
@@ -8599,8 +8690,9 @@ class IrToGo(
                     val same = Call(Selector(Ident(imports.use(Templates.RT)), "Same"), listOf(l, r), pos = p)
                     return if (kind.op == "!=") Unary("!", same, p) else same
                 }
+                if (identity && nullIndex < 0) exceptionIdentity(kind.op, args, p)?.let { return it }
                 if (nullIndex < 0 && functionComparison(c, args)) return null
-                if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code)"); return null }
+                if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code and of stdlib exceptions; `==` compares two `GoError`s by their Go errors)"); return null }
             }
             if (kind.unary) {
                 val x = expr(args[0]) ?: return null
@@ -8660,6 +8752,28 @@ class IrToGo(
                 return Binary(kind.op, operands[0], operands[1], p)
             }
             return bin(kind.op, args[0], args[1], p)
+        }
+
+        /** P-729: true for a stdlib exception type whose values have an identity: any but `GoError`, whose value is a new wrapper at every read of the Go error (Q162). */
+        private fun isExceptionReference(t: IrType): Boolean = TypeMapper.exceptionClass(t)?.let { it.name.asString() != "GoError" } == true
+
+        /**
+         * P-729: `a === b` of two references of which one has a stdlib exception type, a Go interface of rt: Go's `==` of the pointers that the two hold. A user interface is no
+         * Go subtype of it, so both are compared as `any`. A nullable class reference is a typed nil pointer that Go's `==` tells from the nil interface: rt.Same when both may be null.
+         */
+        private fun exceptionIdentity(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            if (args.none { isExceptionReference(it.type) }) return null
+            if (!args.all { isExceptionReference(it.type) || TypeMapper.isAny(it.type) || (TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type)) }) return null
+            val l = wholeRead(args[0]) ?: return null
+            val r = wholeRead(args[1]) ?: return null
+            fun nullablePointer(t: IrType) = t.isMarkedNullable() && TypeMapper.userClass(t) != null && !TypeMapper.isInterface(t)
+            if (args.all { it.type.isMarkedNullable() } && args.any { nullablePointer(it.type) }) {
+                val same = Call(Selector(Ident(imports.use(Templates.RT)), "Same"), listOf(l, r), pos = p)
+                return if (op == "!=") Unary("!", same, p) else same
+            }
+            if (args.any { TypeMapper.userClass(it.type)?.kind == ClassKind.INTERFACE })
+                return Binary(op, Conversion(GoType.Any(), l, p), Conversion(GoType.Any(), r, p), p)
+            return Binary(op, l, r, p)
         }
 
         /**

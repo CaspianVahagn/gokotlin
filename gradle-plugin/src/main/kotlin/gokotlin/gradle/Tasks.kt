@@ -349,7 +349,7 @@ abstract class GoktApiDumpTask : GoktCommandTask(), UsesApiTool {
 }
 
 /**
- * `gokt api-check` (P-43, P-82): fails, printing the `-` / `+` lines, when the exported surface differs from [apiFile]; with [strict] an addition fails too. The outcome is a marker
+ * `gokt api-check` (P-43, P-82): prints the `-` / `+` lines and fails when the exported surface lost or changed something of [apiFile]; with [strict] an addition fails too. The outcome is a marker
  * file ([marker]) so that the task is up to date while the sources and `api.txt` are unchanged and passed; a failed run leaves no marker.
  */
 @DisableCachingByDefault(because = "a check; its only output is a marker")

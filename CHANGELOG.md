@@ -4,6 +4,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-746 to P-749)
+
+- P-746 (**silently wrong**): data that a Go `Read`, `ReadAt`, `ReadString`, `ReadBytes` or `ReadSlice` returns together with `io.EOF` was lost where the stub's parameter is nullable (`read(p: ByteArray?)`, a package whose API does not name `io`): the call threw `GoError: EOF` instead ([ADR-0054](docs/adr/0054-go-read-data-with-eof.md)).
+- P-749: a Go `error` held as `Any` printed `NumError@<hash>` (`println(e.err)`, a template, `toString()`, lists, data classes); it prints its `Error()`. A value with a `String()` still prints that; an exception keeps Kotlin's text.
+- P-748: `@file:GoExternalTest` on a test of the `main` package is one error at the annotation, also when the test uses nothing of `main` (was accepted as `package main_test`, or refused without a position).
+- P-747: `gokt doctor` reports a `gokt.yaml` that a build stops at (was `ok ... present`, exit 0); the hint for a library that does not list another one names a `module:` entry, which a library can use (a `path:` there is refused); the help of `api-check` says that additions fail only with `--strict`.
+
 ### Changed
 
 - **Breaking** (the Go API of a library) P-645: a companion value that only constructs an object from constants (`companion object { val UP = Vec(0.0, 1.0) }`) is the package variable `VecUp`, not the function `VecUp()` with an initialisation check at every read ([ADR-0017](docs/adr/0017-class-model-gaps.md), amendment). A companion with an initialiser that runs code stays lazy.
@@ -15,6 +22,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-737 (**silently wrong**): a cast of a `null` of a final class type: `null as Any?`, `as? Any`, `as? I` was not `== null` afterwards, `null as F` (from `F?`) did not throw, `null as G?` threw a ClassCastException. The same for nullable enums and value classes.
 - P-737: `x is F` / `!is` / `when` branches of a `F?` (final class, `StringBuilder`, `Regex`, `Random`, `Segment?` value class), and `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` to itself or to another class, were refused.
 - P-733: `Result.success(null)` or `Result.success(1)` where a `Result<T?>` or `Result<Any?>` is expected was Go that does not compile.
+- P-742 (**silently wrong**): a branch of `when (x)` with `is Comparable<*>`, a generic interface with `*` (`is Source<*>`), an array (`is IntArray` was true for a `List<Int>`) or `is AutoCloseable` (true for any class with a `close()`) was true for values that are none. It is the diagnostic that `x is T` gives now. `when (s)` of a `String`, enum or value class with such a branch was Go that did not compile.
+- P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
+- P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.
+- P-743: the message for a type test or cast that is not supported says in Kotlin's terms what cannot be tested and what to write instead (was `instanceof from ... (...; S3-08)`).
 - P-731 (**silently wrong**): a `Result<List<E>?>` or `Result<Map<K, V>?>` of `null` was equal to one of the empty list or map, had its hash and printed as `Success([])`.
 - P-719: `equals`, `hashCode`, sets, map keys, data classes and `is` / `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` were refused; they are by identity, as on the JVM.
 - P-730: `hashCode()` of an exception typed as a class of the standard library was refused.
@@ -769,6 +780,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | P-707 | The text of an exception names its class without the outer class (`Deep: d`, on the JVM `Outer$Deep: d`): gokotlin prints simple class names everywhere, without package and outer class, as `ClassName@hash` and `simpleName` do | 2026-12-27 (documented difference) | `docs/dialect.md` (exceptions) |
 | P-734 | A type test through `Any` (`is`, `as`, `as?`, `when`) does not see the class of an object that was given as an `Iterable`, `Iterator` or `Comparator` of a wider type before (`fun f(v: Iterator<Number>) { val a: Any = v; println(a is MyIntIterator) }`: false, JVM true). A fix would add work to type tests of programs that are right today; test the value before it becomes an `Any` | owner 2026-12-27 | `docs/dialect.md` (views of `Iterable` and `Iterator`) |
 | P-740 | Two instances of a generic class whose only fields hold `Unit` may be one object (`class Box<T>(val t: T)`: `setOf(Box(Unit), Box(Unit)).size` is 1, JVM 2): Go gives values of size zero one address. A fix would make every other `Box<T>` larger | owner 2026-12-27 | `docs/dialect.md` (a class without fields) |
+| Q1440 | `xs.max()` and `xs.min()` of a list compare the first element with itself, one `compareTo` more than Kotlin/JVM. The result is the same; only a `compareTo` that counts or prints its calls shows it. One loop over all elements is the simplest Go | owner 2026-12-27 | `docs/dialect.md` (collection functions) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |

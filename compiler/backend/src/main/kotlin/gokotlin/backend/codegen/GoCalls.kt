@@ -1343,10 +1343,9 @@ class GoCalls(private val host: ClassHost) {
      */
     private fun eofLater(goCall: Call, callee: IrSimpleFunction, stub: GoStub): Call {
         if (!stub.error || stub.results != 1 || stub.recv !in EOF_LATER_RECEIVERS) return goCall
-        val shape = EOF_LATER[stub.name] ?: return goCall
-        val params = callee.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.type.takeUnless { t -> t.isMarkedNullable() }?.classFqName?.asString() }
         val result = if (stub.asResult) ((callee.returnType as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type else callee.returnType
-        if (params != shape.first || result?.classFqName?.asString() != shape.second) return goCall
+        val params = callee.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.type }
+        if (!hasEofLaterShape(stub.name, params.map { it.classFqName?.asString() to it.isMarkedNullable() }, result?.classFqName?.asString() to (result?.isMarkedNullable() == true))) return goCall
         return Call(Selector(rt(), "EOFLater"), listOf(goCall), pos = goCall.pos)
     }
 
@@ -1434,10 +1433,21 @@ private val EOF_LATER_RECEIVERS = setOf("value", "pointer", "interface")
  * before the end of the stream). Not here: `Write` (a short write is a failure: its error explains it), `Peek`, `ReadFull` / `ReadAtLeast` / `CopyN` (a short
  * result is reported by the error), `ReadLine` / `ReadRune` / `ReadByte` (never data and an error together).
  */
-private val EOF_LATER: Map<String, Pair<List<String>, String>> = mapOf(
+internal val EOF_LATER: Map<String, Pair<List<String>, String>> = mapOf(
     "Read" to (listOf("kotlin.ByteArray") to "kotlin.Int"),
     "ReadAt" to (listOf("kotlin.ByteArray", "kotlin.Long") to "kotlin.Int"),
     "ReadString" to (listOf("kotlin.UByte") to "kotlin.String"),
     "ReadBytes" to (listOf("kotlin.UByte") to "kotlin.ByteArray"),
     "ReadSlice" to (listOf("kotlin.UByte") to "kotlin.ByteArray"),
 )
+
+/**
+ * P-746: true when the Go method [name] with these Kotlin parameter types and result (class name and nullability each) is one of [EOF_LATER]. A `ByteArray`
+ * is a Go slice, which a stub declares nullable unless the package makes the bind data know better (`go.io.Reader`): `ByteArray?` is the same Go method.
+ * Any other nullable type stands for a Go pointer (`*int`), which no method of the list has.
+ */
+internal fun hasEofLaterShape(name: String, params: List<Pair<String?, Boolean>>, result: Pair<String?, Boolean>): Boolean {
+    val shape = EOF_LATER[name] ?: return false
+    fun matches(type: Pair<String?, Boolean>, expected: String) = type.first == expected && (!type.second || expected == "kotlin.ByteArray")
+    return params.size == shape.first.size && params.indices.all { matches(params[it], shape.first[it]) } && matches(result, shape.second)
+}

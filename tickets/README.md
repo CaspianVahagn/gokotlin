@@ -796,17 +796,29 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-726 | `super.toString()` in an exception class is refused (found by P-708; 0.21.0-alpha) | — | drone |
 | [x] | P-727 | `object X : Exception(..)` is refused, at line 1:1 (found by P-726; 0.21.0-alpha) | — | drone |
 | [x] | P-728 | Silently wrong: two instances of a class without fields are `==` / `===` and hash alike (found by P-726; 0.21.0-alpha) | — | scout |
-| [ ] | P-729 | `===` and a set of a stdlib exception type are refused (found by P-727; 0.21.0-alpha) | — | drone |
+| [x] | P-729 | `===` and a set of a stdlib exception type are refused (found by P-727; 0.21.0-alpha) | — | drone |
 | [x] | P-730 | `hashCode()` and `equals` of an exception of the standard library are refused (found by P-715; 0.21.0-alpha) | — | drone |
 | [x] | P-731 | **Silently wrong.** `Result<List<E>?>` of `null` equals the one of an empty list (found by P-715; 0.21.0-alpha) | P-715 | drone |
 | [x] | P-732 | A `//line` points past the end of the `.kt` file (`map_entry_list_live`; found by P-716; 0.21.0-alpha) | — | scout |
 | [x] | P-733 | `Result.success(null)` where a `Result<T?>` is expected is Go that does not type-check (found by P-731; 0.21.0-alpha) | — | drone |
 | [-] | P-734 | A type test through `Any` does not see the class behind a view (`rt.WidenIterable`, `rt.WidenIterator`, the Comparator adapter): silently false (found by P-723; 0.21.0-alpha); won't fix (owner, 2026-12-27, CHANGELOG) | — | scout |
-| [ ] | P-735 | Go that does not compile: `toString()` / `hashCode()` / `equals()` of the result type `Nothing` (found by P-724; 0.21.0-alpha) | — | drone |
+| [x] | P-735 | Go that does not compile: `toString()` / `hashCode()` / `equals()` of the result type `Nothing` (found by P-724; 0.21.0-alpha) | — | drone |
 | [x] | P-737 | `x is F` of an operand that is statically `F?` is refused (found by P-719; 0.21.0-alpha) | — | drone |
 | [-] | P-740 | **Silently wrong.** Two `Box(Unit)` of a generic class are one element of a set (found by P-728; 0.21.0-alpha); won't fix (owner, 2026-12-27, CHANGELOG) | — | drone |
-| [ ] | P-743 | A clear message for a type test or cast that is not supported (ADR-0068; 0.21.0-alpha) | — | scout |
+| [ ] | P-741 | **Silently wrong.** A generic declaration with a set of `T`, instantiated with a stdlib exception type, ignores the `equals` of an exception class (found by P-729; 0.21.0-alpha) | — | scout |
+| [x] | P-742 | **Silently wrong.** `is Comparable<*>` in a `when` is true for every value (found by P-743; 0.21.0-alpha) | — | drone |
+| [x] | P-743 | A clear message for a type test or cast that is not supported (ADR-0068; 0.21.0-alpha) | — | scout |
 | [ ] | P-744 | A `Result` that is passed on as a wider `Result` is Go that does not type-check (found by P-733; 0.21.0-alpha) | P-733 | scout |
+| [x] | P-746 | **Silently wrong.** Data that a Go `Read` returns together with `io.EOF` is lost when the stub's parameter is nullable (0.21.0-alpha) | — | scout |
+| [x] | P-747 | Messages of `gokt` that mislead: `doctor` with a broken `gokt.yaml`, `path:` of a library, `api-check` (0.21.0-alpha) | — | scout |
+| [x] | P-748 | An external test of the `main` package: refused without a position, or accepted against the documentation (0.21.0-alpha) | — | scout |
+| [x] | P-749 | `println(e.err)` prints `NumError@<hash>` instead of the text of the Go error (0.21.0-alpha) | — | scout |
+| [ ] | P-750 | **Silently wrong.** `println(e)` of a `GoError` prints the Go text, not `GoError: ...` (0.21.0-alpha) | — | scout |
+| [ ] | P-751 | **Silently different.** `fun marshalText(): Array<UByte>?` is called by `encoding/json` by itself (0.21.0-alpha) | — | drone |
+| [ ] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
+| [ ] | P-754 | Checks before the release of 0.21.0-alpha (showcases, bench, full gate, release notes, open owner decisions) | all others except P-514 | sentinel |
+| [ ] | P-755 | **Silently wrong.** A generic declaration with a set of `T` = `Any` or `Comparable<*>` compares pointers, and panics for lists (found by P-741; 0.21.0-alpha) | — | scout |
+| [ ] | P-759 | Every commit and every new file empties the binding cache of a development tree (a flaky `CliTest`, slower test runs; 0.21.0-alpha) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

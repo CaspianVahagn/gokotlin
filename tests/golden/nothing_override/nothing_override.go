@@ -25,7 +25,10 @@ type Failing interface {
 }
 
 //line nothing_override.kt:13:1
-type Empty struct{}
+type Empty struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:13:1
 func NewEmpty() *Empty {
@@ -166,7 +169,10 @@ type Gen[T any] interface {
 }
 
 //line nothing_override.kt:32:1
-type IntGen struct{}
+type IntGen struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:32:1
 func NewIntGen() *IntGen {
@@ -184,7 +190,10 @@ func (i *IntGen) Pull() int {
 func (i *IntGen) IsGen_() {}
 
 //line nothing_override.kt:36:1
-type UnitGen struct{}
+type UnitGen struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:36:1
 func NewUnitGen() *UnitGen {
@@ -202,7 +211,10 @@ func (u *UnitGen) Pull() struct{} {
 func (u *UnitGen) IsGen_() {}
 
 //line nothing_override.kt:40:1
-type NothingGen struct{}
+type NothingGen struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:40:1
 func NewNothingGen() *NothingGen {
@@ -220,7 +232,10 @@ func (n *NothingGen) Pull() struct{} {
 func (n *NothingGen) IsGen_() {}
 
 //line nothing_override.kt:44:1
-type AnyGen[T any] struct{}
+type AnyGen[T any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:44:1
 func NewAnyGen[T any]() *AnyGen[T] {
@@ -238,7 +253,10 @@ func (a *AnyGen[T]) Pull() T {
 func (a *AnyGen[T]) IsGen_() {}
 
 //line nothing_override.kt:48:1
-type NoIterator struct{}
+type NoIterator struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:48:1
 func NewNoIterator() *NoIterator {
@@ -252,7 +270,10 @@ func (n *NoIterator) Iterator() rt.Iterator[int] {
 	panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("no iterator")), nil))
 }
 
-type Sink struct{}
+type Sink struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:52:1
 func NewSink() *Sink {
@@ -458,7 +479,10 @@ func main() {
 }
 
 //line nothing_override.kt:89:13
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:89:13
 func newMainObj1() *mainObj1 {
@@ -478,7 +502,10 @@ func (m *mainObj1) Next() int {
 	panic(rt.NewNoSuchElementException(rt.Ptr("end"), nil))
 }
 
-type iteratorObj1 struct{}
+type iteratorObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:94:35
 func newIteratorObj1() *iteratorObj1 {
@@ -499,7 +526,10 @@ func (i *iteratorObj1) Next() struct{} {
 }
 
 //line nothing_override.kt:93:17
-type mainObj2 struct{}
+type mainObj2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:93:17
 func newMainObj2() *mainObj2 {
@@ -514,7 +544,10 @@ func (m *mainObj2) Iterator() rt.Iterator[int] {
 }
 
 //line nothing_override.kt:102:17
-type mainObj3 struct{}
+type mainObj3 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nothing_override.kt:102:17
 func newMainObj3() *mainObj3 {

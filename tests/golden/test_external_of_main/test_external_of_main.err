@@ -1,0 +1,1 @@
+main_test.kt:2:1: error: @file:GoExternalTest is not allowed on a test of the program's `main` package, which Go cannot import: remove the annotation (the test is then in `package main`), or move the code under test into another package

@@ -24,5 +24,12 @@ fun main() { println(S()); println(runCatching { S().hashCode() }.isFailure) }
 - in: the three members of `Any`
 
 ## Acceptance criteria
-- [ ] Golden, or a diagnostic with a position
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden, or a diagnostic with a position
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `NothingOverrideLowering` reports a declared `toString`, `hashCode` or `equals` of `Any` with the result type `Nothing`, with the result to declare.
+- Deviations from ticket/spec: none.
+- Findings / open questions added to docs/open-questions.md: none.
+- Verification: golden `any_member_of_nothing`; the way out (normal result, body throws) probed against JVM Kotlin, normal and `--prod`.
