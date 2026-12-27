@@ -251,7 +251,7 @@ class BoundReferenceLowering : GoktLowering {
         /** The lambda that [make] builds, which reads the value of [receiver] by the expressions of its argument: [receiver] again when every read finds the same, else a temporary of [type]. */
         private fun captured(receiver: IrExpression, type: IrType, make: (() -> IrExpression) -> IrExpression): IrExpression {
             if (isStable(receiver)) return make { receiver.deepCopyWithSymbols() }
-            if (receiver is IrGetObjectValue) return initialised(receiver, make { receiver.deepCopyWithSymbols() })
+            if (receiver is IrGetObjectValue) return initialised(receiver, make { receiver.deepCopyWithSymbols().also { it.startedBefore = true } })
             val tmp = buildVariable(parents.last(), receiver.startOffset, receiver.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("receiver"), type)
             tmp.initializer = receiver
             val lambda = make { IrGetValueImpl(receiver.startOffset, receiver.endOffset, tmp.symbol) }

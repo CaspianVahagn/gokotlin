@@ -145,6 +145,11 @@ func (it *indexedIterator[T]) Next() IndexedValue[T] {
 	return IndexedValue[T]{Index: it.i - 1, Value: x}
 }
 
+// IteratorWithIndex is `it.withIndex()` of an iterator (P-675): what it has not handed out yet, counted from 0 and read as the result is.
+func IteratorWithIndex[T any](it Iterator[T]) Iterator[IndexedValue[T]] {
+	return &indexedIterator[T]{src: it}
+}
+
 // RangeIterator is the iterator of a range or progression from first to last by step (negative: downwards), `(1..5).iterator()`: the other side of a
 // `zip` (P-497). last need not be an element. The distance to last is taken in 64 bit unsigned arithmetic, so no step passes the limit of T.
 func RangeIterator[T ~int | ~int64 | ~int32 | ~uint | ~uint64](first, last T, step int) Iterator[T] {
