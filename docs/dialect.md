@@ -630,7 +630,7 @@ loop), so the scan stops at the deciding element; the test `collection_search` p
 | `count()`, `count { }`, `any()`, `any { }`, `all { }`, `none()`, `none { }` | `len(xs)`, a loop with `found = true; break` |
 | `first()`, `last()`, `first { }`, `last { }`, `indexOfFirst { }` | `xs[0]`, `xs[len(xs)-1]`, a loop with a `break` |
 | `single()`, `single { }` (P-258) | `len(xs)` checks and `xs[0]`; a loop over the indices that remembers the matching one and stops at a second match |
-| `min()`, `max()`, `minBy { }`, `maxBy { }` | a loop comparing with Go operators (`<`, `>`) |
+| `min()`, `max()`, `minBy { }`, `maxBy { }` | a loop comparing with Go operators (`<`, `>`); `min()` / `max()` call the `compareTo` of a class once more than the JVM (the first element with itself; Q1440, won't fix) |
 | `joinToString(sep, prefix, postfix)`, `joinToString { transform }` (P-469) | a `List<String>` (not `List<String?>` or `List<CharSequence>`) without `transform` is `strings.Join(xs, sep)`, with `prefix +` / `+ postfix` only when given; every other list, array, `Iterable` or `Sequence` is a loop writing into `joined := new(strings.Builder)` (linear; a fused chain too); the elements as string template parts |
 
 - **`maxBy` / `minBy` of one element (P-631).** They and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same: `listOf(1).maxBy { println("sel"); it }` also prints `sel`.

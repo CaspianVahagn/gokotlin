@@ -17,7 +17,7 @@
 - [ ] Full gate: unit tests, `goldenTest`, `goldenProdTest`, `e2eTest`, `launcherCheck`, Gradle plugin check, IntelliJ plugin check, `checkStdlib`, `rt` and `bind`, `leakTest`, `releaseDryRun`
 - [ ] Release notes name: exported Go names `Close_None` / `CompareTo_P` are now `Close` / `CompareTo` in rare cases (P-697); a final class without fields is one byte (P-728)
 - [ ] Version, CHANGELOG, merge into local `master`
-- [ ] Owner decides on won't fix: Q1440, Q738, Q824, Q214 (`iterator { }`), Q646 (`asReversed`), Q273, Q77; and confirms the entry `Q44 (rest)` (P-700: a range limit `Long.MAX_VALUE` that only a caller passes)
+- [ ] Owner decides on won't fix: Q738, Q824, Q214 (`iterator { }`), Q646 (`asReversed`), Q273, Q77; and confirms the entry `Q44 (rest)` (P-700: a range limit `Long.MAX_VALUE` that only a caller passes). Decided 2026-12-27: Q1440 won't fix
 - out: push, tag, release, publishing the docs (owner)
 
 ## Evidence
