@@ -1321,7 +1321,7 @@ func main() {
 		yield(loc(4))
 	})
 //line sequence_builder_order.kt:50:5
-	fmt.Println(rt.ToString(rt.SeqToList(Id(func(yield func(int) bool) {
+	fmt.Println(rt.ToString(rt.SeqToList(Id[iter.Seq[int]](func(yield func(int) bool) {
 //line sequence_builder_order.kt:50:27
 		yield(1)
 	}))))

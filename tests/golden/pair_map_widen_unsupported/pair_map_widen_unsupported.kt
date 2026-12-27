@@ -10,6 +10,9 @@ fun functionOfMap(p: Pair<() -> Map<String, Int>, Int>): Pair<() -> Map<String, 
 fun sets(p: Pair<Set<Sq>, Int>): Pair<Set<Shape>, Int> = p
 fun mutableList(p: Pair<MutableList<Int>, Int>): Pair<List<Int>, Int> = p
 fun iterable(p: Pair<List<Int>, Int>): Pair<Iterable<Int>, Int> = p
+fun nestedIterable(p: Pair<Pair<List<Int>, Int>, Int>): Pair<Pair<Iterable<Int>, Int>, Int> = p
+fun nullable(p: Pair<List<Int>, Int>?): Pair<Iterable<Int>, Int>? = p
+fun inAList(xs: List<Pair<List<Int>, Int>>): List<Pair<Iterable<Int>, Int>> = xs
 
 fun main() {
     println(maps(Pair(mapOf("a" to 1.0), 1)).first.size)

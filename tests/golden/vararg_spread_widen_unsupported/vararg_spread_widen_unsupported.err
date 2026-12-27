@@ -1,1 +1,1 @@
-vararg_spread_widen_unsupported.kt:8:21: error: unsupported: a spread of an array of kotlin.collections.List into a vararg of kotlin.collections.Iterable (the Go element types differ; copy it with map { })
+vararg_spread_widen_unsupported.kt:8:21: error: unsupported: a spread of an Array<List<Int>> into a vararg of Iterable<Int> (the Go element types differ; spread a copy: `*xs.map { val x: Iterable<Int> = it; x }.toTypedArray()`)

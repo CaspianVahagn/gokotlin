@@ -57,6 +57,7 @@ import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.util.superTypes
 
@@ -265,7 +266,7 @@ object TypeMapper {
      */
     fun nullableUses(owner: IrTypeParametersContainer): Set<Int> = nullableTexts(owner).keys
 
-    /** [nullableUses] with the first such use of each, for the message: `List<T?>`, `P<A?>`, `T of Z` for a parameter that is only handed on. */
+    /** [nullableUses] with the first such use of each, for the message: `` (`List<T?>`)``, `` (`P<A?>` in `Z`, which gets the `B`)`` for a parameter that is only handed on, empty when a header does not say. */
     private fun nullableTexts(owner: IrTypeParametersContainer): Map<Int, String> {
         if (owner.typeParameters.isEmpty()) return emptyMap()
         val cache = nullableCache.get()
@@ -281,7 +282,12 @@ object TypeMapper {
                 val k = o.typeParameters.indexOf(tp)
                 val facts = nullableFacts(o)
                 val direct = facts.direct[k]
-                if (direct != null) { found[i] = if (o === owner) direct else if (o is IrClass && AnonymousObjects.isAnonymous(o)) "$direct in an anonymous object" else "$direct in ${(o as? IrDeclarationWithName)?.name}, which it is handed on to"; break }
+                if (direct != null) {
+                    val at = if (direct.isEmpty()) "" else "`$direct`"
+                    val place = if (o === owner) "" else if (o is IrClass && AnonymousObjects.isAnonymous(o)) "in an anonymous object" else "in `${ownerName(o)}`, which gets the `${owner.typeParameters[i].name}`"
+                    found[i] = listOf(at, place).filter { it.isNotEmpty() }.joinToString(" ").let { if (it.isEmpty()) "" else " ($it)" }
+                    break
+                }
                 for (next in facts.handedOn[k].orEmpty()) if (seen.add(next)) open.addLast(next)
             }
         }
@@ -324,18 +330,16 @@ object TypeMapper {
             handedOn.getOrPut(i) { LinkedHashSet() } += to
         }
         // only a `T?` inside another type (`List<T?>`, `(T?) -> R`) counts: a plain `T?` is `rt.Opt[T]` and takes any argument (Q112)
-        fun scan(t: IrType?, inside: IrType? = null, supertype: Boolean = false) {
+        fun scan(t: IrType?, inside: IrType? = null) {
             if (t !is IrSimpleType) return
             val tp = typeParameter(t)
-            if (inside != null && tp != null && t.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 && it !in direct }?.let {
-                direct[it] = (if (supertype && !FuncTypes.isFunctionType(inside)) inside.classFqName?.shortName() else null).let { c -> if (c != null) "$c<${tp.name}?>" else "List<${tp.name}?>" }
-            }
+            if (inside != null && tp != null && t.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 && it !in direct }?.let { direct[it] = typeText(inside) }
             val c = userClass(t)
-            for ((i, a) in t.arguments.withIndex()) if (a is IrTypeProjection) { scan(a.type, t, supertype); handOn(a.type, c?.typeParameters?.getOrNull(i)) }
+            for ((i, a) in t.arguments.withIndex()) if (a is IrTypeProjection) { scan(a.type, t); handOn(a.type, c?.typeParameters?.getOrNull(i)) }
         }
         val visitor = object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-            override fun visitClass(declaration: IrClass) { declaration.superTypes.forEach { scan(it, supertype = true) }; super.visitClass(declaration) }
+            override fun visitClass(declaration: IrClass) { declaration.superTypes.forEach { scan(it) }; super.visitClass(declaration) }
             override fun visitTypeParameter(declaration: IrTypeParameter) { declaration.superTypes.forEach { scan(it) }; super.visitTypeParameter(declaration) }
             override fun visitValueParameter(declaration: IrValueParameter) { scan(declaration.type); super.visitValueParameter(declaration) }
             override fun visitVariable(declaration: IrVariable) { scan(declaration.type); super.visitVariable(declaration) }
@@ -349,12 +353,12 @@ object TypeMapper {
                 super.visitMemberAccess(expression)
             }
         }
-        if (owner is IrClass) owner.superTypes.forEach { scan(it, supertype = true) }
+        if (owner is IrClass) owner.superTypes.forEach { scan(it) }
         if (owner is IrFunction) { scan(owner.returnType); owner.parameters.forEach { scan(it.type) } }
         (owner as IrElement).acceptChildren(visitor, null)
         // a library's header has no bodies: it names the parameters that they use so
         if (HeaderDeclarations.inHeader(owner)) HeaderDeclarations.recordedName(owner, NULLABLE_ROLE)?.split(',')?.forEach { name ->
-            owner.typeParameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 && it !in direct }?.let { direct[it] = "List<$name?>" }
+            owner.typeParameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 && it !in direct }?.let { direct[it] = "" }
         }
         // P-550: the type parameter of an anonymous object and the one that it stands for have one form of `T?`: a captured `x: T?` is the same Go value on both sides
         for ((i, tp) in owner.typeParameters.withIndex()) tp.capturedFrom?.let { handedOn.getOrPut(i) { LinkedHashSet() } += it }
@@ -460,21 +464,32 @@ object TypeMapper {
     fun keyArgumentProblem(tp: IrTypeParameter, arg: IrType): String? {
         val owner = tp.parent as? IrTypeParametersContainer ?: return null
         keyedByEquals(owner, tp, arg)?.let { return it }
-        // P-729: a declaration that keeps its `Set<T>` to itself has a Go map for a stdlib exception too, keyed by identity
-        if (owner.typeParameters.indexOf(tp) in keyUses(owner) && isHashKey(arg) && (!isException(arg) || keysInSignature(owner, tp))) {
-            val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-            return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a key that is compared by hashCode / equals is stored in an rt.HashMap / rt.HashSet, a Go map for a plain ${tp.name}, so one Go type could not serve both (P-25, ADR-0043); write the declaration for the concrete key type"
+        if (owner.typeParameters.indexOf(tp) !in keyUses(owner)) return null
+        val type = typeText(arg)
+        val differs = "${keyUse(owner, tp, type)}: a key of a type parameter cannot be compared the way `equals` compares values of type `$type`"
+        val itself = "Write the declaration for `$type` itself, without `${tp.name}`"
+        return when {
+            // a nullable key is a Go pointer, which a Go map compares by address (P-506); the concrete `Set<Int?>` is no way out, it is reported as well
+            arg.isMarkedNullable() -> "$differs. Leave the `null` out first (`xs.filterNotNull()`), or $KEEP_IN_LIST"
+            // stored in an rt.HashMap / rt.HashSet, which a plain T, a Go map, is not (P-25, ADR-0043)
+            // P-729: a declaration that keeps its `Set<T>` to itself has a Go map for a stdlib exception too, keyed by identity
+            isHashKey(arg) && (!isException(arg) || keysInSignature(owner, tp)) -> "$differs. $itself, or $KEEP_IN_LIST"
+            // a key struct in a Set / Map, a pointer as a plain T (P-129, ADR-0024)
+            MapKeys.dataKey(arg) != null || MapKeys.tupleKey(arg) != null ->
+                "$differs. $itself, or use a key that is an `Int`, `String`, `Char`, `Boolean`, an enum or a value class over one of them"
+            else -> null
         }
-        if (owner.typeParameters.indexOf(tp) in keyUses(owner) && (MapKeys.dataKey(arg) != null || MapKeys.tupleKey(arg) != null)) {
-            val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-            return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a data class or Pair key is a key struct in a Set / Map but `*Point` as a plain ${tp.name}, so one Go type could not serve both (P-129, ADR-0024); use an Int, String, Char, Boolean, enum or value class, or write the declaration for the concrete key type"
-        }
-        if (owner.typeParameters.indexOf(tp) in keyUses(owner) && arg.isMarkedNullable()) {
-            val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-            return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a nullable key is a Go pointer, which a Go map compares by address (P-506); write the function for this type or use a key that is never null"
-        }
-        return null
     }
+
+    /** The start of each message about a [tp] of [owner] that is a key: `` `T` of `count` is `List<Int>` here, and `count` uses a `T` as a map key or set element``. */
+    private fun keyUse(owner: IrTypeParametersContainer, tp: IrTypeParameter, type: String): String =
+        ownerName(owner).let { "`${tp.name}` of `$it` is `$type` here, and `$it` uses a `${tp.name}` as a map key or set element" }
+
+    /** The name of a generic declaration in the source, that of the property for its accessor. */
+    private fun ownerName(owner: IrTypeParametersContainer): String =
+        ((owner as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.name ?: (owner as? IrConstructor)?.parentAsClass?.name ?: (owner as? IrDeclarationWithName)?.name)?.asString() ?: "the declaration"
+
+    private const val KEEP_IN_LIST = "keep the values in a list and search it with `in` (`if (x !in seen) seen.add(x)`), which calls `equals`"
 
     /** [keyArgumentProblem] of the type arguments that [supertype] gives a generic class or interface of the program, or null. */
     fun supertypeKeyProblem(supertype: IrType): String? {
@@ -492,14 +507,18 @@ object TypeMapper {
         keyArgumentProblem(tp, arg)?.let { return it }
         // P-480 (Q571): the `U?` of a generic declaration is an `rt.Opt[U]`, which has no members, so it is no Go type argument of a `T` with a bound
         if (isOpt(arg) && tp.superTypes.any { it.classFqName?.asString().let { fq -> fq != null && fq != "kotlin.Any" && fq != "kotlin.Number" } }) {
-            val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-            return "type argument ${describe(arg)} for ${tp.name} of $name, whose bound is ${describe(tp.superTypes.first())}: a nullable value of a type parameter is an rt.Opt in Go, which does not implement the bound (test it for null first)"
+            val name = ownerName(owner)
+            return "`${tp.name}` of `$name` is `${describe(arg)}` here, and its bound is `${typeText(tp.superTypes.first())}`: a value of `${describe(arg)}` that may be null does not have the members of the bound. " +
+                "Test it for null first (`if (x != null) $name(x)`)"
         }
         val use = nullableTexts(owner)[owner.typeParameters.indexOf(tp)] ?: return null
         if (nilableArgument(arg)) return null
-        val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a nullable type argument such as $use (" +
-            (if (isUnit(arg)) "`Unit?` has no Go type: give the lambda a value" else "a `${tp.name}?` inside another type is a Go nil only for a nullable argument: write ${describe(arg)}?") + ", ADR-0021)"
+        val name = ownerName(owner)
+        val type = typeText(arg)
+        // a `T?` inside another type is a Go nil, which only the Go type of a nullable (or class) argument has (ADR-0021); `Unit?` has no Go type
+        if (isUnit(arg)) return "`${tp.name}` of `$name` is `Unit` here, and `$name` uses a `${tp.name}?` inside another type$use: a `Unit?` there is not supported. " +
+            "Write a nullable type with a value for `${tp.name}`, such as `Boolean?` (a lambda can end in `true`)"
+        return "`${tp.name}` of `$name` is `$type` here, but it has to be a nullable type, because `$name` uses a `${tp.name}?` inside another type$use. Write `$type?` for `${tp.name}`"
     }
 
     /**
@@ -512,10 +531,9 @@ object TypeMapper {
         val other = if (open) null else uncomparedKey(arg)
         if (!open && other == null && (!isException(arg) || arg.isMarkedNullable())) return null
         if (owner.typeParameters.indexOf(tp) !in keyUses(owner)) return null
-        val name = (owner as? IrClass)?.name ?: (owner as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.name ?: (owner as? IrFunction)?.name
         val type = if (other != null) typeText(arg) else describe(arg).removePrefix("kotlin.").let { if (isComparable(arg)) it.replaceFirst("Comparable", "Comparable<*>") else it }
-        val uses = "`${tp.name}` of `$name` is `$type` here, and `$name` uses a `${tp.name}` as a map key or set element"
-        val list = "keep the values in a list and search it with `in` (`if (x !in seen) seen.add(x)`), which calls `equals`"
+        val uses = keyUse(owner, tp, type)
+        val list = KEEP_IN_LIST
         val any = if (arg.isMarkedNullable()) "Any?" else "Any"
         val differs = "a value of type `$type` cannot be compared as a key the way `equals` compares it"
         if (open) return "$uses: $differs. Write the declaration without `${tp.name}`, with `linkedSetOf<$any>()` or `linkedMapOf<$any, V>()`, or $list"
@@ -1295,6 +1313,10 @@ object TypeMapper {
 
     /** The interfaces and func types of rt that are the Go type of a stdlib type. */
     private val RT_INTERFACES: Set<String> = linkedSetOf("Iterator", "ListIterator", "MutableIterator", "MutableListIterator", "Job", "AutoCloseable", "Closeable", "Comparator", "Flow")
+
+    /** P-765: true when the Go type of [type] is an interface: one of the program or of a Go package, `any`, an exception type or another interface of rt (`rt.Comparator[int]`). */
+    fun isGoInterface(type: IrType): Boolean = isInterface(type) || isGoAny(type) ||
+        (map(type) as? GoType.Named)?.let { it.pkg == "rt" && (it.name in RT_INTERFACES && it.name != "Flow" || it.name == "LinkedView") } == true
 
     // ------------------------------------------------------------ Pair, Triple and Map.Entry (S2-08, ADR-0007)
 

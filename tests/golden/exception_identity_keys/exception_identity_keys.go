@@ -377,7 +377,7 @@ func main() {
 	fmt.Println(strconv.FormatBool(rt.Same(n1, n2)) + " " + strconv.FormatBool(rt.Same(n2, n1)) + " " + strconv.FormatBool(rt.Same(n2, n3)) + " " + strconv.FormatBool(n3 == Err()) + " " + strconv.FormatBool(n1 == nil) + " " + strconv.FormatBool(n3 != nil) + " " + strconv.FormatBool(n1 == n3))
 	var o any = a
 	fmt.Println(strconv.FormatBool(o == a) + " " + strconv.FormatBool(a == o) + " " + strconv.FormatBool(Thr() == Err()))
-	fmt.Println(strconv.FormatBool(Same(a, b)) + " " + strconv.FormatBool(Same(a, c)) + " " + strconv.FormatBool(Same[rt.Throwable](Err(), Thr())))
+	fmt.Println(strconv.FormatBool(Same[rt.Throwable](a, b)) + " " + strconv.FormatBool(Same[rt.Throwable](a, c)) + " " + strconv.FormatBool(Same[rt.Throwable](Err(), Thr())))
 	if _t2, _t3 := o.(rt.Exception); _t3 {
 //line exception_identity_keys.kt:47:25
 		fmt.Println(_t2 == a)

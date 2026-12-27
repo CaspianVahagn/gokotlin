@@ -36,7 +36,7 @@ class BoundArguments : GoktLowering {
                         val fe = file.fileEntry
                         val at = expression.startOffset.coerceAtLeast(0)
                         ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(at) + 1, fe.getColumnNumber(at) + 1,
-                            "unsupported: ${TypeMapper.describe(argument)} as the type argument ${tp.name} of ${if (callee is IrConstructor) (callee.parent as IrClass).name else callee.name}: " +
+                            "unsupported: ${TypeMapper.typeText(argument)} as the type argument ${tp.name} of ${if (callee is IrConstructor) (callee.parent as IrClass).name else callee.name}: " +
                                 "the body uses a ${tp.name} as an Iterable, and this Go value has no iterator(); declare the parameter as Iterable<...> instead of ${tp.name}"))
                     }
                     visitElement(expression)

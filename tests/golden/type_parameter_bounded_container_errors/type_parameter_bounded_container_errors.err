@@ -9,7 +9,7 @@ type_parameter_bounded_container_errors.kt:15:70: error: unsupported: a List<Map
 type_parameter_bounded_container_errors.kt:16:42: error: unsupported: an Out<S> as Out<T> (the Go types differ, ADR-0021; make a new Out<T> of its parts)
 type_parameter_bounded_container_errors.kt:17:43: error: unsupported: a Box<S> as Box<T> (the Go types differ, ADR-0021; make a new Box<T> of its parts)
 type_parameter_bounded_container_errors.kt:18:47: error: unsupported: a B<S>? as Box<T>? (the Go types differ, ADR-0021; make a new Box<T> of its parts)
-type_parameter_bounded_container_errors.kt:19:66: error: unsupported: kotlin.Pair as kotlin.Pair: the List<S> inside the tuple has another Go type than List<T> (`S : T`) (build the tuple with the target type; Q542)
+type_parameter_bounded_container_errors.kt:19:66: error: unsupported: a Pair<List<S>, Int> as Pair<List<T>, Int>: the List<S> inside the tuple has another Go type than List<T> (`S : T`) (build the tuple with the target type, or copy it with `Pair(p.first.map<S, T> { it }, p.second)`)
 type_parameter_bounded_container_errors.kt:20:74: error: unsupported: a Map<String, S> as Map<String, T> (the Go types differ, ADR-0021; copy it with `mapValues<String, S, T> { it.value }`)
 type_parameter_bounded_container_errors.kt:23:32: error: unsupported: a Map<String, S> as Map<String, T> (the Go types differ, ADR-0021; copy it with `mapValues<String, S, T> { it.value }`)
 type_parameter_bounded_container_errors.kt:29:29: error: unsupported: a Map<String, S> as Map<String, T> (the Go types differ, ADR-0021; copy it with `mapValues<String, S, T> { it.value }`)

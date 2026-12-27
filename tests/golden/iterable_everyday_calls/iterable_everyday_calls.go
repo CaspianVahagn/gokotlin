@@ -839,7 +839,7 @@ loop3:
 	fmt.Println(joined_5.String())
 	// a nullable receiver through a safe call
 //line iterable_everyday_calls.kt:123:5
-	maybeShapes := shapes
+	var maybeShapes rt.Iterable[Shape] = shapes
 	var _t41 *int
 //line iterable_everyday_calls.kt:124:26
 	if maybeShapes != nil {

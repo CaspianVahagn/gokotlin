@@ -152,6 +152,9 @@ interface ClassHost {
     fun expr(e: IrExpression): GoExpr?
     fun exprAs(e: IrExpression, expected: IrType?): GoExpr?
 
+    /** P-765: true when [g], the Go of [e] where the type [declared] is expected, has another Go type: Go would infer that one for a variable or a type argument. */
+    fun hasOwnGoType(e: IrExpression, g: GoExpr, declared: IrType): Boolean
+
     /** The spread `*arr` [e] as a Go slice of the vararg element type [elem]: the array itself, or a copy of it where the Go element types differ (P-224); null after a diagnostic. */
     fun spreadAs(e: IrExpression, elem: IrType): GoExpr?
 
@@ -1857,7 +1860,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val local = host.valueRead(call, p) as? Ident ?: run { host.unsupported(call, "enum entry ${e.name}: parameter ${p.name} has no Go name"); return@inFunction null }
                 val value = host.exprAs(r.args[p.symbol] ?: return@inFunction null, p.type) ?: return@inFunction null
                 // an untyped constant keeps the parameter's type (`var n int64 = 1` for a `Long`, not `n := 1`)
-                stmts += if (TypeMapper.fqName(p.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value)) Assign(listOf(local), ":=", listOf(value), at)
+                stmts += if (TypeMapper.fqName(p.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value) && !host.hasOwnGoType(r.args[p.symbol]!!, value, p.type)) Assign(listOf(local), ":=", listOf(value), at)
                 else VarStmt(local.name, host.goType(p, p.type) ?: return@inFunction null, value, at)
             }
             for (s in r.head) host.statement(s, stmts)
@@ -1920,7 +1923,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val name = entryArgumentVariables[v] ?: return null
         val at = host.pos(el.property)
         val value = host.inFunction(el.run.ctor, emitted(listOf(el.value), el.value.type)) { host.exprAs(el.value, el.field.type) } ?: return null
-        val typed = TypeMapper.fqName(el.field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value)
+        val typed = TypeMapper.fqName(el.field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value) && !host.hasOwnGoType(el.value, value, el.field.type)
         return VarDecl(name, if (typed) null else host.goType(el.property, el.field.type) ?: return null, value, at)
     }
 
@@ -1981,7 +1984,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 if (first && !entryValueCycle(c, d, init, entries, runs, elements)) {
                     val value = host.inFunction(ctor, ctorBody) { host.exprAs(entryThis(init) as IrExpression, field.type) }
                     if (value == null) { ok = false; continue }
-                    val typed = TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value)
+                    val typed = TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value) && !host.hasOwnGoType(init, value, field.type)
                     vars += VarDecl(name, if (typed) null else type, value, host.pos(d))
                     continue
                 }

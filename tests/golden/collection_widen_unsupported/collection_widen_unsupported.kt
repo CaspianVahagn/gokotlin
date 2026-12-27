@@ -17,6 +17,8 @@ fun setParam(f: (Set<Shape>) -> Int): (Set<Sq>) -> Int = f
 fun listOfSets(xs: List<Set<Sq>>): List<Set<Shape>> = xs
 fun listOfMutableLists(xs: List<MutableList<Int>>): List<List<Int>> = xs
 fun listOfSetsResult(f: () -> List<Set<Sq>>): () -> List<Set<Shape>> = f
+fun setAsCollection(xs: Set<Int>): Collection<Int> = xs
+fun nullableSetAsCollection(xs: Set<Int>?): Collection<Int>? = xs
 
 fun main() {
     println(set(setOf(Sq(1))).size)

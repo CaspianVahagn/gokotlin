@@ -544,12 +544,12 @@ func main() {
 //line bound_stdlib_interface.kt:37:31
 	fmt.Println(K(NewRev()))
 //line bound_stdlib_interface.kt:37:50
-	fmt.Println(K(rt.ComparatorFunc[int](func(a int, b int) int {
+	fmt.Println(K[rt.Comparator[int]](rt.ComparatorFunc[int](func(a int, b int) int {
 //line bound_stdlib_interface.kt:37:60
 		return cmp.Compare(a, b)
 	})))
 //line bound_stdlib_interface.kt:37:80
-	fmt.Println(K(rt.ComparatorFunc[int](func(a int, b int) int {
+	fmt.Println(K[rt.Comparator[int]](rt.ComparatorFunc[int](func(a int, b int) int {
 //line bound_stdlib_interface.kt:37:90
 		return cmp.Compare(a, b)
 	})))
@@ -575,7 +575,7 @@ func main() {
 	G_2(newMainObj2())
 	c := NewR()
 //line bound_stdlib_interface.kt:41:38
-	A(c).Close()
+	A[rt.AutoCloseable](c).Close()
 //line bound_stdlib_interface.kt:41:47
 	Give(NewR())
 	fmt.Println(Drain(NewIt(0)))
@@ -591,7 +591,7 @@ func main() {
 	fmt.Println(Passes(NewNums()))
 	it := rt.SliceIterable[int]([]int{1, 2})
 //line bound_stdlib_interface.kt:43:43
-	fmt.Println(Total(it))
+	fmt.Println(Total[rt.Iterable[int]](it))
 //line bound_stdlib_interface.kt:43:63
 	fmt.Println(rt.ToString(Same([]int{1, 2})))
 	fmt.Println(First[string, rt.Iterator[string]](rt.SliceIterable[string]([]string{"s"}).Iterator()))

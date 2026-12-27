@@ -238,7 +238,7 @@ func (l *Longer[T]) Top(xs []T) T {
 	return best
 }
 
-var Other = ByTag
+var Other rt.Comparator[Animal] = ByTag
 
 var ByName = rt.ComparatorFunc[Named](func(a Named, b Named) int {
 //line comparator_variance.kt:36:66

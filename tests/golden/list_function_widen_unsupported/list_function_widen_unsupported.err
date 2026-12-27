@@ -1,1 +1,1 @@
-list_function_widen_unsupported.kt:6:52: error: unsupported: a list of kotlin.Function0 as kotlin.collections.List (copy it with map { })
+list_function_widen_unsupported.kt:6:52: error: unsupported: a List<() -> Sq> as List<() -> Shape> (the Go element types differ; copy it with `xs.map<() -> Sq, () -> Shape> { it }`)
