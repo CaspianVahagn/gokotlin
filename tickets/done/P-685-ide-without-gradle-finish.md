@@ -16,8 +16,8 @@ Run / Debug icons are off in a project without run support, the feature is docum
 
 ## Acceptance criteria
 - [x] No Run / Debug icon in `.genki/`; the icons of a Gradle project are as before (test)
-- [ ] Owner: checked in the IDE with `.genki/` of this repository
-- [ ] P-465 closed
+- [x] Owner: checked in the IDE with `.genki/` of this repository
+- [x] P-465 closed
 - [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
@@ -47,3 +47,5 @@ Before: `./gradlew :cli:installDist` and `./gradlew -p intellij-plugin buildPlug
 12. Open `.genki/` alone (File | Open), trust it, set it up. Must be seen: the Run icon on `fun main`.
 13. A `gokt init` project, or any gokotlin Gradle project: its Run / Debug icons are as before.
 14. Record the result here and in P-465, tick the two "Owner: checked in the IDE" boxes and move both tickets to `done/`.
+
+**Owner check, 2026-12-27:** the owner tried the preview (plugin with P-683, `gokt` with `--out`) in their IDE and reported "it works now". The results of the single steps were not recorded.

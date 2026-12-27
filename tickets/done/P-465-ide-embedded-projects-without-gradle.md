@@ -56,7 +56,7 @@ Fallback when 1 or 2 fails: the plugin writes the Gradle build of the evidence i
 - [x] An untrusted project, a refusal, and no `gokt` or `go` on the PATH: no process runs, one message, no repeated prompts
 - [x] `gokt bind --out <dir>` writes nothing into the project (test); without the flag nothing changes
 - [x] Setup of `.genki/`: time and memory of the first run and of an unchanged reopen are in the Completion note
-- [ ] Owner: checked in the IDE with `.genki/` of this repository
+- [x] Owner: checked in the IDE with `.genki/` of this repository
 - [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
@@ -87,3 +87,5 @@ Scope notes for the build: detection skips excluded directories itself (an exclu
 ## State (2026-12-27)
 
 Parts P-682, P-683 and P-684 are done; P-685 is done but for the owner's check. Open here: only "Owner: checked in the IDE" (the list is in P-685). "The outer project as plain directory, Gradle and Go module": the tests use a plain directory and a real Gradle build; a Go module differs by the Go plugin's modules, which are not in the test IDE (owner's check).
+
+**Owner check, 2026-12-27:** the owner tried the preview (plugin with P-683, `gokt` with `--out`) in their IDE and reported "it works now". The results of the single steps were not recorded.

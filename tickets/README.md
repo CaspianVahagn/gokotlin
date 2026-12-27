@@ -636,7 +636,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-462 | **Silently wrong.** A null function value stored in an `Any?` is not `null` (noticed in P-461, confirmed; after 0.18.0-alpha) | P-461 | scout, then major (owner, 2026-12-24) |
 | [x] | P-463 | Readable Go: a close in `finally` of a value that the binding declares non-null is `defer x.Close()` (found in the 0.18.0-alpha gate) | P-451 | scout |
 | [x] | P-464 | IntelliJ plugin: one Gradle run and one re-import per build after a sync, limited by the available memory (44 daemons at once, owner report) | P-101, P-436 | sentinel |
-| [ ] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request); built, open: the owner's IDE check | P-464, P-435, P-223 | research, then scout |
+| [x] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request); checked by the owner 2026-12-27 | P-464, P-435, P-223 | research, then scout |
 | [x] | P-466 | **Silently wrong.** `list + args` of a `vararg` adds the array as one element (nats-gokt NG-018, confirmed); `assertContains` | — | scout |
 | [x] | P-467 | **Silently wrong.** `getOrPut` keeps a null value where Kotlin puts the default (found in the smell analysis, confirmed) | P-452, P-455 | scout |
 | [x] | P-468 | `compareBy` / `thenBy` compare typed keys (sort of 200: 3972 → 1 allocations) (smell analysis A1) | — | scout |
@@ -756,7 +756,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-683 | IntelliJ plugin: a module for a gokotlin project without Gradle (part b of P-465; ADR-0067) | P-682 | major |
 | [x] | P-654 | A companion of a library of `dependencies:` used as a value is not initialised: silently wrong | P-675 | scout |
 | [x] | P-684 | IntelliJ plugin: refresh of a module without Gradle (part c of P-465; ADR-0067) | P-683, P-653 | scout |
-| [ ] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067); built, open: the owner's IDE check | P-684 | scout |
+| [x] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067); checked by the owner 2026-12-27 | P-684 | scout |
 | [x] | P-690 | `goldenTest` and `goldenProdTest` over several processes (owner) | S0-06, P-401 | sentinel |
 | [ ] | P-691 | `o?.size` and `o ?: return` of an `Array<T>?` that is already smart-cast are refused (`operator EQEQ on kotlin.Array`; found by P-673; 0.21.0-alpha) | — | scout |
 | [ ] | P-692 | **Silently wrong.** `"$xs ${xs.add(2)}"`: the text of a collection is made after a later part has changed it (found by P-673; 0.21.0-alpha) | — | major |
