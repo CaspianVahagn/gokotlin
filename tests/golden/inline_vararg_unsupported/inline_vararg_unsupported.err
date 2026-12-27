@@ -1,1 +1,1 @@
-inline_vararg_unsupported.kt:8:21: error: unsupported: a spread of an Array<List<Int>> into a vararg of Iterable<Int> (the Go element types differ; spread a copy: `*xs.map { val x: Iterable<Int> = it; x }.toTypedArray()`)
+inline_vararg_unsupported.kt:8:21: error: unsupported: a spread of an Array<List<Int>> into a vararg of Iterable<Int> (the Go element types differ; spread a copy: `*xs.map<List<Int>, Iterable<Int>> { it }.toTypedArray()`)

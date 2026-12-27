@@ -1,0 +1,82 @@
+bagAdd 5
+bagAddat 5
+bagSetat 5
+bagMap 5
+bagMapidx 5
+bagMapnn 5
+bagMapto 5
+bagMapif 5
+bagMapif2 5
+bagMapwhen 5
+bagMaptry 5
+bagFlatmap 5
+bagListof 5
+bagListofnn 5
+bagArrayof 5
+bagArrayset 5
+bagArrayinit 5
+bagListinit 5
+bagBuildlist 5
+bagBuildmap 5
+bagMapset 5
+bagMapput 5
+bagMapof 5
+bagOrput 5
+bagOrdef 5
+bagOrelse 5
+bagMapvalues 5
+bagAssocwith 5
+bagAssocby 5
+bagGroupby 5
+bagMapplus 5
+bagFold 5
+bagZip 5
+bagRun 5
+bagCatching 5
+bagDeque 5
+bagSeq 5
+bagFill 5
+bagChan 5
+bagFlow 5
+bagChunk 5
+bagNest 5
+listAdd 3
+listSetat 3
+listMap 3
+listListofnn 3
+listArrayof 3
+listBuildlist 3
+listMapset 3
+listOrput 3
+listSeq 3
+listChan 3
+iterAdd 9
+iterSetat 9
+iterMap 9
+iterListofnn 9
+iterArrayof 9
+iterBuildlist 9
+iterMapset 9
+iterOrput 9
+iterSeq 9
+iterChan 9
+pairAdd 9
+pairSetat 9
+pairMap 9
+pairListofnn 9
+pairArrayof 9
+pairBuildlist 9
+pairMapset 9
+pairOrput 9
+pairSeq 9
+pairChan 9
+tripleAdd 5
+tripleMap 5
+tripleMapset 5
+19
+7
+9
+9
+15
+4
+3

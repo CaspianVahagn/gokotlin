@@ -15,11 +15,11 @@ fun pairListsIn(xs: List<Pair<MutableList<Int>, Int>>): List<Pair<List<Int>, Int
 fun boxes(xs: MutableList<Int?>): Iterable<Any?> = xs.map<Int?, Any?> { it }
 fun maybeBoxes(xs: MutableList<Int?>?): Iterable<Any?>? = xs?.map<Int?, Any?> { it }
 fun functions(xs: List<() -> Sq>): List<() -> Shape> = xs.map<() -> Sq, () -> Shape> { it }
-fun bags(xs: List<Bag>): List<Iterable<Shape>> = xs.map { val x: Iterable<Shape> = it; x }
-fun iterators(xs: List<SqIt>): List<Iterator<Shape>> = xs.map { val x: Iterator<Shape> = it; x }
-fun iterables(xs: List<List<Int>>): List<Iterable<Int>> = xs.map { val x: Iterable<Int> = it; x }
+fun bags(xs: List<Bag>): List<Iterable<Shape>> = xs.map<Bag, Iterable<Shape>> { it }
+fun iterators(xs: List<SqIt>): List<Iterator<Shape>> = xs.map<SqIt, Iterator<Shape>> { it }
+fun iterables(xs: List<List<Int>>): List<Iterable<Int>> = xs.map<List<Int>, Iterable<Int>> { it }
 fun <T> anys(xs: List<T>): List<Any?> = xs.map<T, Any?> { it }
-fun <T : Shape> pairsOfT(xs: List<Pair<T, Int>>): List<Pair<Shape, Int>> = xs.map { val x: Pair<Shape, Int> = it; x }
+fun <T : Shape> pairsOfT(xs: List<Pair<T, Int>>): List<Pair<Shape, Int>> = xs.map<Pair<T, Int>, Pair<Shape, Int>> { it }
 fun later(f: () -> List<Int?>): () -> List<Any?> = { val xs = f(); xs.map<Int?, Any?> { it } }
 fun param(f: (List<Any?>) -> Int): (List<Int?>) -> Int = { xs -> f(xs.map<Int?, Any?> { it }) }
 
@@ -74,5 +74,5 @@ fun main() {
     println(maybeCollection(null) == null)
     println(shapes(setOf(sq)).map { it.area() })
     val xs = arrayOf(listOf(1), listOf(2))
-    println(count(*xs.map { val x: Iterable<Int> = it; x }.toTypedArray()))
+    println(count(*xs.map<List<Int>, Iterable<Int>> { it }.toTypedArray()))
 }

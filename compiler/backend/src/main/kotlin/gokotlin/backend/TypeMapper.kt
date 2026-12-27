@@ -782,6 +782,7 @@ object TypeMapper {
         return when (g) {
             is GoType.Slice, is GoType.Map, is GoType.Array, is GoType.Func, is GoType.Chan -> false
             is GoType.Named -> !(
+                isSliceType(g) ||
                 (g.pkg == null && g.name != "any" && g.name in PRIMITIVES.values) ||
                     (!t.isMarkedNullable() && (userClass(t)?.let { it.kind == ClassKind.ENUM_CLASS || it.isValue } == true || goClass(t)?.let { GoStub.isValue(it) } == true || isRtEnum(t)))
                 )
@@ -804,9 +805,9 @@ object TypeMapper {
         userClass(t)?.takeIf { it.isValue && !t.isMarkedNullable() }?.let { return valueEqualsByMethod(it) }
         // P-347: Kotlin's equals of a Double / Float property is `equals` (NaN equals NaN, 0.0 is not -0.0), Go's `==` is IEEE
         if (fqName(t).let { it == "kotlin.Double" || it == "kotlin.Float" }) return true
-        return when (map(t)) {
+        return when (val g = map(t)) {
             is GoType.Slice, is GoType.Map, is GoType.Func -> true
-            else -> false
+            else -> g != null && isSliceType(g)
         }
     }
 
@@ -1415,6 +1416,12 @@ object TypeMapper {
     /** True for `kotlin.collections.Map.Entry`, nullable or not. */
     fun isEntry(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Map.Entry"
 
+    /** True for a Go slice type: `[]T`, and the `rt.EntrySet[K, V]` that is one by its declaration. */
+    fun isSliceType(t: GoType?): Boolean = t is GoType.Slice || isEntrySetType(t)
+
+    /** P-767: true for `rt.EntrySet[K, V]`, a slice of the entries that Go assigns to a `[]rt.Entry[K, V]` and back. */
+    fun isEntrySetType(t: GoType?): Boolean = t is GoType.Named && t.pkg == "rt" && t.name == ENTRY_SET
+
     /** True when [t] mentions a type of the package `rt`: the file then imports it. */
     fun usesRt(t: GoType): Boolean = when (t) {
         is GoType.Named -> t.pkg == "rt" || t.targs.any(::usesRt)
@@ -1460,7 +1467,8 @@ object TypeMapper {
     /** `Iterator` and the cursors of a list (P-498, P-499): interfaces of rt of the same names. */
     private val ITERATORS = setOf("Iterator", "ListIterator", "MutableIterator", "MutableListIterator").map { COLLECTIONS + it }.toSet()
     private const val ENUM_ENTRIES = "kotlin.enums.EnumEntries"
-    private val SLICE_TYPES = setOf("List", "Collection")
+    private const val ENTRY_SET = "EntrySet"
+    private val SLICE_TYPES = setOf("List", "Collection", ENTRY_SET)
     private val MAP_TYPES = setOf("Map", "MutableMap")
     private val SET_TYPES = setOf("Set", "MutableSet")
     private const val LINKED_SET = "LinkedHashSet"
@@ -1554,6 +1562,9 @@ object TypeMapper {
         val args = (type as IrSimpleType).arguments.map { (it as? IrTypeProjection)?.type }
         if (keyProblem(type) != null) return null
         return when {
+            // P-767: `m.entries` is the `rt.EntrySet[K, V]` whose equality is that of a set, and so is a `Collection` of entries, the type that Kotlin has for both
+            (name == ENTRY_SET || name == "Collection") && args.size == 1 && args[0]?.let { isEntry(it) && !it.isMarkedNullable() } == true ->
+                args[0]?.let(::entryType)?.let { GoType.Named("rt", ENTRY_SET, (it as GoType.Named).targs) }
             name in SLICE_TYPES && args.size == 1 -> args[0]?.let(::element)?.let { GoType.Slice(it) }
             name == "MutableList" && args.size == 1 -> args[0]?.let(::element)?.let { GoType.Pointer(GoType.Slice(it)) }
             // a key that a Go map cannot compare is stored by hash code and equals (P-25, ADR-0043)

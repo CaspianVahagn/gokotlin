@@ -146,7 +146,7 @@ object Builtins {
         if (callee.name.asString() != "get" || c.arguments.size != 2) return false
         val receiver = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return false
         // P-316: and `x[i]` of a defined Go slice type (`go/scanner.ErrorList`), the same Go index
-        return receiver == "kotlin.collections.List" || receiver == "kotlin.collections.MutableList" || receiver == "kotlin.Array" ||
+        return receiver == "kotlin.collections.List" || receiver == "kotlin.collections.MutableList" || receiver == "kotlin.collections.EntrySet" || receiver == "kotlin.Array" ||
             gokotlin.backend.codegen.GoStub.indexRead(c) == gokotlin.backend.codegen.GoStub.RangeKind.SLICE
     }
 

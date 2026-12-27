@@ -210,7 +210,7 @@ object NullableHash {
     private val BOXED = setOf("kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.Boolean", "kotlin.String", "kotlin.Double", "kotlin.Float", "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte")
 
     private val LIBRARY = setOf("kotlin.Any", "kotlin.Pair", "kotlin.Triple") +
-        listOf("List", "MutableList", "Collection", "Set", "MutableSet", "Map", "MutableMap").map { "kotlin.collections.$it" }
+        listOf("List", "MutableList", "Collection", "EntrySet", "Set", "MutableSet", "Map", "MutableMap").map { "kotlin.collections.$it" }
 
     /**
      * True when the Go of `x.hashCode()` in a generated `hashCode` is 0 for a null [t], so that the test `if (x == null) 0 else x.hashCode()` can go

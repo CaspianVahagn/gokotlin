@@ -257,12 +257,10 @@ func Bags(xs []*Bag) []rt.Iterable[Shape] {
 	result := make([]rt.Iterable[Shape], 0, len(xs))
 //line widening_copies.kt:18:53
 	for _, it := range xs {
-//line widening_copies.kt:18:59
-		var x rt.Iterable[Shape] = rt.WidenIterable[Shape, *Sq](it)
 //line widening_copies.kt:18:53
-		result = append(result, x)
+		result = append(result, rt.WidenIterable[Shape, *Sq](it))
 	}
-//line widening_copies.kt:18:91
+//line widening_copies.kt:18:85
 	return result
 }
 
@@ -272,12 +270,10 @@ func Iterators(xs []*SqIt) []rt.Iterator[Shape] {
 	result := make([]rt.Iterator[Shape], 0, len(xs))
 //line widening_copies.kt:19:59
 	for _, it := range xs {
-//line widening_copies.kt:19:65
-		x := rt.WidenIterator[Shape, *Sq](it)
 //line widening_copies.kt:19:59
-		result = append(result, x)
+		result = append(result, rt.WidenIterator[Shape, *Sq](it))
 	}
-//line widening_copies.kt:19:97
+//line widening_copies.kt:19:92
 	return result
 }
 
@@ -287,10 +283,8 @@ func Iterables(xs [][]int) []rt.Iterable[int] {
 	result := make([]rt.Iterable[int], 0, len(xs))
 //line widening_copies.kt:20:62
 	for _, it := range xs {
-//line widening_copies.kt:20:68
-		x := rt.SliceIterable[int](it)
 //line widening_copies.kt:20:62
-		result = append(result, x)
+		result = append(result, rt.SliceIterable[int](it))
 	}
 //line widening_copies.kt:20:98
 	return result
@@ -315,12 +309,10 @@ func PairsOfT[T Shape](xs []*rt.Pair[T, int]) []*rt.Pair[Shape, int] {
 	result := make([]*rt.Pair[Shape, int], 0, len(xs))
 //line widening_copies.kt:22:79
 	for _, it := range xs {
-//line widening_copies.kt:22:85
-		x := rt.WidenPair[Shape, int](it)
 //line widening_copies.kt:22:79
-		result = append(result, x)
+		result = append(result, rt.WidenPair[Shape, int](it))
 	}
-//line widening_copies.kt:22:118
+//line widening_copies.kt:22:121
 	return result
 }
 
@@ -769,10 +761,8 @@ func main() {
 	result_11 := make([]rt.Iterable[int], 0, len(xs))
 //line widening_copies.kt:77:23
 	for _, it := range xs {
-//line widening_copies.kt:77:29
-		x := rt.SliceIterable[int](it)
 //line widening_copies.kt:77:23
-		result_11 = append(result_11, x)
+		result_11 = append(result_11, rt.SliceIterable[int](it))
 	}
 //line widening_copies.kt:77:5
 	fmt.Println(Count(append([]rt.Iterable[int]{}, result_11...)...))

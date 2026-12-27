@@ -132,6 +132,42 @@ func TestEntrySetEquals(t *testing.T) {
 	}
 }
 
+// A list of the entries is no Set, in any order, on either side and as an element (P-767).
+func TestEntrySetAndList(t *testing.T) {
+	a := Entries(map[int]string{1: "a"})
+	l := append([]Entry[int, string]{}, a...)
+	if Equals(a, l) || Equals(l, a) || Equals([]any{a}, []any{l}) || Equals([]any{l}, []any{a}) || !Equals(l, append([]Entry[int, string]{}, a...)) {
+		t.Error("the entries of a map are not equal to a list of them")
+	}
+	if Equals(EntrySet[int, string]{}, []Entry[int, string]{}) || Equals([]Entry[int, string]{}, EntrySet[int, string]{}) {
+		t.Error("no entries are not equal to an empty list")
+	}
+	if it := a.Iterator(); !it.HasNext() || it.Next() != l[0] || it.HasNext() {
+		t.Error("the iterator of the entries")
+	}
+}
+
+// Widen makes entries of other type arguments, and a list of entries a Collection of them and back (P-767).
+func TestWidenEntries(t *testing.T) {
+	a := Entries(map[int]string{1: "a"})
+	l := append([]Entry[int, string]{}, a...)
+	if e := Widen[Entry[int, any]](a[0]); e.Key != 1 || e.Value != "a" {
+		t.Errorf("entry %v", e)
+	}
+	if xs := Widen[[]Entry[int, string]](a); len(xs) != 1 || !Equals(xs, l) {
+		t.Errorf("list %v", xs)
+	}
+	if es := Widen[EntrySet[int, string]](l); !Equals(es, a) {
+		t.Errorf("entries %v", es)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("entries as a list of other elements")
+		}
+	}()
+	Widen[[]int](a)
+}
+
 func TestEqualArrayCollections(t *testing.T) {
 	i, j := []int{1}, []int{1}
 	if !EqualArrayLists([][]int{i}, [][]int{i}) || EqualArrayLists([][]int{i}, [][]int{j}) || EqualArrayLists[int](nil, [][]int{}) || !EqualArrayLists[int](nil, nil) {

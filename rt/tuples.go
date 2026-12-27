@@ -46,12 +46,19 @@ type entryParts interface{ entry() (any, any) }
 
 func (e Entry[K, V]) entry() (any, any) { return component(e.Key), component(e.Value) }
 
+// ofEntry is the entry e of other type arguments as an Entry[K, V]: Kotlin's Map.Entry<out K, out V> is covariant (Widen).
+func (Entry[K, V]) ofEntry(e entryParts) any {
+	key, value := e.entry()
+	return Entry[K, V]{Key: Widen[K](key), Value: Widen[V](value)}
+}
+
 // HashCode is Kotlin's `key.hashCode() xor value.hashCode()`.
 func (e Entry[K, V]) HashCode() int {
 	return HashCode(component(e.Key)) ^ HashCode(component(e.Value))
 }
 
-// EntrySet is `map.entries` as a whole value (P-481): the entries are a list for the generated code, and equal to another EntrySet as Kotlin's Set of entries is, in any order.
+// EntrySet is `map.entries` as a whole value (P-481), also a Collection of entries (P-767): a list for the generated code, and equal to another EntrySet as Kotlin's Set of entries is,
+// in any order.
 type EntrySet[K, V any] []Entry[K, V]
 
 // Equals is Kotlin's `==` of the entries of two maps: the maps have equal keys with equal values.
@@ -80,6 +87,21 @@ func (s EntrySet[K, V]) Equals(other any) bool {
 		}
 	}
 	return true
+}
+
+// Iterator makes the entries an Iterable that is still equal to the entries of another map.
+func (s EntrySet[K, V]) Iterator() Iterator[Entry[K, V]] {
+	return SliceIterable[Entry[K, V]](s).Iterator()
+}
+
+// list and ofList are what Widen makes of an element: the entries of a map as a list of them, a list of entries as a Collection.
+func (s EntrySet[K, V]) list() any { return []Entry[K, V](s) }
+
+func (s EntrySet[K, V]) ofList(xs any) any {
+	if es, ok := xs.([]Entry[K, V]); ok {
+		return EntrySet[K, V](es)
+	}
+	return nil
 }
 
 // hashed is the entries by their keys.
@@ -271,6 +293,21 @@ func Widen[T any](v any) T {
 		p := reflect.New(box.Elem())
 		p.Elem().Set(reflect.ValueOf(v))
 		return p.Interface().(T)
+	}
+	if e, ok := v.(entryParts); ok {
+		if w, ok := any(zero).(interface{ ofEntry(e entryParts) any }); ok {
+			return w.ofEntry(e).(T)
+		}
+	}
+	if s, ok := v.(interface{ list() any }); ok {
+		if t, ok := s.list().(T); ok {
+			return t
+		}
+	}
+	if s, ok := any(zero).(interface{ ofList(any) any }); ok {
+		if t, ok := s.ofList(v).(T); ok {
+			return t
+		}
 	}
 	return v.(T) // no conversion of Kotlin: the panic of the type assertion
 }

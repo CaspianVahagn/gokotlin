@@ -30,6 +30,13 @@ The same with a class that implements `Iterator<Sq>` as an `Iterator<Shape>`. Wi
 - out: the entry set of a map (P-767)
 
 ## Acceptance criteria
-- [ ] The functions above give the results of JVM Kotlin, also for `add`, `m[k] = v` and `listOf<Iterable<Shape>>(bag)`; a golden holds them
-- [ ] The copy in the messages of `mapText` (`IrToGo.kt`) is the plain `{ it }` again; goldens and dialect text follow
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] The functions above give the results of JVM Kotlin, also for `add`, `m[k] = v` and `listOf<Iterable<Shape>>(bag)`; a golden holds them
+- [x] The copy in the messages of `mapText` (`IrToGo.kt`) is the plain `{ it }` again; goldens and dialect text follow
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `intrinsicArg` converted a list of enumerated cases; it now passes every value whose Go type is not the one of the element, key or value through `exprAs`, the conversion of variables (`elementConverts`, `elementsConvert`). The same for the entries of a map literal and for `x!!` in an inlined function (`ReturnableBlocks`). The components of a tuple literal are converted one by one. Checked with 14 kinds of elements at about 95 places that store one (`map` and its relatives, `add`, `m[k] = v`, `getOrPut`, literals, spreads, `buildList` / `buildMap`, `groupBy`, `zip`, `runCatching`, `ArrayDeque`, `yield`, channels, flows ...). Goldens `element_conversions`, `widening_copies` (the copies are the plain `{ it }`).
+- Deviations from ticket/spec: none. A `Pair<T, List<T>>` as a `Pair<T, Iterable<T>>`, which panicked at run time, is a diagnostic.
+- Findings: P-771 (a `val` that takes over the result variable of an inlined call).
+- Verification: the program of the ticket and the probes against JVM Kotlin, normal and `--prod`; 372 affected golden cases, 165 of them also with `--prod`; unit tests of backend, driver and frontend-bridge; `checkStdlib`; `launcherSync` (no change in `gokt/`). Not run: the full suites, e2e, benchmarks (gate, P-754).

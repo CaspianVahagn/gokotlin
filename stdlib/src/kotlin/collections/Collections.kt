@@ -125,10 +125,11 @@ public interface Map<K, out V> : MapLike<K, V> {
 
     /**
      * The entries as a new list (a copy, not a view), in the unspecified order of the map. Kotlin has a `Set` here: an entry is a Go struct that holds
-     * a value of any type, so it cannot be a map key; `for ((k, v) in m.entries)`, `map`, `filter`, `sortedBy` work the same on the list.
+     * a value of any type, so it cannot be a map key; `for ((k, v) in m.entries)`, `map`, `filter`, `sortedBy` work the same on the list. `==` and `hashCode()`
+     * are those of a set ([EntrySet]).
      */
     @get:GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Entries(\$0)")
-    public override val entries: List<Entry<K, V>>
+    public override val entries: EntrySet<Entry<K, V>>
 
     // The Go struct value `rt.Entry[K, V]` (S2-08): only the lambdas of `Map.filter` / `mapValues` / `mapKeys` receive one; a `for` loop has none.
     public interface Entry<out K, out V> {
@@ -145,6 +146,12 @@ public interface Map<K, out V> : MapLike<K, V> {
         public operator fun component2(): V
     }
 }
+
+/**
+ * The type of [Map.entries] (P-767): a list that has `==` and `hashCode()` of Kotlin's `Set` of entries, in any order. The Go type is `rt.EntrySet[K, V]`, also as a type argument
+ * (`Box(m.entries)`) and where a `Collection<Map.Entry<K, V>>` is declared; where a `List` is declared it is a list.
+ */
+public interface EntrySet<out E> : List<E>
 
 /** The Go struct value `rt.IndexedValue[T]` (P-129): what `xs.withIndex()` of a list yields to `map { }` / `filter { }`. */
 public class IndexedValue<out T> private constructor() {

@@ -150,7 +150,7 @@ object EmptyVarargs {
 
     internal val RANGE_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
 
-    private val READ_ONLY_LISTS = setOf("kotlin.collections.List", "kotlin.collections.Collection", "kotlin.collections.Iterable")
+    private val READ_ONLY_LISTS = setOf("kotlin.collections.List", "kotlin.collections.EntrySet", "kotlin.collections.Collection", "kotlin.collections.Iterable")
 
     private val SCALARS = setOf(
         "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte", "kotlin.Double", "kotlin.Float", "kotlin.Char", "kotlin.Boolean", "kotlin.String", "kotlin.Unit",

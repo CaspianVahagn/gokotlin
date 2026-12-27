@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
@@ -677,6 +678,15 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         override fun visitGetValue(expression: IrGetValue): IrExpression {
             val o = expression.symbol.owner
             if (o is IrVariable && retyped.containsKey(o)) expression.type = o.type
+            return expression
+        }
+
+        /** P-768: `element!!` of a retyped variable is of its type too: the `List<Int>` that `listOfNotNull<Iterable<Int>>(xs)` stores is converted there. */
+        override fun visitCall(expression: IrCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            val read = expression.arguments.singleOrNull() as? IrGetValue ?: return expression
+            if (isNotNullCheck(expression) && (read.symbol.owner as? IrVariable)?.let(retyped::containsKey) == true)
+                IterableSources.narrowed(expression.type, read.type.makeNotNull())?.let { expression.type = it }
             return expression
         }
 
@@ -1470,6 +1480,17 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             return expression
         }
 
+        /** P-768: the same for `x!!` of a parameter `x: Iterable<Shape>?` that was given a `Bag`, or of a `Pair<Shape, Int>?` that was given a `Pair<T, Int>`. */
+        override fun visitCall(expression: IrCall): IrExpression {
+            val replaced = isNotNullCheck(expression) && (expression.arguments.singleOrNull() as? IrGetValue)?.symbol == symbol
+            expression.transformChildrenVoid(this)
+            if (!replaced) return expression
+            val given = expression.arguments[0]!!.type
+            val target = expression.type.classOrNull ?: return expression
+            if (given.classOrNull != null && !given.isNothing() && !given.isNullableNothing() && given.isSubtypeOfClass(target)) expression.type = given.makeNotNull()
+            return expression
+        }
+
         override fun visitGetValue(expression: IrGetValue): IrExpression {
             if (expression.symbol != symbol) return expression
             val s = expression.startOffset; val e = expression.endOffset
@@ -1756,3 +1777,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         return IrBlockImpl(s, e, plainType, null, out)
     }
 }
+
+/** `x!!` */
+private fun isNotNullCheck(c: IrCall): Boolean =
+    c.symbol.owner.let { f -> f.name.asString() == "CHECK_NOT_NULL" && (f.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir" }

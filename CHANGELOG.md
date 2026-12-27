@@ -11,14 +11,22 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - **Breaking** (P-756): a generic declaration that uses its `T` as a map key or set element is also reported for `T` = `MutableList<..>`, which compared pointers (**silently wrong**: two equal lists were two elements), and for a `Set`, a `Map`, an array, a function, a `Sequence` or a `Comparator`, which were an internal error. The message names a way out for each.
 - P-764: a map of another Go type is reported with its full types and the copy to write (`a Map<String, Int> as Map<String, Int?> (... copy it with ...)`; was `a map of kotlin.collections.Map as kotlin.collections.Map`), and a function type is written `() -> Int` in messages, not `Function0<Int>`.
 
-### New (P-770)
-
-- `AutoCloseable { }`, the function of the Kotlin stdlib that makes an `AutoCloseable` from a lambda (was unsupported).
-
-### Changed (P-769, P-770)
+### Changed
 
 - The `unsupported` messages name types and members as Kotlin writes them (`IntRange?`, `` `Reader.toString()` ``, `` `==` / `!=` of `IntArray` and `IntArray` ``; was `kotlin.ranges.IntRange?`, `operator EQEQ on kotlin.IntArray`, `Call (origin ...)`), and carry no ticket or ADR numbers. No program is newly accepted or refused by this.
 - P-770: a data class with a function, `Comparator` or `AutoCloseable` property was and is unsupported; the message is now at the property and names a way out (was `Comparator.hashCode has no Go mapping` at the start of the line).
+- **Breaking** (P-767): `m.entries` has a type of its own, `EntrySet<Map.Entry<K, V>>` (a `List`, was `List<Map.Entry<K, V>>`). `var es = m.entries; es = es.filter { .. }` is a type error, as on the JVM. In the Go API of a library, a result or property inferred from `m.entries`, or declared `Collection<Map.Entry<K, V>>`, is an `rt.EntrySet[K, V]` (was `[]rt.Entry[K, V]`; Go assigns one to the other). A list of entries given as a `Collection<Map.Entry<K, V>>` is compared there as a set, in any order and never equal to a `List`: declare `List<Map.Entry<K, V>>` where it is compared.
+
+### New
+
+- `AutoCloseable { }`, the function of the Kotlin stdlib that makes an `AutoCloseable` from a lambda (was unsupported).
+
+### Fixed
+
+- P-767 (**silently wrong**): the entries of two maps (`m.entries`) were compared in the random order of Go's map, so `==`, `hashCode()` and `contains` gave the wrong answer in most runs, where they were held as a `Collection` or `Iterable` of `Map.Entry`, returned from a function, kept in a property, or put into a list, a pair or a map. They are equal in any order there too. A list of entries was equal to the entries in the runs where both had one order; it never is.
+- P-767: `listOf(Key(m.entries), Key(m.entries))` with a generic class `Key` was an internal error. An entry given with a wider value type (`Map.Entry<String, Sq>` as `Map.Entry<String, Shape>`) was one too.
+- P-768: an element that needs a conversion is stored converted, as a variable of that type is: a list or a class of the program as an `Iterable`, a class as an `Iterator` of other elements, a `Pair` or `Triple` with a type parameter, in `map`, `add`, `m[k] = v`, `listOf<Iterable<Shape>>(bag)`, `getOrPut`, `buildList`, `yield`, a channel's `send` and the other functions that store one. Each was an internal error. The copy in the messages is the plain `` `xs.map<Bag, Iterable<Shape>> { it }` ``.
+- P-768: a `Pair<T, List<T>>` given as a `Pair<T, Iterable<T>>` in a generic function panicked at run time; it is the diagnostic that `Pair<Int, List<Int>>` has.
 
 ### Fixed (P-765, P-766)
 
@@ -869,6 +877,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q932 (P-198e) | A gokotlin library sees only the libraries its own `gokt.yaml` lists (transitively) and not their `internal` declarations: a library that used a library it did not list (it only built inside an app that also listed that library) or another library's `internal` is an error now (`unresolved reference`, `... is internal in the dependency path: ...`). No implicit dependencies on the app's other libraries | 2026-12-19 (owner) | by design, as Kotlin's module rules: a library builds the same in every app, and its cache entry depends only on what it lists. Breaking for such libraries; accepted in alpha (the project has no outside users yet) | ADR-0045 "Amended in P-198e" (Library-to-library), `docs/dialect.md` |
 | `by lazy` of a local | `val x by lazy { }` inside a function is refused (`unsupported: LocalDelegatedProperty`) | 2026-12-24 (owner) | small gap: `val x = lazy { }` and `x.value` do the same; class, object and top-level properties are supported | `docs/dialect.md` (Delegation and `lazy`), docs site guide/classes |
 | P-486, Q1221: arrays in an `Any` | An array in an `Any`, a `Pair`, a value of a type parameter or a list inside a list is compared by its elements and equals a `List` of the same elements (JVM: identity): `(intArrayOf(1) as Any) == intArrayOf(1)` is true. So two arrays with the same content are one element of a `linkedSetOf<Any>()` or one key of a `linkedMapOf<Any, V>()`, and `in` on a `List<Any>` finds the other one (P-757) | 2026-12-24 (owner) | arrays and lists are both Go slices; a Go type of its own for arrays in an `any` would change what Go functions with an `any` parameter receive. Where the static type names the array it is identity (P-481) | `docs/dialect.md` (Equality, Arrays), docs site guide/collections, reference/not-supported, decisions/equality |
+| P-767, Q1475: lists of map entries | A list of entries declared as `Collection<Map.Entry<K, V>>` is compared as a set: in any order, and never equal to a `List` (JVM: in order) | 2026-12-27 (owner) | the Go type is `rt.EntrySet`, shared with `m.entries`, whose equality was random before; declare `List<Map.Entry<K, V>>` where a list of entries is compared | `docs/dialect.md` (Sets, entries), ADR-0021, docs site `guide/collections` |
 | P-631 | `maxBy`, `minBy` and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same, only a selector with a side effect shows it | 2026-12-26 | by design: one loop without a special case in the Go of every call | `docs/dialect.md`, "Empty collections" |
 | GG-012 (gokt-gg) | `sin`, `cos`, `tan`, `acos`, `atan2`, `exp`, `ln`, `pow`, `hypot` differ from Kotlin/JVM in the last digit | 2026-12-26 (P-645) | by design: they are Go's `math`, another library than the JVM's; Kotlin does not promise the digits, and computing them as the JVM does would mean shipping its library in `rt` | `docs/dialect.md`, kotlin.math |
 

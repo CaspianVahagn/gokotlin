@@ -244,7 +244,7 @@ func main() {
 		_t4 = rt.Ptr(len(n))
 	}
 //line linked_map_entry_loop.kt:76:33
-	var _t5 []rt.Entry[string, int]
+	var _t5 rt.EntrySet[string, int]
 //line linked_map_entry_loop.kt:76:33
 	if n != nil {
 //line linked_map_entry_loop.kt:76:33
