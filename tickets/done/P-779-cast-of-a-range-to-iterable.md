@@ -27,8 +27,8 @@ fun main() {
 - out: other casts of ranges
 
 ## Acceptance criteria
-- [ ] The program prints what JVM Kotlin prints, normal and `--prod`, or the diagnostic names a way out that was run
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] The program prints what JVM Kotlin prints, normal and `--prod`, or the diagnostic names a way out that was run
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
 - Date: 2026-12-27
