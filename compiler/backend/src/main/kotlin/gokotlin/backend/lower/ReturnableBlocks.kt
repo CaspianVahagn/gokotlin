@@ -254,7 +254,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         Transformer().let { fn.body!!.transformChildrenVoid(it) }
         IterableSources.SizeHints().let { fn.body!!.transformChildrenVoid(it) }
         // a copy that no [collapse] replaced by its argument would leave `&_t1`: never silently (none is known; the argument containers and inlined bodies are all collapsed)
-        for ((_, at) in locations) report(at, "`ptr` of a parameter of an inline function takes the address of a copy of the argument; call `ptr` at the call site (P-309)")
+        for ((_, at) in locations) report(at, "`ptr` of a parameter of an inline function takes the address of a copy of the argument; call `ptr` at the call site")
     }
 
     // ------------------------------------------------------------ 1 + 2: positions and names

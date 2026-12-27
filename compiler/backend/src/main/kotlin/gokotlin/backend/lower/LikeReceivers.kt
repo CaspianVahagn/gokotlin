@@ -161,6 +161,6 @@ internal class LikeReceivers(private val inlined: (IrFunctionSymbol) -> IrFuncti
         private val WIDER = FqName("gokotlin.internal.WiderElement")
         private val LIKE_NAMES = setOf("MapLike", "MutableMapLike", "SetLike", "MutableSetLike", "LinkedCollection")
         val LIKE: Set<String> = LIKE_NAMES.map { "kotlin.collections.$it" }.toSet()
-        private val CONCRETE = setOf("Map", "MutableMap", "LinkedHashMap", "Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues").map { "kotlin.collections.$it" }.toSet()
+        private val CONCRETE = setOf("Map", "MutableMap", "LinkedHashMap", "Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues", "LinkedEntries").map { "kotlin.collections.$it" }.toSet()
     }
 }

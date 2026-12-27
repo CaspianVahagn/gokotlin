@@ -187,7 +187,7 @@ class DefaultArgsLowering : GoktLowering {
                     return call
                 }
                 ownCapture(default)?.let { name ->
-                    report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default is an anonymous object that shares the variable `$name` of the default: pass the argument, or let the default call a function that makes the object (P-581)")
+                    report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default is an anonymous object that shares the variable `$name` of the default: pass the argument, or let the default call a function that makes the object")
                     return call
                 }
                 if (crossPackage && helpers.hidden(decl, i)) {

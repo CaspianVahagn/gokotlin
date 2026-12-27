@@ -203,7 +203,7 @@ class ExpressionLoweringTest {
         val zero = diagnostics(dir, "private fun f() {\n    for (i in 0..10 step 0) println(i)\n}\n")
         assertTrue(zero.any { "step must be positive" in it }, zero.toString())
         val range = diagnostics(dir, "private fun f(r: IntRange) {\n    for (i in r) println(i)\n}\n")
-        assertTrue(range.any { "for loop over kotlin.ranges.IntRange" in it }, range.toString())
+        assertTrue(range.any { "for loop over IntRange" in it }, range.toString())
     }
 
     @Test
@@ -276,7 +276,7 @@ class ExpressionLoweringTest {
         val nonLocal = Driver.compile(listOf(src), dir.resolve("nl-out"), dir)
         assertTrue(nonLocal.ok, nonLocal.diagnostics.toString())
         val generic = diagnostics(dir, "private fun f() {\n    fun <T> id(x: T) = x\n    println(1)\n}\n")
-        assertTrue(generic.any { "d.kt:2:" in it && "S3-13" in it }, generic.toString())
+        assertTrue(generic.any { "d.kt:2:" in it && "generic lambda or local function" in it }, generic.toString())
         // a lambda with a receiver is supported since S3-15 (golden dsl_builder)
         val withReceiver = dir.resolve("rcv.kt")
         Files.writeString(withReceiver, "private fun f() {\n    val g: Int.() -> Int = { this + 1 }\n    println(g(1))\n}\n")

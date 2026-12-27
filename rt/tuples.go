@@ -61,15 +61,22 @@ func (e Entry[K, V]) HashCode() int {
 // in any order.
 type EntrySet[K, V any] []Entry[K, V]
 
-// Equals is Kotlin's `==` of the entries of two maps: the maps have equal keys with equal values.
+// Equals is Kotlin's `==` of two sets of entries: the same entries, in any order.
 func (s EntrySet[K, V]) Equals(other any) bool {
-	o, ok := other.(interface{ hashed() *HashMap[any, any] })
-	if !ok {
+	o, ok := other.(entrySet)
+	if !ok || o.size() != len(s) {
 		return false
 	}
 	m := o.hashed()
-	if m.Len() != len(s) {
-		return false
+	// a key twice, with two values (`m.entries + n.entries`): the entries as a whole decide
+	if m.Len() != len(s) || s.hashed().Len() != len(s) {
+		all := o.whole()
+		for _, e := range s {
+			if !all.Has(anyEntry(e)) {
+				return false
+			}
+		}
+		return true
 	}
 	if equalsForNull { // the keys of other are asked, and the values of s, as on the JVM (P-712)
 		mine := s.hashed()
@@ -102,6 +109,66 @@ func (s EntrySet[K, V]) ofList(xs any) any {
 		return EntrySet[K, V](es)
 	}
 	return nil
+}
+
+// entrySet is what an [EntrySet] of any type arguments tells another one.
+type entrySet interface {
+	size() int
+	hashed() *HashMap[any, any]
+	whole() *HashMap[any, struct{}]
+}
+
+func (s EntrySet[K, V]) size() int { return len(s) }
+
+// anyEntry is e with the type arguments that every entry set can hold.
+func anyEntry[K, V any](e Entry[K, V]) Entry[any, any] {
+	key, value := e.entry()
+	return Entry[any, any]{Key: key, Value: value}
+}
+
+// whole is the entries as they are, each by its key and value.
+func (s EntrySet[K, V]) whole() *HashMap[any, struct{}] {
+	m := HashMapOf[any, struct{}]()
+	for _, e := range s {
+		m.Put(anyEntry(e), struct{}{})
+	}
+	return m
+}
+
+// EntriesPlus is Kotlin's `plus` and `union` of a set of entries: the entries of s and then those of add, each once, equal by key and value.
+func EntriesPlus[K, V any](s EntrySet[K, V], add ...Entry[K, V]) EntrySet[K, V] {
+	seen := HashMapOf[any, struct{}]()
+	result := make(EntrySet[K, V], 0, len(s)+len(add))
+	for _, entries := range [2][]Entry[K, V]{s, add} {
+		for _, e := range entries {
+			if w := anyEntry(e); !seen.Has(w) {
+				seen.Put(w, struct{}{})
+				result = append(result, e)
+			}
+		}
+	}
+	return result
+}
+
+// EntriesMinus is Kotlin's `minus` and `subtract` of a set of entries: those of s that are not in remove.
+func EntriesMinus[K, V any](s EntrySet[K, V], remove ...Entry[K, V]) EntrySet[K, V] {
+	return keepEntries(s, remove, false)
+}
+
+// EntriesIntersect is Kotlin's `intersect` of a set of entries: those of s that are in other as well.
+func EntriesIntersect[K, V any](s EntrySet[K, V], other ...Entry[K, V]) EntrySet[K, V] {
+	return keepEntries(s, other, true)
+}
+
+func keepEntries[K, V any](s EntrySet[K, V], other []Entry[K, V], in bool) EntrySet[K, V] {
+	all := EntrySet[K, V](other).whole()
+	result := make(EntrySet[K, V], 0, len(s))
+	for _, e := range s {
+		if all.Has(anyEntry(e)) == in {
+			result = append(result, e)
+		}
+	}
+	return result
 }
 
 // hashed is the entries by their keys.

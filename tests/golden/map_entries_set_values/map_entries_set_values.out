@@ -1,0 +1,44 @@
+list plus [a=[1], b=[2], b=[3]]3
+list self [a=[1], b=[2]]2
+list minus [b=[2]]1
+list and [a=[1]]1
+list eq truefalse
+data plus [a=D(x=1), b=D(x=2), b=D(x=3)]3
+data self [a=D(x=1), b=D(x=2)]2
+data minus [b=D(x=2)]1
+data and [a=D(x=1)]1
+data eq truefalse
+[D(x=1)=1, D(x=1)=2]2[D(x=1)=1]1
+nan plus [a=NaN, b=-0.0, b=0.0]3
+nan self [a=NaN, b=0.0]2
+nan minus [b=0.0]1
+nan and [a=NaN]1
+nan eq truefalse
+null plus [a=null, b=2, b=null]3
+null self [a=null, b=2]2
+null minus [b=2]1
+null and [a=null]1
+null eq truefalse
+empty plus []0
+empty self []0
+empty minus []0
+empty and []0
+empty eq truetrue
+emptyL plus [1=1]1
+emptyL self [1=1]1
+emptyL minus [1=1]1
+emptyL and []0
+emptyL eq truetrue
+ident plus [a=1]1
+ident self [a=1]1
+ident minus []0
+ident and [a=1]1
+ident eq truetrue
+[z, a]
+[z1, a2, z5]
+0
+[a=[1]]
+7
+true
+a1
+a

@@ -508,7 +508,7 @@ object TypeMapper {
         // P-480 (Q571): the `U?` of a generic declaration is an `rt.Opt[U]`, which has no members, so it is no Go type argument of a `T` with a bound
         if (isOpt(arg) && tp.superTypes.any { it.classFqName?.asString().let { fq -> fq != null && fq != "kotlin.Any" && fq != "kotlin.Number" } }) {
             val name = ownerName(owner)
-            return "`${tp.name}` of `$name` is `${describe(arg)}` here, and its bound is `${typeText(tp.superTypes.first())}`: a value of `${describe(arg)}` that may be null does not have the members of the bound. " +
+            return "`${tp.name}` of `$name` is `${typeText(arg)}` here, and its bound is `${typeText(tp.superTypes.first())}`: a value of `${typeText(arg)}` that may be null does not have the members of the bound. " +
                 "Test it for null first (`if (x != null) $name(x)`)"
         }
         val use = nullableTexts(owner)[owner.typeParameters.indexOf(tp)] ?: return null
@@ -531,7 +531,7 @@ object TypeMapper {
         val other = if (open) null else uncomparedKey(arg)
         if (!open && other == null && (!isException(arg) || arg.isMarkedNullable())) return null
         if (owner.typeParameters.indexOf(tp) !in keyUses(owner)) return null
-        val type = if (other != null) typeText(arg) else describe(arg).removePrefix("kotlin.").let { if (isComparable(arg)) it.replaceFirst("Comparable", "Comparable<*>") else it }
+        val type = if (other == null && isComparable(arg)) "Comparable<*>" + (if (arg.isMarkedNullable()) "?" else "") else typeText(arg)
         val uses = keyUse(owner, tp, type)
         val list = KEEP_IN_LIST
         val any = if (arg.isMarkedNullable()) "Any?" else "Any"
@@ -575,11 +575,13 @@ object TypeMapper {
         }
     }
 
-    /** [t] as Kotlin writes it, with its type arguments: `Set<Sq>`, `List<Int?>?`, `(Int) -> String`. */
-    fun typeText(t: IrType): String {
+    /** [t] as Kotlin writes it, with its type arguments: `Set<Sq>`, `List<Int?>?`, `(Int) -> String`; `in` / `out` of the arguments only with [variance]. */
+    fun typeText(t: IrType, variance: Boolean = false): String {
         val s = t as? IrSimpleType ?: return describe(t)
-        val name = if (isEntry(s)) "Map.Entry" else s.classOrNull?.takeIf { it.isBound }?.owner?.name?.asString() ?: return describe(t)
-        val args = s.arguments.map { (it as? IrTypeProjection)?.type?.let(::typeText) ?: "*" }
+        val cls = s.classOrNull?.takeIf { it.isBound }?.owner ?: return describe(t)
+        // a nested class as the program has to name it, `Outer.Inner`
+        val name = if (isEntry(s)) "Map.Entry" else generateSequence(cls) { it.parent as? IrClass }.toList().asReversed().joinToString(".") { it.name.asString() }
+        val args = s.arguments.map { a -> (a as? IrTypeProjection)?.let { (if (!variance || it.variance == Variance.INVARIANT) "" else "${it.variance.label} ") + typeText(it.type, variance) } ?: "*" }
         if (FuncTypes.isFunctionType(s) && args.isNotEmpty()) {
             val f = (if (FuncTypes.isSuspendType(s)) "suspend " else "") + args.dropLast(1).joinToString(", ", "(", ")") + " -> " + args.last()
             return if (s.isMarkedNullable()) "($f)?" else f
@@ -1484,7 +1486,7 @@ object TypeMapper {
     private val LINKED = setOf("LinkedHashMap", LINKED_SET)
     /** What the bodies of the stdlib are declared for (`MapLike`), which has no Go type; Kotlin infers it for `if (c) mutableMapOf() else linkedMapOf()`. */
     private val LIKE = setOf("MapLike", "MutableMapLike", "SetLike", "MutableSetLike")
-    private val LINKED_VIEWS = setOf("LinkedKeys", "LinkedValues")
+    private val LINKED_VIEWS = setOf("LinkedKeys", "LinkedValues", "LinkedEntries")
 
     /** The key types of a Go `map` that keep Kotlin's `equals` (Q11): primitives that compare by value, and `String`. `Float`/`Double` differ for NaN and `-0.0`. */
     private val KEY_TYPES: Set<String> = linkedSetOf(
@@ -1687,11 +1689,11 @@ object TypeMapper {
         val fq = fqName(type) ?: return null
         if (!fq.startsWith(COLLECTIONS)) return null
         val name = fq.removePrefix(COLLECTIONS)
-        if (name in LIKE) return "${describe(type)}: a ${name.removePrefix("Mutable").removeSuffix("Like")} and a LinkedHash${name.removePrefix("Mutable").removeSuffix("Like")} have no common Go type (ADR-0060): " +
+        if (name in LIKE) return "${typeText(type)}: a ${name.removePrefix("Mutable").removeSuffix("Like")} and a LinkedHash${name.removePrefix("Mutable").removeSuffix("Like")} have no common Go type: " +
             "copy one of them, with `${if (name.endsWith("MapLike")) "toMutableMap()` or `LinkedHashMap(m)" else "toMutableSet()` or `LinkedHashSet(s)"}`"
-        if (name == "LinkedCollection") return "${describe(type)}: it is only the receiver of functions of the stdlib: write the type itself, or an Iterable"
+        if (name == "LinkedCollection") return "${typeText(type)}: it is only the receiver of functions of the stdlib: write the type itself, or an Iterable"
         if (name in LINKED) return ((type as IrSimpleType).arguments.firstOrNull() as? IrTypeProjection)?.type?.let { k ->
-            linkedKeyProblem(k)?.let { "${if (name == LINKED_SET) "set element" else "map key"} type ${describe(k)}: $it" }
+            linkedKeyProblem(k)?.let { "${if (name == LINKED_SET) "set element" else "map key"} type ${typeText(k)}: $it" }
         }
         if (name !in MAP_TYPES && name !in SET_TYPES) return null
         val key = ((type as IrSimpleType).arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
@@ -1709,7 +1711,7 @@ object TypeMapper {
         if (isHashKey(key)) return null // stored by hashCode / equals (P-25)
         val what = if (name in SET_TYPES) "set element" else "map key"
         val goKey = goClass(key) != null && !key.isMarkedNullable()
-        val alternatives = if (goKey) "use a defined Go integer, string or bool type, or a value that names the key (its text, a number, a data class of them)" else "use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key (P-18, ADR-0024)"
+        val alternatives = if (goKey) "use a defined Go integer, string or bool type, or a value that names the key (its text, a number, a data class of them)" else "use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key"
         val c = (key as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner
         val why = when {
             key.isMarkedNullable() -> "a nullable key is a Go pointer, which Go compares by address"
@@ -1722,7 +1724,7 @@ object TypeMapper {
             isMutableList(key) || isSliceView(key) || isSet(key) || isCollection(key) -> "a collection compares by structure in Kotlin, by identity or not at all in Go"
             else -> "only primitive integers, Char, Boolean, String, enums, value classes, data classes of such fields and plain classes (identity) keep Kotlin's equals as a Go map key"
         }
-        return "$what type ${describe(key)}: $why; $alternatives"
+        return "$what type ${typeText(key)}: $why; $alternatives"
     }
 
     /** P-540: why the Go class [c], the type [key], is no key of a Go map in Kotlin. */

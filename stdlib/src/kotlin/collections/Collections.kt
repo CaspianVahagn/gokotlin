@@ -153,6 +153,98 @@ public interface Map<K, out V> : MapLike<K, V> {
  */
 public interface EntrySet<out E> : List<E>
 
+// P-772: what Kotlin declares for a `Set`, and what gives a set of any `Iterable`, gives the set here as well: equal entries (by key and value) once. Every argument type
+// that a list has a form of has one here too, or a call would be ambiguous.
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesPlus($0, $1)")
+public operator fun <E> EntrySet<E>.plus(element: E): EntrySet<E>
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesPlus($0, $1...)")
+public operator fun <E> EntrySet<E>.plus(elements: List<E>): EntrySet<E>
+
+public inline operator fun <E> EntrySet<E>.plus(elements: Iterable<E>): EntrySet<E> = plus(elements.toList())
+
+public inline operator fun <E> EntrySet<E>.plus(elements: Set<E>): EntrySet<E> = plus(elements.toList())
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesPlus($0, $1...)")
+public operator fun <E> EntrySet<E>.plus(elements: Array<out E>): EntrySet<E>
+
+public inline operator fun <E> EntrySet<E>.plus(elements: kotlin.sequences.Sequence<E>): EntrySet<E> = plus(elements.toList())
+
+public inline fun <E> EntrySet<E>.plusElement(element: E): EntrySet<E> = plus(element)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesMinus($0, $1)")
+public operator fun <E> EntrySet<E>.minus(element: E): EntrySet<E>
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesMinus($0, $1...)")
+public operator fun <E> EntrySet<E>.minus(elements: List<E>): EntrySet<E>
+
+public inline operator fun <E> EntrySet<E>.minus(elements: Iterable<E>): EntrySet<E> = minus(elements.toList())
+
+public inline operator fun <E> EntrySet<E>.minus(elements: Set<E>): EntrySet<E> = minus(elements.toList())
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesMinus($0, $1...)")
+public operator fun <E> EntrySet<E>.minus(elements: Array<out E>): EntrySet<E>
+
+public inline operator fun <E> EntrySet<E>.minus(elements: kotlin.sequences.Sequence<E>): EntrySet<E> = minus(elements.toList())
+
+public inline fun <E> EntrySet<E>.minusElement(element: E): EntrySet<E> = minus(element)
+
+public inline infix fun <E> EntrySet<E>.union(other: Iterable<E>): EntrySet<E> = plus(other.toList())
+
+public inline infix fun <E> EntrySet<E>.subtract(other: Iterable<E>): EntrySet<E> = minus(other.toList())
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesIntersect($0, $1...)")
+@PublishedApi
+internal fun <E> EntrySet<E>.intersectList(other: List<E>): EntrySet<E>
+
+public inline infix fun <E> EntrySet<E>.intersect(other: Iterable<E>): EntrySet<E> = intersectList(other.toList())
+
+/** A set has each entry once. */
+public inline fun <E> EntrySet<E>.distinct(): List<E> = toList()
+
+public inline fun <E> LinkedEntries<E>.distinct(): List<E> = toList()
+
+/** The entries of a list as a set of them, each once. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EntriesPlus($0)")
+@PublishedApi
+internal fun <E> List<E>.entrySet(): EntrySet<E>
+
+// The same for the entries of a `LinkedHashMap`, in the order of the map.
+public inline operator fun <E> LinkedEntries<E>.plus(element: E): EntrySet<E> = toList().entrySet().plus(element)
+
+public inline operator fun <E> LinkedEntries<E>.plus(elements: List<E>): EntrySet<E> = toList().entrySet().plus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.plus(elements: Iterable<E>): EntrySet<E> = toList().entrySet().plus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.plus(elements: Set<E>): EntrySet<E> = toList().entrySet().plus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.plus(elements: Array<out E>): EntrySet<E> = toList().entrySet().plus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.plus(elements: kotlin.sequences.Sequence<E>): EntrySet<E> = toList().entrySet().plus(elements)
+
+public inline fun <E> LinkedEntries<E>.plusElement(element: E): EntrySet<E> = plus(element)
+
+public inline operator fun <E> LinkedEntries<E>.minus(element: E): EntrySet<E> = toList().entrySet().minus(element)
+
+public inline operator fun <E> LinkedEntries<E>.minus(elements: List<E>): EntrySet<E> = toList().entrySet().minus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.minus(elements: Iterable<E>): EntrySet<E> = toList().entrySet().minus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.minus(elements: Set<E>): EntrySet<E> = toList().entrySet().minus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.minus(elements: Array<out E>): EntrySet<E> = toList().entrySet().minus(elements)
+
+public inline operator fun <E> LinkedEntries<E>.minus(elements: kotlin.sequences.Sequence<E>): EntrySet<E> = toList().entrySet().minus(elements)
+
+public inline fun <E> LinkedEntries<E>.minusElement(element: E): EntrySet<E> = minus(element)
+
+public inline infix fun <E> LinkedEntries<E>.union(other: Iterable<E>): EntrySet<E> = toList().entrySet().union(other)
+
+public inline infix fun <E> LinkedEntries<E>.intersect(other: Iterable<E>): EntrySet<E> = toList().entrySet().intersect(other)
+
+public inline infix fun <E> LinkedEntries<E>.subtract(other: Iterable<E>): EntrySet<E> = toList().entrySet().subtract(other)
+
 /** The Go struct value `rt.IndexedValue[T]` (P-129): what `xs.withIndex()` of a list yields to `map { }` / `filter { }`. */
 public class IndexedValue<out T> private constructor() {
     @get:GoIntrinsic("\$0.Index")

@@ -79,7 +79,7 @@ public interface LinkedHashMap<K, V> : MutableMapLike<K, V> {
 
     /** The entries as a view; an entry is a copy of its key and value. */
     @get:GoIntrinsic("\$0.EntryView()")
-    public override val entries: LinkedValues<Map.Entry<K, V>>
+    public override val entries: LinkedEntries<Map.Entry<K, V>>
 
     @GoIntrinsic("\$0.Put(\$1, \$2)", statement = true)
     public override fun put(key: K, value: V): V?
@@ -160,6 +160,9 @@ public interface LinkedValues<E> : MutableIterable<E>, LinkedCollection<E> {
     @GoIntrinsic("\$0.Cursor()")
     public override operator fun iterator(): MutableIterator<E>
 }
+
+/** The type of [LinkedHashMap.entries]: in Kotlin a `Set`, so what gives a set of the entries of a map does here too ([EntrySet], P-772). */
+public interface LinkedEntries<E> : LinkedValues<E>
 
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.LinkedMapOf[\$T0, \$T1](\$0)")
 public fun <K, V> linkedMapOf(vararg pairs: Pair<K, V>): LinkedHashMap<K, V>

@@ -19,5 +19,12 @@ Two small gaps found by P-768 and its review.
 - out: casts that need a test at run time
 
 ## Acceptance criteria
-- [ ] Both give the result of JVM Kotlin, normal and `--prod`, vet clean; goldens hold them
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Both give the result of JVM Kotlin, normal and `--prod`, vet clean; goldens hold them
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note (2026-12-27)
+
+- A dropped `slices.Clone` of a sub-slice with plain bounds is no statement (`discarded` in `IrToGo.kt`): the unread window of `chunked` / `windowed`.
+- `as` / `as?` to a supertype by the declarations (class and type arguments by variance, `isUpcast`) that would be refused is now the conversion of `exprAs` (`staticUpcast`): operand once, `null as T` through `rt.NotNil*`, a variable of the cast is declared at its own type (`goValueType`). Casts that already compiled are unchanged.
+- Limits: what a variable of the type refuses is refused (a `Set` as a `Collection`); a range written as the operand (`(1..3) as Iterable<Int>`) stays a diagnostic of the range lowering (P-779).
+- Docs: `docs/dialect.md`, `CHANGELOG.md`. Goldens `chunked_unread_window`, `casts_supertype`, `casts_supertype_nullable` (outputs from JVM Kotlin, normal and `--prod` compared, vet clean).

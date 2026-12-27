@@ -125,7 +125,7 @@ class DriverTest {
             "src/l.kt:2:5: error: unsupported: local class Denied reads `k` of the enclosing function: move it to the top level or pass the values as constructor parameters",
             "src/l.kt:11:32: error: unsupported: local class L reads `k` of the enclosing function: move it to the top level or pass the values as constructor parameters",
             // an error of another construct stays
-            "src/l.kt:14:15: error: unsupported: inner class In (S3-06 follow-up: it needs an outer reference)",
+            "src/l.kt:14:15: error: unsupported: inner class In (it needs an outer reference)",
         ), r.diagnostics.filter { "error" in it }, r.diagnostics.toString())
     }
 

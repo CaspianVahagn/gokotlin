@@ -123,13 +123,13 @@ object MapKeys {
     private fun fieldProblem(t: IrType, visiting: MutableSet<IrClass>): String? {
         if (t.isMarkedNullable()) return "nullable (a nullable field is a Go pointer, which Go compares by address)"
         val fq = (t as? IrSimpleType)?.classFqName?.asString()
-        if (fq == "kotlin.Float" || fq == "kotlin.Double") return "a $fq (Go's == and Kotlin's equals differ for NaN and -0.0)"
+        if (fq == "kotlin.Float" || fq == "kotlin.Double") return "a ${fq.removePrefix("kotlin.")} (Go's == and Kotlin's equals differ for NaN and -0.0)"
         if (TypeMapper.isKeyPrimitive(t)) return null
-        val c = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return "${TypeMapper.describe(t)}, which has no value equality in Go"
+        val c = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return "${TypeMapper.typeText(t)}, which has no value equality in Go"
         if (c.kind == ClassKind.ENUM_CLASS) return null
         if (c.isValue) return if (TypeMapper.isValueKey(c)) null else "a value class over a type that is not a key type, or with its own equals"
         if (isDataClass(c)) return problem(c, visiting)?.let { "a data class that cannot be a key: $it" }
-        return "${TypeMapper.describe(t)}, which has no value equality in Go (a List, Set, Map or another class compares by identity or structure)"
+        return "${TypeMapper.typeText(t)}, which has no value equality in Go (a List, Set, Map or another class compares by identity or structure)"
     }
 
     /**

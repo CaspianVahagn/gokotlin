@@ -1,12 +1,12 @@
 linked_map_unsupported.kt:13:18: warning: Unchecked cast of 'Any' to 'LinkedHashMap<String, Int>'.
 linked_map_unsupported.kt:14:17: warning: Unchecked cast of 'LinkedHashMap<String, Int>' to 'LinkedHashSet<Int>'.
 linked_map_unsupported.kt:2:1: error: unsupported: Mine with a supertype that is not a class or interface of the user's code, or an exception of the standard library
-linked_map_unsupported.kt:3:7: error: unsupported: kotlin.collections.MapLike: a Map and a LinkedHashMap have no common Go type (ADR-0060): copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
-linked_map_unsupported.kt:3:36: error: unsupported: call to kotlin.collections.MapLike.<get-size> has no Go mapping
-linked_map_unsupported.kt:7:5: error: unsupported: kotlin.collections.MutableMapLike: a Map and a LinkedHashMap have no common Go type (ADR-0060): copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
-linked_map_unsupported.kt:8:15: error: unsupported: call to kotlin.collections.MutableMapLike.<get-size> has no Go mapping
-linked_map_unsupported.kt:9:5: error: unsupported: kotlin.collections.MapLike: a Map and a LinkedHashMap have no common Go type (ADR-0060): copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
+linked_map_unsupported.kt:3:7: error: unsupported: MapLike<String, Int>: a Map and a LinkedHashMap have no common Go type: copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
+linked_map_unsupported.kt:3:36: error: unsupported: `MapLike.size` has no Go mapping
+linked_map_unsupported.kt:7:5: error: unsupported: MutableMapLike<String, Int>: a Map and a LinkedHashMap have no common Go type: copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
+linked_map_unsupported.kt:8:15: error: unsupported: `MutableMapLike.size` has no Go mapping
+linked_map_unsupported.kt:9:5: error: unsupported: MapLike<String, Int>: a Map and a LinkedHashMap have no common Go type: copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
 linked_map_unsupported.kt:12:9: error: unsupported: `is LinkedHashMap<*, *>` of a value of type `Any`: a map has no type of its own at run time in Go. Declare the value with the type you need, or use a sealed interface for the kinds of value you expect
 linked_map_unsupported.kt:14:13: error: unsupported: `as? LinkedHashSet<Int>` of a value of type `LinkedHashMap<String, Int>`: a value of this type cannot be tested for or cast to another type at run time. Use it as the type it is declared with
 linked_map_unsupported.kt:15:9: error: unsupported: `is Map<*, *>` of a value of type `LinkedHashMap<String, Int>`: a value of this type cannot be tested for or cast to another type at run time. Use it as the type it is declared with
-linked_map_unsupported.kt:17:1: error: unsupported: kotlin.collections.MutableSetLike: a Set and a LinkedHashSet have no common Go type (ADR-0060): copy one of them, with `toMutableSet()` or `LinkedHashSet(s)`
+linked_map_unsupported.kt:17:1: error: unsupported: MutableSetLike<Int>: a Set and a LinkedHashSet have no common Go type: copy one of them, with `toMutableSet()` or `LinkedHashSet(s)`

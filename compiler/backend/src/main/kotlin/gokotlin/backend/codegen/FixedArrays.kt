@@ -441,7 +441,7 @@ class FixedArrays private constructor() {
             diagnostics.report(
                 GoktDiagnostic(
                     entry.name, entry.getLineNumber(at.startOffset) + 1, entry.getColumnNumber(at.startOffset) + 1,
-                    "index $i is outside the fixed-size array '${table.name}' (${table.size} elements, a Go array: ADR-0056); Kotlin would throw at run time, Go rejects the constant index",
+                    "index $i is outside the fixed-size array '${table.name}' (${table.size} elements, a Go array); Kotlin would throw at run time, Go rejects the constant index",
                 ),
             )
         }

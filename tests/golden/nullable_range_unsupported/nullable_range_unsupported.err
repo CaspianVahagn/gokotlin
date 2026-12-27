@@ -1,16 +1,16 @@
-nullable_range_unsupported.kt:3:5: error: unsupported: type kotlin.ranges.IntRange?
-nullable_range_unsupported.kt:3:17: error: unsupported: call to <get-indices> outside user code
-nullable_range_unsupported.kt:7:1: error: unsupported: type kotlin.ranges.IntRange?
-nullable_range_unsupported.kt:7:45: error: unsupported: call to <get-indices> outside user code
-nullable_range_unsupported.kt:9:45: error: unsupported: type kotlin.ranges.IntRange?
-nullable_range_unsupported.kt:9:45: error: unsupported: call to <get-indices> outside user code
-nullable_range_unsupported.kt:9:41: error: unsupported: operator EQEQ on kotlin.ranges.IntRange?, kotlin.Nothing?
-nullable_range_unsupported.kt:11:1: error: unsupported: type kotlin.collections.List
-nullable_range_unsupported.kt:11:41: error: unsupported: type kotlin.ranges.IntRange?
-nullable_range_unsupported.kt:11:41: error: unsupported: call to <get-indices> outside user code
-nullable_range_unsupported.kt:11:30: error: unsupported: @GoIntrinsic of listOf: no Go type for the result of listOf
-nullable_range_unsupported.kt:13:42: error: unsupported: type kotlin.ranges.IntRange?
-nullable_range_unsupported.kt:13:42: error: unsupported: call to <get-indices> outside user code
-nullable_range_unsupported.kt:13:38: error: unsupported: operator EQEQ on kotlin.ranges.IntRange?, kotlin.Nothing?
-nullable_range_unsupported.kt:15:50: error: unsupported: type kotlin.ranges.IntRange?
-nullable_range_unsupported.kt:15:61: error: unsupported: call to <get-indices> outside user code
+nullable_range_unsupported.kt:3:5: error: unsupported: type `IntRange?`: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)
+nullable_range_unsupported.kt:3:17: error: unsupported: `indices` has no Go form in this place
+nullable_range_unsupported.kt:7:1: error: unsupported: type `IntRange?`: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)
+nullable_range_unsupported.kt:7:45: error: unsupported: `indices` has no Go form in this place
+nullable_range_unsupported.kt:9:45: error: unsupported: type `IntRange?`: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)
+nullable_range_unsupported.kt:9:45: error: unsupported: `indices` has no Go form in this place
+nullable_range_unsupported.kt:9:41: error: unsupported: `== null` / `!= null` of `IntRange?`
+nullable_range_unsupported.kt:11:1: error: unsupported: type `List<IntRange?>`: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)
+nullable_range_unsupported.kt:11:41: error: unsupported: type `IntRange?`: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)
+nullable_range_unsupported.kt:11:41: error: unsupported: `indices` has no Go form in this place
+nullable_range_unsupported.kt:11:30: error: unsupported: in a call of `listOf`: no Go type for the result of listOf
+nullable_range_unsupported.kt:13:42: error: unsupported: type `IntRange?`: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)
+nullable_range_unsupported.kt:13:42: error: unsupported: `indices` has no Go form in this place
+nullable_range_unsupported.kt:13:38: error: unsupported: `== null` / `!= null` of `IntRange?`
+nullable_range_unsupported.kt:15:50: error: unsupported: type `IntRange?`: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)
+nullable_range_unsupported.kt:15:61: error: unsupported: `indices` has no Go form in this place

@@ -169,11 +169,11 @@ class GoCalls(private val host: ClassHost) {
             k++
             if (tp == null || t == null) { host.unsupported(c, "call of the generic Go declaration ${describe(callee, stub)} without the type argument ${tp?.name ?: token}"); return null }
             val go = host.goType(c, t) ?: return null
-            if (token == "*" && TypeMapper.isInterface(t)) { host.unsupported(c, "the type argument ${TypeMapper.describe(t)} of the generic Go declaration ${describe(callee, stub)}: the Go signature uses the type parameter ${tp.name} as `*${tp.name}`, a pointer to an interface value in Go, while Kotlin's `${TypeMapper.describe(t)}?` is the interface value itself (use a class or a number; Q403)"); return null }
+            if (token == "*" && TypeMapper.isInterface(t)) { host.unsupported(c, "the type argument ${TypeMapper.typeText(t)} of the generic Go declaration ${describe(callee, stub)}: the Go signature uses the type parameter ${tp.name} as `*${tp.name}`, a pointer to an interface value in Go, while Kotlin's `${TypeMapper.typeText(t)}?` is the interface value itself (use a class or a number)"); return null }
             val shaped = if (go is GoType.Pointer && TypeMapper.classOf(t) != null) {
                 when (token) {
                     "*" -> go.elem
-                    "!" -> { host.unsupported(c, "the type argument ${TypeMapper.describe(t)} of the generic Go declaration ${describe(callee, stub)}: the Go signature uses the type parameter ${tp.name} both as `*${tp.name}` and as a bare ${tp.name}, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)"); return null }
+                    "!" -> { host.unsupported(c, "the type argument ${TypeMapper.typeText(t)} of the generic Go declaration ${describe(callee, stub)}: the Go signature uses the type parameter ${tp.name} both as `*${tp.name}` and as a bare ${tp.name}, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface)"); return null }
                     else -> go
                 }
             } else go
@@ -354,10 +354,10 @@ class GoCalls(private val host: ClassHost) {
         for ((i, t) in (c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments.orEmpty().withIndex()) {
             val arg = (t as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: run { host.unsupported(c, "the zero value of the generic Go type ${cls.name} with a star projection"); return null }
             if (tokens.getOrNull(i) == "*" && TypeMapper.isInterface(arg)) {
-                host.unsupported(c, "the type argument ${TypeMapper.describe(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} as a pointer, a pointer to an interface value in Go, while Kotlin's `${TypeMapper.describe(arg)}?` is the interface value itself (use a class or a number; Q403)"); return null
+                host.unsupported(c, "the type argument ${TypeMapper.typeText(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} as a pointer, a pointer to an interface value in Go, while Kotlin's `${TypeMapper.typeText(arg)}?` is the interface value itself (use a class or a number)"); return null
             }
             if (tokens.getOrNull(i) == "!" && TypeMapper.classOf(arg) != null) {
-                host.unsupported(c, "the type argument ${TypeMapper.describe(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} both as a pointer and as a bare value, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)"); return null
+                host.unsupported(c, "the type argument ${TypeMapper.typeText(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} both as a pointer and as a bare value, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface)"); return null
             }
         }
         // P-158 (GK-019): a defined map type is `make(T)` (its zero value, a nil map, panics on a write), a defined slice type the empty `T{}`; Kotlin holds both as the Go value
@@ -612,7 +612,7 @@ class GoCalls(private val host: ClassHost) {
             if (index < 0 || tokens.getOrNull(index) != "!") continue
             val arg = subst[tp] ?: continue
             if (TypeMapper.classOf(arg) != null) {
-                host.unsupported(c, "call of the Go ${describe(callee, stub)} with the class ${TypeMapper.describe(arg)} as type argument: the Go type uses its type parameter ${owner.typeParameters[index].name} both as `*${owner.typeParameters[index].name}` and bare, and for a class (a pointer in Kotlin) that would be a `**` which Kotlin has no value for (bind the value with an `Accessor`, or use a String, a number, an interface; P-108)")
+                host.unsupported(c, "call of the Go ${describe(callee, stub)} with the class ${TypeMapper.typeText(arg)} as type argument: the Go type uses its type parameter ${owner.typeParameters[index].name} both as `*${owner.typeParameters[index].name}` and bare, and for a class (a pointer in Kotlin) that would be a `**` which Kotlin has no value for (bind the value with an `Accessor`, or use a String, a number, an interface)")
                 return true
             }
         }
@@ -632,11 +632,11 @@ class GoCalls(private val host: ClassHost) {
             if (param.varargElementType == null) {
                 if (a == null) { host.unsupported(c, "call of ${callee.name} without an argument for '${param.name}'"); return null }
                 val type = if (subst.isEmpty()) param.type else param.type.substitute(subst)
-                if (TypeMapper.isHashed(type)) { host.unsupported(a, "a Set or Map whose keys are compared by hashCode / equals is an rt.HashSet / rt.HashMap, not a Go map, so it cannot be passed to the parameter '${param.name}' of the Go ${describe(callee, stub)} (P-25, ADR-0043); pass a List of its keys or entries"); return null }
+                if (TypeMapper.isHashed(type)) { host.unsupported(a, "a Set or Map whose keys are compared by hashCode / equals is an rt.HashSet / rt.HashMap, not a Go map, so it cannot be passed to the parameter '${param.name}' of the Go ${describe(callee, stub)}; pass a List of its keys or entries"); return null }
                 if (token.isEmpty() && TypeMapper.isBoxed(type)) {
                     when (val kind = pointerArgument(a)) {
                         is PointerArg.Address -> { args += Unary("&", kind.place, host.pos(a)); continue }
-                        is PointerArg.Immutable -> { host.unsupported(a, "${kind.what} is passed to the pointer parameter '${param.name}' of the Go ${describe(callee, stub)}, which may write through it: a `val` has no address (declare it `var`, or pass a copy as a value of the nullable type `${TypeMapper.describe(type)}`; ADR-0009 amendment, P-107)"); return null }
+                        is PointerArg.Immutable -> { host.unsupported(a, "${kind.what} is passed to the pointer parameter '${param.name}' of the Go ${describe(callee, stub)}, which may write through it: a `val` has no address (declare it `var`, or pass a copy as a value of the nullable type `${TypeMapper.typeText(type)}`)"); return null }
                         PointerArg.Copy -> {}
                     }
                 }
@@ -1230,7 +1230,7 @@ class GoCalls(private val host: ClassHost) {
         "seqbytes" -> rtCall("SeqBytes", arg, pos = host.pos(at))
         // P-452: a map that Go gave (`lst.Fill(s.Items)`) is passed as it is, a write that Go does to it is a write to the field
         "mapvals" -> (arg as? Call)?.takeIf { it.isRt("PtrValues") }?.args?.singleOrNull() ?: rtCall("DerefValues", arg, pos = host.pos(at)) // P-429: a `Map<String, Stat>` (`map[string]*Stat`) is the `map[string]Stat` that Go takes
-        "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
+        "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub)"); null }
         else -> if (token.startsWith("!") || token.startsWith(PTR)) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null }
             // P-429: a `List<UInt>` (`[]uint`) is the `[]uint32` that Go takes, each element converted
             else if (token.startsWith("nums:")) Call(Selector(rt(), "ConvertNums"), listOf(arg), targs = listOf(GoType.Named(null, token.removePrefix("nums:"))), pos = host.pos(at))
@@ -1298,7 +1298,7 @@ class GoCalls(private val host: ClassHost) {
         "seqbytes" -> rtCall("SeqInt8s", value, pos = host.pos(at))
         "mapvals" -> rtCall("PtrValues", value, pos = host.pos(at)) // P-429: the `map[string]Stat` of Go is the `Map<String, Stat>` (`map[string]*Stat`) that Kotlin holds
         "error" -> rtCall("WrapError", value, pos = host.pos(at))
-        "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a result type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
+        "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a result type that has no conversion to Kotlin yet (the bind data is in the stub)"); null }
         // P-442: a Go `*uint32` is read as the `UInt?` (`*uint`) of a copy, nil stays nil
         else -> if (token.startsWith(PTR)) TypeMapper.boxedElem(kotlinType)?.let { Call(Selector(rt(), "ConvertPtr", host.pos(at)), listOf(value), targs = listOf(it), pos = host.pos(at)) }
             else if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else if (token.startsWith("fn:")) funcReader(value, token, kotlinType, at, stub) else if (token.startsWith("nums:")) numsResult(value, kotlinType, at) else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }
@@ -1390,7 +1390,7 @@ class GoCalls(private val host: ClassHost) {
             }
             val helper = when {
                 n == 0 -> "ResultErr"
-                n == 1 -> when (token) { "" -> plain; "bytes" -> "ResultOfBytes"; "val" -> "ResultOfPtr"; else -> { host.unsupported(c, "fResult of the Go ${stub.name} with the result conversion '$token' (S5-07 follow-up)"); return null } }
+                n == 1 -> when (token) { "" -> plain; "bytes" -> "ResultOfBytes"; "val" -> "ResultOfPtr"; else -> { host.unsupported(c, "fResult of the Go ${stub.name} with the result conversion '$token'"); return null } }
                 else -> "ResultOf$n"
             }
             return tuple(helper)

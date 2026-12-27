@@ -64,7 +64,7 @@ object Operators {
         fun ok(e: GoExpr) = OpResult.Ok(e)
         // P-531: a range that would be a value here says how to write it instead (ADR-0021)
         val wayOut = if (name == "rangeTo" || name == "rangeUntil") ": this range is used as a value; write it in a `for` loop, after `in`, or at the call that reads it (`(a..b).toList()`)" else ""
-        fun fail(what: String = "$owner.$name") = OpResult.Fail("operator $what is not supported on ${args.joinToString { it.fq ?: "?" }}$wayOut")
+        fun fail(what: String = name) = OpResult.Fail("operator `$what` is not supported on ${args.joinToString(" and ") { "`${it.fq?.removePrefix("kotlin.") ?: "?"}`" }}$wayOut")
         if (name in CONVERSIONS) {
             val target = CONVERSIONS.getValue(name)
             if (owner == target) return ok(recv.expr)

@@ -166,6 +166,10 @@ func (v entryView[K, V]) Equals(other any) bool { return v.m.store().Entries().E
 
 func (v entryView[K, V]) hashed() *HashMap[any, any] { return v.m.store().Entries().hashed() }
 
+func (v entryView[K, V]) size() int { return v.Len() }
+
+func (v entryView[K, V]) whole() *HashMap[any, struct{}] { return v.m.store().Entries().whole() }
+
 func (v entryView[K, V]) HashCode() int { return elementsHash(v.All()) }
 
 // tableIterator walks the entries that were there when it was made, but for those removed before it reaches them.

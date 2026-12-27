@@ -1,2 +1,2 @@
 go_iface_open_unsupported.kt:9:1: error: unsupported: class Label gets String of the Go interface fmt.Stringer only from a superclass (member `string` is inherited): declare it in Label itself
-go_iface_open_unsupported.kt:17:14: error: unsupported: member write overrides a member of a Kotlin supertype and the Go method Write, which needs a wrapper of the Go signature: the Go name Write cannot have both signatures (P-46: let the supertype implement the Go interface)
+go_iface_open_unsupported.kt:17:14: error: unsupported: member write overrides a member of a Kotlin supertype and the Go method Write, which needs a wrapper of the Go signature: the Go name Write cannot have both signatures (let the supertype implement the Go interface)
