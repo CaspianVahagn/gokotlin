@@ -30,3 +30,6 @@ The same for a class that implements `Iterable<Sq>` passed as `Iterable<Shape>` 
 ## Acceptance criteria
 - [ ] Golden with the output of JVM Kotlin, or an entry in the Won't fix list of CHANGELOG.md
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+2026-12-27: closed as won't fix (owner). Reason and workaround: Won't fix list of `CHANGELOG.md`; the limit is in `docs/dialect.md`.

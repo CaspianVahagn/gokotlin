@@ -800,9 +800,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-731 | **Silently wrong.** `Result<List<E>?>` of `null` equals the one of an empty list (found by P-715; 0.21.0-alpha) | P-715 | drone |
 | [ ] | P-732 | A `//line` points past the end of the `.kt` file (`map_entry_list_live`; found by P-716; 0.21.0-alpha) | — | scout |
 | [ ] | P-729 | `===` and a set of a stdlib exception type are refused (found by P-727; 0.21.0-alpha) | — | drone |
-| [ ] | P-734 | A type test through `Any` does not see the class behind a view (`rt.WidenIterable`, `rt.WidenIterator`, the Comparator adapter): silently false (found by P-723; 0.21.0-alpha) | — | scout |
+| [-] | P-734 | A type test through `Any` does not see the class behind a view (`rt.WidenIterable`, `rt.WidenIterator`, the Comparator adapter): silently false (found by P-723; 0.21.0-alpha); won't fix (owner, 2026-12-27, CHANGELOG) | — | scout |
 | [ ] | P-735 | Go that does not compile: `toString()` / `hashCode()` / `equals()` of the result type `Nothing` (found by P-724; 0.21.0-alpha) | — | drone |
-| [ ] | P-740 | **Silently wrong.** Two `Box(Unit)` of a generic class are one element of a set (found by P-728; 0.21.0-alpha) | — | drone |
+| [-] | P-740 | **Silently wrong.** Two `Box(Unit)` of a generic class are one element of a set (found by P-728; 0.21.0-alpha); won't fix (owner, 2026-12-27, CHANGELOG) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
