@@ -8383,7 +8383,7 @@ class IrToGo(
                     while (array is IrTypeOperatorCall && array.operator == IrTypeOperator.IMPLICIT_CAST) array = array.argument
                     if (TypeMapper.isNullableArray(array.type)) return Binary(kind.op, expr(array) ?: return null, Ident("nil", p), p)
                     val known = Ident(if (kind.op == "==") "false" else "true", p)
-                    return if (array is IrGetValue) known else Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(other) ?: return null, known), pos = p)
+                    return if (isPlainRead(array)) known else Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(other) ?: return null, known), pos = p)
                 }
                 // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
                 if (nullIndex >= 0 && other is IrCall) goCalls.funcPlace(other)?.let { return Binary(kind.op, it, Ident("nil", p), p) }
