@@ -10,3 +10,11 @@ type AutoCloseable interface {
 type Closeable interface {
 	AutoCloseable
 }
+
+// NewAutoCloseable is Kotlin's `AutoCloseable { }`: Close runs closeAction. The value is a pointer, so it is equal to itself only.
+func NewAutoCloseable(closeAction func()) AutoCloseable { return &actionCloser{closeAction} }
+
+type actionCloser struct{ action func() }
+
+// Close implements AutoCloseable.
+func (c *actionCloser) Close() { c.action() }

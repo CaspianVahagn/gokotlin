@@ -7,4 +7,4 @@ export_defaults_unsupported.kt:33:9: warning: @GoOverloads on `hidden` has no ef
 export_defaults_unsupported.kt:36:10: warning: @GoOverloads on `shared` has no effect: the variants are exported only when the function is (public)
 export_defaults_unsupported.kt:39:1: warning: @GoOverloads on `plain` has no effect: it has no default parameter at the end of its parameter list
 export_defaults_unsupported.kt:42:1: error: @GoOverloads on `first` is not supported: it is a generic function
-export_defaults_unsupported.kt:45:9: error: @GoOverloads on `fetch` is not supported: it is a suspend function (P-42)
+export_defaults_unsupported.kt:45:9: error: @GoOverloads on `fetch` is not supported: it is a suspend function

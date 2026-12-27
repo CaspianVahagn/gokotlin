@@ -312,7 +312,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (d in c.declarations) when (d) {
             is IrProperty -> {
                 if (!d.isFakeOverride) {
-                    if (d.isDelegated && d.backingField?.let { TypeMapper.isLazy(it.type) } != true) { host.unsupported(d, "delegated property ${d.name} by something other than lazy (S3-16: only `by lazy`; observable, map and getValue/setValue delegates are not supported)"); failed = true; continue }
+                    if (d.isDelegated && d.backingField?.let { TypeMapper.isLazy(it.type) } != true) { host.unsupported(d, "delegated property ${d.name} by something other than lazy (only `by lazy`; observable, map and getValue/setValue delegates are not supported)"); failed = true; continue }
                     if (names.isEmbedded(d)) {
                         embeddedField(c, d)?.let { fields += it } ?: run { failed = true }
                         continue
@@ -566,7 +566,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun jsonNullWarning(p: IrProperty, kotlinType: IrType, goType: GoType, classKeys: List<KeySpec>) {
         if (!p.isVar || classKeys.none { it.key == "json" && !it.skip } || goType !is GoType.Pointer) return
         if (kotlinType !is IrSimpleType || kotlinType.isMarkedNullable() || TypeMapper.userClass(kotlinType) == null) return
-        host.warn(p, "property ${p.name} of a class tagged for json has the non-null type ${kotlinType.classFqName?.shortName()}, a Go pointer: a `null` in the JSON input makes it nil and the first use fails with a nil dereference; declare it `${kotlinType.classFqName?.shortName()}?` if the input may hold null, or a `val` if the class is only encoded (P-319)")
+        host.warn(p, "property ${p.name} of a class tagged for json has the non-null type ${kotlinType.classFqName?.shortName()}, a Go pointer: a `null` in the JSON input makes it nil and the first use fails with a nil dereference; declare it `${kotlinType.classFqName?.shortName()}?` if the input may hold null, or a `val` if the class is only encoded")
     }
 
     private fun delegateField(f: IrField): String = (f.type.classOrNull?.owner?.name?.asString() ?: "delegate").lowercase() + "_"
@@ -670,7 +670,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val c = e.symbol.owner
         if (c.isCompanion) {
             val value = names.companionObject(c)
-            if (value == null) { host.unsupported(e, "companion object of ${(c.parent as? IrClass)?.name} used as a value (S3-03; only a companion that implements an interface is a value, P-21)"); return null }
+            if (value == null) { host.unsupported(e, "companion object of ${(c.parent as? IrClass)?.name} used as a value (only a companion that implements an interface is a value)"); return null }
             return QualifiedName.expr(value, host.pos(e))
         }
         // `NonCancellable` (ADR-0029, P-29) is the value `rt.NonCancellable`
@@ -705,7 +705,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun declareCompanion(c: IrClass, comp: IrClass, decls: MutableList<GoDecl>) {
         // a companion can implement interfaces of the user's code (it is then a value of them, P-21, Q193), not extend a class
         if (comp.superTypes.any { it.classFqName?.asString() != "kotlin.Any" && it.classFqName?.asString() != "kotlin.Comparator" && userInterface(it) == null }) {
-            host.unsupported(comp, "companion object of ${c.name} that extends a class or implements a supertype that is not an interface of the user's code (P-21: only interfaces of the program)"); return
+            host.unsupported(comp, "companion object of ${c.name} that extends a class or implements a supertype that is not an interface of the user's code (only interfaces of the program)"); return
         }
         val lazy = names.lazyCompanion(comp)
         val values = ArrayList<GoDecl>()
@@ -715,7 +715,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             is IrSimpleFunction -> if (d.origin == GoktOrigins.INIT_BLOCK) companionInitBlock(comp, d, inits)
                 else if (!d.isFakeOverride && !inlineOnly(comp, d)) companionFunction(d, decls, if (lazy) classInitTrigger(comp, host.pos(d)) else null)
             is IrProperty -> if (!d.isFakeOverride) { if (lazy && !d.isConst) lazyCompanionProperty(comp, d, values, inits, accessors) else companionProperty(d, decls) }
-            is IrClass -> host.unsupported(d, "nested class in the companion object of ${c.name} (S3-03 follow-up)")
+            is IrClass -> host.unsupported(d, "nested class in the companion object of ${c.name}")
             else -> {}
         }
         if (lazy) {
@@ -811,7 +811,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         c.declarations.firstOrNull { it is IrClass && it.isCompanion && names.lazyCompanion(it) }?.let { classInitTrigger(it as IrClass, at) }
 
     private fun companionFunction(f: IrSimpleFunction, decls: MutableList<GoDecl>, trigger: GoStmt?) {
-        if (f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) { host.unsupported(f, "extension function ${f.name} in a companion object (S3-03 follow-up)"); return }
+        if (f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) { host.unsupported(f, "extension function ${f.name} in a companion object"); return }
         val tps = if (f.typeParameters.isEmpty()) emptyList() else generics.typeParams(f, f) ?: return
         val name = names.top(f) ?: run { host.unsupported(f, "companion function ${f.name} has no Go name"); return }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "companion function ${f.name} without a block body"); return }
@@ -826,9 +826,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     }
 
     private fun companionPropertySupported(p: IrProperty): Boolean {
-        if (p.isDelegated) { host.unsupported(p, "delegated property ${p.name} (S3-16)"); return false }
+        if (p.isDelegated) { host.unsupported(p, "delegated property ${p.name}"); return false }
         if (listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }) {
-            host.unsupported(p, "custom accessor of companion property ${p.name} (S3-03 follow-up)"); return false
+            host.unsupported(p, "custom accessor of companion property ${p.name}"); return false
         }
         return true
     }
@@ -1032,10 +1032,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val c = TypeMapper.userClass(e.typeOperand)
         val name = c?.let { names.samFunc(it) }
         if (c == null || name == null || samMethod(c) == null) {
-            host.unsupported(e, "SAM conversion of a lambda to `${TypeMapper.describe(e.typeOperand)}` (only a `fun interface` of the user's code with one non-generic abstract method, which may have default members and superinterfaces of the user's code; P-09, Q87, P-21)"); return null
+            host.unsupported(e, "SAM conversion of a lambda to `${TypeMapper.typeText(e.typeOperand)}` (only a `fun interface` of the user's code with one non-generic abstract method, which may have default members and superinterfaces of the user's code)"); return null
         }
         if (samMethod(c)?.isSuspend == true) {
-            host.unsupported(e, "SAM conversion of a lambda to the `fun interface` `${c.name}` with a suspend method (a SAM is a Go func type, which the suspend lambda's context would change; write an object: `object : ${c.name} { override suspend fun ... }`, P-27)"); return null
+            host.unsupported(e, "SAM conversion of a lambda to the `fun interface` `${c.name}` with a suspend method (a SAM is a Go func type, which the suspend lambda's context would change; write an object: `object : ${c.name} { override suspend fun ... }`)"); return null
         }
         val targs = (host.goType(e, e.typeOperand) as? GoType.Named)?.targs.orEmpty()
         return Conversion(QualifiedName.type(name, targs), value, host.pos(e))
@@ -1049,13 +1049,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun valueProblem(c: IrClass): String? = when {
         c.modality == Modality.ABSTRACT || c.modality == Modality.SEALED ->
-            "${c.modality.name.lowercase()} value class ${c.name} (ADR-0055: a Go struct value has no subtypes; declare the common members in an interface${if (c.modality == Modality.SEALED) ", a sealed interface for a closed set" else ""})"
+            "${c.modality.name.lowercase()} value class ${c.name} (a Go struct value has no subtypes; declare the common members in an interface${if (c.modality == Modality.SEALED) ", a sealed interface for a closed set" else ""})"
         c.superTypes.any { t -> t.classOrNull?.owner?.let { it.kind == ClassKind.CLASS && it.kotlinFqName.asString() != "kotlin.Any" } == true } ->
-            "value class ${c.name} with a superclass (ADR-0055: a Go struct value has no supertype but interfaces; implement an interface instead)"
-        c.typeParameters.isNotEmpty() -> "generic value class ${c.name} (S3-13 follow-up: a generic value class)"
+            "value class ${c.name} with a superclass (a Go struct value has no supertype but interfaces; implement an interface instead)"
+        c.typeParameters.isNotEmpty() -> "generic value class ${c.name}"
         TypeMapper.valueFields(c).isEmpty() -> "value class ${c.name} without a property"
-        c.declarations.any { it is IrProperty && it.setter != null } -> "var property of value class ${c.name} (S3-14: value classes have val properties only)"
-        c.declarations.any { it is IrConstructor && !it.isPrimary } -> "secondary constructor of value class ${c.name} (S3-14 follow-up)"
+        c.declarations.any { it is IrProperty && it.setter != null } -> "var property of value class ${c.name} (value classes have val properties only)"
+        c.declarations.any { it is IrConstructor && !it.isPrimary } -> "secondary constructor of value class ${c.name}"
         else -> null
     }
 
@@ -1091,7 +1091,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         var failed = false
         for (d in c.declarations) when (d) {
             is IrProperty -> {
-                if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name} (S3-16)"); failed = true; continue }
+                if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name}"); failed = true; continue }
                 val vf = fields.firstOrNull { it.field === d.backingField }
                 for (a in listOfNotNull(d.getter)) {
                     val decl = when {
@@ -1237,7 +1237,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     for (a in listOfNotNull(d.getter, d.setter)) if (a.isFakeOverride) (if (entries.any { overrideOf(it, a) != null }) dispatch(c, a, entries, entryNames, recv, self) else forwarder(c, a, recv, self))?.let { methods += it }
                     continue
                 }
-                if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name} (S3-16)"); failed = true; continue }
+                if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name}"); failed = true; continue }
                 val field = d.backingField
                 if (field != null) {
                     val table = names.field(d)
@@ -1363,7 +1363,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun entryBodySupported(c: IrClass, e: IrEnumEntry): Boolean {
         val ec = e.correspondingClass ?: return true
-        fun no(at: IrElement, what: String): Boolean { host.unsupported(at, "enum entry ${e.name} $what (P-09, P-21: an entry body can override or add functions and properties; an inner class, a delegated or lateinit property is not supported)"); return false }
+        fun no(at: IrElement, what: String): Boolean { host.unsupported(at, "enum entry ${e.name} $what (an entry body can override or add functions and properties; an inner class, a delegated or lateinit property is not supported)"); return false }
         for (d in ec.declarations) when (d) {
             is IrSimpleFunction -> if (!d.isFakeOverride && d.body !is IrBlockBody) return no(d, "has function ${d.name} without a block body")
             is IrProperty -> if (!d.isFakeOverride) {
@@ -1476,7 +1476,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val args = host.callArgs(c, callee, p) ?: return null
                 return entryMemberRead(callee, c.arguments[0], p, args.args)
             }
-            host.unsupported(c, "call of ${callee.name}: a property of an enum entry body has no Go form (P-09)"); return null
+            host.unsupported(c, "call of ${callee.name}: a property of an enum entry body has no Go form"); return null
         }
         val recvArg = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
         val args = host.callArgs(c, callee, p) ?: return null
@@ -1562,8 +1562,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val property = fields[store.symbol.owner]!!
                 if (readsConstructorLocal(run, store.value)) {
                     if (reported.add(property)) host.unsupported(property, "property ${property.name} of enum ${c.name}: its value needs statements of the constructor (an `if`, " +
-                        "`when` or `try` as a value, an inlined collection call such as `map` or `sum`, a local of an `init` block), which a table of the enum cannot hold " +
-                        "(P-359). Compute the value in a function and call that in the initialiser")
+                        "`when` or `try` as a value, an inlined collection call such as `map` or `sum`, a local of an `init` block), which a table of the enum cannot hold. " +
+                        "Compute the value in a function and call that in the initialiser")
                     ok = false
                     continue
                 }
@@ -1742,7 +1742,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val culprit = sources[key]!!.firstOrNull { src -> reads(src).any { t -> t is IrField && reaches(t, key) } } ?: continue
             val property = reads(culprit).first { t -> t is IrField && reaches(t, key) }.let { (it as IrField).correspondingPropertySymbol?.owner?.name }
             host.unsupported(culprit, "enum entry ${e.name}: an argument that runs code reads the property $property of ${c.name}, whose table holds this argument " +
-                "(a Go initialization cycle; P-355). Compute the value in a top-level val and pass that, or pass the inputs of $property instead of reading it")
+                "(a Go initialization cycle). Compute the value in a top-level val and pass that, or pass the inputs of $property instead of reading it")
             ok = false
         }
         val initReported = HashSet<IrProperty>()
@@ -1752,7 +1752,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val read = reads(el.value).firstOrNull { t -> t is IrField && reaches(t, v) } as? IrField ?: continue
             initReported += el.property
             host.unsupported(el.value, "enum entry ${e.name}: the initialiser of ${el.property.name} reads the property ${read.correspondingPropertySymbol?.owner?.name} of ${c.name}, " +
-                "whose table holds this value (a Go initialization cycle; P-359). Compute the value in a function that does not read ${el.property.name}, or pass it as an argument")
+                "whose table holds this value (a Go initialization cycle). Compute the value in a function that does not read ${el.property.name}, or pass it as an argument")
             ok = false
         }
         // a cycle of tables alone (the ones through a variable are reported above): once per cycle
@@ -1764,7 +1764,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             for (u in tables) if (reaches(t, u, tablesOnly) && reaches(u, t, tablesOnly)) reported += u
             val what = if (el.fromArgument) "the argument for ${el.property.name}" else "the initialiser of ${el.property.name}"
             host.unsupported(el.value, "enum entry ${x.name}: $what reads the property ${read.correspondingPropertySymbol?.owner?.name} of ${c.name}, " +
-                "whose table holds this value (a Go initialization cycle; P-359). Read a value that runs no code (a constant, an argument of the entry), or compute it in a function " +
+                "whose table holds this value (a Go initialization cycle). Read a value that runs no code (a constant, an argument of the entry), or compute it in a function " +
                 "that does not read ${el.property.name}")
             ok = false
         }
@@ -2103,13 +2103,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The Go type arguments of [iface] as the type [t] sees it (`Box<Int>` implements `Source<Int>`: `int`); null after a diagnostic. */
     private fun interfaceArguments(t: IrType, iface: IrClass, at: IrElement): List<GoType>? {
-        val sup = generics.supertypeOf(t, iface) as? IrSimpleType ?: run { host.unsupported(at, "${iface.name} is not a supertype of ${TypeMapper.describe(t)}"); return null }
+        val sup = generics.supertypeOf(t, iface) as? IrSimpleType ?: run { host.unsupported(at, "${iface.name} is not a supertype of ${TypeMapper.typeText(t)}"); return null }
         return sup.arguments.map { a -> TypeMapper.typeArgument((a as? IrTypeProjection)?.type ?: run { host.unsupported(at, "star projection as a type argument of ${iface.name}"); return null }) ?: run { host.unsupported(at, "type argument of ${iface.name} has no Go type"); return null } }
     }
 
     private fun genericMember(f: IrSimpleFunction): String =
         "generic member ${f.name} of ${(f.parent as? IrClass)?.name}: a Go method and a Go interface method cannot have type parameters, and a lifted package function cannot dispatch " +
-            "virtually, so a generic member must be a final member of a final class (ADR-0003)"
+            "virtually, so a generic member must be a final member of a final class"
 
     /** The default accessor of a property that is part of a method set: `func (c *C) X() T { return c.x_ }`, `func (c *C) SetX(v T) { c.x_ = v }`. */
     private fun accessor(p: IrProperty, a: IrSimpleFunction, recv: String, self: GoType): FuncDecl? {
@@ -2169,8 +2169,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val holder = QualifiedName.expr((if (isLazyCompanionProperty(prop)) names.companionValue(prop) else names.property(prop)) ?: run { host.unsupported(c, "property ${prop.name} has no Go name"); return null }, host.pos(c))
             return Call(Selector(holder, "IsSet", host.pos(c)), emptyList(), pos = host.pos(c))
         }
-        if (prop == null || !prop.isLateinit || !isUserClass(prop.parent as? IrClass ?: return run { host.unsupported(c, "isInitialized of a lateinit property that is not a member of a class or a package (P-09)"); null })) {
-            host.unsupported(c, "isInitialized of a property that is not a lateinit member of a class of the user's code, or a top-level lateinit (P-09)"); return null
+        if (prop == null || !prop.isLateinit || !isUserClass(prop.parent as? IrClass ?: return run { host.unsupported(c, "isInitialized of a lateinit property that is not a member of a class or a package"); null })) {
+            host.unsupported(c, "isInitialized of a property that is not a lateinit member of a class of the user's code, or a top-level lateinit"); return null
         }
         val recv = ref.arguments.firstNotNullOfOrNull { it } ?: run { host.unsupported(c, "isInitialized of a property reference without a receiver"); return null }
         val field = Selector(receiverExpr(recv) ?: return null, names.field(prop) ?: return null, host.pos(c))
@@ -2200,7 +2200,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val shape = listOf(stub.params, stub.returns, stub.error, stub.results, sig.params.map { it.type }, sig.results.map { it.type })
                 val prior = seen.putIfAbsent(stub.name, ifaceName to shape)
                 if (prior != null && prior.first != ifaceName && prior.second != shape) {
-                    host.unsupported(c, "class ${c.name} implements the Go interfaces ${prior.first} and $ifaceName, whose methods ${stub.name} have different signatures: one Go method cannot satisfy both (P-46)")
+                    host.unsupported(c, "class ${c.name} implements the Go interfaces ${prior.first} and $ifaceName, whose methods ${stub.name} have different signatures: one Go method cannot satisfy both")
                     return false
                 }
             }
@@ -2248,31 +2248,53 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return when {
             c.kind == ClassKind.ANNOTATION_CLASS -> true
             c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE && c.kind != ClassKind.ENUM_CLASS && c.kind != ClassKind.OBJECT -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
-            c.isInner -> no("inner class ${c.name} (S3-06 follow-up: it needs an outer reference)")
-            c.kind == ClassKind.CLASS && c.modality != Modality.FINAL && !TypeMapper.isOpenClass(c) -> no("${c.modality.name.lowercase()} class ${c.name} (S3-07)")
+            c.isInner -> no("inner class ${c.name} (it needs an outer reference)")
+            c.kind == ClassKind.CLASS && c.modality != Modality.FINAL && !TypeMapper.isOpenClass(c) -> no("${c.modality.name.lowercase()} class ${c.name}")
             c.typeParameters.isNotEmpty() && c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE -> no("generic ${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
-            c.declarations.any { it is IrClass && !it.isCompanion } -> c.declarations.filterIsInstance<IrClass>().first { !it.isCompanion }.let { host.unsupported(it, "inner class ${it.name} (S3-06 follow-up: it needs an outer reference)"); false }
+            c.declarations.any { it is IrClass && !it.isCompanion } -> c.declarations.filterIsInstance<IrClass>().first { !it.isCompanion }.let { host.unsupported(it, "inner class ${it.name} (it needs an outer reference)"); false }
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
             // a Go interface of a binding stub (S5-08, P-46): an open class has the wrappers on its base struct, which call through `self`; a generic class has none
             // P-115: a final generic class whose members have the Go signatures themselves (`class Answer<T> : Accessor<T>`, `Get() T`) needs no wrapper, which is what the generic receiver lacks
             c.kind == ClassKind.CLASS && c.typeParameters.isNotEmpty() && GoImplements.reachable(c, viaSuperclass = true).isNotEmpty() && !genericImplementsDirectly(c) && !genericOnlyInherits(c) ->
-                no("generic class ${c.name} that implements a Go interface (S5-08, P-115: only a final generic class whose members have the Go signatures of the interface's methods does, `class Answer<T> : Accessor<T>`)")
+                no("generic class ${c.name} that implements a Go interface (only a final generic class whose members have the Go signatures of the interface's methods does, `class Answer<T> : Accessor<T>`)")
             // an `object` is a final class with one instance (P-19, Q164): its pointer is the value that Go sees
-            c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT && c.kind != ClassKind.INTERFACE && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class, an object or an interface does)")
+            c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT && c.kind != ClassKind.INTERFACE && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (only a class, an object or an interface does)")
             c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null && TypeMapper.goClass(it)?.let { g -> GoStub.isInterface(g) } != true } ->
                 no("${c.name} with a supertype that is not a class or interface of the user's code, or an exception of the standard library")
             else -> true
         }
     }
 
+    /**
+     * P-770: true, after a report at the property, for the generated `equals` / `hashCode` [f] of a data class with a property that Kotlin compares by identity and that has
+     * no `equals` / `hashCode` in Go: a function, a `Comparator`, an `AutoCloseable` / `Closeable`.
+     */
+    private fun comparesByIdentity(c: IrClass, f: IrSimpleFunction): Boolean {
+        if (!c.isData || f.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || f.name.asString().let { it != "equals" && it != "hashCode" }) return false
+        val parameters = c.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.isPrimary }?.parameters.orEmpty().associateBy { it.name }
+        var found = false
+        for (p in c.declarations.filterIsInstance<IrProperty>()) {
+            val type = parameters[p.name]?.type ?: continue
+            if (!FuncTypes.isFunctionType(type) && !TypeMapper.isComparator(type) && TypeMapper.fqName(type.makeNotNull()) !in IDENTITY_INTERFACES) continue
+            found = true
+            if (reportedIdentity.add(p)) host.unsupported(p, "property `${p.name}` of the data class ${c.name} has the type `${TypeMapper.typeText(type)}`, whose values Kotlin compares by identity, " +
+                "which the `equals` and `hashCode` of a data class cannot do in Go. Write both in ${c.name} for the other properties, or declare ${c.name} without `data`")
+        }
+        return found
+    }
+
+    /** The properties that [comparesByIdentity] has reported: one report for `equals` and `hashCode`; lookups only. */
+    private val reportedIdentity = HashSet<IrProperty>()
+
     private fun method(c: IrClass, f: IrSimpleFunction, recv: String, self: GoType, classTps: List<TypeParam> = emptyList()): FuncDecl? {
         if (f.typeParameters.isNotEmpty()) return liftedMember(c, f, recv, self, classTps)
+        if (comparesByIdentity(c, f)) return null
         val name = names.method(f) ?: run { host.unsupported(f, "member ${f.name} has no Go name"); return null }
         // a member that implements a method of a Go interface (S5-08) is a foreign override that the codegen knows
         val goMethod = GoImplements.stubMethod(f)
         val foreign = f.overriddenSymbols.any { o -> !(o.owner.parent as? IrClass).let { it != null && isUserClass(it) } }
         if (foreign && goMethod == null && !StdlibMembers.overridesKnown(f)) {
-            host.unsupported(f, "override of ${f.name} that is not a member of a class of the user's code (only toString / hashCode / equals of Any, S3-12, and compareTo of Comparable, S3-11)"); return null
+            host.unsupported(f, "override of ${f.name} that is not a member of a class of the user's code (only toString / hashCode / equals of Any, and compareTo of Comparable)"); return null
         }
         // P-349: a member with pair results follows its roots: the same form, and the components of its own result type are the Go results
         pairProblem(f)?.let { host.unsupported(f, it); return null }
@@ -2288,7 +2310,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // the method that Go calls, next to the member (S5-08): written after the members of the class
         // the member of the Kotlin supertype has its exported Go name (`Write`, its own signature), which the wrapper of the Go interface would have to share
         if (goMethod != null && !GoImplements.isDirect(f, goMethod) && !GoImplements.directMulti(f, goMethod) && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true && GoImplements.stubMethod(o.owner) == null }) {
-            host.unsupported(f, "member ${f.name} overrides a member of a Kotlin supertype and the Go method ${goMethod.name}, which needs a wrapper of the Go signature: the Go name ${goMethod.name} cannot have both signatures (P-46: let the supertype implement the Go interface)"); return null
+            host.unsupported(f, "member ${f.name} overrides a member of a Kotlin supertype and the Go method ${goMethod.name}, which needs a wrapper of the Go signature: the Go name ${goMethod.name} cannot have both signatures (let the supertype implement the Go interface)"); return null
         }
         // an override of a member whose class has the wrapper needs none: the wrapper calls through `self` (P-46)
         if (goMethod != null && (if (GoImplements.isDirect(f, goMethod)) names.needsGoWrapper(f, goMethod) else !GoImplements.directMulti(f, goMethod)) && !wrapperInherited(f)) {
@@ -2323,12 +2345,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * in Go than the root's (`Pair<Paragraph, State>` of `Pair<Node, State>`: the Go method returns `Node`, a call through the class would need `Paragraph`).
      */
     fun pairProblem(f: IrSimpleFunction): String? {
-        if (gokotlin.backend.PairResults.conflict(f)) return "member ${f.name} overrides members whose Pair / Triple results have different Go forms (one has the Go results of its components, another the pair, or another null form): one Go method cannot have both (P-349); declare the same result type in the supertypes"
+        if (gokotlin.backend.PairResults.conflict(f)) return "member ${f.name} overrides members whose Pair / Triple results have different Go forms (one has the Go results of its components, another the pair, or another null form): one Go method cannot have both; declare the same result type in the supertypes"
         gokotlin.backend.PairResults.of(f) ?: return null
         val own = (f.returnType as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null } ?: return null
         val root = gokotlin.backend.PairResults.componentTypes(f) ?: return null
         val narrowed = own.indices.firstOrNull { i -> TypeMapper.typeArgument(own[i]) != TypeMapper.typeArgument(root[i]) } ?: return null
-        return "override ${f.name} narrows component ${narrowed + 1} of its Pair / Triple result to ${TypeMapper.describe(own[narrowed])} where the member it overrides has ${TypeMapper.describe(root[narrowed])}: the Go method has the results of that member (P-349) and Go has no covariant results; declare the member's component types"
+        return "override ${f.name} narrows component ${narrowed + 1} of its Pair / Triple result to ${TypeMapper.typeText(own[narrowed])} where the member it overrides has ${TypeMapper.typeText(root[narrowed])}: the Go method has the results of that member and Go has no covariant results; declare the member's component types"
     }
 
     /**
@@ -2651,7 +2673,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             var literal: GoExpr? = null
             if (first is IrDelegatingConstructorCall) {
                 val target = first.symbol.owner
-                if (target.parentAsClass != c) { host.unsupported(first, "constructor delegation to another class (S3-06)"); return@inFunction null }
+                if (target.parentAsClass != c) { host.unsupported(first, "constructor delegation to another class"); return@inFunction null }
                 val args = host.callArgs(first, target, host.pos(first)) ?: return@inFunction null
                 val delegate = names.constructor(target) ?: run { host.unsupported(first, "constructor without a Go name"); return@inFunction null }
                 out += Assign(listOf(Ident(recv)), ":=", listOf(Call(Ident(delegate), args.args, args.ellipsis, selfArgs, pos = host.pos(first))), host.pos(first))
@@ -2782,14 +2804,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if ((property.parent as? IrClass)?.kind == ClassKind.ENUM_ENTRY) {
             // P-709: a `val` with a constant that overrides a member is no variable: the entry reads it as everyone does, through the enum's method
             if (!isEntryVariable(property)) property.getter?.takeIf { it.overriddenSymbols.isNotEmpty() }?.let { g -> return entryMemberRead(g, receiver, host.pos(at)) }
-            if (!isEntryVariable(property)) { host.unsupported(at, "property ${property.name} of an enum entry body is a value of its dispatching member, not a variable (P-21: read it through the enum value)"); return null }
+            if (!isEntryVariable(property)) { host.unsupported(at, "property ${property.name} of an enum entry body is a value of its dispatching member, not a variable (read it through the enum value)"); return null }
             return QualifiedName.expr(names.field(property) ?: run { host.unsupported(at, "property ${property.name} has no Go variable"); return null }, host.pos(at))
         }
         val field = names.field(property) ?: run { host.unsupported(at, "property ${property.name} has no Go field"); return null }
         // P-387 (Q888): a private property of an open class on another instance (a value of the interface): the field of its struct, `other.counterBase().n`
         if (BaseReads.viaBase(property, receiver)) {
             val own = property.parent as IrClass
-            if (own !in baseReadClasses) { host.unsupported(at, "private property ${property.name} of open class ${own.name} read through another instance that the program scan did not see (P-387)"); return null }
+            if (own !in baseReadClasses) { host.unsupported(at, "private property ${property.name} of open class ${own.name} read through another instance that the program scan did not see"); return null }
             val base = Call(Selector(receiverExpr(receiver) ?: return null, names.baseAccessor(own), host.pos(at)), emptyList(), pos = host.pos(at))
             baseCalls += base
             return Selector(base, field, host.pos(at))
@@ -2888,7 +2910,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // `Box<*>` is `any`: nothing of the class can be reached through it (ADR-0003)
         c.arguments.getOrNull(0)?.type?.takeIf { TypeMapper.isErased(it) }?.let { t ->
             if (TypeMapper.hasErasedInterface(t)) return erasedCall(c, callee, t, p)
-            host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: a use-site variant `Box<in X>` of a generic class is erased to `any`, cast it to a concrete instantiation first (ADR-0003, ADR-0021)"); return null
+            host.unsupported(c, "member ${callee.name} of ${TypeMapper.typeText(t, variance = true)}: a use-site variant `Box<in X>` of a generic class is erased to `any`, cast it to a concrete instantiation first"); return null
         }
         if (callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property != null && !accessorMethods(property, c.arguments[0])) {
             if (property.setter === callee) { host.unsupported(c, "assignment to ${property.name} used as a value"); return null }
@@ -3012,7 +3034,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val owner = target.parent as? IrClass ?: return no("not a member of a class")
         if (target.typeParameters.isNotEmpty()) return no("a generic member (call it in a lambda, `{ x -> obj.${target.name}(x) }`)")
         if (target.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) return no("a member extension (call it in a lambda)")
-        GoImplements.stubMethod(target)?.takeIf { GoImplements.directMulti(target, it) }?.let { return no("it is the Go method with several results, which returns the values and not the `Pair` of the function type (call it in a lambda, `{ m -> obj.${target.name}(m) }`, P-113)") }
+        GoImplements.stubMethod(target)?.takeIf { GoImplements.directMulti(target, it) }?.let { return no("it is the Go method with several results, which returns the values and not the `Pair` of the function type (call it in a lambda, `{ m -> obj.${target.name}(m) }`)") }
         val name = names.throwsBody(target)?.also { if (!names.inCurrentPackage(target)) return no("a @Throws member of another package (its Go method returns an error: call it in a lambda)") } ?: names.method(target) ?: return no("it has no Go name")
         val dispatch = target.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
         if (dispatch < 0) return no("it has no receiver")
@@ -3118,13 +3140,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val cls = TypeMapper.userClass(t)!!
         if (StdlibMembers.isAnyMember(callee) || StdlibMembers.overridesAny(callee)) return anyMemberCall(c, callee)
         val member = erasedMembers(cls).firstOrNull { it.function === callee || it.function.overriddenSymbols.any { o -> o.owner === callee } }
-            ?: run { host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: only members whose parameters do not mention the type parameter can be reached through a star projection (ADR-0021)"); return null }
+            ?: run { host.unsupported(c, "member ${callee.name} of ${TypeMapper.typeText(t)}: only members whose parameters do not mention the type parameter can be reached through a star projection"); return null }
         val recvArg = c.arguments[0] ?: return null
         val args = host.callArgs(c, callee, p) ?: return null
         val call = Call(Selector(host.expr(recvArg) ?: return null, member.name, p), args.args, args.ellipsis, pos = p)
         // `Box<out Shape>`: the member returns `any`, Kotlin knows the type (the projection): `rt.Widen[Shape](x)` (nil stays nil)
         if (!TypeMapper.isUnit(c.type) && isOwnParameter(callee.returnType, cls) && !TypeMapper.isAny(c.type)) {
-            if (TypeMapper.isBoxed(c.type) || TypeMapper.isValueOpt(c.type)) { host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)} returns a nullable value type (`Int?`); cast the box to a concrete instantiation first (ADR-0021)"); return null }
+            if (TypeMapper.isBoxed(c.type) || TypeMapper.isValueOpt(c.type)) { host.unsupported(c, "member ${callee.name} of ${TypeMapper.typeText(t)} returns a nullable value type (`Int?`); cast the box to a concrete instantiation first"); return null }
             val goType = host.goType(c, c.type) ?: return null
             return Call(Selector(Ident(host.importPkg(Templates.RT), p), "Widen", p), listOf(call), targs = listOf(goType), pos = p)
         }
@@ -3615,6 +3637,8 @@ internal fun enumArgumentHeads(c: IrClass, e: IrEnumEntry): List<EntryArguments>
 }
 
 /** Library supertypes a class of the user's code may name: no Go interface, the methods they ask for are the overrides of [StdlibMembers]. */
+private val IDENTITY_INTERFACES = setOf("kotlin.AutoCloseable", "kotlin.Closeable")
+
 private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable", "kotlin.collections.Iterator", "kotlin.collections.Iterable", "kotlin.AutoCloseable", "kotlin.Closeable", "kotlin.Comparator")
 
 /**

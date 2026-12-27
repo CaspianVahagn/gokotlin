@@ -149,7 +149,7 @@ object Driver {
         // P-483: the printed Go of the files that the earlier selections of a program wrote, to tell a file whose Go depends on the selection (by source path)
         val writtenGo = HashMap<String, Pair<String, String>>()
         fun once(selected: List<Path>, emit: Set<String>?, headers: Map<Path, String> = libraryHeaders, selection: Boolean = false, collect: gokotlin.backend.VariantDemand? = null, label: String = "") = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library, headers, libraryMarks, embedOwner, selection, closedWorld, constrained, variants, collect, writtenGo.takeIf { selection }, label)
-        if (libraryHeaders.isNotEmpty() && packages == null) return CompileResult(1, listOf("error: a compile against library headers needs a package map: every library is a Go package of its own (ADR-0045 #6)"), emptyList())
+        if (libraryHeaders.isNotEmpty() && packages == null) return CompileResult(1, listOf("error: a compile against library headers needs a package map: every library is a Go package of its own"), emptyList())
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files.
         // P-198f: a library header keeps the `@file:GoBuild` of its source, so the headers take part in the selections as the library's sources did under A
         val headerPaths = libraryHeaders.keys.toList()
@@ -262,14 +262,14 @@ object Driver {
         }
 
         // P-198d: a library compiled alone has a package of its own for every file (the program's package is never one of them)
-        if (library != null) fe.userFiles.firstOrNull { it.packageFqName.isRoot }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: a file of a library must declare a package (ADR-0045 #5)", emptyList()) }
+        if (library != null) fe.userFiles.firstOrNull { it.packageFqName.isRoot }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: a file of a library must declare a package", emptyList()) }
         val packageMap = packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics, library?.let { LibraryMode(it, packageMap!!, fe.userFiles, selection) })
         ctx.internalUnexported = internalUnexported
         ctx.variantDemand = variants
         // P-198c: a library header is a file the compiler wrote (`@file:gokotlin.internal.GoHeader`); its names are read before the lowerings, which keep the declarations' identity
-        fe.headerFiles.firstOrNull { !gokotlin.backend.HeaderDeclarations.isHeaderFile(it) }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: not a gokotlin library header (no @file:gokotlin.internal.GoHeader): a library header is written by the library's compile (P-198b)", emptyList()) }
+        fe.headerFiles.firstOrNull { !gokotlin.backend.HeaderDeclarations.isHeaderFile(it) }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: not a gokotlin library header (no @file:gokotlin.internal.GoHeader): a library header is written by the library's compile", emptyList()) }
         val headerDecls = if (fe.headerFiles.isEmpty()) null else gokotlin.backend.HeaderDeclarations.read(fe.headerFiles)
         val headerLibraries = fe.headerFiles.associate { f -> f.fileEntry.name to (libraryHeaders.entries.firstOrNull { it.key.toFile().path == f.fileEntry.name }?.value ?: "") }
         // P-145: the frontend sees the project and its dependencies as one module; `internal` of a dependency must still be closed to the project (P-198c: also of a library header)

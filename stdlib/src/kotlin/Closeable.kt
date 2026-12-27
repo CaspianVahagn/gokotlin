@@ -1,4 +1,8 @@
+@file:Suppress("NON_MEMBER_FUNCTION_NO_BODY")
+
 package kotlin
+
+import gokotlin.internal.GoIntrinsic
 
 /**
  * `AutoCloseable` and `Closeable` (S4-04): interfaces that a class of the program implements, and [use], written as Kotlin's own: the body
@@ -13,6 +17,10 @@ public interface AutoCloseable {
 public interface Closeable : AutoCloseable {
     override fun close()
 }
+
+/** An [AutoCloseable] whose `close()` runs [closeAction]; it is equal to itself only. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewAutoCloseable(\$0)")
+public fun AutoCloseable(closeAction: () -> Unit): AutoCloseable
 
 /** Calls [block] with this resource and closes the resource afterwards, also when [block] throws; the result of [block] is returned. */
 public inline fun <T : AutoCloseable?, R> T.use(block: (T) -> R): R {

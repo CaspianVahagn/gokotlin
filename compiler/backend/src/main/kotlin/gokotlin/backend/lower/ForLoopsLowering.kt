@@ -299,9 +299,9 @@ class ForLoopsLowering : GoktLowering {
                 stmts += t
                 first = kit.read(t, first)
             }
-            if (limit) return limitLoop(block, owner, prog, op, stmts, first, last, loopVar, loop, body) ?: run { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); null }
+            if (limit) return limitLoop(block, owner, prog, op, stmts, first, last, loopVar, loop, body) ?: run { report(block, "for loop over a range of ${TypeMapper.typeText(loopVar.type)} with a bound of another type"); null }
             val cond = kit.cmp(op, if (guardLast != null) first.deepCopyWithSymbols() else kit.read(loopVar, loop), last, prog.at)
-            if (cond == null) { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); return null }
+            if (cond == null) { report(block, "for loop over a range of ${TypeMapper.typeText(loopVar.type)} with a bound of another type"); return null }
 
             loopVar.initializer = first
             loopVar.isVar = true
@@ -311,7 +311,7 @@ class ForLoopsLowering : GoktLowering {
             val nextTest: IrExpression? = guardLast?.let { (nextOp, bound) ->
                 kit.cmp(nextOp, kit.read(loopVar, loop), bound, prog.at)?.let { IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, it, GoktOrigins.RANGE_NEXT) }
             }
-            if (guardLast != null && nextTest == null) { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); return null }
+            if (guardLast != null && nextTest == null) { report(block, "for loop over a range of ${TypeMapper.typeText(loopVar.type)} with a bound of another type"); return null }
 
             val userStmts = bodyOf(body)
             loop.condition = cond
@@ -925,10 +925,10 @@ class ForLoopsLowering : GoktLowering {
             if (like && file.fileEntry.name.startsWith("<stdlib>")) return null
             if ((rangeType || source.type.classOrNull == null) && source is IrGetValue && file.fileEntry.name.startsWith("<stdlib>")) return null
             if (rangeType && source is IrGetValue) {
-                report(block, "for loop over ${source.type.fq() ?: typeParameter(source.type)}: a range that is a parameter, a property, a `var`, or a `val` that is also passed on (a range is never an object: write it at the call, `(a..b).map { }`, or keep it in a local `val` that is only read; P-123, P-497)")
+                report(block, "for loop over ${if (source.type.classOrNull == null) typeParameter(source.type) else TypeMapper.typeText(source.type)}: a range that is a parameter, a property, a `var`, or a `val` that is also passed on (a range is never an object: write it at the call, `(a..b).map { }`, or keep it in a local `val` that is only read)")
                 return null
             }
-            report(block, "for loop over ${source.type.fq() ?: typeParameter(source.type)} (supported: ranges `a..b`, `until`, `downTo`, `step`, List / Set / Map / Array / String, `withIndex()`, `indices`, `keys`, `values`)")
+            report(block, "for loop over ${if (source.type.classOrNull == null) typeParameter(source.type) else TypeMapper.typeText(source.type)} (supported: ranges `a..b`, `until`, `downTo`, `step`, List / Set / Map / Array / String, `withIndex()`, `indices`, `keys`, `values`)")
             return null
         }
 

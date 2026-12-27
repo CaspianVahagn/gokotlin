@@ -46,12 +46,12 @@ internal object HeaderDemand {
         for (c in keyClasses) if (header.declares(c)) {
             val type = qualified(c, header.name(c, "type") ?: continue)
             of(c).keyStructs += type
-            if (header.name(c, "key") == null) at(c, "the library header records no key struct for `${c.name}` (role `key`), which the program uses as a Map or Set key: the library's compile must generate the program's demand (ADR-0045 P-198 rule 2, P-198d)")
+            if (header.name(c, "key") == null) at(c, "the library header records no key struct for `${c.name}` (role `key`), which the program uses as a Map or Set key: the library's compile must generate the program's demand")
         }
         for (c in erased) if (header.declares(c)) {
             val type = qualified(c, header.name(c, "type") ?: continue)
             of(c).erasedInterfaces += type
-            if (header.name(c, "erased") == null) at(c, "the library header records no erased interface for `${c.name}` (role `erased`), which the program star-projects: the library's compile must generate the program's demand (ADR-0045 P-198 rule 2, P-198d)")
+            if (header.name(c, "erased") == null) at(c, "the library header records no erased interface for `${c.name}` (role `erased`), which the program star-projects: the library's compile must generate the program's demand")
         }
         val helperParams = HashMap<IrSimpleFunction, IrValueParameter>() // lookups only
         for ((p, h) in defaultHelpers) if (header.declares(h)) helperParams[h] = p
@@ -68,7 +68,7 @@ internal object HeaderDemand {
                             of(owner).defaultHelpers += key + "." + p.name.asString()
                             if (header.defaultHelper(owner, p.name.asString()) == null) {
                                 val entry = f.fileEntry
-                                val message = "the library header records no helper for the default of `${p.name}` of `${owner.let { o -> if (o is IrConstructor) o.parentAsClassName() else (o as IrSimpleFunction).name.asString() }}` (role `default.${p.name}`), which this call needs: the library's compile must generate the program's demand (ADR-0045 P-198 rule 2, P-198d)"
+                                val message = "the library header records no helper for the default of `${p.name}` of `${owner.let { o -> if (o is IrConstructor) o.parentAsClassName() else (o as IrSimpleFunction).name.asString() }}` (role `default.${p.name}`), which this call needs: the library's compile must generate the program's demand"
                                 if (missingKeys.add(key + "." + p.name.asString())) missing += GoktDiagnostic(entry.name, entry.getLineNumber(expression.startOffset) + 1, entry.getColumnNumber(expression.startOffset) + 1, message)
                             }
                         }

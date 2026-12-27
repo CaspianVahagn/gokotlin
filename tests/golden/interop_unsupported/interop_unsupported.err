@@ -1,5 +1,5 @@
-interop_unsupported.kt:4:5: error: unsupported: `defer` with something other than a lambda literal: the Go `defer` statement calls a func literal written in place (S5-05)
-interop_unsupported.kt:9:13: error: unsupported: `ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`; S5-05)
-interop_unsupported.kt:15:13: error: unsupported: `defer` used as a value (it is a statement, S5-05)
-interop_unsupported.kt:30:13: error: unsupported: `ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`; S5-05)
-interop_unsupported.kt:31:13: error: unsupported: `ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`; S5-05)
+interop_unsupported.kt:4:5: error: unsupported: `defer` with something other than a lambda literal: the Go `defer` statement calls a func literal written in place
+interop_unsupported.kt:9:13: error: unsupported: `ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`)
+interop_unsupported.kt:15:13: error: unsupported: `defer` used as a value (it is a statement)
+interop_unsupported.kt:30:13: error: unsupported: `ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`)
+interop_unsupported.kt:31:13: error: unsupported: `ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`)

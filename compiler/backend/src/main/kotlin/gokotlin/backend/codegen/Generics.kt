@@ -43,7 +43,7 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
             if (go != null) {
                 // P-570: a Go interface is its own constraint (`T : go.io.Reader` is `[T io.Reader]`): the type arguments are what Kotlin holds, the pointer of a struct, the value of a defined type
                 if (!GoStub.isInterface(go)) {
-                    host.unsupported(tp, "bound ${TypeMapper.describe(b)} of type parameter ${tp.name}: only a Go interface is a constraint, ${GoStub.of(go)!!.let { "${it.pkg}.${it.name}" }} is a Go type (write the type itself instead of the type parameter)")
+                    host.unsupported(tp, "bound ${TypeMapper.typeText(b)} of type parameter ${tp.name}: only a Go interface is a constraint, ${GoStub.of(go)!!.let { "${it.pkg}.${it.name}" }} is a Go type (write the type itself instead of the type parameter)")
                     return null
                 }
                 mapped += host.goType(tp, b) ?: return null
@@ -56,7 +56,7 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
                 continue
             }
             if (!TypeMapper.isInterface(b) || TypeMapper.isErased(b)) {
-                host.unsupported(tp, "bound ${TypeMapper.describe(b)} of type parameter ${tp.name}: a bound must be an interface or an open class of the user's code, a final class has no Go constraint (ADR-0003)")
+                host.unsupported(tp, "bound ${TypeMapper.typeText(b)} of type parameter ${tp.name}: a bound must be an interface or an open class of the user's code, a final class has no Go constraint")
                 return null
             }
             mapped += host.goType(tp, b) ?: return null

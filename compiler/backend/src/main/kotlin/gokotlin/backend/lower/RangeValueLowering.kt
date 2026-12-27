@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.TypeMapper
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
@@ -357,7 +358,7 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             val a = call.arguments[0]!!
             val b = call.arguments[1]!!
             for (x in listOf(a, b)) if (!isRangeShape(x, quiet)) {
-                report(x, "`==` of a range that is not written at the call or kept in a local `val`: a range is no Go value (supported: $SUPPORTED; P-440)")
+                report(x, "`==` of a range that is not written at the call or kept in a local `val`: a range is no Go value (supported: $SUPPORTED)")
                 return null
             }
             fun isRange(e: IrExpression) = e.type.fq()!!.endsWith("Range")
@@ -488,7 +489,7 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
 
         /** The value of [use] of the range [prog] (its bounds trivial or temporaries), at the read [at]; null (reported) when it cannot be made. */
         private fun compute(use: Use, prog: Prog, at: IrCall): IrExpression? =
-            value(use, prog, at) ?: null.also { report(at, "`${use.text}` of this range: its bounds could not be read (${prog.first.type.fq()} .. ${prog.last.type.fq()})") }
+            value(use, prog, at) ?: null.also { report(at, "`${use.text}` of this range: its bounds could not be read (${TypeMapper.typeText(prog.first.type)} .. ${TypeMapper.typeText(prog.last.type)})") }
 
         private fun value(use: Use, prog: Prog, at: IrElement): IrExpression? {
             val elem = Elem.entries.firstOrNull { it.fq == prog.first.type.fq() }
@@ -592,7 +593,7 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
                 c.reported = true
                 val name = c.variable.name.asString()
                 report(bad, "the range `$name` used as a value (a range is no Go value: a local `val $name = a..b` may be read as `$name.first`, `$name.last`, `$name.step`, " +
-                    "in `for (i in $name)`, `x in $name`, a text and as the receiver of a collection function such as `$name.map { }`, but not passed on or kept; P-440, P-497)")
+                    "in `for (i in $name)`, `x in $name`, a text and as the receiver of a collection function such as `$name.map { }`, but not passed on or kept)")
                 return
             }
             val owner = (recv as? IrGetValue)?.symbol?.owner
@@ -603,7 +604,7 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
                 owner is IrVariable -> "the local `${owner.name}`, which is not initialised with a range expression"
                 else -> "a range that is not written at the call or kept in a local `val`"
             }
-            report(at, "`${use.text}` of $what: a range is no Go value (supported: $SUPPORTED; P-440)")
+            report(at, "`${use.text}` of $what: a range is no Go value (supported: $SUPPORTED)")
         }
 
         private fun report(at: IrElement, message: String) {

@@ -48,7 +48,7 @@ internal class InlinedObjectTypes(private val file: IrFile, private val ctx: Gok
             val fe = file.fileEntry
             ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(c.startOffset) + 1, fe.getColumnNumber(c.startOffset) + 1, "unsupported: a member of this anonymous object is used outside of its lambda, " +
                 "the lambda is inlined in several places, and the object uses a `var`, a local function, a function parameter or a reified type parameter of the function around it: declare an interface with the member and write " +
-                "it as the type (`List<P>(n) { object : P { ... } }`), P-580"))
+                "it as the type (`List<P>(n) { object : P { ... } }`)"))
         }
     }
 
