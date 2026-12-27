@@ -22,8 +22,6 @@ func newLate() *late {
 	lateValue = l
 //line object_argument_order.kt:1:22
 	fmt.Println("Late")
-//line object_argument_order.kt:1:41
-	l.N = 0
 //line object_argument_order.kt:1:1
 	return l
 }
@@ -343,8 +341,6 @@ func initCkCompanion() {
 	fmt.Println("Ck")
 //line object_argument_order.kt:18:55
 	ckKValue = 3
-//line object_argument_order.kt:18:66
-	ckNValue = 0
 }
 
 //line object_argument_order.kt:18:55

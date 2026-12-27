@@ -715,13 +715,10 @@ func NewGoBinder(root string, work string, cacheRoot string, transitive bool, ex
 	g.resolved = map[string]string{}
 	g.unresolved = map[string]struct{}{}
 	g.listings = map[string][]string{}
-	g.std = nil
-	g.requiredModules = nil
-	g.binary = nil
-	g.binderId = nil
+//line ../../../src/main/kotlin/Binding.kt:246:13
 	g.closures = map[string]string{}
 	g.noClosure = map[string]struct{}{}
-	g.closuresOf = nil
+//line ../../../src/main/kotlin/Binding.kt:249:13
 	g.replacedDigests = map[string]string{}
 //line ../../../src/main/kotlin/Binding.kt:216:15
 	return g

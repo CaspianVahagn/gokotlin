@@ -1,5 +1,7 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.lower.NestedClasses
+import gokotlin.backend.lower.isDefault
 import gokotlin.goast.*
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
@@ -26,6 +28,7 @@ import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetEnumValueImpl
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -69,6 +72,9 @@ interface ClassHost {
     /** The doc comment of [d] (its KDoc, P-247; for the getter of a property the property's), empty without one. */
     fun doc(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): List<String> = emptyList()
     fun unsupported(e: IrElement, what: String)
+
+    /** P-704: `a.equals(b)` when it must reach an `equals` of the program for a null [b]; null (no diagnostic) for any other pair. */
+    fun equalsWithNull(a: IrExpression, b: IrExpression, p: SourcePos?): GoExpr?
 
     /** A diagnostic that is not about an unsupported construct (the message is as it is, at the position of [e]). */
     fun problem(e: IrElement, what: String)
@@ -841,21 +847,29 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (field.initializer == null && !p.isLateinit) {
             type = host.goType(p, field.type) ?: return
             values += VarDecl(raw, type, pos = at)
+        } else if (p.isLateinit) { // P-701: the holder, whose accessors check and mark it
+            type = host.goType(p, field.type) ?: return
+            val tmp = ArrayList<GoDecl>()
+            host.packageProperty(p, tmp)
+            values += VarDecl(raw, (tmp.singleOrNull() as? VarDecl)?.type ?: return, pos = at)
         } else {
             val tmp = ArrayList<GoDecl>()
             host.packageProperty(p, tmp)
             val decl = tmp.singleOrNull() as? VarDecl ?: return // after a diagnostic
             type = decl.type ?: host.goType(p, field.type) ?: return
             values += VarDecl(raw, type, pos = at)
-            inits += Assign(listOf(Ident(raw)), "=", listOf(decl.init ?: return), at)
+            // P-703: as in a class, the JVM stores no default value: what an `init` block before it stored through a function stays
+            if (field.initializer?.expression?.let { isDefault(field, it) } != true) inits += Assign(listOf(Ident(raw)), "=", listOf(decl.init ?: return), at)
         }
         val getName = names.property(p) ?: return
         val trigger = classInitTrigger(comp, at)!!
-        accessors += FuncDecl(null, getName, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(trigger, Return(listOf(Ident(raw)), at)), at), pos = at, doc = host.doc(p))
+        val value = if (p.isLateinit) Call(Selector(Ident(raw), "Get", at), listOf(BasicLit.string(p.name.asString(), at)), pos = at) else Ident(raw)
+        accessors += FuncDecl(null, getName, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(trigger, Return(listOf(value), at)), at), pos = at, doc = host.doc(p))
         if (p.setter != null) {
             val setName = names.companionSetter(p) ?: return
             val v = "v"
-            accessors += FuncDecl(null, setName, sig = Signature(listOf(Param(v, type))), body = Block(listOf(trigger, Assign(listOf(Ident(raw)), "=", listOf(Ident(v)), at)), at), pos = at)
+            val set = if (p.isLateinit) ExprStmt(Call(Selector(Ident(raw), "Set", at), listOf(Ident(v)), pos = at), at) else Assign(listOf(Ident(raw)), "=", listOf(Ident(v)), at)
+            accessors += FuncDecl(null, setName, sig = Signature(listOf(Param(v, type))), body = Block(listOf(trigger, set), at), pos = at)
         }
     }
 
@@ -1267,8 +1281,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             for (el in elements.of(e)) if (el.variable != null) initialiserVariable(e, el)?.let { argumentVars += it } ?: run { failed = true }
         }
         for ((i, e) in entries.withIndex()) {
+            val before = initBody.size
             if (!enumInitStatements(c, e, runs[i], initBody)) failed = true
-            else if (!entryBodyInit(c, e, entryVars, initBody)) failed = true
+            else if (!entryBodyInit(c, e, entries, runs, elements, entryVars, initBody, initBody.size > before)) failed = true
         }
         if (failed) return
         decls += TypeDecl(typeName, type = GoType.Named(null, "int"), pos = at, doc = host.doc(c))
@@ -1288,13 +1303,17 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (valueOf != null) {
             // Kotlin throws IllegalArgumentException("No enum constant Color.X"), which a `catch` sees (S4-02, Q90); P-470: the lookup is over the name table, in rt
             val lookup = Call(Selector(Ident(host.importPkg(Templates.RT)), "EnumOrdinal"),
-                listOf(Slice(Ident(namesVar)), Ident("name"), BasicLit.string(c.kotlinFqName.asString(), at)), pos = at)
+                listOf(Slice(Ident(namesVar)), Ident("name"), BasicLit.string(enumName(c), at)), pos = at)
             decls += FuncDecl(null, valueOf, sig = Signature(listOf(Param("name", string)), listOf(Param(null, self))),
                 body = Block(listOf(Return(listOf(Conversion(self, lookup, at)), at)), at), pos = at)
         }
         // P-430: the companion object of an enum class (`Preset.byId`) is a package-level singleton as for a class: `PresetByID`
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
     }
+
+    /** The name of the enum [c] in the message of `valueOf`, as the JVM's canonical name (P-703, Q1151): `shapes.Outer.Inner`, also after the class was lifted to its file. */
+    private fun enumName(c: IrClass): String =
+        if (NestedClasses.isLifted(c)) (listOfNotNull(c.fileOrNull?.packageFqName?.asString()?.takeIf { it.isNotEmpty() }) + NestedClasses.path(c)).joinToString(".") else c.kotlinFqName.asString()
 
     // ------------------------------------------------------------ enum entries with a body (P-09, Q13)
 
@@ -1881,8 +1900,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * The state of the body of the entry [e] (P-21, Q193): a package variable for each property that is one ([isEntryVariable]), and the statements of the
      * property initialisers and `init { }` blocks, in declaration order, appended to [out] (after the enum's own constructor statements of the entry, as Kotlin
      * runs them). `this` of the body is the entry itself. False after a diagnostic.
+     * P-703: a variable has its value in its declaration, so that a package variable of the program may read it; in the `init()` only when code of the constructor or of
+     * the body runs before it for this entry, or when its initialiser leads back to it ([entryValueCycle]; Go: "initialization cycle"). A default value (`var n = 0`) behind
+     * such code is not stored, as on the JVM ([isDefault]).
      */
-    private fun entryBodyInit(c: IrClass, e: IrEnumEntry, vars: MutableList<GoDecl>, out: MutableList<GoStmt>): Boolean {
+    private fun entryBodyInit(c: IrClass, e: IrEnumEntry, entries: List<IrEnumEntry>, runs: List<List<CtorRun>>, elements: TableElements, vars: MutableList<GoDecl>, out: MutableList<GoStmt>, codeBefore: Boolean): Boolean {
+        var first = !codeBefore
         val ec = e.correspondingClass ?: return true
         val ctor = ec.declarations.filterIsInstance<IrConstructor>().firstOrNull() ?: return true
         val ctorBody = ctor.body as? IrBlockBody ?: return true
@@ -1901,14 +1924,25 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val field = d.backingField ?: continue
                 val name = names.field(d) ?: run { host.unsupported(d, "property ${d.name} of enum entry ${e.name} has no Go variable"); ok = false; continue }
                 val type = host.goType(d, field.type) ?: run { ok = false; null } ?: continue
+                val init = field.initializer?.expression
+                if (init == null || isDefault(field, init)) { vars += VarDecl(name, type, pos = host.pos(d)); continue }
+                if (first && !entryValueCycle(c, d, init, entries, runs, elements)) {
+                    val value = host.inFunction(ctor, ctorBody) { host.exprAs(entryThis(init) as IrExpression, field.type) }
+                    if (value == null) { ok = false; continue }
+                    val typed = TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value)
+                    vars += VarDecl(name, if (typed) null else type, value, host.pos(d))
+                    continue
+                }
+                first = false
+                entryInitFields += field
                 vars += VarDecl(name, type, pos = host.pos(d))
-                val init = field.initializer?.expression ?: continue
                 val value = host.inFunction(ctor, ctorBody) { host.exprAs(entryThis(init) as IrExpression, field.type) }
                 if (value == null) { ok = false; continue }
                 reported += Assign(listOf(Ident(name, host.pos(d))), "=", listOf(value), host.pos(d))
             }
             is IrSimpleFunction -> if (d.origin == GoktOrigins.INIT_BLOCK) {
                 val block = d.body as? IrBlockBody ?: continue
+                first = false
                 val done = host.inFunction(d, block) {
                     val locals = ArrayList<GoStmt>()
                     for (s in block.statements) host.statement(entryThis(s), locals)
@@ -1922,6 +1956,45 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         out += reported
         return ok
+    }
+
+    /** P-703: the properties of entry bodies whose package variables the Go `init()` sets. */
+    private val entryInitFields = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrField, Boolean>())
+
+    /**
+     * P-703: true when [init], the initialiser of the property [d] of an entry body of the enum [c], leads back to [d] by Go's rule for package variables: through the bodies
+     * of the functions it calls, the package variables it reads and the tables of the enum; also when it reads a variable that only the Go `init()` sets ([entryInitFields]).
+     */
+    private fun entryValueCycle(c: IrClass, d: IrProperty, init: IrExpression, entries: List<IrEnumEntry>, runs: List<List<CtorRun>>, elements: TableElements): Boolean {
+        val seen = HashSet<IrDeclaration>()
+        var found = false
+        init.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitFieldAccess(expression: IrFieldAccessExpression) { field(expression.symbol.owner); super.visitFieldAccess(expression) }
+            override fun visitMemberAccess(expression: org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression<*>) {
+                (expression.symbol.owner as? IrFunction)?.let(::follow)
+                super.visitMemberAccess(expression)
+            }
+            fun field(f: IrField) {
+                if (f === d.backingField || f in entryInitFields) found = true
+                if (!seen.add(f)) return
+                f.initializer?.acceptVoid(this)
+                if (f.correspondingPropertySymbol?.owner?.parent !== c) return
+                for (x in entries) elements[x, f]?.value?.acceptVoid(this)
+                for (r in runs.flatten()) if (r.delegation != null) { r.head.forEach { it.acceptVoid(this) }; r.delegation.acceptVoid(this) }
+            }
+            fun follow(f: IrFunction) {
+                if (found || !seen.add(f)) return
+                f.body?.acceptVoid(this)
+                if (f !is IrSimpleFunction) return
+                var real: IrSimpleFunction = f
+                while (real.isFakeOverride) real = real.overriddenSymbols.firstOrNull()?.owner ?: break
+                if (real !== f) follow(real)
+                f.correspondingPropertySymbol?.owner?.takeIf { f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }?.backingField?.let(::field)
+                if ((f.parent as? IrClass)?.kind == ClassKind.ENUM_CLASS) for (x in (f.parent as IrClass).declarations) if (x is IrEnumEntry) overrideOf(x, f)?.let(::follow)
+            }
+        })
+        return found
     }
 
     private fun substituteStatement(s: IrStatement, args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>, e: IrEnumEntry, c: IrClass,
@@ -2035,9 +2108,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (callee.correspondingPropertySymbol?.owner?.name?.asString() != "isInitialized" || (callee.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() != "kotlin") return null
         val ref = c.arguments.filterNotNull().firstOrNull { it is org.jetbrains.kotlin.ir.expressions.IrPropertyReference } as? org.jetbrains.kotlin.ir.expressions.IrPropertyReference
         val prop = ref?.symbol?.owner
-        // a top-level `lateinit var` is the holder `rt.Lateinit[T]` (P-21, Q193)
-        if (prop != null && prop.isLateinit && prop.parent is org.jetbrains.kotlin.ir.declarations.IrFile) {
-            val holder = QualifiedName.expr(names.property(prop) ?: run { host.unsupported(c, "property ${prop.name} has no Go name"); return null }, host.pos(c))
+        // a top-level `lateinit var`, or that of a companion, is the holder `rt.Lateinit[T]` (P-21, Q193, P-701)
+        if (prop != null && TypeMapper.isPackageLateinit(prop)) {
+            // Kotlin allows the test only in the companion itself, which has started then: the holder of a lazy one is a variable beside it
+            val holder = QualifiedName.expr((if (isLazyCompanionProperty(prop)) names.companionValue(prop) else names.property(prop)) ?: run { host.unsupported(c, "property ${prop.name} has no Go name"); return null }, host.pos(c))
             return Call(Selector(holder, "IsSet", host.pos(c)), emptyList(), pos = host.pos(c))
         }
         if (prop == null || !prop.isLateinit || !isUserClass(prop.parent as? IrClass ?: return run { host.unsupported(c, "isInitialized of a lateinit property that is not a member of a class or a package (P-09)"); null })) {
@@ -3013,6 +3087,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun anyMemberCall(c: IrCall, callee: IrSimpleFunction): GoExpr? {
         val p = host.pos(c)
+        if (callee.name.asString() == "equals") host.equalsWithNull(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)?.let { return it }
         val recv = host.expr(c.arguments[0] ?: return null) ?: return null
         fun rt(): Ident = Ident(host.importPkg(Templates.RT))
         val owner = callee.parent as? IrClass

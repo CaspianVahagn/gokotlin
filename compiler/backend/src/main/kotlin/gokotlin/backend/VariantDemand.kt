@@ -24,7 +24,10 @@ class VariantDemand {
     /** P-654: the classes whose lazy companion a file of another Go package starts ([gokotlin.backend.codegen.GoNaming.companionStart]). */
     val companionStarts: MutableSet<String> = java.util.TreeSet()
 
-    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty()
+    /** P-693: what the `toString`, `equals`, `hashCode` and `compareTo` of the classes do ([gokotlin.backend.lower.MemberEffects.records]): a class of one selection may stand behind a type of every other. */
+    val memberEffects: MutableSet<String> = java.util.TreeSet()
+
+    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty() && memberEffects.isEmpty()
 
     companion object {
         fun name(c: IrClass): String = c.kotlinFqName.asString()

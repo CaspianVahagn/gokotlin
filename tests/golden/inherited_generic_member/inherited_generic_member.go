@@ -38,10 +38,6 @@ func initSrc[T any](s *SrcBase[T], v rt.Opt[T]) {
 	s.v = v
 //line inherited_generic_member.kt:2:92
 	s.w = s.self.V()
-//line inherited_generic_member.kt:2:107
-	s.m = rt.None[T]()
-//line inherited_generic_member.kt:2:125
-	s.c = rt.None[T]()
 }
 
 //line inherited_generic_member.kt:2:18

@@ -30,9 +30,11 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrTryImpl
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.render
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.name.FqName
@@ -51,7 +53,7 @@ import org.jetbrains.kotlin.name.Name
  * A test that declares `t: T` (`go.testing.T`, P-284, ADR-0031 amendment) is called with the wrapper's own `t`: `test(t)`. The wrapper's parameter is always
  * called `t`; the test function keeps the name the user gave it (`fun x(tt: T)` is `func X(tt *testing.T)`, called as `X(t)`), so nothing is bound twice.
  *
- * The hooks are the `@BeforeTest` / `@AfterTest` functions of the class (own members only), or of the file for a top-level test. A test of an `@Ignore`d class
+ * The hooks are the `@BeforeTest` / `@AfterTest` functions of the class and its supertypes ([classHooks]), or of the file for a top-level test. A test of an `@Ignore`d class
  * or an `@Ignore`d function has an empty body ([GoktOrigins.TEST_IGNORED]), IrToGo prints `t.Skip`. The failure of an assertion is a panic that the
  * `defer rt.TestRecover(t)` of IrToGo turns into `t.Fatalf`; nothing here knows about it.
  *
@@ -70,7 +72,7 @@ class TestLowering : GoktLowering {
             for (d in file.declarations.toList()) when (d) {
                 is IrSimpleFunction -> if (isTest(d)) entries += entry(d, null, hooks, file, ctx) ?: continue
                 is IrClass -> {
-                    val own = Hooks(d.declarations.filterIsInstance<IrSimpleFunction>())
+                    val own = classHooks(d)
                     for (m in d.declarations.filterIsInstance<IrSimpleFunction>()) if (isTest(m) && !m.isFakeOverride) entries += entry(m, d, own, file, ctx) ?: continue
                 }
                 else -> {}
@@ -79,10 +81,32 @@ class TestLowering : GoktLowering {
         }
     }
 
-    /** The `@BeforeTest` and `@AfterTest` functions among [candidates], in declaration order. */
-    private class Hooks(candidates: List<IrSimpleFunction>) {
-        val before = candidates.filter { !it.isFakeOverride && it.hasAnnotation(BEFORE) }
-        val after = candidates.filter { !it.isFakeOverride && it.hasAnnotation(AFTER) }
+    /** The `@BeforeTest` and `@AfterTest` functions among [candidates], in this order. */
+    private class Hooks(candidates: List<IrSimpleFunction>, lastFirst: List<IrSimpleFunction> = candidates) {
+        val before = candidates.filter { it.hook(BEFORE) }
+        val after = lastFirst.filter { it.hook(AFTER) }
+
+        private fun IrSimpleFunction.hook(annotation: FqName) = (resolveFakeOverride() ?: this).hasAnnotation(annotation)
+    }
+
+    /**
+     * P-703 (Q331): the hooks of the class [c] with the inherited ones, in the order of JUnit 5: `@BeforeTest` of a superclass, then of an interface, then its own; `@AfterTest` the
+     * other way round; in one class in declaration order. A hook that a subclass overrides is the override, which only runs when it has the annotation too.
+     */
+    private fun classHooks(c: IrClass): Hooks {
+        val members = c.declarations.filterIsInstance<IrSimpleFunction>()
+        if (members.none { it.isFakeOverride }) return Hooks(members)
+        val levels = LinkedHashSet<IrClass>()
+        fun level(x: IrClass) {
+            val (interfaces, classes) = x.superTypes.mapNotNull { it.classOrNull?.owner }.partition { it.kind == ClassKind.INTERFACE }
+            (classes + interfaces).forEach(::level)
+            levels += x
+        }
+        level(c)
+        val byLevel = levels.map { l ->
+            members.filter { (it.resolveFakeOverride() ?: it).parent === l }.sortedBy { f -> l.declarations.indexOf(f.resolveFakeOverride() ?: f) }
+        }
+        return Hooks(byLevel.flatten(), byLevel.asReversed().flatten())
     }
 
     private fun isTest(f: IrSimpleFunction) = f.hasAnnotation(TEST)

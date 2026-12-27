@@ -169,6 +169,9 @@ object TypeMapper {
     /** The type parameter that [type] is (`T`, `T?`, `T & Any`), or null. */
     fun typeParameter(type: IrType): IrTypeParameter? = ((type as? IrSimpleType)?.classifier as? IrTypeParameterSymbol)?.takeIf { it.isBound }?.owner
 
+    /** A `lateinit var` that is a variable of the Go package, at top level or in a companion (P-701): the holder `rt.Lateinit[T]`. One of a class or a named object is a field. */
+    fun isPackageLateinit(p: IrProperty): Boolean = p.isLateinit && (p.parent is IrFile || (p.parent as? IrClass)?.isCompanion == true)
+
     fun isTypeParam(type: IrType): Boolean = typeParameter(type) != null
 
     /**

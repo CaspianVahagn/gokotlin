@@ -1,0 +1,99 @@
+E1 equals null
+1 false
+E2 equals null
+2 false
+3 false
+4 true
+E1 equals null
+5 true
+E2 equals E
+6 true
+literal
+false
+true
+false
+inline
+E1 equals null
+false
+E3 equals null
+false
+false
+E2 equals null
+true
+true
+E2 equals null
+false
+generic
+E1 equals null
+false
+E4 equals null
+false
+false
+false
+false
+false
+any
+E5 equals null
+false
+false
+true
+false
+true
+E5 equals 3
+false
+false
+E6 equals null
+false
+E6 equals null
+false
+E6 equals null
+false
+E2 equals null
+false
+E2 equals null
+false
+E2 equals null
+false
+true for null
+true
+false
+true
+false
+false
+quiet
+false
+true
+false
+false
+false
+true
+false
+npe
+sub
+Base equals null
+false
+Base equals null
+false
+false
+Base equals Derived@3
+true
+interface
+N equals null
+false
+N equals null
+false
+N equals null
+false
+N equals null
+false
+data
+E7 equals null
+false
+false
+true
+false
+when
+E2 equals null
+else
+obj null
+true

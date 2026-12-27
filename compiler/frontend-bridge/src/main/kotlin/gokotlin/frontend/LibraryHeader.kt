@@ -103,11 +103,15 @@ class LibraryHeader internal constructor(val files: List<HeaderFile>)
 class HeaderFile internal constructor(val source: String, private val pieces: List<Any>) {
     /**
      * The text of the header. [names] gives the Go names of an IR declaration of the library, as `role=Name` strings in a fixed order (the backend's naming, ADR-0045
-     * amendment "Amended in P-198b"); a declaration that has none gets no `@GoHeaderNames`.
+     * amendment "Amended in P-198b"); a declaration that has none gets no `@GoHeaderNames`. [effects] (P-693) are the strings of the file's `@GoHeaderEffects`, which is left out without any.
      */
-    fun text(names: (IrDeclaration) -> List<String>): String = buildString {
-        for (p in pieces) when (p) {
-            is String -> append(p)
+    fun text(names: (IrDeclaration) -> List<String>, effects: List<String> = emptyList()): String = buildString {
+        for ((i, p) in pieces.withIndex()) when (p) {
+            is String -> {
+                append(p)
+                // the first piece is what the writer puts in front of the source ([HeaderWriter]'s prolog), which ends with `@file:...GoHeader`
+                if (i == 0 && effects.isNotEmpty()) append("@file:gokotlin.internal.GoHeaderEffects(").append(effects.joinToString(", ") { HeaderWriter.quote(it) }).append(")\n")
+            }
             is HeaderSlot -> {
                 val all = p.parts.flatMap { (prefix, d) -> names(d).map { prefix + it } }
                 if (all.isNotEmpty()) append("@gokotlin.internal.GoHeaderNames(").append(all.joinToString(", ") { HeaderWriter.quote(it) }).append(") ")

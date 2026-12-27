@@ -298,7 +298,7 @@ object Driver {
         val world = if (closedWorld && library == null && !exportCheck && !diagnostics.hasErrors) {
             gokotlin.backend.ClosedWorld.compute(fe.userFiles, libraryFiles.keys.map { it.toString() }.toSet(), testNames, fixtureSources.map { it.toString() }.toSet(), constrained, selection)
         } else null
-        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants)
+        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants, ctx.nullEquals)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)
         // P-483: the dry compile of a later selection ends here; its problems are reported by the compile that writes its files
         if (collect != null) {
@@ -307,6 +307,7 @@ object Driver {
             collect.defaults += toGo.needed.defaults
             collect.varargWrites += toGo.neededVarargWrites()
             collect.companionStarts += toGo.needed.companionStarts
+            collect.memberEffects += ctx.memberEffects.records()
             return CompileResult(0, emptyList(), emptyList())
         }
         // P-198c: the demand of the program on each library, by library name (a Kotlin package belongs to one library)
@@ -383,7 +384,7 @@ object Driver {
         // P-198e: the marks of the libraries the program is compiled against by header go into the program's file, as under A where they were one compile
         if (packages != null) writeMarks(marksDir ?: outDir, sortedMarks(toGo.apiMarks + libraryMarks), packages)?.let(outputs::add)
         for ((dir, from, files) in embedCopies.values) outputs.addAll(Embeds.copy(from, files, dir))
-        val headerFiles = if (header != null) writeHeader(header, fe.header, toGo, ctx, emit) else emptyList()
+        val headerFiles = if (header != null) writeHeader(header, fe.header, toGo, ctx, emit, fe.userFiles.associateBy { it.fileEntry.name }) else emptyList()
         return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written, outputs = outputs, headerFiles = headerFiles, demands = demands, apiMarks = toGo.apiMarks,
             unservedDemand = ctx.library?.unserved.orEmpty(), closedWorld = world?.stats)
     }
@@ -393,15 +394,17 @@ object Driver {
      * [HeaderRequest.base]; an unchanged file keeps its time. Returns the files in source order. [emit] (P-198f): a later pass of a `@file:GoBuild` project writes the header of
      * the sources whose Go it writes only, so that a header's Go names are those of the Go that is written.
      */
-    private fun writeHeader(request: HeaderRequest, header: gokotlin.frontend.LibraryHeader?, toGo: IrToGo, ctx: GoktContext, emit: Set<String>?): List<Path> {
+    private fun writeHeader(request: HeaderRequest, header: gokotlin.frontend.LibraryHeader?, toGo: IrToGo, ctx: GoktContext, emit: Set<String>?, irFiles: Map<String, org.jetbrains.kotlin.ir.declarations.IrFile>): List<Path> {
         val files = header?.files ?: return emptyList()
         val base = request.base.toAbsolutePath().normalize()
         val bySource = files.associateBy { it.source }
+        val kept = files.flatMapTo(HashSet()) { it.declarations }
         return request.sources.mapNotNull { src ->
             if (emit != null && src.toString() !in emit) return@mapNotNull null
             val f = bySource[src.toFile().path] ?: return@mapNotNull null
             val target = request.outDir.resolve(base.relativize(src.toAbsolutePath().normalize()).toString())
-            OutputFiles.write(target, f.text { d -> toGo.headerNames(d, ctx.defaultHelpers) })
+            val effects = irFiles[src.toFile().path]?.let { ir -> ctx.memberEffects.records(ir) { it in kept } }.orEmpty() // P-693
+            OutputFiles.write(target, f.text({ d -> toGo.headerNames(d, ctx.defaultHelpers) }, effects))
             target
         }
     }

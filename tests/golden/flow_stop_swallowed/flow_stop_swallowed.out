@@ -1,0 +1,117 @@
+-- sw
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+sw = 1
+-- swT
+swallowed true
+swallowed false
+swallowed false
+swallowed false
+body end
+swT = 1
+-- swC
+cancel Flow was aborted, no more elements needed
+swC threw true false Flow exception transparency is violated: cause null
+-- re
+cancel Flow was aborted, no more elements needed
+fin 1
+re = 1
+-- rt
+rt Flow was aborted, no more elements needed
+rt = 1
+-- fin
+fin
+fin threw true false Flow exception transparency is violated: cause null
+-- once
+once Flow was aborted, no more elements needed
+done once
+once = 1
+-- wrap
+wrap threw false false wrapped cause Flow was aborted, no more elements needed
+-- sw drop
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+sw drop = 2
+-- sw take
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+sw take = [1, 2]
+-- swT take
+swallowed true
+swallowed false
+swallowed false
+swallowed false
+body end
+swT take = [1]
+-- swC take
+cancel Flow was aborted, no more elements needed
+swC take threw true false Flow exception transparency is violated: cause null
+-- re take
+fin 1
+cancel Flow was aborted, no more elements needed
+fin 2
+re take = [1, 2]
+-- fin take
+fin
+fin take threw true false Flow exception transparency is violated: cause null
+-- fin take2
+fin
+fin take2 threw true false Flow exception transparency is violated: cause null
+-- take first
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+take first = 1
+-- take take
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+take take = [1]
+-- nested
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+nested = 2
+-- nested catch
+cancel Flow was aborted, no more elements needed
+fin 1
+outer Flow was aborted, no more elements needed
+nested catch = 2
+-- collector swC
+collector swC threw false false boom cause null
+-- first twice
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+first twice = 2
+-- in scope
+swallowed true true Flow was aborted, no more elements needed
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+swallowed false true Flow exception transparency is violated:
+body end
+in scope = 1
+-- first in body
+once Flow was aborted, no more elements needed
+done once
+first in body = 1

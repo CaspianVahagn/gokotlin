@@ -25,8 +25,8 @@ The member is named `Close_None` (in `G` too), the call through `AutoCloseable` 
 - in: the Go name of a member that overrides a stdlib interface member and a member of an interface of the program
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
 - Date: 2026-12-27

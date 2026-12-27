@@ -1,0 +1,43 @@
+false
+false
+lateinit property t has not been initialized
+q[1]
+true
+true
+2
+before
+Eager starts
+false
+lateinit property u has not been initialized
+u
+true
+e
+true
+lateinit property hidden has not been initialized
+h!
+z
+3
+o
+w
+w
+7
+4
+null
+7
+9
+null
+4
+lit 1
+lit null
+lit 4
+any 3
+any 7
+any 5
+any null
+null
+Shape 4
+[1, 2] 2.0
+[a] null
+7
+10
+3

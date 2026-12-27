@@ -1,0 +1,38 @@
+L1 after
+L1after
+L1 after
+Plain1 after
+L1 after
+L1 after
+[1, L1] after
+Holder(value=L1) after
+(1, Holder(value=L1)) after
+8 Told: m2 after
+lazily after
+rendered after
+n1 after
+n1 after n2
+n2 after n3
+text of p
+later
+p 1
+text of p
+text of p
+text of p
+p 2 p
+throw: no text 0
+throw, known class: no text 0
+error: no text 0
+error, plus: no text 0
+return: no text 0
+print: no text 0
+count: no text 0
+in a list: no text 0
+[] 2 [equals]
+[] 1 [equals]
+[] 1 [equals]
+[] 2 [compare]
+[] 2 [hash]
+[] 1 [text]
+[] 1 [text]
+[] 1 [text]

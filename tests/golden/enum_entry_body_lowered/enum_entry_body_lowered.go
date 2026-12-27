@@ -68,74 +68,68 @@ var EEntries = []E{EA, EB, EC}
 //line enum_entry_body_lowered.kt:7:1
 var eNames = [...]string{"A", "B", "C"}
 
-var eAExtra int
+var eAExtra = func() int {
+//line enum_entry_body_lowered.kt:9:34
+	_t1 := []int{1, 2}
+//line enum_entry_body_lowered.kt:9:34
+	total := 0
+//line enum_entry_body_lowered.kt:9:34
+	for _, element := range _t1 {
+//line enum_entry_body_lowered.kt:9:34
+		total += element
+	}
+//line enum_entry_body_lowered.kt:9:34
+	return total
+//line enum_entry_body_lowered.kt:9:34
+}()
 
 //line enum_entry_body_lowered.kt:15:9
-var eBKind string
+var eBKind = func() string {
+//line enum_entry_body_lowered.kt:15:20
+	switch int(EB) {
+	case 0:
+//line enum_entry_body_lowered.kt:16:18
+		return "first"
+	case 1:
+//line enum_entry_body_lowered.kt:17:18
+		return "second"
+	default:
+//line enum_entry_body_lowered.kt:18:21
+		return "other"
+	}
+//line enum_entry_body_lowered.kt:15:20
+}()
 
 //line enum_entry_body_lowered.kt:20:9
-var eBWords string
+var eBWords = func() string {
+//line enum_entry_body_lowered.kt:20:38
+	_t1 := []string{"a", "b"}
+//line enum_entry_body_lowered.kt:20:38
+	joined := new(strings.Builder)
+//line enum_entry_body_lowered.kt:20:38
+	_t2 := len(_t1)
+//line enum_entry_body_lowered.kt:20:38
+	for i := 0; i < _t2; i++ {
+//line enum_entry_body_lowered.kt:20:38
+		if i > 0 {
+//line enum_entry_body_lowered.kt:20:38
+			joined.WriteString("+")
+		}
+//line enum_entry_body_lowered.kt:20:38
+		_t3 := _t1[i]
+//line enum_entry_body_lowered.kt:20:38
+		joined.WriteString(strings.ToUpper(_t3))
+	}
+//line enum_entry_body_lowered.kt:20:38
+	return joined.String()
+//line enum_entry_body_lowered.kt:20:38
+}()
 
 //line enum_entry_body_lowered.kt:21:9
 var eBLabel string
 
 //line enum_entry_body_lowered.kt:7:1
 func init() {
-//line enum_entry_body_lowered.kt:9:9
-	eAExtra = func() int {
-//line enum_entry_body_lowered.kt:9:34
-		_t1 := []int{1, 2}
-//line enum_entry_body_lowered.kt:9:34
-		total := 0
-//line enum_entry_body_lowered.kt:9:34
-		for _, element := range _t1 {
-//line enum_entry_body_lowered.kt:9:34
-			total += element
-		}
-//line enum_entry_body_lowered.kt:9:34
-		return total
-//line enum_entry_body_lowered.kt:9:34
-	}()
-//line enum_entry_body_lowered.kt:15:9
-	eBKind = func() string {
-//line enum_entry_body_lowered.kt:15:20
-		switch int(EB) {
-		case 0:
-//line enum_entry_body_lowered.kt:16:18
-			return "first"
-		case 1:
-//line enum_entry_body_lowered.kt:17:18
-			return "second"
-		default:
-//line enum_entry_body_lowered.kt:18:21
-			return "other"
-		}
-//line enum_entry_body_lowered.kt:15:20
-	}()
-//line enum_entry_body_lowered.kt:20:9
-	eBWords = func() string {
-//line enum_entry_body_lowered.kt:20:38
-		_t1 := []string{"a", "b"}
-//line enum_entry_body_lowered.kt:20:38
-		joined := new(strings.Builder)
-//line enum_entry_body_lowered.kt:20:38
-		_t2 := len(_t1)
-//line enum_entry_body_lowered.kt:20:38
-		for i := 0; i < _t2; i++ {
-//line enum_entry_body_lowered.kt:20:38
-			if i > 0 {
-//line enum_entry_body_lowered.kt:20:38
-				joined.WriteString("+")
-			}
-//line enum_entry_body_lowered.kt:20:38
-			_t3 := _t1[i]
-//line enum_entry_body_lowered.kt:20:38
-			joined.WriteString(strings.ToUpper(_t3))
-		}
-//line enum_entry_body_lowered.kt:20:38
-		return joined.String()
-//line enum_entry_body_lowered.kt:20:38
-	}()
 //line enum_entry_body_lowered.kt:22:9
 	{
 		_t1 := NewP(3, 4)

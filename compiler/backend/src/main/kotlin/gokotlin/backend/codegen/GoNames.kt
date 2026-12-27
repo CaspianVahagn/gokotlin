@@ -3,6 +3,7 @@ package gokotlin.backend.codegen
 import gokotlin.backend.lower.capturedFrom
 import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
+import gokotlin.backend.GoConstants
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.HeaderDeclarations
 import gokotlin.backend.TypeMapper
@@ -13,9 +14,14 @@ import org.jetbrains.kotlin.ir.util.isFunction
 import org.jetbrains.kotlin.ir.util.isSuspendFunction
 import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.lower.NestedClasses
+import gokotlin.backend.lower.isConstRead
 import gokotlin.backend.lower.SequenceScopeLowering
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
@@ -2081,11 +2087,18 @@ private val ERROR_METHODS = setOf("Unwrap", "Is", "As")
 private val ENUM_METHODS = setOf("String")
 
 /**
- * True when the property [p] of an enum entry body is a package variable of that entry (P-21, Q193): it has a backing field and is either the entry's own
- * property or an override of a `var` (a `val` that overrides a member keeps the value of its initialiser in the dispatching method, P-09).
+ * True when the property [p] of an enum entry body is a package variable of that entry (P-21, Q193): it has a backing field and is the entry's own property, an override of a
+ * `var`, or a `val` that overrides a member and whose initialiser is not a constant (P-703: it runs once, as in Kotlin; a constant stays in the dispatching method, P-09).
  */
-fun isEntryVariable(p: IrProperty): Boolean = p.backingField != null && !p.isFakeOverride && !p.isDelegated && !p.isLateinit && (p.getter?.overriddenSymbols.isNullOrEmpty() || p.setter != null) &&
-    (p.parent as? IrClass)?.kind == ClassKind.ENUM_ENTRY
+fun isEntryVariable(p: IrProperty): Boolean = p.backingField != null && !p.isFakeOverride && !p.isDelegated && !p.isLateinit &&
+    (p.getter?.overriddenSymbols.isNullOrEmpty() || p.setter != null || !isEntryConstant(p)) && (p.parent as? IrClass)?.kind == ClassKind.ENUM_ENTRY
+
+/** P-703: true when the `val` [p] of an enum entry body is set by a constant, which the dispatching method returns. */
+internal fun isEntryConstant(p: IrProperty): Boolean {
+    var v = p.backingField?.initializer?.expression ?: return true
+    while (v is IrTypeOperatorCall && v.operator == IrTypeOperator.IMPLICIT_CAST) v = v.argument
+    return v is IrConst || v is IrGetEnumValue || isConstRead(v) || GoConstants.of(v) != null
+}
 
 /** Go's name of the receiver of a `sequence { }` block (P-505). */
 private const val YIELD = "yield"
