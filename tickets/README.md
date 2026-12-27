@@ -790,7 +790,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-721 | `r == a..b` of a local range is Go that `go vet` rejects (`redundant and`; found by P-714; 0.21.0-alpha) | — | drone |
 | [ ] | P-722 | Go that does not compile: an `iterator()` result of a narrower element type or of a stdlib iterator type, used as the `Iterable` (left by P-699; 0.21.0-alpha) | P-699 | scout |
 | [x] | P-725 | `+` of a `String?` (`e.message + "!"`) is refused (found by the review of P-706; 0.21.0-alpha) | — | scout |
-| [ ] | P-726 | `super.toString()` in an exception class is refused (found by P-708; 0.21.0-alpha) | — | drone |
+| [x] | P-726 | `super.toString()` in an exception class is refused (found by P-708; 0.21.0-alpha) | — | drone |
+| [ ] | P-727 | `object X : Exception(..)` is refused, at line 1:1 (found by P-726; 0.21.0-alpha) | — | drone |
+| [ ] | P-728 | Silently wrong: two instances of a class without fields are `==` / `===` and hash alike (found by P-726; 0.21.0-alpha) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

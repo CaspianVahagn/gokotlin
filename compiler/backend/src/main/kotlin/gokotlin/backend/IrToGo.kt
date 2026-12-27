@@ -5573,11 +5573,12 @@ class IrToGo(
             }
             classes.isInitializedCall(c)?.let { return it }
             classes.companionMemberCall(c)?.let { return it }
+            classes.inheritedSuperMember(c)?.let { return it.second }
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
             if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
             if (callee.name.asString() == "noWhenBranchMatchedException" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return noWhenBranchMatched(p)
-            if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code (toString / equals / hashCode are S3-12)"); return null }
+            if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code"); return null }
             // P-662: `u.toString()`, `u.hashCode()`, `u.equals(x)` of a value `Unit`
             if (c.arguments.getOrNull(0)?.type?.let(TypeMapper::isUnit) == true && StdlibMembers.overridesAny(callee))
                 return if (callee.name.asString() == "toString" && unitFold(c)) BasicLit.string("kotlin.Unit", p) else anyCall(c, callee, p)

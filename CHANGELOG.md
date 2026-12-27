@@ -41,6 +41,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-726: `super.toString()` in an exception class, and `super.toString()`, `super.equals()`, `super.hashCode()`, `super.message`, `super.cause` wherever no class of the program above has the member (ordinary classes, enum classes, objects), compile and print what JVM Kotlin prints (were diagnostics).
 - P-708: an `override fun toString()` of an exception was ignored by `println(e)`, `Failure(...)`, stack traces, `Caused by:` and the uncaught report; `Error()` in Go gives it too.
 - P-711: `gokt test` runs an inherited `@Test` for each concrete subclass, as JUnit does (it ran for the declaring class only); a `@Test` of an abstract class was Go that did not compile. A nested test class makes its file a test file. `f(null)` of a `T` with an interface bound was Go that did not compile (P-720).
 - P-706: an exception class that overrides `message` as a `String`, or `cause` with a narrower type, compiles (was an internal error).
