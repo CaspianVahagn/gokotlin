@@ -5840,7 +5840,10 @@ class IrToGo(
             val spec0 = if (hashedType == null) linkedKey?.takeIf { !TypeMapper.isLinkedKey(it) && callee.parameters.none { p -> p.kind != IrParameterKind.Regular } }
                 ?.let { HashedCollections.linkedFactory(callee.name.asString()) } ?: spec00 else {
                 val name = callee.name.asString()
-                (if (HashedCollections.isFactory(name) && callee.parameters.firstOrNull()?.kind.let { k -> k == null || k == IrParameterKind.Regular }) HashedCollections.factory(name)
+                // P-717: `HashMap(original)`, the one factory that is handed a map and no elements
+                val copies = name == "HashMap" && callee.parameters.singleOrNull()?.let { it.varargElementType == null } == true && args0.single()?.type?.let { TypeMapper.map(it) } == TypeMapper.map(hashedType)
+                (if (copies) HashedCollections.COPY
+                    else if (HashedCollections.isFactory(name) && callee.parameters.all { it.kind != IrParameterKind.Regular || it.varargElementType != null }) HashedCollections.factory(name)
                     else HashedCollections.spec(name, TypeMapper.isSet(hashedType.let { if (it.isMarkedNullable()) it.makeNotNull() else it }))) ?: run {
                     unsupported(at, "${callee.name} on a Set or Map whose keys are compared by hashCode / equals (an rt.HashSet / rt.HashMap, P-25, ADR-0043): ${HashedCollections.SUPPORTED}; use a List or a key of Int / String for this operation")
                     return null
@@ -8070,7 +8073,7 @@ class IrToGo(
             // P-571: a defined Go number, string, bool, array or complex number without a String method prints its value, as println does
             goValueText(e.type)?.let { text -> out += Templates.Part.Dynamic(text(expr(e) ?: return false, pos(e))); return true }
             // P-494: a nullable channel, iterator, sequence, ... (also in the message of `assertNull`) prints as println prints it
-            if (e.type.isMarkedNullable() && TypeMapper.isStdlibReference(e.type)) { out += Templates.Part.Dynamic(stdlibText(e, expr(e) ?: return false)); return true }
+            if (e.type.isMarkedNullable() && (TypeMapper.isStdlibReference(e.type) || TypeMapper.isStringBuilder(e.type))) { out += Templates.Part.Dynamic(stdlibText(e, expr(e) ?: return false)); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
@@ -8215,7 +8218,8 @@ class IrToGo(
             // P-360 (Q-P360-1): a nullable Go interface is `null` when nil (an untyped nil in the interface; fmt would print `<nil>`)
             if (TypeMapper.isNullableGoInterface(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "StrAny"), listOf(g), pos = pos(a))
             // P-489: fmt prints a nil one of the stdlib's interfaces, pointers and channels as `<nil>`
-            if (a.type.isMarkedNullable() && TypeMapper.isStdlibReference(a.type)) return stdlibText(a, g)
+            // P-718: and of a nil `*strings.Builder` in the place of its text
+            if (a.type.isMarkedNullable() && (TypeMapper.isStdlibReference(a.type) || TypeMapper.isStringBuilder(a.type))) return stdlibText(a, g)
             // P-571: a defined Go float prints `2.0`, as in a template (fmt prints `2`)
             if (GoScalar.of(a.type)?.isFloat == true) goValueText(a.type)?.let { return it(g, pos(a)) }
             val fq = TypeMapper.fqName(a.type)
@@ -8457,6 +8461,8 @@ class IrToGo(
                 }
                 // P-461: `a == obj::method` of an `Any`
                 if (nullIndex < 0 && !identity && args.any { TypeMapper.isAny(it.type) } && args.any { neverEqualFunction(it, null) }) return null
+                // P-718: a `StringBuilder` has no `equals` of its own: `==` and `===` of two, nullable or not, compare the `*strings.Builder` pointers
+                if (nullIndex < 0 && args.all { TypeMapper.isStringBuilder(it.type) }) return bin(kind.op, args[0], args[1], p)
                 if (nullIndex < 0 && !identity) referenceEquality(kind.op, args, p)?.let { return it }
                 if (nullIndex < 0) stdlibEquality(kind.op, identity, args, p)?.let { return it }
                 // a pointer and an interface value that holds one compare in Go when the pointer's type implements the interface (S3-06)

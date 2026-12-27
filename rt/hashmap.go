@@ -28,6 +28,15 @@ func HashMapOf[K, V any](pairs ...Entry[K, V]) *HashMap[K, V] {
 	return m
 }
 
+// Clone is `HashMap(original)`: a new map with the entries of m, in their order.
+func (m *HashMap[K, V]) Clone() *HashMap[K, V] {
+	c := &HashMap[K, V]{buckets: make(map[int][]int, m.n)}
+	for k, v := range m.All() {
+		c.Put(k, v)
+	}
+	return c
+}
+
 // find is the index in entries of the live entry of key, or -1. The key that is looked up is the receiver of equals, as on the JVM.
 func (m *HashMap[K, V]) find(key K, h int) int {
 	for _, i := range m.buckets[h] {

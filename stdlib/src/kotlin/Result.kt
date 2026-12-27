@@ -26,6 +26,13 @@ public class Result<out T> private constructor() {
     @GoIntrinsic("\$0.String()")
     public override fun toString(): String
 
+    /** Equal values, or equal exceptions of two failures (P-715), as of Kotlin's value class. */
+    @GoIntrinsic("\$0.Equals(\$1)")
+    public override fun equals(other: Any?): Boolean
+
+    @GoIntrinsic("\$0.HashCode()")
+    public override fun hashCode(): Int
+
     public companion object {
         /** A success of [value]. */
         @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ResultSuccess[\$T0](\$0)")

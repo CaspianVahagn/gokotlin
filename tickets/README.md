@@ -782,12 +782,16 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-712 | **Silently wrong.** Elements of a collection compared with null do not reach the program's `equals` (left by P-704; 0.21.0-alpha) | P-704 | scout |
 | [x] | P-713 | Go that does not compile: a file that names `StringBuilder` only as a type does not import `strings` (found by P-701; 0.21.0-alpha) | — | drone |
 | [ ] | P-714 | A range of two integer types (`1..n` with `n: Long`) is refused (found by the review of P-700; 0.21.0-alpha) | — | scout |
-| [ ] | P-715 | **Silently wrong.** `Result` has no `equals`: `Result.success(1) == Result.success(1)` is false (found by P-712; 0.21.0-alpha) | — | drone |
-| [ ] | P-716 | **Silently different.** `contains` and `indexOf` of an `Iterable` or `Sequence` ask the wrong side when `equals` is not symmetric (found by P-712; 0.21.0-alpha) | P-712 | scout |
-| [ ] | P-717 | Go that does not compile: `hashMapOf(k to v)` with keys of a class that has its own `equals` (found by the review of P-712; 0.21.0-alpha) | — | scout |
-| [ ] | P-718 | `StringBuilder?` is refused (Q866; 0.21.0-alpha) | — | scout |
+| [x] | P-715 | **Silently wrong.** `Result` has no `equals`: `Result.success(1) == Result.success(1)` is false (found by P-712; 0.21.0-alpha) | — | drone |
+| [x] | P-716 | **Silently different.** `contains` and `indexOf` of an `Iterable` or `Sequence` ask the wrong side when `equals` is not symmetric (found by P-712; 0.21.0-alpha) | P-712 | scout |
+| [x] | P-717 | Go that does not compile: `hashMapOf(k to v)` with keys of a class that has its own `equals` (found by the review of P-712; 0.21.0-alpha) | — | scout |
+| [x] | P-718 | `StringBuilder?` is refused (Q866; 0.21.0-alpha) | — | scout |
+| [ ] | P-719 | `equals`, `hashCode`, sets and `is` of a `StringBuilder` are refused (found by P-718; 0.21.0-alpha) | — | drone |
 | [ ] | P-720 | Go that does not compile: a type parameter bounded by a stdlib interface (`T : AutoCloseable`) loses its bound (found by the review of P-697; 0.21.0-alpha) | P-697 | scout |
 | [ ] | P-725 | `+` of a `String?` (`e.message + "!"`) is refused (found by the review of P-706; 0.21.0-alpha) | — | scout |
+| [ ] | P-730 | `hashCode()` and `equals` of an exception of the standard library are refused (found by P-715; 0.21.0-alpha) | — | drone |
+| [ ] | P-731 | **Silently wrong.** `Result<List<E>?>` of `null` equals the one of an empty list (found by P-715; 0.21.0-alpha) | P-715 | drone |
+| [ ] | P-732 | A `//line` points past the end of the `.kt` file (`map_entry_list_live`; found by P-716; 0.21.0-alpha) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
