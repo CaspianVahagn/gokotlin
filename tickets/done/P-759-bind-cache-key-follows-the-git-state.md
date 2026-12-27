@@ -20,7 +20,7 @@ Gate run of 2026-12-27 on `2e25baf7`: `CliTest` "the bind cache lines are for GO
 ## Acceptance criteria
 - [x] Test: two builds with a different git state give the same binder identity
 - [x] A second golden or CLI run after a commit hits the cache; the time of both runs is in the completion note
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Definition of Done (CLAUDE.md) satisfied (goldens on `d4a7b61f`: 1119 dev, 1104 prod, 0 failed)
 
 ## Completion note
 
