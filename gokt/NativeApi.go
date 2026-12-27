@@ -113,33 +113,34 @@ func FindGoktApi(bindEnv func() []string, work string) *string {
 	}
 	EnsureDir(work)
 	out := filepath.Join(Absolute(work), "gokt-api")
-	cmd := exec.Command("go", "build", "-o", out, "./cmd/gokt-api")
+	// P-759: no VCS stamp in the binary, as for gokt-bind (the bind module's sources decide it)
+	cmd := exec.Command("go", "build", "-buildvcs=false", "-o", out, "./cmd/gokt-api")
 	cmd.Dir = bindDir
 	_t1 := os.Environ()
-//line ../../../src/main/kotlin/NativeApi.kt:54:16
+//line ../../../src/main/kotlin/NativeApi.kt:55:16
 	_t2 := []string{"GOWORK=off"}
-//line ../../../src/main/kotlin/NativeApi.kt:54:16
+//line ../../../src/main/kotlin/NativeApi.kt:55:16
 	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/NativeApi.kt:54:16
+//line ../../../src/main/kotlin/NativeApi.kt:55:16
 	for _, x := range _t1 {
-//line ../../../src/main/kotlin/NativeApi.kt:54:16
+//line ../../../src/main/kotlin/NativeApi.kt:55:16
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:54:16
+//line ../../../src/main/kotlin/NativeApi.kt:55:16
 	for _, x_1 := range _t2 {
-//line ../../../src/main/kotlin/NativeApi.kt:54:16
+//line ../../../src/main/kotlin/NativeApi.kt:55:16
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:54:9
+//line ../../../src/main/kotlin/NativeApi.kt:55:9
 	cmd.Env = append([]string{}, result...)
 	text := &bytes.Buffer{}
 	cmd.Stdout = text
 	cmd.Stderr = text
-//line ../../../src/main/kotlin/NativeApi.kt:59:13
+//line ../../../src/main/kotlin/NativeApi.kt:60:13
 	if err := cmd.Run(); err != nil {
-//line ../../../src/main/kotlin/NativeApi.kt:59:13
+//line ../../../src/main/kotlin/NativeApi.kt:60:13
 		e := rt.Catch[rt.GoError](err)
-//line ../../../src/main/kotlin/NativeApi.kt:61:13
+//line ../../../src/main/kotlin/NativeApi.kt:62:13
 		if cmd.ProcessState == nil {
 			Note("cannot run go: " + e.Err().Error() + ". Is Go installed and on PATH?")
 			return nil
@@ -150,37 +151,37 @@ func FindGoktApi(bindEnv func() []string, work string) *string {
 	return rt.Ptr(out)
 }
 
-//line ../../../src/main/kotlin/NativeApi.kt:70:1
+//line ../../../src/main/kotlin/NativeApi.kt:71:1
 
 // Runs `gokt-api` [tool] with [args] in [dir] (`ApiDump.runTool`): its exit code and stdout, its stderr straight to this process'; null after a message when it cannot start.
 func RunGoktApi(tool string, args []string, dir string) (int, string, bool) {
 	cmd := exec.Command(tool, append([]string{}, args...)...)
 	cmd.Dir = dir
 	_t1 := os.Environ()
-//line ../../../src/main/kotlin/NativeApi.kt:75:16
+//line ../../../src/main/kotlin/NativeApi.kt:76:16
 	_t2 := GoToolEnv(true)
-//line ../../../src/main/kotlin/NativeApi.kt:75:16
+//line ../../../src/main/kotlin/NativeApi.kt:76:16
 	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/NativeApi.kt:75:16
+//line ../../../src/main/kotlin/NativeApi.kt:76:16
 	for _, x := range _t1 {
-//line ../../../src/main/kotlin/NativeApi.kt:75:16
+//line ../../../src/main/kotlin/NativeApi.kt:76:16
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:75:16
+//line ../../../src/main/kotlin/NativeApi.kt:76:16
 	for _, x_1 := range _t2 {
-//line ../../../src/main/kotlin/NativeApi.kt:75:16
+//line ../../../src/main/kotlin/NativeApi.kt:76:16
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:75:9
+//line ../../../src/main/kotlin/NativeApi.kt:76:9
 	cmd.Env = append([]string{}, result...)
 	out := &bytes.Buffer{}
 	cmd.Stdout = out
 	cmd.Stderr = os.Stderr
-//line ../../../src/main/kotlin/NativeApi.kt:80:13
+//line ../../../src/main/kotlin/NativeApi.kt:81:13
 	if err := cmd.Run(); err != nil {
-//line ../../../src/main/kotlin/NativeApi.kt:80:13
+//line ../../../src/main/kotlin/NativeApi.kt:81:13
 		e := rt.Catch[rt.GoError](err)
-//line ../../../src/main/kotlin/NativeApi.kt:82:13
+//line ../../../src/main/kotlin/NativeApi.kt:83:13
 		if cmd.ProcessState == nil {
 			Note("cannot run gokt-api: " + e.Err().Error())
 			return 0, "", false
@@ -190,251 +191,251 @@ func RunGoktApi(tool string, args []string, dir string) (int, string, bool) {
 	return 0, out.String(), true
 }
 
-//line ../../../src/main/kotlin/NativeApi.kt:90:1
+//line ../../../src/main/kotlin/NativeApi.kt:91:1
 
 // `gokt-api dump` of the packages below [target] into [file] (`ApiDump.dumpTo`, used by `gokt export`); [work] is where `gokt-api` is built when it has to be. True on success.
 func DumpApi(bindEnv func() []string, target string, file string, work string) bool {
 	var _t1 *string
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 	func() {
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 		defer func() {
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 			if _t2 := recover(); _t2 != nil {
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 				switch e := rt.ToThrowable(_t2).(type) {
 				case *GoktException:
-//line ../../../src/main/kotlin/NativeApi.kt:96:14
+//line ../../../src/main/kotlin/NativeApi.kt:97:14
 					_t3 := e.Message()
-//line ../../../src/main/kotlin/NativeApi.kt:96:14
+//line ../../../src/main/kotlin/NativeApi.kt:97:14
 					var _t4 string
-//line ../../../src/main/kotlin/NativeApi.kt:96:14
+//line ../../../src/main/kotlin/NativeApi.kt:97:14
 					if _t3 == nil {
-//line ../../../src/main/kotlin/NativeApi.kt:96:27
+//line ../../../src/main/kotlin/NativeApi.kt:97:27
 						_t4 = "gokt-api is unknown"
 					} else {
-//line ../../../src/main/kotlin/NativeApi.kt:96:14
+//line ../../../src/main/kotlin/NativeApi.kt:97:14
 						_t4 = *_t3
 					}
-//line ../../../src/main/kotlin/NativeApi.kt:96:9
+//line ../../../src/main/kotlin/NativeApi.kt:97:9
 					Note(_t4)
 					_t1 = nil
 				default:
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 					panic(_t2)
 				}
 			}
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 		}()
 		_t1 = FindGoktApi(bindEnv, work)
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 	}()
-//line ../../../src/main/kotlin/NativeApi.kt:93:16
+//line ../../../src/main/kotlin/NativeApi.kt:94:16
 	if _t1 == nil {
-//line ../../../src/main/kotlin/NativeApi.kt:98:10
+//line ../../../src/main/kotlin/NativeApi.kt:99:10
 		return false
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:93:5
+//line ../../../src/main/kotlin/NativeApi.kt:94:5
 	tool := *_t1
-//line ../../../src/main/kotlin/NativeApi.kt:99:5
+//line ../../../src/main/kotlin/NativeApi.kt:100:5
 	r := rt.MakePairOk[int, string](RunGoktApi(tool, []string{"dump", "-dir", target, "-out", file}, target))
-//line ../../../src/main/kotlin/NativeApi.kt:99:13
+//line ../../../src/main/kotlin/NativeApi.kt:100:13
 	if r == nil {
-//line ../../../src/main/kotlin/NativeApi.kt:99:87
+//line ../../../src/main/kotlin/NativeApi.kt:100:87
 		return false
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:100:9
+//line ../../../src/main/kotlin/NativeApi.kt:101:9
 	if r.First != 0 {
-//line ../../../src/main/kotlin/NativeApi.kt:100:30
+//line ../../../src/main/kotlin/NativeApi.kt:101:30
 		rt.Must(fmt.Fprint(os.Stderr, r.Second))
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:101:5
+//line ../../../src/main/kotlin/NativeApi.kt:102:5
 	return r.First == 0
 }
 
-//line ../../../src/main/kotlin/NativeApi.kt:105:1
+//line ../../../src/main/kotlin/NativeApi.kt:106:1
 
 // `gokt api-dump` / `gokt api-check` ([name]) in [cwd] (`ApiDump.run`): 0 ok, 1 a difference (check), a project that does not build or packages that do not load. `--out`
 // (dump) and `--api` (check) name the file, default `api.txt` in the project root (in [cwd] with `--dir` or outside a project).
 func ApiCommand(s *Settings, version string, classpath string, name string, p *ParsedCommand, cwd string, tui_ *tui.Tui) int {
 	var _t1 *string
-//line ../../../src/main/kotlin/NativeApi.kt:109:16
+//line ../../../src/main/kotlin/NativeApi.kt:110:16
 	func() {
-//line ../../../src/main/kotlin/NativeApi.kt:109:16
+//line ../../../src/main/kotlin/NativeApi.kt:110:16
 		defer func() {
-//line ../../../src/main/kotlin/NativeApi.kt:109:16
+//line ../../../src/main/kotlin/NativeApi.kt:110:16
 			if _t2 := recover(); _t2 != nil {
-//line ../../../src/main/kotlin/NativeApi.kt:109:16
+//line ../../../src/main/kotlin/NativeApi.kt:110:16
 				switch rt.ToThrowable(_t2).(type) {
 				case *GoktException:
-//line ../../../src/main/kotlin/NativeApi.kt:112:9
+//line ../../../src/main/kotlin/NativeApi.kt:113:9
 					_t1 = nil
 				default:
-//line ../../../src/main/kotlin/NativeApi.kt:109:16
+//line ../../../src/main/kotlin/NativeApi.kt:110:16
 					panic(_t2)
 				}
 			}
-//line ../../../src/main/kotlin/NativeApi.kt:109:16
+//line ../../../src/main/kotlin/NativeApi.kt:110:16
 		}()
 		_t1 = rt.Ptr(FindBuildRoot(cwd))
-//line ../../../src/main/kotlin/NativeApi.kt:109:16
+//line ../../../src/main/kotlin/NativeApi.kt:110:16
 	}()
-//line ../../../src/main/kotlin/NativeApi.kt:109:5
+//line ../../../src/main/kotlin/NativeApi.kt:110:5
 	root := _t1
-//line ../../../src/main/kotlin/NativeApi.kt:114:5
+//line ../../../src/main/kotlin/NativeApi.kt:115:5
 	dir, ok := p.Flags["--dir"]
 	var _t3 string
-//line ../../../src/main/kotlin/NativeApi.kt:115:28
+//line ../../../src/main/kotlin/NativeApi.kt:116:28
 	if name == "api-dump" {
-//line ../../../src/main/kotlin/NativeApi.kt:115:48
+//line ../../../src/main/kotlin/NativeApi.kt:116:48
 		_t3 = "--out"
 	} else {
-//line ../../../src/main/kotlin/NativeApi.kt:115:61
+//line ../../../src/main/kotlin/NativeApi.kt:116:61
 		_t3 = "--api"
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:115:5
+//line ../../../src/main/kotlin/NativeApi.kt:116:5
 	file, ok_1 := p.Flags[_t3]
 	var target string
 	if !ok {
 		built := BuildThroughRequest(s, version, classpath, NewParsedCommand(map[string]string{"--export-check": ""}, []string{}, map[string][]string{}), false, cwd, tui_, false)
 		if built.Code != 0 {
-//line ../../../src/main/kotlin/NativeApi.kt:119:30
+//line ../../../src/main/kotlin/NativeApi.kt:120:30
 			return built.Code
 		}
-//line ../../../src/main/kotlin/NativeApi.kt:120:9
+//line ../../../src/main/kotlin/NativeApi.kt:121:9
 		target = rt.NotNilPtr(built.Project).Gen()
 	} else {
 		target = ResolveAgainst(cwd, dir)
 		if !IsDirectory(target) {
-//line ../../../src/main/kotlin/NativeApi.kt:123:35
+//line ../../../src/main/kotlin/NativeApi.kt:124:35
 			panic(NewGoktException(dir+" is not a directory", 1))
 		}
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:125:39
+//line ../../../src/main/kotlin/NativeApi.kt:126:39
 	var _t4 string
-//line ../../../src/main/kotlin/NativeApi.kt:125:39
+//line ../../../src/main/kotlin/NativeApi.kt:126:39
 	if !ok_1 {
-//line ../../../src/main/kotlin/NativeApi.kt:125:52
+//line ../../../src/main/kotlin/NativeApi.kt:126:52
 		var _t5 string
-//line ../../../src/main/kotlin/NativeApi.kt:125:56
+//line ../../../src/main/kotlin/NativeApi.kt:126:56
 		if !ok && root != nil {
-//line ../../../src/main/kotlin/NativeApi.kt:125:85
+//line ../../../src/main/kotlin/NativeApi.kt:126:85
 			_t5 = *root
 		} else {
-//line ../../../src/main/kotlin/NativeApi.kt:125:95
+//line ../../../src/main/kotlin/NativeApi.kt:126:95
 			_t5 = cwd
 		}
-//line ../../../src/main/kotlin/NativeApi.kt:125:47
+//line ../../../src/main/kotlin/NativeApi.kt:126:47
 		_t4 = filepath.Join(_t5, API_FILE)
 	} else {
-//line ../../../src/main/kotlin/NativeApi.kt:125:39
+//line ../../../src/main/kotlin/NativeApi.kt:126:39
 		_t4 = file
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:125:5
+//line ../../../src/main/kotlin/NativeApi.kt:126:5
 	apiFile := ResolveAgainst(cwd, _t4)
 	var scratch *string
-//line ../../../src/main/kotlin/NativeApi.kt:126:23
+//line ../../../src/main/kotlin/NativeApi.kt:127:23
 	if !(!ok && root != nil) {
-//line ../../../src/main/kotlin/NativeApi.kt:126:62
+//line ../../../src/main/kotlin/NativeApi.kt:127:62
 		scratch = rt.Ptr(rt.Must(os.MkdirTemp("", "gokt-api")))
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:127:5
+//line ../../../src/main/kotlin/NativeApi.kt:128:5
 	defer func() {
-//line ../../../src/main/kotlin/NativeApi.kt:139:13
+//line ../../../src/main/kotlin/NativeApi.kt:140:13
 		if scratch != nil {
-//line ../../../src/main/kotlin/NativeApi.kt:139:30
+//line ../../../src/main/kotlin/NativeApi.kt:140:30
 			rt.Check(os.RemoveAll(*scratch))
 		}
-//line ../../../src/main/kotlin/NativeApi.kt:127:5
+//line ../../../src/main/kotlin/NativeApi.kt:128:5
 	}()
 	var _t6 string
-//line ../../../src/main/kotlin/NativeApi.kt:128:65
+//line ../../../src/main/kotlin/NativeApi.kt:129:65
 	if scratch == nil {
-//line ../../../src/main/kotlin/NativeApi.kt:128:76
+//line ../../../src/main/kotlin/NativeApi.kt:129:76
 		_t6 = filepath.Join(rt.Deref(root), "build", "gokt")
 	} else {
-//line ../../../src/main/kotlin/NativeApi.kt:128:65
+//line ../../../src/main/kotlin/NativeApi.kt:129:65
 		_t6 = *scratch
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:128:20
+//line ../../../src/main/kotlin/NativeApi.kt:129:20
 	_t7 := FindGoktApi(func() []string {
-//line ../../../src/main/kotlin/NativeApi.kt:128:61
+//line ../../../src/main/kotlin/NativeApi.kt:129:61
 		return BindEnvironment(s, version)
 	}, _t6)
-//line ../../../src/main/kotlin/NativeApi.kt:128:20
+//line ../../../src/main/kotlin/NativeApi.kt:129:20
 	if _t7 == nil {
-//line ../../../src/main/kotlin/NativeApi.kt:128:110
+//line ../../../src/main/kotlin/NativeApi.kt:129:110
 		return 1
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:128:9
+//line ../../../src/main/kotlin/NativeApi.kt:129:9
 	tool := *_t7
 	var args []string
-//line ../../../src/main/kotlin/NativeApi.kt:129:24
+//line ../../../src/main/kotlin/NativeApi.kt:130:24
 	if name == "api-dump" {
-//line ../../../src/main/kotlin/NativeApi.kt:129:44
+//line ../../../src/main/kotlin/NativeApi.kt:130:44
 		args = []string{"dump", "-dir", target, "-out", apiFile}
 	} else {
-//line ../../../src/main/kotlin/NativeApi.kt:130:14
+//line ../../../src/main/kotlin/NativeApi.kt:131:14
 		_t8 := []string{"check", "-dir", target, "-api", apiFile}
-//line ../../../src/main/kotlin/NativeApi.kt:130:66
+//line ../../../src/main/kotlin/NativeApi.kt:131:66
 		var _t9 []string
-//line ../../../src/main/kotlin/NativeApi.kt:130:70
+//line ../../../src/main/kotlin/NativeApi.kt:131:70
 		if p.Has("--strict") {
-//line ../../../src/main/kotlin/NativeApi.kt:130:89
+//line ../../../src/main/kotlin/NativeApi.kt:131:89
 			_t9 = []string{"-strict"}
 		} else {
-//line ../../../src/main/kotlin/NativeApi.kt:130:112
+//line ../../../src/main/kotlin/NativeApi.kt:131:112
 			_t9 = []string{}
 		}
-//line ../../../src/main/kotlin/NativeApi.kt:130:14
+//line ../../../src/main/kotlin/NativeApi.kt:131:14
 		result := make([]string, 0, len(_t8)+len(_t9))
-//line ../../../src/main/kotlin/NativeApi.kt:130:14
+//line ../../../src/main/kotlin/NativeApi.kt:131:14
 		for _, x := range _t8 {
-//line ../../../src/main/kotlin/NativeApi.kt:130:14
+//line ../../../src/main/kotlin/NativeApi.kt:131:14
 			result = append(result, x)
 		}
-//line ../../../src/main/kotlin/NativeApi.kt:130:14
+//line ../../../src/main/kotlin/NativeApi.kt:131:14
 		for _, x_1 := range _t9 {
-//line ../../../src/main/kotlin/NativeApi.kt:130:14
+//line ../../../src/main/kotlin/NativeApi.kt:131:14
 			result = append(result, x_1)
 		}
-//line ../../../src/main/kotlin/NativeApi.kt:130:14
+//line ../../../src/main/kotlin/NativeApi.kt:131:14
 		args = result
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:131:9
+//line ../../../src/main/kotlin/NativeApi.kt:132:9
 	r := rt.MakePairOk[int, string](RunGoktApi(tool, args, target))
-//line ../../../src/main/kotlin/NativeApi.kt:131:17
+//line ../../../src/main/kotlin/NativeApi.kt:132:17
 	if r == nil {
-//line ../../../src/main/kotlin/NativeApi.kt:131:51
+//line ../../../src/main/kotlin/NativeApi.kt:132:51
 		return 1
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:132:13
+//line ../../../src/main/kotlin/NativeApi.kt:133:13
 	if r.First == 0 {
-//line ../../../src/main/kotlin/NativeApi.kt:132:27
+//line ../../../src/main/kotlin/NativeApi.kt:133:27
 		fmt.Print(r.Second)
 	} else {
-//line ../../../src/main/kotlin/NativeApi.kt:132:55
+//line ../../../src/main/kotlin/NativeApi.kt:133:55
 		rt.Must(fmt.Fprint(os.Stderr, r.Second))
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:133:13
+//line ../../../src/main/kotlin/NativeApi.kt:134:13
 	if r.First == 0 && name == "api-dump" {
 		rel := RelativePath(cwd, apiFile)
 		var _t10 string
-//line ../../../src/main/kotlin/NativeApi.kt:135:40
+//line ../../../src/main/kotlin/NativeApi.kt:136:40
 		if rel == "." {
-//line ../../../src/main/kotlin/NativeApi.kt:135:52
+//line ../../../src/main/kotlin/NativeApi.kt:136:52
 			_t10 = apiFile
 		} else {
-//line ../../../src/main/kotlin/NativeApi.kt:135:65
+//line ../../../src/main/kotlin/NativeApi.kt:136:65
 			_t10 = rel
 		}
-//line ../../../src/main/kotlin/NativeApi.kt:135:13
+//line ../../../src/main/kotlin/NativeApi.kt:136:13
 		fmt.Println("gokt: wrote " + _t10)
 	}
 	if r.First == 0 {
-//line ../../../src/main/kotlin/NativeApi.kt:137:34
+//line ../../../src/main/kotlin/NativeApi.kt:138:34
 		return 0
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:137:41
+//line ../../../src/main/kotlin/NativeApi.kt:138:41
 	return 1
 }

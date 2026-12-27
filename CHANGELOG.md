@@ -19,6 +19,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-759: the binding cache hits after a commit or a new file in the checkout of `bind/` (a test run beside another one flaked on a `miss`). `gokt-bind` and `gokt-api` are built with `-buildvcs=false`, so their SHA-256 (part of the cache key) no longer carries the git state; the first build after upgrading misses once.
+
 - P-742 (**silently wrong**): a branch of `when (x)` with `is Comparable<*>`, a generic interface with `*` (`is Source<*>`), an array (`is IntArray` was true for a `List<Int>`) or `is AutoCloseable` (true for any class with a `close()`) was true for values that are none. It is the diagnostic that `x is T` gives now. `when (s)` of a `String`, enum or value class with such a branch was Go that did not compile.
 - P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
 - P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.

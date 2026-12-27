@@ -82,7 +82,8 @@ abstract class GoktBindTask : DefaultTask() {
         val sub = subPackage.getOrElse("").trim('/')
         val name = if (sub.isEmpty()) "gokt-bind" else sub.substringAfterLast('/')
         if (bindDir.isPresent) {
-            run(bindDir.get().asFile, emptyMap(), listOf("go", "build", "-o", out.absolutePath, if (sub.isEmpty()) "." else "./$sub"), "cannot build $name in ${bindDir.get().asFile}")
+            // P-759: no VCS stamp, so that the binary (and the binder identity of the binding cache) does not follow the git state of the checkout
+            run(bindDir.get().asFile, emptyMap(), listOf("go", "build", "-buildvcs=false", "-o", out.absolutePath, if (sub.isEmpty()) "." else "./$sub"), "cannot build $name in ${bindDir.get().asFile}")
         } else {
             val tmp = temporaryDir.resolve("bin").also { it.deleteRecursively(); it.mkdirs() }
             run(temporaryDir, mapOf("GOBIN" to tmp.absolutePath), listOf("go", "install", "github.com/CaspianVahagn/gokotlin/bind${if (sub.isEmpty()) "" else "/$sub"}@${goModuleVersionOf(version.get())}"),

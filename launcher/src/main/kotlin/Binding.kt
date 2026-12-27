@@ -853,7 +853,8 @@ class GoBinder(
         }
         ensureDir(work)
         val out = absolute(join(work, "gokt-bind"))
-        val r = go(bindDir(), listOf("build", "-o", out, "."))
+        // P-759: no VCS stamp (vcs.revision, vcs.modified): the binary, and so the binder identity of the cache key, depends on the sources and the Go version only
+        val r = go(bindDir(), listOf("build", "-buildvcs=false", "-o", out, "."))
         if (r.exit != 0) throw BindProblem("cannot build gokt-bind in ${bindDir()}:\n${r.stderr}${r.stdout}")
         binary = out
         return out
@@ -868,8 +869,8 @@ class GoBinder(
         throw BinderUnknown("the bind module is unknown: set GOKT_BIND_DIR to the bind/ directory of the gokotlin checkout")
     }
 
-    /** The SHA-256 of the binder (P-132, Q204): part of the cache key; `unresolved` when it cannot be found or read. */
-    private fun binderIdentity(): String {
+    /** The SHA-256 of the binder (P-132, Q204): part of the cache key; `unresolved` when it cannot be found or read. Public for the tests (P-759). */
+    fun binderIdentity(): String {
         val known = binderId
         if (known != null) return known
         val id = try {
