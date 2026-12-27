@@ -21,7 +21,8 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
  *   their fields, as the scan adds them): the program writes `lib.PointKey`, `p.AsKey()`;
  * - **erased interfaces**: the header classes that [gokotlin.backend.codegen.ErasedClasses.scan] finds star-projected in the program's files (`lib.BoxAny`);
  * - **inline references**: a header `inline fun` that a program file references (`::f`) or still calls after the inliner: the library must have its Go function;
- * - **default helpers**: a P-230 helper of a header function or constructor that a program file calls.
+ * - **default helpers**: a P-230 helper of a header function or constructor that a program file calls;
+ * - **companion starts** (P-654): the lazy companions of header classes whose first use is in the program ([starts], known when the program's Go is generated).
  *
  * Keys ([LibraryDemand]): `<Kotlin package>.<Go name>` as the header records it (`lib.Point`, `lib.Twice`); a method is `<package>.<type>_<method>` (`lib.Box_Map`), a
  * default helper `<package>.<function>.<parameter>` with the function's `func` (top level), `new` (constructor) or `<type>_<method>` (method: `lib.Cart_Add.qty`) name. Sorted, so deterministic. A key struct,
@@ -82,6 +83,16 @@ internal object HeaderDemand {
             }
         }, null)
         return Result(byPackage, missing.sortedWith(compareBy({ it.file.orEmpty() }, { it.line }, { it.col }, { it.message })))
+    }
+
+    /** P-654: the demand of the companions [comps] (of header classes, in the order found) that the program starts, by package as in [scan]. */
+    fun starts(comps: Collection<IrClass>, header: HeaderDeclarations): Map<String, LibraryDemand> {
+        val byPackage = java.util.TreeMap<String, LibraryDemand>()
+        for (comp in comps) {
+            val owner = comp.parent as? IrClass ?: continue
+            byPackage.getOrPut(comp.fileOrNull?.packageFqName?.asString().orEmpty()) { LibraryDemand() }.companionStarts += qualified(owner, header.name(owner, "type") ?: continue)
+        }
+        return byPackage
     }
 
     private fun IrConstructor.parentAsClassName(): String = (parent as? IrClass)?.name?.asString() ?: "?"

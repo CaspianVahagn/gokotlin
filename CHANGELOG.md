@@ -12,6 +12,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-675: `withIndex()` of an `Iterator<T>`.
 - P-674: `Iterator.asSequence()`, and `for` over the iterator of a range or a string kept as a value (`val r = (1..9).iterator(); r.next(); for (x in r)`).
 - P-672: `isNullOrEmpty` and `orEmpty` of an `Array<T>?`; `contentEquals`, `contentToString` and `contentHashCode` of an array that may be null; `contentDeepEquals`, `contentDeepToString` and `contentDeepHashCode`.
 - P-652: `isSorted*` and `allEqual*` of `Iterable` and `Sequence`. As in Kotlin, `allEqual` and `allEqualBy` (of arrays too) need `@OptIn(ExperimentalStdlibApi::class)`.
@@ -28,9 +29,17 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-684: a saved change of `go.mod`, `gokt.yaml` or a `go.*` import updates the stubs of such a directory, without Gradle.
 - P-685: such a directory inside a project has no Run / Debug icon on `fun main` (a run would write `gen/` and `build/` into it); the context menu still runs it, and the directory opened as the project has the icons.
 - P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
+- P-665: `maxOf` / `minOf` of three `Float`; `maxOf { }`, `minOf { }` and the `OrNull` forms with a `Float` on every collection, array, sequence, map and string; `compareValuesBy` with one or more selectors, or with a comparator.
 
 ### Fixed
 
+- P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`.
+- P-654: the same for a companion of a library of `dependencies:`: it started with the first use of a member, after code that JVM Kotlin runs later. A companion of another package of the project, as a value or on its own line, compiles.
+- P-673: `xs?.indices` of a list, array or string that may be null compiles where it is used: `println(xs?.indices)`, `xs?.indices?.forEach { }`, `for (i in xs?.indices ?: return)`; also `m?.range?.first`. `for (i in (s ?: return).indices)` of a `String?` compiles too. A local `val r = xs?.indices` and `xs?.indices == null` stay a diagnostic.
+- P-664: arrays and sequences of `Double` / `Float` have the order of `compareTo` everywhere, as lists had: `sort`, `sorted`, `sortedArray`, `sortDescending` of an `Array<Double>`, `sorted`, `min`, `max` of a sequence, `min` / `max` of a `DoubleArray` with both zeros (was silently another order with a NaN or a `-0.0`). `DoubleArray.sort()` and `List<Double>.sorted()` of 1000 elements take about a tenth of the time.
+- P-663: a type test of a type parameter in an inlined body is decided by the type of the argument: `if (a is Double) a + 1.0 else 0.0` with an `Int` (was `unsupported: implicit cast from kotlin.Int to kotlin.Double`), `a is Double && b is Double` (was `true && true`), `eq<Any>(1.0, 1)` for an inlined `a == b` (was `unsupported: operator EQEQ`), `o === S` of an inlined `o: Any` that is another object (was Go that does not type-check).
+- P-461: the message for `==` / `===` of two function values says what to write (was `operator EQEQ on kotlin.reflect.KFunction1, kotlin.reflect.KFunction1`).
+- P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`. Not yet for a companion of a library of `dependencies:` (P-654).
 - IntelliJ plugin: a change of `go.mod`, `gokt.yaml` or a `go.*` import in a directory without a Gradle build (`.genki/`) no longer starts `goktSync` there, which failed in the Build window (P-653).
 - P-650: `==` of a type parameter that is a `Double` or `Float` is Kotlin's `equals` in an inlined body too: NaN equals NaN, `0.0` is not `-0.0` (was silently Go's `==`; `allEqualBy` was affected). `<`, `in a..b` and `coerceIn` of a `T : Comparable<T>` order such values by `compareTo`. Two values declared `Double` compare as before.
 - P-650: `==` of a `T : Double` is a diagnostic (was silently `equals`, Kotlin compares as IEEE).
@@ -743,6 +752,8 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q908 | a program compiled against a library header can name declarations differently from a whole-source compile | owner 2026-12-19 (open-questions review): the P-198 one-compile-path design | ADR-0045 A / B' |
 | Q909 | a library header carries `gofilled` and `array=<n>` facts | owner 2026-12-19 (open-questions review): the program's Go depends on library bodies | ADR-0045 B' |
 | Q1091 / P-434 (eva EV-013) | overrides of Go interface methods with struct parameters or results (gogpu/ui `Layout(ctx, constraints) Size`) keep the `rt.Ptr` box and the `Layout_` twin | 2026-12-21 (owner) | implemented and measured, not merged: Go already removes both boxes for inlinable bodies (0 allocations before and after); only a non-inlinable body saves 1 allocation per call, and the change would have made a Kotlin call of such a member on the class copy its structs while every other Kotlin function shares them (signature-only decision, the body is not visible to callers in other packages or library headers). Reopen when a profile shows the allocation | P-434 ticket note |
+| Q1056, Q1242 / P-662 | `Unit?` has no Go type: `val u: Unit? = null`, `runCatching { check() }.getOrNull()`, `listOf(Unit, null)`, a class that implements `Source<Unit>` with a `T?` | owner 2026-12-27: about 70 places of the compiler would change for a type that hardly anybody writes on purpose; use `isSuccess` / `exceptionOrNull()` | ADR-0003 addendum P-662 |
+| P-662 | a map with `Unit` values (`mapOf("a" to Unit)`) | owner 2026-12-27: `map[K]struct{}` is the Go type of a set; use a `Set` | ADR-0003 addendum P-662 |
 
 ### Launcher / tooling
 

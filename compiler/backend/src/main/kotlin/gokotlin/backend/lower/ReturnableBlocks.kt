@@ -1096,9 +1096,6 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         if (!taken) p.name = Name.identifier(name)
     }
 
-    /** P-671: the reads of a companion whose trigger already stands at the call ([collapse]). */
-    private val startedAtCall: MutableSet<IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
-
     /** Replaces argument variables of [stmts] by their trivial argument, drops unread ones; see the class comment, point 3. */
     private fun collapse(stmts: MutableList<IrStatement>, eligible: (IrVariable) -> Boolean = { inlinedParam(it) }) {
         var i = 0
@@ -1129,13 +1126,13 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             val rest = stmts.subList(i + 1, stmts.size)
             if (entryParts(v, init, rest)) { stmts.removeAt(i); continue }
             val reads = countReads(rest, v.symbol)
-            // P-671: a companion has no Go type that a temporary could have. What its first use runs stands here, at the call (`configClassInit.Run(..)`, [startedAtCall]
+            // P-671: a companion has no Go type that a temporary could have. What its first use runs stands here, at the call (`configClassInit.Run(..)`, [startedBefore]
             // keeps the reads that take its place from running it again), and the companion itself is at each read
             var companion: IrExpression = init
             while (companion is IrTypeOperatorCall && companion.operator == IrTypeOperator.IMPLICIT_CAST) companion = companion.argument
             if (companion is IrGetObjectValue && companion.symbol.owner.isCompanion && !isInertObject(companion.symbol.owner)) {
-                if (init in startedAtCall) stmts.removeAt(i) else stmts[i++] = companion
-                for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init, startedAtCall), null) as IrStatement
+                if (companion.startedBefore == true) stmts.removeAt(i) else stmts[i++] = companion
+                for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init, started = true), null) as IrStatement
                 continue
             }
             val trivial = init is IrConst || init is IrGetObjectValue && isInertObject(init.symbol.owner) || goConstant(init) || isDefaultRandom(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||
@@ -1451,7 +1448,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     /** P-308: the `@GoIntrinsic` template of a new copy of its receiver (`List.toTypedArray()`, `Array.copyOf()`, `List<Byte>.toByteArray()`). */
     private val FRESH_COPY = "append(\$R{}, \$0...)"
 
-    private class Replace(val symbol: IrValueSymbol, val by: IrExpression, val copies: MutableSet<IrExpression>? = null) : IrElementTransformerVoid() {
+    private class Replace(val symbol: IrValueSymbol, val by: IrExpression, val started: Boolean = false) : IrElementTransformerVoid() {
         /**
          * P-448 (MQ-018): the smart cast `store as Store` of a parameter `store: Store?` that was given a value of a subtype (`val g = Gated()`): with the argument in place
          * nothing is cast. A `Gated` is the value itself, a `Gated?` is cast to `Gated` (the null check that made the smart cast has run); the place that reads it
@@ -1482,7 +1479,11 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 is IrTypeOperatorCall -> by.deepCopyWithSymbols()
                 else -> IrGetObjectValueImpl(s, e, by.type, (by as IrGetObjectValue).symbol)
             }
-            copies?.add(copy)
+            if (started) {
+                var read: IrExpression = copy
+                while (read is IrTypeOperatorCall) read = read.argument
+                (read as? IrGetObjectValue)?.startedBefore = true
+            }
             return copy
         }
     }

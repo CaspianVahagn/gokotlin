@@ -66,7 +66,7 @@ object LibraryBuild {
         val names = order.map { it.name }.toSet()
         var demand: Map<String, LibraryDemand> = LibraryCache.readMemo(memo).filterKeys { it in names }
         val compiled = ArrayList<String>()
-        val rounds = 2 * order.size + 3 // each round settles at least one more level of the dependencies' demands, the program's last
+        val rounds = 3 * order.size + 4 // two rounds settle at least one more level of the dependencies' demands, the program's last (the companions to start are known after the other helpers, P-654)
         var guessed = demand.values.any { !it.isEmpty } // the demand is the memo's, not yet one this build computed
         rounds@ for (round in 1..rounds) {
             val entries = LinkedHashMap<String, LibraryCache.Entry>()
@@ -330,19 +330,19 @@ object LibraryCache {
         return if (sawKey) Entry(key, dir, headers, go, other, marks, demands, diagnostics) else null
     }
 
-    /** A demand as one line: `keys=a,b;erased=;inline=;defaults=` (sorted sets, so equal demands give equal text). */
+    /** A demand as one line: `keys=a,b;erased=;inline=;defaults=;starts=` (sorted sets, so equal demands give equal text). */
     fun demandText(d: LibraryDemand): String =
-        "keys=${d.keyStructs.joinToString(",")};erased=${d.erasedInterfaces.joinToString(",")};inline=${d.inlineReferences.joinToString(",")};defaults=${d.defaultHelpers.joinToString(",")}"
+        "keys=${d.keyStructs.joinToString(",")};erased=${d.erasedInterfaces.joinToString(",")};inline=${d.inlineReferences.joinToString(",")};defaults=${d.defaultHelpers.joinToString(",")};starts=${d.companionStarts.joinToString(",")}"
 
     fun parseDemand(text: String): LibraryDemand? {
         val parts = text.split(';')
-        if (parts.size != 4) return null
+        if (parts.size != 5) return null
         fun set(i: Int, name: String): TreeSet<String>? {
             val p = parts[i]
             if (!p.startsWith("$name=")) return null
             return TreeSet(p.removePrefix("$name=").split(',').filter { it.isNotEmpty() })
         }
-        return LibraryDemand(set(0, "keys") ?: return null, set(1, "erased") ?: return null, set(2, "inline") ?: return null, set(3, "defaults") ?: return null)
+        return LibraryDemand(set(0, "keys") ?: return null, set(1, "erased") ?: return null, set(2, "inline") ?: return null, set(3, "defaults") ?: return null, set(4, "starts") ?: return null)
     }
 
     /** The demands of the last build of a program, by library name; empty when there is no readable memo. */

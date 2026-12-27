@@ -2287,7 +2287,7 @@ func main() {
 	}
 //line list_reading_functions.kt:143:5
 	fmt.Println(true)
-	fmt.Println(m == nil || len(m) == 0)
+	fmt.Println(len(m) == 0)
 	result_32 := make([]int, 0, len(set))
 //line list_reading_functions.kt:145:30
 	for it := range set {

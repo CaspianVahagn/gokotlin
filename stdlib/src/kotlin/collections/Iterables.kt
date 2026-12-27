@@ -595,76 +595,6 @@ public inline fun <T, K : Comparable<K>> Iterable<T>.minByOrNull(selector: (T) -
 }
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.minBy(selector: (T) -> Double): T {
-    var found = false
-    var best: T
-    var bestKey: Double
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) < 0) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    if (!found) {
-        panicEmptyCollection("Collection is empty.")
-    }
-    return best
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.minByOrNull(selector: (T) -> Double): T? {
-    var found = false
-    var best: T
-    var bestKey: Double
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) < 0) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    return if (found) best else null
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.minBy(selector: (T) -> Float): T {
-    var found = false
-    var best: T
-    var bestKey: Float
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) < 0) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    if (!found) {
-        panicEmptyCollection("Collection is empty.")
-    }
-    return best
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.minByOrNull(selector: (T) -> Float): T? {
-    var found = false
-    var best: T
-    var bestKey: Float
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) < 0) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    return if (found) best else null
-}
-
-@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> Iterable<T>.maxBy(selector: (T) -> K): T {
     var found = false
     var best: T
@@ -691,76 +621,6 @@ public inline fun <T, K : Comparable<K>> Iterable<T>.maxByOrNull(selector: (T) -
     for (element in this) {
         val key = selector(element)
         if (!found || key > bestKey) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    return if (found) best else null
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.maxBy(selector: (T) -> Double): T {
-    var found = false
-    var best: T
-    var bestKey: Double
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) > 0) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    if (!found) {
-        panicEmptyCollection("Collection is empty.")
-    }
-    return best
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.maxByOrNull(selector: (T) -> Double): T? {
-    var found = false
-    var best: T
-    var bestKey: Double
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) > 0) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    return if (found) best else null
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.maxBy(selector: (T) -> Float): T {
-    var found = false
-    var best: T
-    var bestKey: Float
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) > 0) {
-            best = element
-            bestKey = key
-            found = true
-        }
-    }
-    if (!found) {
-        panicEmptyCollection("Collection is empty.")
-    }
-    return best
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.maxByOrNull(selector: (T) -> Float): T? {
-    var found = false
-    var best: T
-    var bestKey: Float
-    for (element in this) {
-        val key = selector(element)
-        if (!found || key.compareTo(bestKey) > 0) {
             best = element
             bestKey = key
             found = true
@@ -807,6 +667,21 @@ public inline fun <T> Iterable<T>.minOf(selector: (T) -> Long): Long {
 public inline fun <T> Iterable<T>.minOf(selector: (T) -> Double): Double {
     var found = false
     var best: Double
+    for (element in this) {
+        val value = selector(element)
+        best = if (found) minOf(best, value) else value
+        found = true
+    }
+    if (!found) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    return best
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.minOf(selector: (T) -> Float): Float {
+    var found = false
+    var best: Float
     for (element in this) {
         val value = selector(element)
         best = if (found) minOf(best, value) else value
@@ -896,9 +771,36 @@ public inline fun <T> Iterable<T>.maxOf(selector: (T) -> Double): Double {
 }
 
 @OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.maxOf(selector: (T) -> Float): Float {
+    var found = false
+    var best: Float
+    for (element in this) {
+        val value = selector(element)
+        best = if (found) maxOf(best, value) else value
+        found = true
+    }
+    if (!found) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    return best
+}
+
+@OverloadResolutionByLambdaReturnType
 public inline fun <T> Iterable<T>.maxOfOrNull(selector: (T) -> Double): Double? {
     var found = false
     var best: Double
+    for (element in this) {
+        val value = selector(element)
+        best = if (found) maxOf(best, value) else value
+        found = true
+    }
+    return if (found) best else null
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.maxOfOrNull(selector: (T) -> Float): Float? {
+    var found = false
+    var best: Float
     for (element in this) {
         val value = selector(element)
         best = if (found) maxOf(best, value) else value
@@ -1698,6 +1600,18 @@ public inline fun <T> Iterable<T>.minOfOrNull(selector: (T) -> Long): Long? {
 public inline fun <T> Iterable<T>.minOfOrNull(selector: (T) -> Double): Double? {
     var found = false
     var best: Double
+    for (element in this) {
+        val value = selector(element)
+        best = if (found) minOf(best, value) else value
+        found = true
+    }
+    return if (found) best else null
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.minOfOrNull(selector: (T) -> Float): Float? {
+    var found = false
+    var best: Float
     for (element in this) {
         val value = selector(element)
         best = if (found) minOf(best, value) else value

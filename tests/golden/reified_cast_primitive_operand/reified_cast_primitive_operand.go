@@ -143,27 +143,7 @@ func main() {
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any]((*PingA)(nil))))
 	fmt.Println(rt.StrString(rt.Ptr("t")))
 	fmt.Println(5 + 1)
-	var _t1 string
-//line reified_cast_primitive_operand.kt:63:15
-	if true {
-//line reified_cast_primitive_operand.kt:63:15
-		_t1 = "yes"
-	} else {
-//line reified_cast_primitive_operand.kt:63:15
-		_t1 = "no"
-	}
-//line reified_cast_primitive_operand.kt:63:38
-	var _t2 string
-//line reified_cast_primitive_operand.kt:63:38
-	if false {
-//line reified_cast_primitive_operand.kt:63:38
-		_t2 = "yes"
-	} else {
-//line reified_cast_primitive_operand.kt:63:38
-		_t2 = "no"
-	}
-//line reified_cast_primitive_operand.kt:63:5
-	fmt.Println(_t1 + " " + _t2)
+	fmt.Println("yes no")
 	Attempt(`b.cast<Int>("x")`, func() any {
 //line reified_cast_primitive_operand.kt:64:53
 		return rt.As[int]("x", "kotlin.Int")
@@ -205,26 +185,26 @@ func main() {
 	// the result keeps its type: a safe cast to the same type is an `Int?`
 //line reified_cast_primitive_operand.kt:84:5
 	i := rt.Ptr(41)
-	var _t3 int
+	var _t1 int
 //line reified_cast_primitive_operand.kt:85:17
 	if i != nil {
 //line reified_cast_primitive_operand.kt:85:28
-		_t3 = *i + 1
+		_t1 = *i + 1
 	} else {
 //line reified_cast_primitive_operand.kt:85:39
-		_t3 = -1
+		_t1 = -1
 	}
 //line reified_cast_primitive_operand.kt:85:5
-	fmt.Println(_t3)
+	fmt.Println(_t1)
 	s := rt.Ptr("abc")
-	var _t4 *int
+	var _t2 *int
 //line reified_cast_primitive_operand.kt:87:16
 	if s != nil {
 //line reified_cast_primitive_operand.kt:87:16
-		_t4 = rt.Ptr(len(*s))
+		_t2 = rt.Ptr(len(*s))
 	}
 //line reified_cast_primitive_operand.kt:87:5
-	fmt.Println(rt.StrInt(_t4))
+	fmt.Println(rt.StrInt(_t2))
 	// the operand is evaluated once, also when the answer is known
 	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](Next())))
 	fmt.Println(rt.StrString(rt.Ptr(Next())))

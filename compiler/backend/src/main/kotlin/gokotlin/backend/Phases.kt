@@ -1,6 +1,7 @@
 package gokotlin.backend
 
 import gokotlin.backend.lower.ClassLowering
+import gokotlin.backend.lower.CompanionValueLowering
 import gokotlin.backend.lower.AddressedValues
 import gokotlin.backend.lower.CollectionChainFusion
 import gokotlin.backend.lower.DataClassLowering
@@ -39,6 +40,7 @@ import gokotlin.backend.lower.BoundReferenceLowering
 import gokotlin.backend.lower.ClosedRangeLowering
 import gokotlin.backend.lower.RandomDefaultLowering
 import gokotlin.backend.lower.RangeContainsLowering
+import gokotlin.backend.lower.NullableRangeLowering
 import gokotlin.backend.lower.RangeValueLowering
 import gokotlin.backend.lower.RegexLowering
 import gokotlin.backend.lower.SingleUseTemporaries
@@ -62,8 +64,11 @@ class GoktContext(
     /** P-483: what the other selections of a program with `@file:GoBuild` files need from the files of this one. */
     var variantDemand: VariantDemand? = null
 
-    /** P-497: the constants that [gokotlin.backend.lower.RangeValueLowering] put for `isEmpty()` in inlined bodies; [InlinedConstantConditions] drops the branches they decide. Lookups only. */
-    val decidedByRanges: MutableSet<org.jetbrains.kotlin.ir.expressions.IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+    /**
+     * The constants that a pass put in inlined bodies: [gokotlin.backend.lower.RangeValueLowering] for `isEmpty()` (P-497), the first [InlinedConstantConditions] for type tests
+     * (P-663). The second [InlinedConstantConditions] drops the branches they decide. Lookups only.
+     */
+    val decidedInInlinedBody: MutableSet<org.jetbrains.kotlin.ir.expressions.IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
     /** P-453: there is an external test package and `internal` is not exported ([ExternalTests.apply]). */
     var internalUnexported = false
@@ -96,6 +101,7 @@ fun interface GoktLowering {
  * [MapViewLowering] (P-543) after it: `m.values.size` is `m.size`, `m.entries.first()` walks the map.
  * [NumberReceiverLowering] (P-542) after it: `30.m` of a `val Number.m get() = Meters(toDouble())` is `Meters(30.0)`.
  * `Regex` (P-515, ADR-0062): [RegexLowering] before the range pass checks constant patterns and writes `m.range` as `first..last`.
+ * Ranges that may be null (P-673): [NullableRangeLowering] before it moves the null test of `xs?.indices` to the receiver at the uses it knows, so that the next passes see `xs.indices` (and `m.range`).
  * Range values (P-440): [RangeValueLowering] follows, before any inliner: `r.first` / `r.last` / `r.step` / `r.isEmpty()` / `r.count()` of a local `val r = a..b` (or of a range written at the call) become the bound arithmetic and `for (i in r)` the range expression over the same bounds, while `count()` is still the call the user wrote and a `val` in an inline function is rewritten once, in the function itself; [RangeBoundTemps] right after [InlinedConstantConditions] turns the bound temporaries that no read needs (any more) into statements.
  * [SequenceScopeLowering] (P-505), right after the inliner: `sequence { yield(x) }` and the suspend functions on `SequenceScope` become ordinary functions that stop when `yield` returns false.
  * [SelectValueLowering] (P-541) after it: the case lambdas of a `select` with a value store or return it.
@@ -117,6 +123,7 @@ fun interface GoktLowering {
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * the element conversions of Go slice fields ([GoSliceFieldLowering], P-443, before the intrinsics order their arguments),
  * `kotlin.test` entry functions ([TestLowering], P-45: `@Test` functions get their `func TestX(t *testing.T)`), then
+ * the triggers of companions used as values ([CompanionValueLowering], P-675),
  * expression-to-statement (S1-02), which must stay last (but for the next two) because it flattens the blocks the earlier passes leave behind, then [UnitLocalsLowering] (P-294: a local of type `Unit`, also a
  * result temporary of the previous pass, is no Go variable: its initializer is a statement, a read is `Unit`), then [GoMultiResultLowering] (S5-07: `val (a, b) = f()` of a Go function with several results is `a, b := f()`).
  * `try` / `catch` / `finally` and `throw` (S4-02) have no pass of their own either: [ExpressionToStatementLowering] gives a `try` expression its result temporary, and IrToGo makes the func literal with `defer` / `recover` and the flags of `return` / `break` / `continue` that leave it (ADR-0008); `FinallyBlocksLowering` of backend.common is not used (Q132).
@@ -128,7 +135,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), NullableRangeLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

@@ -20,6 +20,33 @@ public fun interface Comparator<T> {
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CompareValues(\$0, \$1)")
 public fun compareValues(a: Comparable<*>?, b: Comparable<*>?): Int
 
+/** The order of [a] and [b] by the value of [selector], null first: -1, 0 or 1 (P-665). */
+public inline fun <T> compareValuesBy(a: T, b: T, selector: (T) -> Comparable<*>?): Int = compareValues(selector(a), selector(b))
+
+/** As [compareValuesBy], the first selector whose values differ decides. */
+public inline fun <T> compareValuesBy(a: T, b: T, first: (T) -> Comparable<*>?, second: (T) -> Comparable<*>?): Int {
+    val c = compareValues(first(a), first(b))
+    return if (c != 0) c else compareValues(second(a), second(b))
+}
+
+public inline fun <T> compareValuesBy(a: T, b: T, first: (T) -> Comparable<*>?, second: (T) -> Comparable<*>?, third: (T) -> Comparable<*>?): Int {
+    var c = compareValues(first(a), first(b))
+    if (c == 0) c = compareValues(second(a), second(b))
+    return if (c != 0) c else compareValues(third(a), third(b))
+}
+
+public inline fun <T> compareValuesBy(a: T, b: T, vararg selectors: (T) -> Comparable<*>?): Int {
+    require(selectors.size > 0)
+    for (selector in selectors) {
+        val c = compareValues(selector(a), selector(b))
+        if (c != 0) return c
+    }
+    return 0
+}
+
+/** The order of the values of [selector] by [comparator]. */
+public inline fun <T, K> compareValuesBy(a: T, b: T, comparator: Comparator<in K>, selector: (T) -> K): Int = comparator.compare(selector(a), selector(b))
+
 /** The natural order (P-502): `list.sortedWith(naturalOrder())`. */
 public inline fun <T : Comparable<T>> naturalOrder(): Comparator<T> = Comparator { a, b -> compareValues(a, b) }
 

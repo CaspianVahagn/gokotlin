@@ -236,12 +236,14 @@ class IrToGo(
      * ([FixedArrays], ADR-0056), which a program reads through an inlined body of the library. P-507: `writes=xs` for a function or constructor whose body writes to its
      * `vararg` array or keeps it ([VarargWrites]), to which a program gives a copy; `quiet=xs`
      * (P-521) for one whose body runs nothing that may write such an array. P-510: `nullable=A,B` for the type parameters of a generic class or function that need a nullable
-     * argument ([TypeMapper.nullableUses]): the use may be in a body, which the header does not have.
+     * argument ([TypeMapper.nullableUses]): the use may be in a body, which the header does not have. P-654: `start=StartXCompanion` for a companion that another
+     * package starts ([companionStarts]).
      */
     fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>): List<String> {
         val names = naming ?: return emptyList()
         val out = ArrayList(names.headerNames(d))
         if (d is IrClass && d in erasedClasses && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "erased=" + it.removePrefix("type=") + TypeMapper.ERASED_SUFFIX }
+        if (d is IrClass && d in startedCompanions) names.companionStart(d)?.let { out += "${GoNaming.START}=$it" }
         if (d is org.jetbrains.kotlin.ir.declarations.IrProperty) d.backingField?.let { fixedArrays?.field(it) }?.let { out += "array=${it.size}" }
         if (d is IrClass && goNilReads?.isFilled(d) == true && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "gofilled=" + it.removePrefix("type=") }
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.writtenParameter(d)?.let { out += "${VarargWrites.ROLE}=$it" }
@@ -287,6 +289,8 @@ class IrToGo(
         // P-138: a chain's last local was named after the `val` that holds it (ExpressionToStatementLowering); a boxed list cannot be that `val` (a `*[]T` is dereferenced to the slice), so it keeps its own name
         val lists = MutableLists(userFiles)
         HoistedNames.restoreUnless(userFiles) { r -> !TypeMapper.isMutableList(r.type) || lists.isPrivate(r.symbol) }
+        for (c in demanded?.startedCompanions.orEmpty()) startedCompanions += c
+        for (c in classesNamed(otherSelections?.companionStarts.orEmpty())) c.declarations.firstOrNull { it is IrClass && it.isCompanion }?.let { startedCompanions += it as IrClass }
         val names = GoNaming(userFiles, packages, goQualifiers(project), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(project.filter { !isTestFile(it) }), libraryMode = library != null, header = header, defaultHelpers = defaultHelpers)
         if (library != null) {
             library.verify(names, diagnostics)
@@ -331,8 +335,45 @@ class IrToGo(
             unmadeObjects = AnonymousObjects.unmade(userFiles, referenced)
             orderedTables = userFiles.any(::hasOrderedTable) || header?.declarations.orEmpty().any(::hasOrderedTable)
             val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads, varargs) } }
-            closedWorldAliases(userFiles, files, names)
+            if (header != null && headerStarts.isNotEmpty()) {
+                val byPackage = java.util.TreeMap(demand!!)
+                for ((pkg, d) in HeaderDemand.starts(headerStarts, header)) byPackage[pkg] = byPackage[pkg]?.let { it + d } ?: d
+                demand = byPackage
+            }
+            companionStarts(userFiles, closedWorldAliases(userFiles, files, names), names)
         }
+    }
+
+    /** P-654: the lazy companions of the files that another Go package starts (`StartLCompanion`): known when all files are generated, lookups only. */
+    private val startedCompanions = HashSet<IrClass>()
+
+    /** P-654: the lazy companions of the library headers that the program starts, in the order found. */
+    private val headerStarts = LinkedHashSet<IrClass>()
+
+    /**
+     * P-654: `func StartLCompanion() { lClassInit.Run(initLCompanion) }` after `initLCompanion` for each companion of [startedCompanions]: a use of the class in another Go package
+     * (`take(L)`, `L` on its own line) runs the initialisers through it, as the `rt.ClassInit` is unexported. A companion that only its own package starts has none.
+     */
+    private fun companionStarts(userFiles: List<IrFile>, files: List<GoFile>, names: GoNaming): List<GoFile> {
+        if (startedCompanions.isEmpty()) return files
+        val marks = ArrayList<GoNaming.ApiMark>()
+        val out = userFiles.zip(files).map { (file, go) ->
+            val decls = ArrayList<GoDecl>(go.decls)
+            for (c in file.declarations.filterIsInstance<IrClass>()) for (comp in c.declarations.filterIsInstance<IrClass>()) {
+                if (comp !in startedCompanions) continue
+                val name = names.companionStart(comp) ?: continue
+                val run = names.companionInitFunc(comp) ?: continue
+                val at = decls.indexOfFirst { it is FuncDecl && it.recv == null && it.name == run }
+                if (at < 0) continue
+                val pos = decls[at].pos
+                val call = ExprStmt(Call(Selector(Ident(names.companionInitVar(comp) ?: continue), "Run", pos), listOf(Ident(run)), pos = pos), pos)
+                decls.add(at + 1, FuncDecl(null, name, body = Block(listOf(call), pos), pos = pos, doc = listOf("$name initialises the companion object of ${c.name} on its first use from another package.")))
+                marks += GoNaming.ApiMark("internal", file.packageFqName.asString(), name)
+            }
+            go.copy(decls = decls)
+        }
+        apiMarks = (apiMarks + marks).sortedWith(compareBy({ it.kotlinPackage }, { it.name }, { it.mark }))
+        return out
     }
 
     /** P-550: the anonymous objects of inline functions that leave no Go function ([AnonymousObjects.unmade]); set once per run, lookups only. */
@@ -1318,6 +1359,19 @@ class IrToGo(
         /** The last `_t<n>` handed out in the current function (see [highestTemp]). */
         private var tempNumber = 0
         private fun freshTemp(): String = "_t${++tempNumber}"
+
+        override fun companionStart(e: IrGetObjectValue): String? {
+            val comp = e.symbol.owner
+            if (!HeaderDeclarations.inHeader(comp)) {
+                startedCompanions += comp
+                (comp.parent as? IrClass)?.let { needed.companionStarts += VariantDemand.name(it) }
+                return names.companionStart(comp)
+            }
+            val first = headerStarts.add(comp)
+            names.companionStart(comp)?.let { return it }
+            if (first) problem(e, "the library header records no function that starts the companion object of `${(comp.parent as? IrClass)?.name}` (role `${GoNaming.START}`), which the program uses as a value: the library's compile must generate the program's demand (ADR-0045 P-198 rule 2, P-654)")
+            return null
+        }
 
         override fun packageProperty(p: IrProperty, decls: MutableList<GoDecl>) {
             val field = p.backingField
@@ -8245,6 +8299,7 @@ class IrToGo(
                     val same = Call(Selector(Ident(imports.use(Templates.RT)), "Same"), listOf(l, r), pos = p)
                     return if (kind.op == "!=") Unary("!", same, p) else same
                 }
+                if (nullIndex < 0 && functionComparison(c, args)) return null
                 if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code)"); return null }
             }
             if (kind.unary) {
@@ -8494,6 +8549,14 @@ class IrToGo(
             unsupported(v, "comparison with a function value that is made here: " +
                 (if (wrapped) "a function value used as another function type is a new Go wrapper" else "a bound or adapted function reference (`obj::method`) is a new Go func value each time") +
                 ", which equals no other value, while Kotlin may find it equal. Keep the function value in a `val` and use that `val` here and where it is stored (P-461)")
+            return true
+        }
+
+        /** P-461: reports and is true for `a == b`, `a === b` of two function values: Go compares no funcs, `rt.Equals` does it for an `Any`. */
+        private fun functionComparison(c: IrCall, args: List<IrExpression>): Boolean {
+            if (args.size != 2 || !args.all { FuncTypes.isFunctionType(it.type) || it.type.classFqName?.asString()?.startsWith("kotlin.reflect.KFunction") == true }) return false
+            unsupported(c, "comparison of two function values: Go has no `==` of funcs. Give one of them the type `Any` (`val x: Any = f; x == g`), or keep them in a list (`g in listOf(f)`): " +
+                "both compare the identity of the function (P-461)")
             return true
         }
 

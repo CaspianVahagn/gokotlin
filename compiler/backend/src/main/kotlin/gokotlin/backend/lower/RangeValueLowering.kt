@@ -489,7 +489,7 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
                     else -> intrinsic("progressionLast", elem, at, first(), lastBound() ?: return null, stepConst())
                 }
                 Use.IS_EMPTY -> when {
-                    f != null && l != null -> kit.bool(if (prog.down) f < l else f > l, at).also { if (inlined) ctx.decidedByRanges += it }
+                    f != null && l != null -> kit.bool(if (prog.down) f < l else f > l, at).also { if (inlined) ctx.decidedInInlinedBody += it }
                     // `a until b` compares with b itself: no `b - 1` that could wrap
                     b != null && prog.down && !emptyUntil -> kit.cmp(Cmp.GE, prog.last.deepCopyWithSymbols(), b.deepCopyWithSymbols(), at)
                     prog.down -> kit.cmp(Cmp.LT, first(), prog.last.deepCopyWithSymbols(), at)

@@ -21,12 +21,15 @@ data class LibraryDemand(
      * role `func` or, for a constructor, `new` (`"lib.NewCart.qty"`); a method's is `"<pkg>.<Type>_<Method>.<parameter>"` (`"lib.Cart_Add.qty"`).
      */
     val defaultHelpers: SortedSet<String> = TreeSet(),
+    /** P-654: classes whose lazy companion the program reads as a value or a statement (`take(L)`): the exported function that starts it; the header role `type` of the class. */
+    val companionStarts: SortedSet<String> = TreeSet(),
 ) {
-    val isEmpty: Boolean get() = keyStructs.isEmpty() && erasedInterfaces.isEmpty() && inlineReferences.isEmpty() && defaultHelpers.isEmpty()
+    val isEmpty: Boolean get() = keyStructs.isEmpty() && erasedInterfaces.isEmpty() && inlineReferences.isEmpty() && defaultHelpers.isEmpty() && companionStarts.isEmpty()
 
     /** The demand of two programs (or of a program and its tests) together. */
     operator fun plus(o: LibraryDemand) = LibraryDemand(
         TreeSet(keyStructs + o.keyStructs), TreeSet(erasedInterfaces + o.erasedInterfaces),
         TreeSet(inlineReferences + o.inlineReferences), TreeSet(defaultHelpers + o.defaultHelpers),
+        TreeSet(companionStarts + o.companionStarts),
     )
 }

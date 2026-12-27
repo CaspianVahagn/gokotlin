@@ -31,7 +31,7 @@ Found by P-644, golden `callable_reference_unsupported`. Reported today, each wi
 ## Completion note
 2026-12-26.
 
-`BoundReferenceLowering` turns every reference that has no Go function or method value into the lambda it stands for: bound extensions, constructors, members with type parameters, functions of the standard library and of Go packages, `@Throws` functions of another package, members that are a Go method with several results, top-level properties. The bound receiver is evaluated once. A member of a companion object loses its receiver and is the Go function of the package, so two references to it are equal.
+`BoundReferenceLowering` turns every reference that has no Go function or method value into the lambda it stands for: bound extensions, constructors, members with type parameters, functions of the standard library and of Go packages, `@Throws` functions of another package, members that are a Go method with several results, top-level properties. The bound receiver is evaluated once. A member of a companion object loses its receiver and is the Go function of the package, so two references to it are one function value: `contains`, `indexOf` and `==` of an `Any` find them equal; `==` written between two function values is refused, as before (P-461).
 
 - The parameters of the lambda have the types that the place asks for: `listOf(1).forEach(::println)` is `{ p0: Int -> println(p0) }`, `sortedWith(::compareValues)` compares two `Int`.
 - Also fixed: a captured receiver whose name is one of the lambda's parameters (`p0`) goes to a temporary; `Comparator<Int>(f)` of an `f: (Any?, Any?) -> Int` was Go that does not compile.

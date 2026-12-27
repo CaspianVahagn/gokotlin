@@ -61,31 +61,17 @@ public inline fun <T, K : Comparable<K>> ArraySource<T>.minBy(selector: (T) -> K
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> ArraySource<T>.minByOrNull(selector: (T) -> K): T? = asList().minByOrNull(selector)
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minBy(selector: (T) -> Double): T = asList().minBy(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minByOrNull(selector: (T) -> Double): T? = asList().minByOrNull(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minBy(selector: (T) -> Float): T = asList().minBy(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.minByOrNull(selector: (T) -> Float): T? = asList().minByOrNull(selector)
-@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> ArraySource<T>.maxBy(selector: (T) -> K): T = asList().maxBy(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> ArraySource<T>.maxByOrNull(selector: (T) -> K): T? = asList().maxByOrNull(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxBy(selector: (T) -> Double): T = asList().maxBy(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxByOrNull(selector: (T) -> Double): T? = asList().maxByOrNull(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxBy(selector: (T) -> Float): T = asList().maxBy(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> ArraySource<T>.maxByOrNull(selector: (T) -> Float): T? = asList().maxByOrNull(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Int): Int = asList().minOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Long): Long = asList().minOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Double): Double = asList().minOf(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> ArraySource<T>.minOf(selector: (T) -> Float): Float = asList().minOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.maxOf(selector: (T) -> Int): Int = asList().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
@@ -97,7 +83,11 @@ public inline fun <T> ArraySource<T>.maxOfOrNull(selector: (T) -> Long): Long? =
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.maxOf(selector: (T) -> Double): Double = asList().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
+public inline fun <T> ArraySource<T>.maxOf(selector: (T) -> Float): Float = asList().maxOf(selector)
+@OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.maxOfOrNull(selector: (T) -> Double): Double? = asList().maxOfOrNull(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> ArraySource<T>.maxOfOrNull(selector: (T) -> Float): Float? = asList().maxOfOrNull(selector)
 public inline fun <T> ArraySource<T>.maxWith(comparator: Comparator<in T>): T = asList().maxWith(comparator)
 public inline fun <T> ArraySource<T>.maxWithOrNull(comparator: Comparator<in T>): T? = asList().maxWithOrNull(comparator)
 public inline fun <T> ArraySource<T>.minWith(comparator: Comparator<in T>): T = asList().minWith(comparator)
@@ -171,6 +161,8 @@ public inline fun <T> ArraySource<T>.minOfOrNull(selector: (T) -> Int): Int? = a
 public inline fun <T> ArraySource<T>.minOfOrNull(selector: (T) -> Long): Long? = asList().minOfOrNull(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.minOfOrNull(selector: (T) -> Double): Double? = asList().minOfOrNull(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> ArraySource<T>.minOfOrNull(selector: (T) -> Float): Float? = asList().minOfOrNull(selector)
 public inline fun ArraySource<Byte>.sum(): Int = asList().sum()
 public inline fun ArraySource<Short>.sum(): Int = asList().sum()
 public inline fun ArraySource<Float>.sum(): Float = asList().sum()

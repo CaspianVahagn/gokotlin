@@ -30,6 +30,7 @@ import org.jetbrains.kotlin.ir.util.fileOrNull
  * - `defaultHelpers` (`lib.Greet.greeting`): the function or constructor whose role `func`, `new`, `init` or `method` is the middle part, or a member written
  *   `<type>_<method>` (`Cart_Add`, unambiguous where two classes have a method of one name), with a parameter of the last part's name that has a default. A `method`
  *   name that several classes have matches each of them (each gets its helper).
+ * - `companionStarts` (`lib.L`, P-654): the class whose role `type` is the name; its companion must be lazy ([GoNaming.lazyCompanion]).
  *
  * A key that finds nothing, or a class that cannot have the helper, is an error: the program asked for a name that this library does not have.
  *
@@ -52,6 +53,8 @@ class LibraryMode(val demand: LibraryDemand, private val packages: PackageMap, p
         val erasedClasses: List<IrClass>,
         val inlineFunctions: List<IrSimpleFunction>,
         val defaults: List<Pair<IrFunction, Int>>,
+        /** P-654: the companions whose start another package calls. */
+        val startedCompanions: List<IrClass>,
         /** Per found declaration the `role=Name` its key was matched by: [verify] checks them against the final naming. */
         internal val checks: List<Pair<IrDeclaration, String>>,
     )
@@ -59,7 +62,7 @@ class LibraryMode(val demand: LibraryDemand, private val packages: PackageMap, p
     /** Finds the declarations of the [demand] (once); errors go to [diagnostics]. Without a demand no naming is made. */
     fun resolve(diagnostics: GoktDiagnostics): Resolved {
         resolved?.let { return it }
-        val r = if (demand.isEmpty) Resolved(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()) else Resolver(diagnostics).run()
+        val r = if (demand.isEmpty) Resolved(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()) else Resolver(diagnostics).run()
         resolved = r
         return r
     }
@@ -117,8 +120,13 @@ class LibraryMode(val demand: LibraryDemand, private val packages: PackageMap, p
                 }
                 defaults += found
             }
+            val started = LinkedHashSet<IrClass>()
+            for (key in demand.companionStarts) for (c in classes(key, "companionStarts")) {
+                val companion = c.declarations.firstOrNull { it is IrClass && it.isCompanion } as IrClass?
+                if (companion == null || !names.lazyCompanion(companion)) error("companionStarts", key, "${describe(c)} has no companion object that runs code when it is first used") else started += companion
+            }
             // the helpers are made (and placed after their declaration) in the order of the source, not of the keys: a constructor's before a method's of one class, as a program calling them in that order makes them
-            return Resolved(keys.toList(), erased.toList(), inline.toList(), defaults.sortedWith(compareBy({ order.getValue(it.first) }, { it.second })), checks)
+            return Resolved(keys.toList(), erased.toList(), inline.toList(), defaults.sortedWith(compareBy({ order.getValue(it.first) }, { it.second })), started.toList(), checks)
         }
 
         private fun walk(d: IrDeclaration, pkg: String, names: GoNaming) {

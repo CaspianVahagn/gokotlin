@@ -59,11 +59,15 @@ public inline fun String.minOf(selector: (Char) -> Long): Long = walkChars().min
 @OverloadResolutionByLambdaReturnType
 public inline fun String.minOf(selector: (Char) -> Double): Double = walkChars().minOf(selector)
 @OverloadResolutionByLambdaReturnType
+public inline fun String.minOf(selector: (Char) -> Float): Float = walkChars().minOf(selector)
+@OverloadResolutionByLambdaReturnType
 public inline fun String.maxOf(selector: (Char) -> Int): Int = walkChars().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.maxOf(selector: (Char) -> Long): Long = walkChars().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.maxOf(selector: (Char) -> Double): Double = walkChars().maxOf(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun String.maxOf(selector: (Char) -> Float): Float = walkChars().maxOf(selector)
 public inline fun String.maxWithOrNull(comparator: Comparator<in Char>): Char? = walkChars().maxWithOrNull(comparator)
 public inline fun String.minWithOrNull(comparator: Comparator<in Char>): Char? = walkChars().minWithOrNull(comparator)
 public inline fun String.forEach(action: (Char) -> Unit) = walkChars().forEach(action)

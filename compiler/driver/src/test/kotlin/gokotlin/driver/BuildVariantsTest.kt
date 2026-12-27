@@ -30,6 +30,19 @@ class BuildVariantsTest {
     }
 
     @Test
+    fun `the start of a companion that only a later variant uses as a value is made (P-654)`(@TempDir dir: Path) {
+        val lib = write(dir, "lib/Lib.kt", "package lib\n\ninterface Named {\n    val name: String\n}\n\nclass L {\n    companion object : Named {\n        init { println(\"L\") }\n        override val name = \"l\"\n    }\n}\n")
+        val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    println(extra())\n}\n")
+        val first = variant(dir, "app/A.kt", "windows", "fun extra(): String = \"\"")
+        val later = variant(dir, "app/B.kt", "!windows", "fun name(x: Named) = x.name\nfun extra(): String = name(L)")
+        val r = compile(dir, listOf(lib, main, first, later))
+        assertTrue(r.ok, r.diagnostics.joinToString("\n") + r.internalError.orEmpty())
+        val go = Files.readString(dir.resolve("gen/lib/Lib.go"))
+        assertTrue("func StartLCompanion() {" in go, go)
+        assertTrue("lib.StartLCompanion()" in Files.readString(dir.resolve("gen/app/B.go")))
+    }
+
+    @Test
     fun `a spread is copied in a shared file when one variant writes to the vararg (P-507)`(@TempDir dir: Path) {
         val lib = write(dir, "lib/Lib.kt", "package lib\n\ninterface Sink {\n    fun put(vararg xs: Int)\n}\n")
         val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    val a = intArrayOf(1)\n    sink().put(*a)\n    fill(*a)\n    size(*a)\n}\n")

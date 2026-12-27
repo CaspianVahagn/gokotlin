@@ -287,7 +287,7 @@ class GoldenRunner(
             c.text("out")?.let { want -> if (run.stdout != want) return fail(c, FailKind.STDOUT_DIFF, "header", "go run (against the header):\n" + diff(want, run.stdout)) }
         }
         val demand = r.demands.entries.flatMap { (lib, d) ->
-            d.keyStructs.map { "$lib keyStruct $it" } + d.erasedInterfaces.map { "$lib erasedInterface $it" } + d.inlineReferences.map { "$lib inlineReference $it" } + d.defaultHelpers.map { "$lib defaultHelper $it" }
+            d.keyStructs.map { "$lib keyStruct $it" } + d.erasedInterfaces.map { "$lib erasedInterface $it" } + d.inlineReferences.map { "$lib inlineReference $it" } + d.defaultHelpers.map { "$lib defaultHelper $it" } + d.companionStarts.map { "$lib companionStart $it" }
         }.joinToString("") { it + "\n" }
         val expected = c.dir.resolve("${c.name}.demand")
         if (Files.isRegularFile(expected)) {
@@ -349,7 +349,7 @@ class GoldenRunner(
         for (line in text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }) {
             val parts = line.split(Regex("\\s+"))
             if (parts.size != 2) return null
-            val set = when (parts[0]) { "keyStructs" -> d.keyStructs; "erasedInterfaces" -> d.erasedInterfaces; "inlineReferences" -> d.inlineReferences; "defaultHelpers" -> d.defaultHelpers; else -> return null }
+            val set = when (parts[0]) { "keyStructs" -> d.keyStructs; "erasedInterfaces" -> d.erasedInterfaces; "inlineReferences" -> d.inlineReferences; "defaultHelpers" -> d.defaultHelpers; "companionStarts" -> d.companionStarts; else -> return null }
             set += parts[1]
         }
         return d

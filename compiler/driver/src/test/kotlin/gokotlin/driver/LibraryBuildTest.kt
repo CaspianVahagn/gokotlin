@@ -232,15 +232,15 @@ class LibraryBuildTest {
     }
 
     /** A library `top` that uses a library `base` it lists as a dependency; [topText] is its source. Returns the outcome of a build of a program using both. */
-    private fun chain(dir: Path, topText: String, declared: Boolean = true, expectOk: Boolean = true): Pair<LibraryBuildResult, Path> {
+    private fun chain(dir: Path, topText: String, declared: Boolean = true, expectOk: Boolean = true, more: String = "", mainText: String? = null): Pair<LibraryBuildResult, Path> {
         val baseRoot = dir.resolve("base")
         val topRoot = dir.resolve("top")
         write(baseRoot.resolve("gokt.yaml"), "source: src/main/kotlin\n")
-        val baseSrc = write(baseRoot.resolve("src/main/kotlin/base/Base.kt"), "package base\n\ndata class Tag(val v: String)\n\nfun shout(s: String, mark: String = \"!\"): String = s + mark\n\ninternal fun hidden(): Int = 1\n")
+        val baseSrc = write(baseRoot.resolve("src/main/kotlin/base/Base.kt"), "package base\n\ndata class Tag(val v: String)\n\nfun shout(s: String, mark: String = \"!\"): String = s + mark\n\ninternal fun hidden(): Int = 1\n" + more)
         write(topRoot.resolve("gokt.yaml"), "source: src/main/kotlin\n")
         val topSrc = write(topRoot.resolve("src/main/kotlin/top/Top.kt"), topText)
         val app = dir.resolve("app")
-        write(app.resolve("src/main/kotlin/app/Main.kt"), "package app\n\nimport base.Tag\nimport top.hello\n\nfun main() {\n    println(hello(\"x\"))\n    println(mapOf(Tag(\"a\") to 1)[Tag(\"a\")])\n}\n")
+        write(app.resolve("src/main/kotlin/app/Main.kt"), mainText ?: "package app\n\nimport base.Tag\nimport top.hello\n\nfun main() {\n    println(hello(\"x\"))\n    println(mapOf(Tag(\"a\") to 1)[Tag(\"a\")])\n}\n")
         write(app.resolve("go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
         val gen = app.resolve("gen")
         val packages = { k: String -> if (k == "app") PackageTarget("example.com/app/gen/cmd/app", "main", gen.resolve("cmd/app")) else PackageTarget("example.com/app/gen/" + k.replace('.', '/'), Driver.goPackageName(k), gen.resolve(k.replace('.', '/'))) }
@@ -279,6 +279,20 @@ class LibraryBuildTest {
     }
 
     @Test
+    fun `P-654 a companion of a library starts where another library and the program use it as a value`(@TempDir dir: Path) {
+        val more = "\ninterface Named {\n    val name: String\n}\n\n" + listOf("A", "B", "C").joinToString("") { "class $it {\n    companion object : Named {\n        init { println(\"init $it\") }\n        override val name = \"$it\"\n    }\n}\n" }
+        val top = "package top\n\nimport base.*\n\nfun show(x: Named) {\n    println(\"show\")\n    println(x.name)\n}\n\nfun hello(n: String): String {\n    show(A)\n    return shout(n) + mapOf(Tag(n) to 2)[Tag(n)]\n}\n\nclass T {\n    companion object : Named {\n        init { println(\"init T\") }\n        override val name = \"T\"\n    }\n}\n"
+        val main = "package app\n\nimport base.*\nimport top.*\n\nfun main() {\n    println(hello(\"x\"))\n    show(B)\n    show(T)\n    println(mapOf(Tag(\"a\") to 1)[Tag(\"a\")])\n}\n"
+        val (_, app) = chain(dir, top, more = more, mainText = main)
+        val base = Files.readString(app.resolve("gen/base/Base.go"))
+        assertTrue("func StartACompanion()" in base && "func StartBCompanion()" in base && "StartCCompanion" !in base, base)
+        go(app, "vet", "./gen/...")
+        assertEquals("init A\nshow\nA\nx!2\ninit B\nshow\nB\ninit T\nshow\nT\n1\n", go(app, "run", "./gen/cmd/app"))
+        val (again, _) = chain(dir, top, more = more, mainText = main)
+        assertEquals(emptyList<String>(), again.compiled, "all entries are hits")
+    }
+
+    @Test
     fun `a library sees only the libraries it lists, and not their internal declarations`(@TempDir dir: Path) {
         val top = "package top\n\nimport base.shout\n\nfun hello(n: String): String = shout(n)\n"
         val (undeclared, _) = chain(dir.resolve("a"), top, declared = false, expectOk = false)
@@ -307,12 +321,14 @@ class LibraryBuildTest {
         val app = program(w, "app", "example.com/app")
         build(w, app, "example.com/app", st)
         val expected = tree(app.resolve("gen"))
-        // the last build used a class the library no longer has
-        write(app.resolve("build/gokt/library-demands"), "path%3A+..%2Flib\tkeys=lib.Gone;erased=;inline=;defaults=\n")
-        app.resolve("gen").toFile().deleteRecursively()
-        val b = build(w, app, "example.com/app", st)
-        assertEquals(listOf("path: ../lib"), b.compiled, "the stale demand's compile fails, the empty demand's and the program's entries are hits")
-        assertEquals(expected, tree(app.resolve("gen")))
-        assertTrue("lib.Gone" !in Files.readString(app.resolve("build/gokt/library-demands")))
+        // the last build used a class (P-654: the start of a companion) that the library no longer has
+        for (stale in listOf("keys=lib.Gone;erased=;inline=;defaults=;starts=", "keys=;erased=;inline=;defaults=;starts=lib.Gone")) {
+            write(app.resolve("build/gokt/library-demands"), "path%3A+..%2Flib\t$stale\n")
+            app.resolve("gen").toFile().deleteRecursively()
+            val b = build(w, app, "example.com/app", st)
+            assertEquals(listOf("path: ../lib"), b.compiled, "the stale demand's compile fails, the empty demand's and the program's entries are hits: $stale")
+            assertEquals(expected, tree(app.resolve("gen")))
+            assertTrue("lib.Gone" !in Files.readString(app.resolve("build/gokt/library-demands")))
+        }
     }
 }

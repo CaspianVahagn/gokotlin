@@ -198,7 +198,7 @@ flowchart LR
 
 | Declaration | Roles |
 |---|---|
-| class, interface, object, enum | `type`, `global` / `instance` / `clinit` (object), `key` (map-key struct), `base` / `setself` / `baseof` / `marker` (open class, sealed class, interface), `samfunc` (`fun interface`), `wtype` / `wvalue` / `clinitfn` (companion as a value), `names` (enum), `erased` (`XAny`); generated members with a prefix: `copy.method`, `toString.method`, `valueOf.func`, `entries.table`, ... |
+| class, interface, object, enum | `type`, `global` / `instance` / `clinit` (object), `key` (map-key struct), `base` / `setself` / `baseof` / `marker` (open class, sealed class, interface), `samfunc` (`fun interface`), `wtype` / `wvalue` / `clinitfn` (companion as a value), `start` (the exported function that starts a lazy companion, P-654), `names` (enum), `erased` (`XAny`); generated members with a prefix: `copy.method`, `toString.method`, `valueOf.func`, `entries.table`, ... |
 | constructor | `new`, `init` (open class), `default.<param>`, `writes` (below) |
 | function | `func` (package function, also companion, lifted generic member, enum entry member, interface default body), `method`, `throws` (`@Throws` body), `default.<param>` (P-230 helper), `writes` (no Go name: the last `vararg` parameter that the body may change, P-507; a consumer copies the array of `f(*arr)` for it, and always for a member that can be overridden) |
 | property | `var`, `field`, `table` (enum property), `lateinit`, `value` / `setfn` (lazy companion property), `get` / `set` (accessor methods), `getfunc` / `setfunc` (accessor functions) |
@@ -363,3 +363,15 @@ flowchart LR
 **`gokt export` stays on A (Q934, decided).** The export compiles a library project once per export, so the cache saves little. And its contract differs from library mode in two ways. `--export-check` (ADR-0030 #3) checks the exported Go names of every compiled file, so the names of the library's packages in the exported tree are a promise too; library mode does not check them, and a cached entry would need export mode as a key part. Also, the exported tree's import paths have no `gen/` (`exportTarget`), while the relocation writes `<module>/gen/...`. Moving export to the cache would need an export variant of library mode and of the relocation for no measurable gain. Export keeps `libraryFiles` (A), with A's `internal` boundary. This is recorded in `docs/dialect.md` ("How a library is built").
 
 **e2e on genki** (a fresh copy of P-198e's B' genki at `/tmp/p198f/genki`, this tree's `gokt-jvm` and native `gokt`, `GOKT_SERVE=off`): `gokt build` in `app/` exit 0; `gen/` byte-identical to P-198e's B' build except for the copy's directory in the absolute `//line` paths. `go vet ./gen/genki/...` (the library) is clean. `go vet ./gen/...` reports two `lostcancel` findings in the program's own `Local.kt` (a `return` before `cancelRun()`); A's `Local.go` is byte-identical, so they are genki's and not B''s. `gokt test` exit 0, and `--no-cache` writes a byte-identical `gen/`.
+
+## Amended in P-654 (2026-12-27): a fifth kind of demand, the start of a companion
+
+A lazy companion (an initialiser that runs code, P-09: `lClassInit.Run(initLCompanion)`) that the program reads as a value (`take(L)`) or as a statement (`L`) must start in front of that read. The variable and the function are unexported in the library's package. The rules of "Amended for P-198" stay; the demand gets the kind `companionStarts`:
+
+- **Key** `lib.L`: the class of the companion by its role `type`, as for `keyStructs`. A class without a companion that runs code is an error (rule 4 of P-198d).
+- **Go** `func StartLCompanion() { lClassInit.Run(initLCompanion) }` in the package of the class, after `initLCompanion`, only when another Go package starts the companion (no dead code). The name yields to every name of the source (clash rank 3, no warning) and is chosen whether or not the function is made, so names do not depend on the demand. It is marked `internal` for `gokt api-dump`.
+- **Header** role `start=StartLCompanion` on the companion, only when the function was made. Whether a companion is lazy the header said before: the role `clinit`. A companion without it is inert, and the program writes no start.
+- **When it is known.** The program finds the start while it writes its Go (`IrToGo.companionStarts`), after the scan for the other four kinds; so a level of a dependency chain may need two rounds, and `LibraryBuild` allows `3 n + 4`.
+- The same function serves the packages of one project, its external tests and the selections of `@file:GoBuild` files (`VariantDemand.companionStarts`).
+
+Rejected: exporting `lClassInit` and `initLCompanion` of every lazy companion (Go names that nothing uses, in every library); starting the companion in the methods of its value (`LCompanion.Name()`): that is what was wrong, too late.

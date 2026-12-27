@@ -1,0 +1,12 @@
+0 b
+1 c
+2 d
+false
+IndexedValue(index=0, value=3)
+IndexedValue(index=1, value=2)
+IndexedValue(index=2, value=1)
+5
+7
+9
+IndexedValue(index=2, value=c)
+[0, 1]

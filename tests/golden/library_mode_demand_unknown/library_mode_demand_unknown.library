@@ -6,3 +6,5 @@ inlineReferences lib.Missing
 defaultHelpers lib.Greet.nope
 defaultHelpers lib.Thrice.x
 defaultHelpers Greet
+companionStarts lib.Nope
+companionStarts lib.Point
