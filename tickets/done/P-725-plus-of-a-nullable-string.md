@@ -25,6 +25,13 @@ Kotlin prints `null` for a null operand on either side. `KProperty1.get` (`Perso
 - out: —
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod`
-- [ ] The Go of existing `+` chains is unchanged
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod`
+- [x] The Go of existing `+` chains is unchanged
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `String?.plus` in `stdlib/src/kotlin/Standard.kt`; `lower/NullablePlusLowering.kt` (before the inliners) writes the call as a string template. `KProperty0.get` / `KProperty1.get` are declared and are the `invoke` of the reference (`PropertyReferenceLowering`). Golden `nullable_string_plus`.
+- Deviations: `set` / `name` of a property reference stay unsupported.
+- Findings: none.
+- Verification: golden with the output of JVM Kotlin (also `--prod`); the 456 other goldens with a `+` or `+=` unchanged but `enum_entry_tostring` (stale after the merge of P-703/P-705, updated).

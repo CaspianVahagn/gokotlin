@@ -20,3 +20,9 @@ Found by P-706 (probe `/var/tmp/sentinel/p706/noticed`). `class Outer { class De
 ## Acceptance criteria
 - [ ] Golden with the output of JVM Kotlin, normal and `--prod` (or a diagnostic with `.kt:line:col`)
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: closed as a documented difference, no code change. `docs/dialect.md` states for `ClassName@hash` that a nested class prints `Item`, not `Box$Item`, and no package, and for the text of an exception the simple class name; `::class.simpleName` says the same. The text of exceptions now names the nested case. The JVM's name is the binary name with the package, so the outer name without the package would match neither.
+- Acceptance: no golden, the output is the documented one.
+- Verification: none beyond the reading of the documentation.

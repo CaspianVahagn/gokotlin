@@ -12,6 +12,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-725: `+` of a `String?` (`e.message + "!"`, `v += "z"`); `get` of a property reference (`Person::name.get(p)`, `p::name.get()`).
+- P-709: an enum that implements an interface with `val name: String` / `val ordinal: Int`; an entry body reads its own `override val`.
 - P-668: in an inlined body, type tests between types of the standard library have the answer of JVM Kotlin (`x is List<*>` of an `ArrayDeque`, `x is CharSequence` of a `StringBuilder`, `x is Array<String>` of an `arrayOf(1)`), and `a == b` calls the `equals` of the program when `b` is of another class (both were diagnostics).
 - P-675: `withIndex()` of an `Iterator<T>`.
 - P-674: `Iterator.asSequence()`, and `for` over the iterator of a range or a string kept as a value (`val r = (1..9).iterator(); r.next(); for (x in r)`).
@@ -36,6 +38,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-708: an `override fun toString()` of an exception was ignored by `println(e)`, `Failure(...)`, stack traces, `Caused by:` and the uncaught report; `Error()` in Go gives it too.
 - P-706: an exception class that overrides `message` as a `String`, or `cause` with a narrower type, compiles (was an internal error).
 - P-705: an enum entry may override `toString` (was `member toString has no Go name`, without a position); `name` of a library enum with its own `toString` compiles; a `super` call in an entry body is a diagnostic (was an internal error).
 - P-697: a member that a stdlib interface prescribes (`close`, `next`, `hasNext`, `iterator`, `compareTo`, `compare`) has that Go name in every interface and class of the program that shares its override group: `class R : AutoCloseable, G` with one `close()` in both, `class D : Base(), AutoCloseable`, delegation (were `Close_None` and Go that does not compile, or a `ClassCastException` in `sorted()`). Where the name is not possible it is a diagnostic: `@GoName` on such a member, `io.Closer` beside `AutoCloseable`, two `compareTo` in one method set. A class that declared such a pair and was never used as the stdlib interface compiled before; its member and the one of the program's interface are now `Close` (were `Close_None`).
