@@ -1119,6 +1119,14 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 - Not yet, each reported with its position: `inner` classes, a nested class in a companion object, a generic *member* of an open class (Q12).
   or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96, needs the generics representation of P-17).
 
+### `Any` ([ADR-0068](adr/0068-any-pass-through-not-type-guessing.md))
+
+Use `Any` only where the type is truly open: `equals(other: Any?)`, log arguments, a Go parameter of type `any`. In ordinary Kotlin, too, needless `Any` is generally considered bad practice: it throws away what the compiler knows about a value, and so hides mistakes that it would otherwise report.
+
+- **Passing a value through an `Any` is exact**: printing, `==`, `hashCode`, storing it in a collection and handing it to Go give Kotlin's result, apart from the limits documented here.
+- **Finding out its type again has limits**: the targets of `is`, `as`, `as?` and `when` are listed under Casts below. Any other target (`is List<*>`, an enum, a generic class with its type arguments) is an error with file, line and column.
+- **Use instead**: a sealed interface with an exhaustive `when` for several known kinds of value; a type parameter `T` for a value whose type does not matter; an interface or a bound `T : Shape` for a shared behaviour; a class to decode into for JSON and database rows.
+
 ### Casts (S3-08, [ADR-0005](adr/0005-casts.md))
 
 `Any` is Go's `any`. A value of `Any` holds a Go value of its Kotlin type: `Int` is `int`, `Long` is `int64`, `String` is `string`, a final class is a `*T`, an
