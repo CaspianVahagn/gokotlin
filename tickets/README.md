@@ -815,6 +815,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-749 | `println(e.err)` prints `NumError@<hash>` instead of the text of the Go error (0.21.0-alpha) | — | scout |
 | [x] | P-750 | **Silently wrong.** `println(e)` of a `GoError` prints the Go text, not `GoError: ...` (0.21.0-alpha) | — | scout |
 | [x] | P-751 | **Silently different.** `fun marshalText(): Array<UByte>?` is called by `encoding/json` by itself (0.21.0-alpha) | — | drone |
+| [ ] | P-755 | **Silently wrong.** A generic declaration with a set of `T` = `Any` or `Comparable<*>` compares pointers, and panics for lists (found by P-741; 0.21.0-alpha) | — | scout |
+| [x] | P-759 | Every commit and every new file empties the binding cache of a development tree (a flaky `CliTest`, slower test runs; 0.21.0-alpha) | — | drone |
+| [ ] | P-761 | **Silently wrong.** `./gradlew goktRun goktTest` in one call: the tests may not run, and the build is green (0.21.0-alpha) | — | scout |
 | [ ] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
 | [ ] | P-754 | Checks before the release of 0.21.0-alpha (showcases, bench, full gate, release notes, open owner decisions) | all others except P-514 | sentinel |
 | [x] | P-755 | **Silently wrong.** A generic declaration with a set of `T` = `Any` or `Comparable<*>` compares pointers, and panics for lists (found by P-741; 0.21.0-alpha) | — | scout |

@@ -1,4 +1,5 @@
 import go.os.chmod
+import go.os.environ
 import go.os.exec.lookPathResult
 import go.os.getenv
 import go.os.setenv
@@ -656,6 +657,38 @@ class BinderTest {
         cacheBinder(b, script, shared, logs).bind(listOf("example.com/dep/x"))
         assertEquals(3, calls(counter), "another closure must miss")
         assertEquals(listOf("gokt: bind cache miss example.com/dep/x"), logs)
+    }
+
+    // ---------------------------------------------------------------- the identity of gokt-bind (P-759)
+
+    /** A git command in [dir] with a fixed identity (`-c`), so that the test needs no git configuration of its own. */
+    private fun git(dir: String, args: List<String>) {
+        val r = runTool(dir, "git", listOf("-c", "user.name=gokt test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false") + args, environ())
+        if (r.exit != 0) throw GoktException("git ${args.joinToString(" ")} in $dir: ${r.stderr}${r.stdout}")
+    }
+
+    /** The binder identity of the bind/ checkout [bind], built in a new work directory (so gokt-bind is built, not reused). */
+    private fun identityOf(bind: String): String =
+        GoBinder(tempDir(), tempDir(), tempDir(), true, emptyList(), emptyList(), emptyList(), offline + listOf("GOKT_BIND=", "GOKT_BIND_DIR=$bind"), null, emptyList(), { _ -> }).binderIdentity()
+
+    @Test
+    fun `two builds of gokt-bind in a repository with another git state have the same binder identity (P-759)`() {
+        // a repository of its own: a copy of bind/ in a temporary directory, never the checkout under test
+        val repo = tempDir()
+        val bind = join(repo, "bind")
+        val copied = runTool("", "cp", listOf("-R", findUp("bind"), bind), environ())
+        assertEquals(0, copied.exit, copied.stderr)
+        writeText(join(repo, "README.md"), "first\n")
+        git(repo, listOf("init", "-q"))
+        git(repo, listOf("add", "-A"))
+        git(repo, listOf("commit", "-q", "-m", "one"))
+        val first = identityOf(bind)
+        assertNotEquals("unresolved", first)
+        // another git state: a new commit, a change of a tracked file and an untracked file, all outside bind/ (its sources do not change)
+        writeText(join(repo, "README.md"), "second\n")
+        git(repo, listOf("commit", "-q", "-am", "two"))
+        writeText(join(repo, "NOTES.txt"), "untracked\n")
+        assertEquals(first, identityOf(bind), "the git state must not change the binder")
     }
 
     // ---------------------------------------------------------------- the stubs for the IDE of the required modules (P-435)

@@ -24,3 +24,7 @@ Three rounds on 2026-12-26 / 27. Round 3 tested the tool commands, dependencies,
 ## Acceptance criteria
 - [ ] Each item above is done, or named as not tested with the reason
 - [ ] No ticket numbers in new text
+
+## Progress
+2026-12-27, round 4: the texts of P-719, P-729 to P-731, P-733, P-735, P-737, P-742, P-743, P-746 to P-751 are on the site; `examples.mjs --check`: 223 of 223. Tested with real projects: a refused `gokt add`, offline with `go.sum`, `module:` through a file proxy, `GOKT_JVM_OPTS` / `GOKT_AOT`, the Gradle tasks in a project and a workspace, the switches on a pseudo terminal, `[]error`, jwt, moby `Opt`. It found P-761.
+Left: the texts of P-741, P-755, P-744, P-761. Not tested, with reason: `gokt setup` and downloads (would change this machine), interactive prompts, IntelliJ (owner), the site build (owner).

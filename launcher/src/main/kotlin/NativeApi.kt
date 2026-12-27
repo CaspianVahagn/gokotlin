@@ -49,7 +49,8 @@ fun findGoktApi(bindEnv: () -> List<String>, work: String): String? {
     }
     ensureDir(work)
     val out = join(absolute(work), "gokt-api")
-    val cmd = command("go", "build", "-o", out, "./cmd/gokt-api")
+    // P-759: no VCS stamp in the binary, as for gokt-bind (the bind module's sources decide it)
+    val cmd = command("go", "build", "-buildvcs=false", "-o", out, "./cmd/gokt-api")
     cmd.dir = bindDir
     cmd.env = (environ() + listOf("GOWORK=off")).toMutableList()
     val text = Buffer()
