@@ -636,7 +636,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-462 | **Silently wrong.** A null function value stored in an `Any?` is not `null` (noticed in P-461, confirmed; after 0.18.0-alpha) | P-461 | scout, then major (owner, 2026-12-24) |
 | [x] | P-463 | Readable Go: a close in `finally` of a value that the binding declares non-null is `defer x.Close()` (found in the 0.18.0-alpha gate) | P-451 | scout |
 | [x] | P-464 | IntelliJ plugin: one Gradle run and one re-import per build after a sync, limited by the available memory (44 daemons at once, owner report) | P-101, P-436 | sentinel |
-| [ ] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request) | P-464, P-435, P-223 | research, then scout |
+| [ ] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request); built, open: the owner's IDE check | P-464, P-435, P-223 | research, then scout |
 | [x] | P-466 | **Silently wrong.** `list + args` of a `vararg` adds the array as one element (nats-gokt NG-018, confirmed); `assertContains` | — | scout |
 | [x] | P-467 | **Silently wrong.** `getOrPut` keeps a null value where Kotlin puts the default (found in the smell analysis, confirmed) | P-452, P-455 | scout |
 | [x] | P-468 | `compareBy` / `thenBy` compare typed keys (sort of 200: 3972 → 1 allocations) (smell analysis A1) | — | scout |
@@ -750,8 +750,8 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-681 | A top-level name of a test file renames receivers of the main code under `gokt test` (found in the review of P-645) | P-336 | scout |
 | [x] | P-682 | `gokt bind --out <dir>` (part a of P-465; ADR-0067) | — | scout |
 | [x] | P-683 | IntelliJ plugin: a module for a gokotlin project without Gradle (part b of P-465; ADR-0067) | P-682 | major |
-| [ ] | P-684 | IntelliJ plugin: refresh of a module without Gradle (part c of P-465; ADR-0067) | P-683, P-653 | scout |
-| [ ] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067) | P-684 | scout |
+| [x] | P-684 | IntelliJ plugin: refresh of a module without Gradle (part c of P-465; ADR-0067) | P-683, P-653 | scout |
+| [ ] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067); built, open: the owner's IDE check | P-684 | scout |
 | [x] | P-690 | `goldenTest` and `goldenProdTest` over several processes (owner) | S0-06, P-401 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |

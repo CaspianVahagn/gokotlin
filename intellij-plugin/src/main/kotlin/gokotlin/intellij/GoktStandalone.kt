@@ -34,6 +34,7 @@ import com.intellij.platform.workspace.jps.entities.ModuleEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -53,7 +54,7 @@ import java.util.concurrent.ConcurrentHashMap
  * directory gets a module ([GoktWorkspaceModules]). Until then nothing runs. The module goes away when a Gradle import covers the directory, or it or the agreement is gone.
  *
  * [check] compares the wish with what is there and is safe to run at any time; every event only asks for it. `gokt bind` runs through [GoktAutoSync], in the one queue of the
- * project ([bind], also the way in for a refresh, P-684).
+ * project ([bind]), also after a change of `go.mod`, `gokt.yaml` or the go imports of a source file (P-684).
  */
 @Service(Service.Level.PROJECT)
 class GoktStandalone(private val project: Project, private val scope: CoroutineScope) {
@@ -76,6 +77,10 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
     private var untrustedTold = false
 
     @Volatile private var active: Map<Path, Directory> = emptyMap()
+    @Volatile private var ownSources: Map<Path, Path> = emptyMap() // source root of a set up directory -> the directory
+    @Volatile private var runOff: Set<Path> = emptySet()
+    private var watched: Set<Path> = emptySet() // guarded by checking
+    private var watches: Set<LocalFileSystem.WatchRequest> = emptySet() // guarded by checking
     private val told = ConcurrentHashMap<Path, String>()
 
     private class Prompt(val notification: Notification, val open: Set<Path>)
@@ -83,10 +88,22 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
     /** Whether [dir] is a directory that the plugin analyses without Gradle: `gokt bind` keeps it current, not `goktSync`. */
     fun isSetUp(dir: Path): Boolean = dir in active
 
-    /** The first search, then a [check] after each event. Called once, when the project is open. */
-    fun start() { scope.launch { watch(base ?: return@launch) } }
+    /** P-684: the set up directory whose own sources contain [file], which `source:` of its gokt.yaml can put anywhere below it; the deepest one. */
+    fun directoryOfSource(file: Path): Path? = ownSources.let { roots -> generateSequence(file.parent) { it.parent }.firstNotNullOfOrNull { roots[it] } }
 
-    private suspend fun watch(base: Path) {
+    /**
+     * P-685 (ADR-0067, owner decision 4): no Run / Debug icon on `fun main` in [dir], a gokotlin directory without Gradle inside the project: a run would write `gen/` and `build/`
+     * into it. The directory that was opened as the project is the program the user works on and keeps them.
+     */
+    fun isRunOff(dir: Path): Boolean = dir in runOff
+
+    /** The first search, then a [check] after each event. Called once, when the project is open. */
+    fun start() {
+        scope.coroutineContext[Job]?.invokeOnCompletion { if (watches.isNotEmpty()) LocalFileSystem.getInstance().removeWatchedRoots(watches) }
+        scope.launch { listen(base ?: return@launch) }
+    }
+
+    private suspend fun listen(base: Path) {
         withContext(Dispatchers.IO) {
             GoktDirectoryChoices.getInstance().prune()
             GoktWorkDirectory.prune()
@@ -188,6 +205,8 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
             val trusted = TrustedProjects.isProjectTrusted(project)
             val setUp = if (trusted) open.filter { choices[it.real] == true } else emptyList()
             active = setUp.associateBy { it.dir }
+            runOff = if (model.importPending) emptySet() else open.map { it.dir }.filterTo(HashSet()) { it != base }
+            watch(setUp.map { it.dir })
             val specs = specs(base, setUp, model)
             if (GoktWorkspaceModules.differs(project, specs)) {
                 // the IDE may not have read a directory yet that no module has (`.genki/`): a root it does not know has no files
@@ -201,6 +220,18 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
             for (d in candidates.values) if (choices[d.real] == false && Files.isDirectory(d.work.root)) unlessBinding { GoktWorkDirectory.delete(d.work.root) }
             tell(open.filter { choices[it.real] == null }, open.filter { choices[it.real] == true }, trusted, model.importPending)
         }
+    }
+
+    /**
+     * P-684: `go.mod` and `gokt.yaml` of a set up directory lie outside the content roots of its module. The VFS has to have read them and to watch their directory, or a `go get`
+     * in a terminal goes unseen and no refresh follows.
+     */
+    private fun watch(dirs: List<Path>) {
+        val lfs = LocalFileSystem.getInstance()
+        for (dir in dirs) for (name in GoktAutoSyncPlan.triggerFiles) lfs.refreshAndFindFileByNioFile(dir.resolve(name))
+        if (dirs.toSet() == watched) return
+        watched = dirs.toSet()
+        watches = lfs.replaceWatchedRoots(watches, emptyList(), dirs.map { it.toString() })
     }
 
     /** [candidates] from the paths to search, without the ones that are gone; a directory the user agreed to is one wherever it lies. */
@@ -241,6 +272,7 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
             val name = GoktStandalonePlan.moduleName(base, d.dir)
             wished[d.dir] = generateSequence(1) { it + 1 }.map { if (it == 1) name else "$name-$it" }.first(used::add)
         }
+        ownSources = ready.flatMap { (d, s) -> s.own.map { GoktStandalonePlan.seen(d.dir, d.real, it.path) to d.dir } }.toMap()
         val mains = ready.flatMap { (d, s) -> s.own.filter { !it.test }.map { it.path to wished.getValue(d.dir) } }.toMap()
         return ready.map { (d, s) ->
             GoktStandalonePlan.spec(wished.getValue(d.dir), d.dir, d.real, d.work.out, s, ownerModule = { lib -> model.owners.firstOrNull { lib.startsWith(it.first) }?.second }, ownerSpec = mains::get)

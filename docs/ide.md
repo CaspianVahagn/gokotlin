@@ -133,11 +133,11 @@ Manual check (pending owner verification, P-101), IntelliJ IDEA 2026.2.3 with th
 The after-sync run above covers a Gradle sync only. Adding a `require` (`go get`, `gokt add dep`, an edit), changing `gokt.yaml` or adding an `import go.*` line left the stubs stale, and the index sometimes picked up stub files written outside the IDE only after Invalidate Caches / Restart. The plugin now watches for these changes:
 
 - **Triggers.** A VFS listener (`AsyncFileListener`) sees a change, creation, deletion, copy or move of `go.mod` or `gokt.yaml` in a gokotlin project directory (events below `build/`, `gen/` and `.gradle/` are ignored). A save listener (`FileDocumentManagerListener`) compares the set of `import go.*` lines of a saved `.kt` file under `src/` with the set the plugin saw before (the first time: the file on disk); only a changed set triggers, not any other edit.
-- **Only in a Gradle build (P-653).** A directory that no imported module belongs to and that has no `build.gradle[.kts]` / `settings.gradle[.kts]` of its own, such as a `.genki/` in a Go project, gets no run. A build that is not imported yet (a new project, a subproject just added) is synced.
+- **Only in a Gradle build (P-653).** A directory that no imported module belongs to and that has no `build.gradle[.kts]` / `settings.gradle[.kts]` of its own, such as a `.genki/` in a Go project, gets no Gradle run; when it is set up without Gradle it gets `gokt bind` (above). A build that is not imported yet (a new project, a subproject just added) is synced.
 - **Debounce, single flight.** One queue per IDE project (`GoktSyncQueue`): changes within 1.5 s, in any number of project directories (a branch switch), collapse into one run, at most one `goktSync` runs per project (also not together with the after-sync run), a change during a run schedules exactly one more. A run that is itself followed by changes (a `goktSync` that rewrites `go.mod`) is repeated at most twice, so it cannot loop.
 - **Refresh.** After the run `build/gokt/bindings`, `build/gokt/stdlib`, `build/gokt/dependencies.txt` and `gen/` are refreshed recursively and synchronously (`VfsUtil.markDirtyAndRefresh(false, true, true, ...)`, on a background thread), so the indexer sees the new stub files at once; no cache invalidation.
 - **Re-import.** The Gradle project is re-imported only when `dependencies.txt` changed (new source roots) or a source root did not exist before the run; the re-import is flagged as ours and runs nothing (the same no-loop guard as the after-sync path). A failed run re-imports nothing.
-- **Setting.** Settings | Tools | gokotlin | "Run goktSync when go.mod, gokt.yaml or go imports change" (default on). The content of the stubs comes from `gokt bind` (P-435: stubs for required modules that are not imported yet); this feature only runs the task.
+- **Setting.** Settings | Tools | gokotlin | "Update the stubs when go.mod, gokt.yaml or go imports change" (default on). The content of the stubs comes from `gokt bind` (P-435: stubs for required modules that are not imported yet); this feature only runs the task.
 - The decisions are `GoktAutoSyncPlan` and `GoktSyncQueue` (unit tests in `GoktAutoSyncPlanTest`); the listeners are `GoktAutoSync.kt`, the run is `GoktSyncRunner.runAuto`. Not exercised in a headless IDE: the listeners and the run are checked by hand (below).
 
 Manual check (pending owner verification, P-436), IntelliJ IDEA 2026.2 with the plugin installed, a scaffolded project that is imported and green:
@@ -149,16 +149,35 @@ Manual check (pending owner verification, P-436), IntelliJ IDEA 2026.2 with the 
 5. Settings | Tools | gokotlin: turn the new setting off, change `go.mod`: no run.
 6. Record the result in the P-436 ticket.
 
-## A gokotlin directory without Gradle (P-683, ADR-0067)
+## A gokotlin project without Gradle
 
-A directory with `gokt.yaml` and `go.mod` that no imported Gradle module covers (a pipeline in `.genki/`, a tool in `tools/x/`) is analysed without a build file. This section says what the plugin does; the guide for users follows with P-685.
+A directory with `gokt.yaml` and `go.mod` that no Gradle build covers (a pipeline in `.genki/`, a tool in `tools/x/`) gets highlighting, completion, navigation and errors with the gokotlin plugin alone: no build file, nothing written into the project.
+
+**Set it up.** Needs the gokotlin IntelliJ plugin, `gokt` (0.21.0 or newer) and `go` installed. Open the project, trust it, and answer "Set up gokotlin in .genki?" with **Set Up**. The first time takes as long as a `gokt bind` (seconds; it can download the modules of `go.mod`), the next open of the project has the files at once. **Don't Ask Again** is kept; right-click `gokt.yaml` or its directory in the Project view for **Set Up gokotlin** (also after a failure) and **Remove gokotlin Setup**.
+
+**Keeping it current.** Save a changed `go.mod` or `gokt.yaml`, or a new or changed `import go.*` line, and the stubs follow (also a `go.mod` that `go get` wrote in a terminal). A save that changes none of these starts nothing. Settings | Tools | gokotlin | "Update the stubs when go.mod, gokt.yaml or go imports change" turns it off; the next project open still runs `gokt bind` once. A `.kt` file that something else writes (a `git pull` that adds an `import go.*` and no `require`) is picked up with **Set Up gokotlin** or the next project open.
+
+**Run and debug.** A directory inside a project has no Run / Debug icon on `fun main`: `gokt run` would write `gen/` and `build/` into it. To run it anyway, right-click in `fun main` > **Run 'gokt ...'** (or add a run configuration of type **gokotlin**), or open the directory itself as the project, which has the icons. Breakpoints work in both.
+
+**What the plugin does** (ADR-0067):
 
 - **Detection** (`GoktDirectoryScan`): at project open and when a `gokt.yaml`, a `go.mod` or a directory appears. Hidden directories are searched. Skipped: output, dependency and tool directories (`build`, `node_modules`, `vendor`, `.git`, ...), directories that the project excludes or the IDE ignores, resource roots, Git worktrees, symbolic links. The search goes level by level, 8 levels and 200,000 entries at most, and names 20 directories at most. In a project with a Gradle build that is not imported yet it only asks after the import.
-- **Question:** "Set up gokotlin in .genki?" once per open project, in a trusted project only. Nothing runs before the answer. "Don't Ask Again" is kept. The answers are in `gokotlin-directories.xml` of the IDE's configuration, by the path of the directory, never in the project, and Settings Sync does not share them. Right-click `gokt.yaml` or its directory in the Project view: **Set Up gokotlin** (also after a refusal or a failure) and **Remove gokotlin Setup**.
+- **Question:** once per open project, in a trusted project only. Nothing runs before the answer. The answers are in `gokotlin-directories.xml` of the IDE's configuration, by the path of the directory, never in the project, and Settings Sync does not share them.
 - **Run:** `gokt bind --out <work>/gokt` in the directory, through the queue of `goktSync` (P-436) and its memory limit (P-464), one at a time in the whole IDE. No Gradle. `<work>` is `<IDE system directory>/gokotlin/projects/<name>-<digest>`; it is deleted when the directory is gone or the setup is removed. `gokt` and `go` are found as for Run, without the `gokt-jvm` of a checkout above the project.
+- **Refresh** (P-684): the triggers of "goktSync when go.mod, gokt.yaml or a go import changes" (below) start `gokt bind` instead. The source directories are those of the last run (`source:`, `test:` and the fixtures of `gokt.yaml`), and the first save of a `.kt` file below `src/` that none of them has (a first test) runs it too. The new stubs are read into the index; the module changes only when its roots do (a new dependency with Kotlin sources, a new source directory).
 - **Module** (`GoktWorkspaceModules`): `gokt-genki` with the source, test and fixture directories, the sources of the `dependencies:`, the stubs and a stdlib copy of its own, the gokotlin SDK, and the compiler arguments of ADR-0010 in a Kotlin facet. It is not saved to `.idea/` or `*.iml`; each project open adds it again from the work directory, then runs `gokt bind` once. A library whose sources belong to an imported Gradle module or to another such directory becomes a dependency on that module.
 - **It goes away** when a Gradle import covers the directory, the directory is gone, the setup is removed or the project is no longer trusted.
 - **Failures** (no `gokt`, no `go`, offline, a `gokt` older than `--out`, too little memory) are one message each; the module of the last good run stays.
+
+**Cost** (`.genki/` of this repository, Go module cache warm, in the test IDE, P-683):
+
+| | First setup | Unchanged reopen |
+|---|---|---|
+| Open to module | 10 to 17 s | 0.1 s |
+| Indexes | 1.6 to 3 s | 0 |
+| `gokt bind` (largest child process) | 13.6 s, 1195 MB | 2.0 s, 52 MB, in the background |
+
+The check in a real IDE window is in P-685 (pending owner verification).
 
 ## A nullable result in an implementation of a Go interface (P-315, ADR-0048 amendment)
 

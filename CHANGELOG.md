@@ -25,6 +25,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-682: `gokt bind --out <dir>` writes the stubs, the stdlib sources and the lists of the source directories to a directory outside the project, and nothing into the project.
 - P-683: the IntelliJ plugin analyses a gokotlin directory without a Gradle build (`.genki/`, `tools/x/`): it asks once, runs `gokt bind --out` and adds a module of its own ([ADR-0067](docs/adr/0067-ide-model-without-gradle.md)). Nothing is written into the project, no Gradle runs.
+- P-684: a saved change of `go.mod`, `gokt.yaml` or a `go.*` import updates the stubs of such a directory, without Gradle.
+- P-685: such a directory inside a project has no Run / Debug icon on `fun main` (a run would write `gen/` and `build/` into it); the context menu still runs it, and the directory opened as the project has the icons.
 - P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
 
 ### Fixed

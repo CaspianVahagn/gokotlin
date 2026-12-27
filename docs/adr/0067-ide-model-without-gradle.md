@@ -87,6 +87,10 @@ The Project view with the four roots; Kotlin autoconfiguration and banners in a 
 
 The spike had an entity source class of its own. The IDE keeps the model of the whole project in a cache, and writing it fails for an entity source without generated metadata (`MissingMetadataStorage`; the generator belongs to the IntelliJ build). With the plugin's module in it the cache of the project would not have been saved. The modules therefore use `NonPersistentEntitySource` of the platform, and the plugin knows its own by a content root below its work directories. The platform leaves modules with this source out of the cache (`RemoveTransientJpsEntities`), so a restart never restores them: the plugin adds them at every project open, and nothing is left behind when it is uninstalled. This answers the question of the restart below "Only checkable in the IDE". `testTheModuleDoesNotKeepTheIdeFromCachingTheProject` writes and reads such a cache.
 
+## Amendment (2026-12-27, P-685): what "Run / Debug is off" covers
+
+No Run / Debug icon on `fun main` in a gokotlin directory that no Gradle import covers **and that lies inside the project**, whether it is set up or not. The directory that was opened as the project keeps the icons: it is the program the user works on (the S8-09 case, `gokt run` without Gradle). The run configuration of the context menu stays in both: it is asked for by name, breakpoints stay, and without it the Kotlin plugin offers a JVM run of the analysis-only module that cannot work (its producers can only be switched off for a whole project, in a file of `.idea/`).
+
 ## Alternatives rejected
 
 - **A Gradle build in the work directory** (the fallback): works on paper (the ticket's evidence probed it with the CLI), costs a Gradle daemon, and the plugin's module is simpler than linking and syncing a second project.

@@ -4,15 +4,20 @@ import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.notification.Notification
 import com.intellij.notification.Notifications
 import com.intellij.openapi.application.runWriteAction
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.externalSystem.ExternalSystemModulePropertyManager
 import com.intellij.openapi.externalSystem.importing.ImportSpecBuilder
 import com.intellij.openapi.externalSystem.model.ProjectSystemId
+import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskId
+import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationListener
+import com.intellij.openapi.externalSystem.service.notification.ExternalSystemProgressNotificationManager
 import com.intellij.openapi.externalSystem.model.project.ModuleData
 import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.externalSystem.service.execution.ProgressExecutionMode
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.externalSystem.util.ExternalSystemUtil
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
@@ -24,7 +29,9 @@ import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiManager
 import com.intellij.testFramework.HeavyPlatformTestCase
+import com.intellij.testFramework.IndexingTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import org.jetbrains.plugins.gradle.service.project.open.createLinkSettings
 import org.jetbrains.plugins.gradle.settings.DistributionType
@@ -60,7 +67,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
     override fun tearDown() {
         try {
             System.clearProperty(TrustedProjects.TRUST_HEADLESS_DISABLED_PROPERTY)
-            GoktSettings.getInstance().run { goktPath = ""; goPath = ""; runSyncAfterImport = true }
+            GoktSettings.getInstance().run { goktPath = ""; goPath = ""; runSyncAfterImport = true; runSyncOnChange = true }
             GoktSyncMemory.availableNow = GoktSyncMemory::available
             GoktDirectoryChoices.getInstance().loadState(GoktDirectoryChoices.State())
             GoktWorkDirectory.parent().toFile().deleteRecursively()
@@ -389,6 +396,8 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
             quiet()
         }
         fun modules() = ModuleManager.getInstance(p).modules.map { it.name }.toSortedSet()
+        val directory = tree().filterKeys { "/.genki/" in it }
+        assertEquals(4, directory.size)
         sync()
         assertEquals(sortedSetOf("outer", "outer.main", "outer.test"), modules())
         setUp(p)
@@ -402,6 +411,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         vf(script).refresh(false, false)
         sync()
         assertEquals("the build covers the directory now", sortedSetOf("outer", "outer.genki", "outer.main", "outer.test"), modules())
+        assertEquals("no sync wrote into the directory", directory, tree().filterKeys { "/.genki/" in it })
         assertEquals(1, questions().size)
     }
 
@@ -458,6 +468,118 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         quiet()
         assertEquals(before + 1, runs().size)
         assertEquals(listOf("gokt-genki"), ours(p))
+    }
+
+    // ---- refresh (P-684)
+
+    /** Saves [text] in front of the file, as typing and Save do. */
+    private fun type(p: Project, file: Path, text: String) {
+        val document = FileDocumentManager.getInstance().getDocument(vf(file))!!
+        WriteCommandAction.runWriteCommandAction(p) { document.insertString(0, text) }
+        FileDocumentManager.getInstance().saveDocument(document)
+    }
+
+    /** Waits for one more run, then asserts that no other one follows. */
+    private fun oneMoreRun(what: String, change: () -> Unit) {
+        val before = runs().size
+        change()
+        until(what) { runs().size > before }
+        quiet()
+        assertEquals(what, before + 1, runs().size)
+    }
+
+    private fun noRun(what: String, change: () -> Unit) {
+        val before = runs().size
+        change()
+        quiet()
+        assertEquals(what, before, runs().size)
+    }
+
+    fun testAChangeRunsGoktBindAndNoGradle() {
+        val tasks = CopyOnWriteArrayList<String>()
+        ExternalSystemProgressNotificationManager.getInstance().addNotificationListener(object : ExternalSystemTaskNotificationListener {
+            override fun onStart(projectPath: String, id: ExternalSystemTaskId) { tasks += projectPath }
+        }, testRootDisposable)
+        val dir = outer.resolve(".genki")
+        val main = dir.resolve("src/main/kotlin/Main.kt")
+        val p = open()
+        setUp(p)
+        quiet()
+        oneMoreRun("a new go import") { type(p, main, "import go.strings.toUpper\n") }
+        noRun("a save that changes no import") { type(p, main, "// a comment\n") }
+        // as a `go get` in a terminal does it: only the refresh of what the VFS has read tells the IDE
+        oneMoreRun("go.mod on disk") {
+            Files.writeString(dir.resolve("go.mod"), "module example.com/x\n\ngo 1.26\n\nrequire example.com/y v1.0.0\n")
+            VfsUtil.markDirtyAndRefresh(false, true, true, vf(outer))
+        }
+        oneMoreRun("gokt.yaml on disk") {
+            Files.writeString(dir.resolve("gokt.yaml"), "source: src/main/kotlin\nbuild:\n  tags: [x]\n")
+            VfsUtil.markDirtyAndRefresh(false, true, true, vf(outer))
+        }
+        GoktSettings.getInstance().runSyncOnChange = false
+        noRun("switched off in the settings") { type(p, main, "import go.strings.toLower\n") }
+        assertEquals(listOf("bind"), runs().map { it[1] }.distinct())
+        assertEmpty("no Gradle and no other external task", tasks)
+        assertEmpty(messages())
+    }
+
+    fun testASourceDirectoryThatIsNotBelowSrc() {
+        gokt(GOOD.replace("src/main/kotlin", "kotlin"))
+        val dir = outer.resolve(".genki")
+        val file = write(dir.resolve("kotlin/Tool.kt"), "fun tool() {}\n")
+        val p = open()
+        setUp(p)
+        quiet()
+        oneMoreRun("a new go import below source:") { type(p, file, "import go.strings.toUpper\n") }
+    }
+
+    /** A source directory that the last run did not have is in no module until the next one. */
+    fun testTheFirstFileOfANewSourceDirectory() {
+        val dir = outer.resolve(".genki")
+        dir.resolve("src/test").toFile().deleteRecursively()
+        gokt(GOOD.replace("printf 'main\\t%s\\ntest\\t%s\\n' \"${'$'}PWD/src/main/kotlin\" \"${'$'}PWD/src/test/kotlin\"", "for k in main test; do [ -d \"${'$'}PWD/src/${'$'}k/kotlin\" ] && printf '%s\\t%s\\n' ${'$'}k \"${'$'}PWD/src/${'$'}k/kotlin\"; done"))
+        val p = open()
+        setUp(p)
+        quiet()
+        val test = write(dir.resolve("src/test/kotlin/MainTest.kt"), "")
+        oneMoreRun("the first test file") { type(p, test, "fun t() {}\n") }
+        until("the test root") { ProjectFileIndex.getInstance(p).isInTestSourceContent(vf(test)) }
+        noRun("the next save of it") { type(p, test, "// a comment\n") }
+    }
+
+    // ---- Run / Debug (P-685)
+
+    /** The gutter icons of ours and of the Kotlin plugin need a `fun main`; ours are asked for directly here, all of them in GoktStandaloneRealTest. */
+    private fun runIcon(p: Project, file: Path): Boolean {
+        IndexingTestUtil.waitUntilIndexesAreReady(p)
+        val psi = PsiManager.getInstance(p).findFile(vf(file))!!
+        return GoktRunLineMarker().getInfo(psi.findElementAt(psi.text.indexOf("main(") + 1)!!) != null
+    }
+
+    fun testNoRunIconInADirectoryWithoutGradleInsideAProject() {
+        val main = outer.resolve(".genki/src/main/kotlin/Main.kt")
+        val p = open()
+        until("the question") { questions().isNotEmpty() }
+        assertFalse("not before the answer either", runIcon(p, main))
+        setUp(p)
+        quiet()
+        assertFalse(runIcon(p, main))
+        // a Gradle build that covers the directory: as before
+        external(p, outer.resolve(".genki"))
+        until("the module goes") { ours(p).isEmpty() }
+        quiet()
+        assertTrue(runIcon(p, main))
+    }
+
+    fun testTheRunIconStaysInTheDirectoryThatIsTheProject() {
+        outer.resolve(".genki").toFile().deleteRecursively()
+        goktDir(".")
+        val p = open()
+        until("the question") { questions().isNotEmpty() }
+        click(questions().single(), "Set Up")
+        until("the module") { ours(p).isNotEmpty() }
+        quiet()
+        assertTrue(runIcon(p, outer.resolve("src/main/kotlin/Main.kt")))
     }
 
     private companion object {

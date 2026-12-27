@@ -49,15 +49,15 @@ Fallback when 1 or 2 fails: the plugin writes the Gradle build of the evidence i
 - `docs/ide.md`: section "A gokotlin project without Gradle"
 
 ## Acceptance criteria
-- [ ] Headless plugin tests: a project with only `.genki/{gokt.yaml,go.mod,go.sum,src}` gets one module; `docker`, `stage`, `println` and a `go.*` import resolve to the library, the stdlib and the stubs; a type error is reported; no JDK class resolves
-- [ ] `git status` of the outer project is empty after setup, refresh, reopen and Gradle sync (test: checksums of the tree)
-- [ ] The outer project as plain directory, Gradle and Go module; a sync of the outer build keeps the module
-- [ ] A new `import go.*` resolves after saving, without a manual step; no Gradle process is started (test)
-- [ ] An untrusted project, a refusal, and no `gokt` or `go` on the PATH: no process runs, one message, no repeated prompts
-- [ ] `gokt bind --out <dir>` writes nothing into the project (test); without the flag nothing changes
-- [ ] Setup of `.genki/`: time and memory of the first run and of an unchanged reopen are in the Completion note
+- [x] Headless plugin tests: a project with only `.genki/{gokt.yaml,go.mod,go.sum,src}` gets one module; `docker`, `stage`, `println` and a `go.*` import resolve to the library, the stdlib and the stubs; a type error is reported; no JDK class resolves
+- [x] `git status` of the outer project is empty after setup, refresh, reopen and Gradle sync (test: checksums of the tree)
+- [x] The outer project as plain directory, Gradle and Go module; a sync of the outer build keeps the module
+- [x] A new `import go.*` resolves after saving, without a manual step; no Gradle process is started (test)
+- [x] An untrusted project, a refusal, and no `gokt` or `go` on the PATH: no process runs, one message, no repeated prompts
+- [x] `gokt bind --out <dir>` writes nothing into the project (test); without the flag nothing changes
+- [x] Setup of `.genki/`: time and memory of the first run and of an unchanged reopen are in the Completion note
 - [ ] Owner: checked in the IDE with `.genki/` of this repository
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - Reuse: `GoktModuleSdk` / `GoktSdk` (SDK), `GoktAutoSync` and `GoktSyncRunner` (triggers, queue), `GoktSyncMemory`, `GoktTools` (finds `gokt`), the stdlib extraction of `goktStdlib`.
@@ -83,3 +83,7 @@ Scope notes for the build: detection skips excluded directories itself (an exclu
 | c | plugin: refresh after `gokt.yaml`, `go.mod`, `import go.*` in the queue and memory limit of P-464, without Gradle (with P-653) | scout | M |
 | d | gutter icons off, docs/ide.md section, genki guide, measurements and the owner's IDE check | scout | S |
 
+
+## State (2026-12-27)
+
+Parts P-682, P-683 and P-684 are done; P-685 is done but for the owner's check. Open here: only "Owner: checked in the IDE" (the list is in P-685). "The outer project as plain directory, Gradle and Go module": the tests use a plain directory and a real Gradle build; a Go module differs by the Go plugin's modules, which are not in the test IDE (owner's check).
