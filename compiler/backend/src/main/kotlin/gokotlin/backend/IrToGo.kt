@@ -8241,6 +8241,15 @@ class IrToGo(
                 // P-448: any other expression of a type that Go has no nil for (`name() != null` of a `String`, which Kotlin only warns about) is evaluated, the answer is known
                 if (nullIndex >= 0 && TypeMapper.isPrimitive(other.type) && !other.type.isMarkedNullable())
                     return Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(other) ?: return null, Ident(if (kind.op == "==") "false" else "true", p)), pos = p)
+                // P-691: `o?.size` of an `Array<T>?` that Kotlin already knows is not null (after `o!!`): the test of `o` itself, as of a list. An array of a type that is not nullable
+                // has no null, whatever Go gave for it (a nil slice is an empty array)
+                if (nullIndex >= 0 && !other.type.isMarkedNullable() && other.type.classFqName?.asString()?.let(Builtins::isArrayClass) == true) {
+                    var array = other
+                    while (array is IrTypeOperatorCall && array.operator == IrTypeOperator.IMPLICIT_CAST) array = array.argument
+                    if (TypeMapper.isNullableArray(array.type)) return Binary(kind.op, expr(array) ?: return null, Ident("nil", p), p)
+                    val known = Ident(if (kind.op == "==") "false" else "true", p)
+                    return if (array is IrGetValue) known else Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(other) ?: return null, known), pos = p)
+                }
                 // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
                 if (nullIndex >= 0 && other is IrCall) goCalls.funcPlace(other)?.let { return Binary(kind.op, it, Ident("nil", p), p) }
                 // P-287: `rt.WrapError(err) != nil` is `err != nil` (the wrapper of a nil error is nil, of any other one not)

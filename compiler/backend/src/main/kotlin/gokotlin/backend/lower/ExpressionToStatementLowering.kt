@@ -236,6 +236,7 @@ private class FunctionLowering(
         // P-256 (Q605): a statement after one that cannot complete (`return null` after a `select` whose every case returns) is dropped below, even when nothing else is to do
         if (!hasWork(body) && (selectBlock || body.statements.dropLast(1).none(::terminates))) return
         val out = ArrayList<IrStatement>()
+        ownLocals = OwnLocals(fn)
         topLevel = body.statements.toList()
         if (selectBlock) selectCases(body.statements, out)
         else for (s in body.statements) { statement(s, out); if (terminates(s) || ended(out)) break }
@@ -246,6 +247,9 @@ private class FunctionLowering(
         if (droppedReads) while (UnreadTemporaries().dropUnread(body)) { /* one may have been read by another only */ }
         numberTemporaries(body)
     }
+
+    /** P-692: set before the first statement moves. */
+    private var ownLocals: OwnLocals? = null
 
     /** P-496: true once an expression was dropped because an operand never completes ([statement]); a temporary may have been read only there. */
     private var droppedReads = false
@@ -1409,6 +1413,9 @@ private class FunctionLowering(
      *
      * P-476 (Q1170): a spilled operand is evaluated before the whole expression, so an earlier one that must come before it ([mustPrecede]) is spilled too:
      * `f(e(a), a.x, g(a))` is `_t1 := e(a); _t2 := a.X; f(_t1, _t2, g(a))`. The operands are therefore decided from the last one to the first.
+     *
+     * P-692: of a template ([stringified]) the text of an operand is made before the next operand is evaluated. Where what moves in front of the expression may change that text
+     * ([TextOrder]), the temporary holds the text: `"$xs ${xs.add(2)}"` is `_t1 := rt.ToString(xs); xs = append(xs, 2); _t1 + " true"`.
      */
     private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>, stringified: Boolean = false) {
         val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { unitArgument(value(it, p), p) } } }
@@ -1416,23 +1423,55 @@ private class FunctionLowering(
         val spill = BooleanArray(parts.size)
         var spilled = 0 // what the evaluation of the later operands that are spilled reads and does ([evaluation])
         var calls = 0 // and what the calls among the later operands do ([Effects.calls])
+        val order = if (stringified) TextOrder() else null
+        val text = BooleanArray(parts.size)
         for (i in parts.indices.reversed()) {
             val r = parts[i].second ?: continue
-            spill[i] = (i < last && !isPure(r, parts.drop(i + 1).flatMap { it.first })) || Effects.overtaken(effects.readsBeforeCall(r, stringified), calls) ||
+            text[i] = order?.isEarly(r) == true
+            spill[i] = text[i] || (i < last && !isPure(r, parts.drop(i + 1).flatMap { it.first })) || Effects.overtaken(effects.readsBeforeCall(r, stringified), calls) ||
                 (spilled != 0 && Effects.mustPrecede(evaluation(r, stringified), spilled))
             if (spill[i]) spilled = spilled or evaluation(r, stringified)
             calls = calls or effects.calls(r, stringified)
+            order?.moved(parts[i].first + listOfNotNull(r.takeIf { spill[i] }), if (spill[i]) evaluation(r, stringified) else 0)
         }
         for ((i, part) in parts.withIndex()) {
             pre += part.first
             var r = part.second
             if (r != null && spill[i]) {
+                if (text[i]) r = IrStringConcatenationImpl(r.startOffset, r.endOffset, builtIns.stringType, listOf(r))
                 val t = temp(r.type, r)
                 t.initializer = r
                 pre += t
                 r = read(t, r)
             }
             args[i] = r
+        }
+    }
+
+    /** P-692: what the operands behind the one that is asked for put in front of the expression, and whether the text of that one must stand before it. */
+    private inner class TextOrder {
+        private val statements = ArrayList<IrStatement>()
+        private var bits = 0
+        private var writes: Boolean? = null
+
+        fun moved(before: List<IrStatement>, evaluation: Int) {
+            if (before.isEmpty()) return
+            statements += before
+            bits = bits or evaluation
+            if (writes == false) writes = null
+        }
+
+        fun isEarly(e: IrExpression): Boolean {
+            if (statements.isEmpty()) return false
+            return when (TextChange.of(e.type)) {
+                TextChange.NEVER -> false
+                TextChange.BY_WRITES -> when {
+                    writes ?: Writes(unknown = true).inStatements(statements).also { writes = it } == false || isOwnValue(e) -> false
+                    e is IrGetValue && ownLocals?.contains(e.symbol) == true -> Writes(unknown = true).of(e.symbol, statements)
+                    else -> true
+                }
+                TextChange.HAS_EFFECT -> statements.fold(bits) { b, s -> b or effects.of(s) } and (Effects.RUNS or Effects.SHARED or Effects.FAILS) != 0
+            }
         }
     }
 

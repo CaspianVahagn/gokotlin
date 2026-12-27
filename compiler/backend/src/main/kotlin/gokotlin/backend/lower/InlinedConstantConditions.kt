@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.Builtins
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
@@ -669,8 +670,8 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             return false
         }
 
-        /** A type whose Go form has no nil: a primitive, `String`, an enum or a value class of the program. */
-        private fun noNull(t: IrType): Boolean = t.classFqName?.asString() in NO_NULL ||
+        /** A type whose Go form has no nil: a primitive, `String`, an enum or a value class of the program. P-691: and an array, whose nil slice is an empty array when the type is not nullable. */
+        private fun noNull(t: IrType): Boolean = t.classFqName?.asString().let { it in NO_NULL || it != null && Builtins.isArrayClass(it) } ||
             t.classOrNull?.takeIf { it.isBound }?.owner?.let { c -> (c.kind == ClassKind.ENUM_CLASS || c.isValue) && !GoStub.isStubClass(c) } == true
 
         private class Const(val value: Any, val viaParameter: Boolean)

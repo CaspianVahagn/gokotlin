@@ -357,7 +357,7 @@ func (g *G[A]) M() []A {
 //line nullable_t_beside_list_more.kt:8:216
 func (g *G[A]) N() string {
 //line nullable_t_beside_list_more.kt:8:239
-	_t1 := g.S.Next().Value()
+	_t1 := rt.ToStringNull(g.S.Next().Value())
 //line nullable_t_beside_list_more.kt:8:249
 	_t2 := rt.EqualsNulls(g.S.Next().Value(), g.Xs[0], rt.NullsAll, rt.NullsAll)
 //line nullable_t_beside_list_more.kt:8:270
@@ -373,7 +373,7 @@ func (g *G[A]) N() string {
 		_t4 = rt.Erase(_t3)
 	}
 //line nullable_t_beside_list_more.kt:8:290
-	return rt.ToStringNull(_t1) + " " + strconv.FormatBool(_t2) + " " + rt.ToString(_t4)
+	return _t1 + " " + strconv.FormatBool(_t2) + " " + rt.ToString(_t4)
 }
 
 //line nullable_t_beside_list_more.kt:8:292

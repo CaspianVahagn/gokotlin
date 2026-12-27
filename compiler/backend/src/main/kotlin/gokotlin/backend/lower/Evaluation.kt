@@ -374,6 +374,9 @@ internal object CalleeEffects {
         return of(target(callee) ?: return Effects.RUNS, memo)
     }
 
+    /** [of] for a call that is certain to run [f] itself. */
+    fun ofExact(f: IrFunction): Int = of(f, null)
+
     /** The function that a call of [f] runs, when that is certain. */
     private fun target(f: IrFunction): IrFunction? {
         if (f !is IrSimpleFunction) return f.takeIf { (f.parent as? IrClass)?.kind != ClassKind.ENUM_CLASS }

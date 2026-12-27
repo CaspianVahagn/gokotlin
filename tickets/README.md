@@ -758,8 +758,10 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067) | P-684 | scout |
 | [x] | P-654 | A companion of a library of `dependencies:` used as a value is not initialised: silently wrong | P-675 | scout |
 | [x] | P-690 | `goldenTest` and `goldenProdTest` over several processes (owner) | S0-06, P-401 | sentinel |
-| [ ] | P-691 | `o?.size` and `o ?: return` of an `Array<T>?` that is already smart-cast are refused (`operator EQEQ on kotlin.Array`; found by P-673; 0.21.0-alpha) | — | scout |
-| [ ] | P-692 | **Silently wrong.** `"$xs ${xs.add(2)}"`: the text of a collection is made after a later part has changed it (found by P-673; 0.21.0-alpha) | — | major |
+| [x] | P-691 | `o?.size` and `o ?: return` of an `Array<T>?` that is already smart-cast are refused (`operator EQEQ on kotlin.Array`; found by P-673; 0.21.0-alpha) | — | scout |
+| [x] | P-692 | **Silently wrong.** `"$xs ${xs.add(2)}"`: the text of a collection is made after a later part has changed it (found by P-673; 0.21.0-alpha) | — | major |
+| [ ] | P-693 | **Silently wrong.** A `toString` that writes something, behind an interface or `Any`, runs after a later `if` of the template (left by P-692; 0.21.0-alpha) | P-692 | scout |
+| [ ] | P-694 | `"${i.set(8)}"`: a `Unit` member of a list iterator as a value gives Go that does not compile (found with P-692; 0.21.0-alpha) | - | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
