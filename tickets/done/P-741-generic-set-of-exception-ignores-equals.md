@@ -27,9 +27,9 @@ fun main() = println(count<Exception>(listOf(Keyed(1), Keyed(1))))   // JVM 1, G
 - out: interfaces and open classes of the program as `T` (reported today)
 
 ## Acceptance criteria
-- [ ] The result of JVM Kotlin, or a diagnostic
-- [ ] Programs without such a class keep their Go
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] The result of JVM Kotlin, or a diagnostic
+- [x] Programs without such a class keep their Go
+- [x] Definition of Done (CLAUDE.md) satisfied (full suites: with the gate, P-754)
 
 ## Notes (2026-12-27): stopped, an owner decision
 The generic has one Go body with a Go map for every `T`, so there is no result without a second copy of it. Options:

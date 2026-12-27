@@ -29,8 +29,8 @@ fun main() {
 - A refusal of every `T` = `Any` would refuse right programs (`count<Any>(listOf(1, "a"))`): an owner decision, or refuse only where the program has classes that the Go map compares otherwise (which misses lists).
 
 ## Acceptance criteria
-- [ ] The result of JVM Kotlin, or a diagnostic
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] The result of JVM Kotlin, or a diagnostic
+- [x] Definition of Done (CLAUDE.md) satisfied (full suites: with the gate, P-754)
 
 ## Decision
 Owner, 2026-12-27: refused with a clear error (never silently wrong, ADR-0068), as `setOf<Any>(..)` and a data class as `T` are today. That some programs that are right today no longer compile is accepted. P-741 and P-755 are done together.
