@@ -1,0 +1,67 @@
+0..2
+a 0..0 s 0..3
+0..2/0..3
+2 downTo 0 step 1
+source t
+source u
+0..2 null
+null
+a null s null
+null/null
+null
+source t
+source u
+null null
+0..-1
+a 0..-1 s 0..-1
+0..-1/0..-1
+-1 downTo 0 step 1
+source t
+source u
+0..-1 null
+x0
+x1
+x2
+p
+r
+zyx
+2
+2
+[0, 2, 4]
+true
+n7
+60
+no text
+null
+-7
+null
+null
+null
+18210
+-1
+9
+8
+u
+v
+vu
+no array
+no string
+01
+0
+
+source jump
+0
+1
+2
+source jump
+0..2 2 true [1, 2, 3]
+in
+no range
+[1, 2, 0, 1, 0, 1, 2, 3] 4
+0..7 true 0..8
+empty box 2
+012
+finally
+1
+finally
+-1

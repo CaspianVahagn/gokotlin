@@ -7,3 +7,5 @@ error: the library demand (inlineReferences) names `lib.Missing`, which this lib
 error: the library demand (defaultHelpers) names `Greet`, which this library cannot provide: it is no `<package>.<function Go name>.<parameter>`
 error: the library demand (defaultHelpers) names `lib.Greet.nope`, which this library cannot provide: function greet (Lib.kt) has no parameter `nope` with a default
 error: the library demand (defaultHelpers) names `lib.Thrice.x`, which this library cannot provide: function thrice (Lib.kt) has no parameter `x` with a default
+error: the library demand (companionStarts) names `lib.Nope`, which this library cannot provide: the library has no class of that Go name
+error: the library demand (companionStarts) names `lib.Point`, which this library cannot provide: class Point (Lib.kt) has no companion object that runs code when it is first used

@@ -38,7 +38,7 @@ class CompanionValueLowering : GoktLowering {
         private val inside = ArrayList<IrClass>()
 
         private fun starts(c: IrClass): Boolean = runs.getOrPut(c) {
-            c.isCompanion && c.superTypes.any { !it.isAny() } && !HeaderDeclarations.inHeader(c) && !isInertObject(c) && companionRunsAtFirstUse(c)
+            c.isCompanion && c.superTypes.any { !it.isAny() } && !isInertObject(c) && (HeaderDeclarations.inHeader(c) || companionRunsAtFirstUse(c))
         }
 
         override fun visitClass(declaration: IrClass): IrStatement {

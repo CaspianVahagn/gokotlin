@@ -3,6 +3,7 @@
 package lib
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -218,4 +219,50 @@ func NewCartDefaultOwner() string {
 func Cart_addDefaultQty(c *Cart) int {
 //line @gokt-library/Lib.kt:42:38
 	return c.defaultQty
+}
+
+//line @gokt-library/Lib.kt:49:1
+type Started struct{}
+
+//line @gokt-library/Lib.kt:49:1
+func NewStarted() *Started {
+//line @gokt-library/Lib.kt:49:1
+	startedClassInit.Run(initStartedCompanion)
+//line @gokt-library/Lib.kt:49:1
+	return &Started{}
+}
+
+//line @gokt-library/Lib.kt:50:5
+var startedClassInit = rt.ClassInit{Name: "Started"}
+
+//line @gokt-library/Lib.kt:50:5
+func initStartedCompanion() {
+	fmt.Println("started")
+}
+
+//line @gokt-library/Lib.kt:48:1
+
+// StartStartedCompanion initialises the companion object of Started on its first use from another package.
+func StartStartedCompanion() {
+//line @gokt-library/Lib.kt:50:5
+	startedClassInit.Run(initStartedCompanion)
+}
+
+//line @gokt-library/Lib.kt:55:1
+type Idle struct{}
+
+//line @gokt-library/Lib.kt:55:1
+func NewIdle() *Idle {
+//line @gokt-library/Lib.kt:55:1
+	idleClassInit.Run(initIdleCompanion)
+//line @gokt-library/Lib.kt:55:1
+	return &Idle{}
+}
+
+//line @gokt-library/Lib.kt:56:5
+var idleClassInit = rt.ClassInit{Name: "Idle"}
+
+//line @gokt-library/Lib.kt:56:5
+func initIdleCompanion() {
+	fmt.Println("idle")
 }

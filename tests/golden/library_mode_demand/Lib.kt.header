@@ -43,3 +43,14 @@ private inline fun wrap(s: String): String = "<" + s + suffix() + ">"
     /** The member form `Cart_Add` of the demand. */
     @gokotlin.internal.GoHeaderNames("method=Add", "default.qty=Cart_addDefaultQty") fun add(item: String, qty: Int = defaultQty): Int
 }
+
+// P-654: the program uses the companion of Started as a value, the one of Idle stays in the library
+@gokotlin.internal.GoHeaderNames("type=Started", "new=NewStarted") class Started {
+    @gokotlin.internal.GoHeaderNames("clinit=startedClassInit", "clinitfn=initStartedCompanion", "start=StartStartedCompanion") companion object {
+    }
+}
+
+@gokotlin.internal.GoHeaderNames("type=Idle", "new=NewIdle") class Idle {
+    @gokotlin.internal.GoHeaderNames("clinit=idleClassInit", "clinitfn=initIdleCompanion") companion object {
+    }
+}

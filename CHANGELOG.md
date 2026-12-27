@@ -28,7 +28,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`. Not yet for a companion of a library of `dependencies:` (P-654).
+- P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`.
+- P-654: the same for a companion of a library of `dependencies:`: it started with the first use of a member, after code that JVM Kotlin runs later. A companion of another package of the project, as a value or on its own line, compiles.
+- P-673: `xs?.indices` of a list, array or string that may be null compiles where it is used: `println(xs?.indices)`, `xs?.indices?.forEach { }`, `for (i in xs?.indices ?: return)`; also `m?.range?.first`. `for (i in (s ?: return).indices)` of a `String?` compiles too. A local `val r = xs?.indices` and `xs?.indices == null` stay a diagnostic.
 - IntelliJ plugin: a change of `go.mod`, `gokt.yaml` or a `go.*` import in a directory without a Gradle build (`.genki/`) no longer starts `goktSync` there, which failed in the Build window (P-653).
 - P-650: `==` of a type parameter that is a `Double` or `Float` is Kotlin's `equals` in an inlined body too: NaN equals NaN, `0.0` is not `-0.0` (was silently Go's `==`; `allEqualBy` was affected). `<`, `in a..b` and `coerceIn` of a `T : Comparable<T>` order such values by `compareTo`. Two values declared `Double` compare as before.
 - P-650: `==` of a `T : Double` is a diagnostic (was silently `equals`, Kotlin compares as IEEE).

@@ -1,0 +1,33 @@
+init L
+take
+l
+take
+l
+hello
+take
+inert
+init Plain
+1
+n1
+load level
+n2
+1 level 2
+load source
+a value
+source
+a lambda
+load inner
+take
+inner
+load spliced
+spliced
+spliced
+init Own
+take
+own
+load taken
+[l, taken]
+the function of the user
+load broken
+caught 1
+caught 2
