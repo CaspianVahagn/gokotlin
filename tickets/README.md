@@ -770,8 +770,11 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-702 | `first()` of a flow whose body catches `Exception` around `emit` returns the last value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
 | [ ] | P-703 | Results that differ from the JVM: field initialisers of the default value, a `val` override of an enum entry, `valueOf` of a nested enum, inherited test hooks (found by the triage of P-668; 0.21.0-alpha) | — | major |
 | [ ] | P-704 | `a == b` with a null `b` does not call the `equals` of `a` (found by P-668; 0.21.0-alpha) | — | scout |
-| [ ] | P-705 | An enum entry with a `toString` of its own is refused (`member toString has no Go name`, without a position; found by P-693; 0.21.0-alpha) | — | major |
-| [ ] | P-706 | `override val message: String` in an exception is Go that does not compile (internal error; found by P-693; 0.21.0-alpha) | — | major |
+| [x] | P-705 | An enum entry with a `toString` of its own is refused (`member toString has no Go name`, without a position; found by P-693; 0.21.0-alpha) | — | major |
+| [x] | P-706 | `override val message: String` in an exception is Go that does not compile (internal error; found by P-693; 0.21.0-alpha) | — | major |
+| [ ] | P-707 | The text of a nested exception class lacks the outer name (`Deep: d`, JVM `Outer$Deep: d`; found by P-706; 0.21.0-alpha) | — | scout |
+| [ ] | P-708 | `Result.toString` of a failure ignores the `toString` of the exception (found by P-706; 0.21.0-alpha) | — | scout |
+| [ ] | P-709 | Enum: `name` as an interface member is an internal error; an entry body cannot read its own `val` (found by P-705; 0.21.0-alpha) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

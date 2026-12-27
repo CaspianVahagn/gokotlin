@@ -1,0 +1,1 @@
+enum_entry_tostring_errors.kt:4:37: error: unsupported: super call of hint of enum Op in an entry (move the code of the enum's member to another function and call that)

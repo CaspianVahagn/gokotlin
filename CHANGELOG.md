@@ -36,6 +36,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-706: an exception class that overrides `message` as a `String`, or `cause` with a narrower type, compiles (was an internal error).
+- P-705: an enum entry may override `toString` (was `member toString has no Go name`, without a position); `name` of a library enum with its own `toString` compiles; a `super` call in an entry body is a diagnostic (was an internal error).
 - P-694: the value of `list.add(index, element)` is `kotlin.Unit` (was `true`).
 - P-695: `a() && b()` and `a() || b()` as statements compile, as `if a() { b() }` and `if !a() { b() }` (were `unsupported: when with origin ANDAND`).
 - P-696: a class or object that implements a generic interface or base class with `Unit` as the type argument (`Cmd<Unit>`) is a value of it (was Go that does not compile): the overriding member has the result `struct{}`.

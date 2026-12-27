@@ -1218,6 +1218,7 @@ func ColorValueOf(name string) Color { return Color(rt.EnumOrdinal(colorNames[:]
 | entry `RED`, `DARK_BLUE` | `ColorRed`, `ColorDarkBlue` (upper-case names are split at `_`; `private`/`internal` enums: `colorRed`) |
 | `c.name`, `c.toString()`, `println(c)`, `"$c"` | `c.String()` (`fmt` prints it too) |
 | `override fun toString()` in the enum | `func (c Color) String() string` (the user's method; the entry-name table is then read by `c.name` directly, S3-20, Q109) |
+| `override fun toString()` in an entry (`A { override fun toString() = "a!" }`, P-705) | `String()` switches on the entry and calls `eAToString(e)`; the other entries answer with their name (or run the enum's own `toString`). `name` stays the name, `super.toString()` in such an entry is the name. A `super` call of a member that the enum declares is `unsupported` in an entry body |
 | `c.ordinal` | `int(c)` |
 | `a.compareTo(b)` | `int(a) - int(b)` |
 | `Color.entries` | the package variable `ColorEntries` (`[]Color`): `for (c in Color.entries)`, `.size`, `.map { }` as for any `List`; `println(Color.entries)`, `"${Color.entries}"`, `toString()` and `==` are those of a list (`[RED, GREEN]`, `rt.ToString`, `rt.Equals`; P-256, golden `enum_entries_print`) |
@@ -1988,6 +1989,7 @@ func (a *AppEx) Kind() string { return "AppEx" }
   `is Exception` / `!is RuntimeException` are type assertions (`rt.Is[rt.Exception]`).
 - The stack is captured when the exception is **constructed**, not when it is thrown; `stackTraceToString()` / `printStackTrace()` print one `at function (file:line)` per frame and the causes after `Caused by:`.
 - User classes may extend them (also `open` ones); `override val message` is supported. The printed class name is the Kotlin name without a package (`AppEx`, not `main.AppEx`).
+- **A narrower `message` or `cause` (P-706).** `override val message: String` (an accessor, a `val`, a `var`, a constructor property) and `override val cause: Inner` have the Go method of `Throwable`'s property, `Message() *string` and `Cause() rt.Throwable`; a read through the class casts it back (`*e.Message()`, `e.Cause().(*Inner)`). Not supported, with a diagnostic: an interface that declares the narrower type itself (`interface HasMessage { val message: String }` implemented by an exception: declare `String?` there), and `override lateinit var`.
 - The arguments of the superclass call may be any expression (P-317, RW-04): `class ApiException(val status: Int, val errors: List<String>) : Exception(errors.joinToString("; "))`,
   a string template, `?:`, `if` / `when`, the `cause` as well (`IllegalStateException("wrapped: ${inner?.message}", inner ?: fallback)`), and the call of a superclass of the
   program (`class Leaf(x: Int) : AppEx(label(x))`) or of another constructor (`: this(xs.joinToString())`). As on the JVM, the arguments are evaluated first (their
