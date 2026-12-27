@@ -1,0 +1,51 @@
+when else not set
+when not set
+when type not set
+when value not set
+when sh2 not set
+fun null not set
+fun not set
+list not set
+list null not set
+map not set
+mlist not set
+arr not set
+arr null not set
+ba not set
+ba is not set
+en not set
+enum when not set
+isIt not set
+isIt2 not set
+ign not set
+two not set
+chk not set
+destr not set
+destr2 not set
+pair not set
+inst not set
+cmp not set
+cmp2 not set
+not not set
+list lit not set
+for each not set
+map each not set
+require not set
+bang not set
+len not set
+copy not set
+ret not set
+lam not set
+take not set
+sc not set
+sc2 not set
+true
+runc none
+init not set
+holder not set
+init not set
+holder2 not set
+eff
+ifexpr not set
+eff
+lock not set

@@ -186,9 +186,9 @@ func (s *Some) Iterator() rt.Iterator[int] {
 
 //line sequence_builder.kt:20:1
 func Shown[T any](name string, s iter.Seq[T]) {
-	_t1 := rt.SeqToList(s)
+	_t1 := rt.ToString(rt.SeqToList(s))
 //line sequence_builder.kt:21:47
-	_t2 := rt.SeqToList(rt.SeqTake(s, 1))
+	_t2 := rt.ToString(rt.SeqToList(rt.SeqTake(s, 1)))
 //line sequence_builder.kt:21:69
 	_t3 := rt.SeqToList(rt.SeqTake(s, 3))
 //line sequence_builder.kt:21:83
@@ -210,7 +210,7 @@ loop:
 		break
 	}
 //line sequence_builder.kt:21:5
-	fmt.Println(name + ": " + rt.ToString(_t1) + " " + rt.ToString(_t2) + " " + rt.ToString(_t3) + " " + rt.ToStringNull(_t4) + " " + strconv.Itoa(len(rt.SeqToList(s))))
+	fmt.Println(name + ": " + _t1 + " " + _t2 + " " + rt.ToString(_t3) + " " + rt.ToStringNull(_t4) + " " + strconv.Itoa(len(rt.SeqToList(s))))
 }
 
 //line sequence_builder.kt:24:1

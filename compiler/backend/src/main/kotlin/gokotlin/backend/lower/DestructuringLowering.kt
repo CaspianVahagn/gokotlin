@@ -196,7 +196,7 @@ class DestructuringLowering : GoktLowering {
                 when {
                     target != null -> out += IrSetValueImpl(arg.startOffset, arg.endOffset, unit, target.symbol, arg, null)
                     // a `_` component: its argument still runs, in its place (a read or a constant runs nothing; `x / y` may throw)
-                    !(arg is IrConst || arg is IrGetValue || arg is IrGetObjectValue) -> out += arg
+                    !(arg is IrConst || isPlainRead(arg) || arg is IrGetObjectValue) -> out += arg
                 }
             }
             return IrBlockImpl(e.startOffset, e.endOffset, unit, null, out)

@@ -775,10 +775,7 @@ public inline fun <T> Sequence<T>.sumOf(selector: (T) -> UInt): UInt = walk().su
 public inline fun <T> Sequence<T>.sumOf(selector: (T) -> ULong): ULong = walk().sumOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.minOf(selector: (T) -> Int): Int = walk().minOf(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.minOf(selector: (T) -> Long): Long = walk().minOf(selector)
+public inline fun <T, R : Comparable<R>> Sequence<T>.minOf(selector: (T) -> R): R = walk().minOf(selector)
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> Sequence<T>.minOf(selector: (T) -> Double): Double = walk().minOf(selector)
@@ -787,10 +784,7 @@ public inline fun <T> Sequence<T>.minOf(selector: (T) -> Double): Double = walk(
 public inline fun <T> Sequence<T>.minOf(selector: (T) -> Float): Float = walk().minOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Int): Int = walk().maxOf(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Long): Long = walk().maxOf(selector)
+public inline fun <T, R : Comparable<R>> Sequence<T>.maxOf(selector: (T) -> R): R = walk().maxOf(selector)
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Double): Double = walk().maxOf(selector)
@@ -799,10 +793,7 @@ public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Double): Double = walk(
 public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Float): Float = walk().maxOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Int): Int? = walk().minOfOrNull(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Long): Long? = walk().minOfOrNull(selector)
+public inline fun <T, R : Comparable<R>> Sequence<T>.minOfOrNull(selector: (T) -> R): R? = walk().minOfOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Double): Double? = walk().minOfOrNull(selector)
@@ -811,10 +802,7 @@ public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Double): Double? 
 public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Float): Float? = walk().minOfOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.maxOfOrNull(selector: (T) -> Int): Int? = walk().maxOfOrNull(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Sequence<T>.maxOfOrNull(selector: (T) -> Long): Long? = walk().maxOfOrNull(selector)
+public inline fun <T, R : Comparable<R>> Sequence<T>.maxOfOrNull(selector: (T) -> R): R? = walk().maxOfOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> Sequence<T>.maxOfOrNull(selector: (T) -> Double): Double? = walk().maxOfOrNull(selector)

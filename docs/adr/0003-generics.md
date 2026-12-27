@@ -97,8 +97,8 @@ has the same limit. The alternative (`*T` for `T?`) would make `Box<Point>` hold
 
 ### `Unit`
 
-`Unit` as a type argument is `struct{}` (D9): `Box<Unit>` is `*Box[struct{}]`, the value `Unit` is `struct{}{}`, and `rt.ToString` prints it as `kotlin.Unit`. A type argument `Unit` for a type parameter that
-a function type mentions (`fun <R> run(f: () -> R)` with `run { println() }`) is reported: `() -> Unit` has no Go result, `() -> R` of `R = Unit` would have `struct{}`.
+`Unit` as a type argument is `struct{}` (D9): `Box<Unit>` is `*Box[struct{}]`, the value `Unit` is `struct{}{}`, and `rt.ToString` prints it as `kotlin.Unit`. `() -> Unit` has no Go result, `() -> R` of `R = Unit` has `struct{}`:
+a lambda or function value goes from one to the other where the declaration asks for it (`fun <R> run(f: () -> R)` with `run { println() }`; reported until the [addendum P-662](#addendum-p-662-unit-as-a-result-and-as-a-value)).
 
 ### Erasure: star projection and use-site variance
 

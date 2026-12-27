@@ -1,0 +1,20 @@
+[1] true [1, 2] 1 [2]
+[2]true[2, 3]
+{1=2} 2 {} null {3=4}
+[1] true true [2]
+q qx 3 qxy
+[2, 3] many [2, 3, 0]
+[2, 3, 0] true [2, 3, 0, 1]
+null null null
+C1 2 C2 true [1, 2]
+C2 true C3
+Holder(xs=[1, 2, 3], name=h) true Holder(xs=[1, 2, 3, 2], name=h)
+[1, 2, 3, 2] Square[1, 2, 3, 2] true [1, 2, 3, 2, 3] Square[1, 2, 3, 2, 3]
+([1, 2, 3, 2, 3], p) 1 ([2, 3, 2, 3], p)
+L1 1 L2 two
+no text [2, 3, 2, 3]
+[1] long C3
+[1] [2, 3] [2, 1] <1>-<2>
+C3 3
+Point(x=1, y=2) true
+[1, 7] true [1, 7]

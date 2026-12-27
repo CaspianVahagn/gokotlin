@@ -17,8 +17,8 @@
 - in: `maxBy` / `minBy` / `maxByOrNull` / `minByOrNull` of every receiver
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- Golden with the output of JVM Kotlin: dropped, won't fix (owner, 2026-12-26)
+- [x] Definition of Done (CLAUDE.md) satisfied: documentation only
 
 ## Completion note
 - Date: 2026-12-26
