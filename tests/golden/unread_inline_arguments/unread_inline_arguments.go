@@ -154,7 +154,10 @@ func Third() *third {
 }
 
 //line unread_inline_arguments.kt:5:1
-type H struct{}
+type H struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unread_inline_arguments.kt:5:1
 func NewH() *H {
@@ -187,7 +190,10 @@ func HN() int {
 }
 
 //line unread_inline_arguments.kt:6:1
-type K struct{}
+type K struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unread_inline_arguments.kt:6:1
 func NewK() *K {
@@ -207,7 +213,10 @@ func initKCompanion() {
 }
 
 //line unread_inline_arguments.kt:7:1
-type L struct{}
+type L struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unread_inline_arguments.kt:7:1
 func NewL() *L {
@@ -238,7 +247,10 @@ func LN() int {
 }
 
 //line unread_inline_arguments.kt:8:1
-type M struct{}
+type M struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unread_inline_arguments.kt:8:1
 func NewM() *M {
@@ -328,7 +340,10 @@ func Disc() *disc {
 }
 
 //line unread_inline_arguments.kt:21:1
-type J struct{}
+type J struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unread_inline_arguments.kt:21:1
 func NewJ() *J {

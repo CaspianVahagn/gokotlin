@@ -56,7 +56,10 @@ func defSource_twice(self DefSource) *int {
 }
 
 //line override_nullable_t_hierarchy.kt:5:1
-type I1 struct{}
+type I1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_hierarchy.kt:5:1
 func NewI1() *I1 {
@@ -83,7 +86,10 @@ func (i *I1) IsIntSource_() {}
 func (i *I1) IsSource_() {}
 
 //line override_nullable_t_hierarchy.kt:6:1
-type I2 struct{}
+type I2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_hierarchy.kt:6:1
 func NewI2() *I2 {
@@ -116,7 +122,10 @@ func (i *I2) IsDefSource_() {}
 func (i *I2) IsSource_() {}
 
 //line override_nullable_t_hierarchy.kt:7:1
-type I3 struct{}
+type I3 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_hierarchy.kt:7:1
 func NewI3() *I3 {

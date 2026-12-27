@@ -149,7 +149,10 @@ func init() {
 var OuterRegistry = newOuterRegistry()
 
 //line nested_class.kt:18:5
-type OuterDeep struct{}
+type OuterDeep struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nested_class.kt:18:5
 func NewOuterDeep() *OuterDeep {
@@ -181,7 +184,10 @@ func init() {
 }
 
 //line nested_class.kt:25:1
-type Other struct{}
+type Other struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nested_class.kt:25:1
 func NewOther() *Other {
@@ -213,7 +219,10 @@ func init() {
 }
 
 //line nested_class.kt:31:1
-type Polite struct{}
+type Polite struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line nested_class.kt:31:1
 func NewPolite() *Polite {

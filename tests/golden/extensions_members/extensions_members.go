@@ -129,7 +129,10 @@ func fmt_use(self Fmt) string {
 	return self.G(5)
 }
 
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line extensions_members.kt:22:1
 func NewPlain() *Plain {
@@ -152,7 +155,10 @@ func (p *Plain) Use() string {
 //line extensions_members.kt:22:1
 func (p *Plain) IsFmt_() {}
 
-type Custom struct{}
+type Custom struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line extensions_members.kt:24:1
 func NewCustom() *Custom {

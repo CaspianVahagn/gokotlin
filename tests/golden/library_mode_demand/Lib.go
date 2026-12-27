@@ -222,7 +222,10 @@ func Cart_addDefaultQty(c *Cart) int {
 }
 
 //line @gokt-library/Lib.kt:49:1
-type Started struct{}
+type Started struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line @gokt-library/Lib.kt:49:1
 func NewStarted() *Started {
@@ -249,7 +252,10 @@ func StartStartedCompanion() {
 }
 
 //line @gokt-library/Lib.kt:55:1
-type Idle struct{}
+type Idle struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line @gokt-library/Lib.kt:55:1
 func NewIdle() *Idle {

@@ -175,7 +175,10 @@ func def_e[T any](self Def[T]) rt.Opt[T] {
 }
 
 //line override_nullable_t_two_supertypes.kt:11:1
-type D struct{}
+type D struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_two_supertypes.kt:11:1
 func NewD() *D {
@@ -199,7 +202,10 @@ func (d *D) E() rt.Opt[int] {
 func (d *D) IsDef_() {}
 
 //line override_nullable_t_two_supertypes.kt:11:21
-type E struct{}
+type E struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_two_supertypes.kt:11:21
 func NewE() *E {

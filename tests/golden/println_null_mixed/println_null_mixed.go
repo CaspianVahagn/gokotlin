@@ -15,7 +15,10 @@ type Named interface {
 }
 
 //line println_null_mixed.kt:2:1
-type A struct{}
+type A struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line println_null_mixed.kt:2:1
 func NewA() *A {
@@ -33,7 +36,10 @@ func (a *A) String() string {
 func (a *A) IsNamed_() {}
 
 //line println_null_mixed.kt:3:1
-type B struct{}
+type B struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line println_null_mixed.kt:3:1
 func NewB() *B {

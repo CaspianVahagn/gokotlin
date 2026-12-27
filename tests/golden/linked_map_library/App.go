@@ -11,7 +11,10 @@ import (
 )
 
 //line App.kt:12:1
-type Memory struct{}
+type Memory struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:12:1
 func NewMemory() *Memory {

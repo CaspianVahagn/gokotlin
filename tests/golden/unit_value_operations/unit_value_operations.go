@@ -25,7 +25,10 @@ func Eff() {
 func U(x struct{}) {}
 
 //line unit_value_operations.kt:6:1
-type K struct{}
+type K struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_value_operations.kt:6:1
 func NewK() *K {

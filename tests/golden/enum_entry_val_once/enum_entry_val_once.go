@@ -616,7 +616,10 @@ var Early = PartNamed.T()
 //line enum_entry_val_once.kt:63:1
 var EarlyList = PartList.List()
 
-type Outer struct{}
+type Outer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line enum_entry_val_once.kt:65:1
 func NewOuter() *Outer {
@@ -651,7 +654,10 @@ func OuterInnerValueOf(name string) OuterInner {
 }
 
 //line enum_entry_val_once.kt:65:39
-type OuterMid struct{}
+type OuterMid struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line enum_entry_val_once.kt:65:39
 func NewOuterMid() *OuterMid {

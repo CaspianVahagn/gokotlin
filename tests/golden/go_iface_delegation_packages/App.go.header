@@ -149,7 +149,10 @@ func (m *Mine) Title() string {
 func (m *Mine) IsNamed_() {}
 
 //line App.kt:27:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:27:1
 func NewPlain() *Plain {

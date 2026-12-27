@@ -645,7 +645,10 @@ func right_hi(self Right) string {
 	return "R"
 }
 
-type Both struct{}
+type Both struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line inheritance.kt:92:1
 func NewBoth() *Both {

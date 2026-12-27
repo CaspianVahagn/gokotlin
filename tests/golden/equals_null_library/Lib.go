@@ -46,7 +46,10 @@ func (y *Yes) IsShape_() {}
 //line Lib.kt:14:1
 
 // Not in the header.
-type hidden struct{}
+type hidden struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line Lib.kt:16:1
 func newHidden() *hidden {

@@ -275,7 +275,10 @@ type Sink[T any] interface {
 }
 
 //line comparator_variance.kt:46:1
-type Say[T any] struct{}
+type Say[T any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line comparator_variance.kt:46:1
 func NewSay[T any]() *Say[T] {

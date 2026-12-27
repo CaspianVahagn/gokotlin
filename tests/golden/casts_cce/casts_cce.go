@@ -20,7 +20,10 @@ func NewCircle(r float64) *Circle {
 }
 
 //line casts_cce.kt:2:1
-type Dog struct{}
+type Dog struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line casts_cce.kt:2:1
 func NewDog() *Dog {

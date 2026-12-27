@@ -10,7 +10,10 @@ import (
 )
 
 //line map_entry_removed.kt:3:1
-type Init struct{}
+type Init struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line map_entry_removed.kt:3:11
 func NewInit(m map[string]int) *Init {

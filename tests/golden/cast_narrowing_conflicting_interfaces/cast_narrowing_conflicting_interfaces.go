@@ -589,7 +589,10 @@ func main() {
 }
 
 //line cast_narrowing_conflicting_interfaces.kt:220:73
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line cast_narrowing_conflicting_interfaces.kt:220:73
 func newMainObj1() *mainObj1 {

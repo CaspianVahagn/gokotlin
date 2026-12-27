@@ -133,7 +133,10 @@ func (n *nestedObj1) Get() int {
 }
 
 //line objects_anonymous.kt:29:20
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line objects_anonymous.kt:29:20
 func newMainObj1() *mainObj1 {
@@ -151,7 +154,10 @@ func (m *mainObj1) Area() float64 {
 func (m *mainObj1) IsShape_() {}
 
 //line objects_anonymous.kt:36:13
-type mainObj2 struct{}
+type mainObj2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line objects_anonymous.kt:36:13
 func newMainObj2() *mainObj2 {

@@ -57,7 +57,10 @@ func source_viaThis[T any](self Source[T]) P[T] {
 }
 
 //line anonymous_object_generic_uses.kt:11:1
-type Ints struct{}
+type Ints struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_generic_uses.kt:11:1
 func NewInts() *Ints {
@@ -501,7 +504,10 @@ func (g *getterObj1[K, V]) Next() K {
 func (g *getterObj1[K, V]) IsP_() {}
 
 //line anonymous_object_generic_uses.kt:24:46
-type withDefaultObj1[T any] struct{}
+type withDefaultObj1[T any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_generic_uses.kt:24:46
 func newWithDefaultObj1[T any]() *withDefaultObj1[T] {
@@ -767,7 +773,10 @@ func (o *objsObj1[T]) Next() T {
 func (o *objsObj1[T]) IsP_() {}
 
 //line anonymous_object_generic_uses.kt:45:32
-type unusedObj1 struct{}
+type unusedObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_generic_uses.kt:45:32
 func newUnusedObj1() *unusedObj1 {
@@ -842,7 +851,10 @@ func (s *setterObj2[T]) Next() T {
 func (s *setterObj2[T]) IsP_() {}
 
 //line anonymous_object_generic_uses.kt:48:62
-type maxerObj1[T any] struct{}
+type maxerObj1[T any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_generic_uses.kt:48:62
 func newMaxerObj1[T any]() *maxerObj1[T] {

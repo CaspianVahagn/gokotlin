@@ -3,7 +3,10 @@
 package impl
 
 //line ../Impl.kt:5:1
-type HtmlRenderer struct{}
+type HtmlRenderer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Impl.kt:5:1
 func NewHtmlRenderer() *HtmlRenderer {

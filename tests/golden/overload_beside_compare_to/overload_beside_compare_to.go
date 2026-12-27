@@ -508,7 +508,10 @@ func (r *Res) Close_String(why string) {
 }
 
 //line overload_beside_compare_to.kt:97:1
-type ByLength struct{}
+type ByLength struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line overload_beside_compare_to.kt:97:1
 func NewByLength() *ByLength {

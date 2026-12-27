@@ -139,7 +139,10 @@ func (l *Loud) String() string {
 }
 
 //line template_text_order.kt:22:1
-type Failing struct{}
+type Failing struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line template_text_order.kt:22:1
 func NewFailing() *Failing {

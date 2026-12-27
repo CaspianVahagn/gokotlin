@@ -183,7 +183,10 @@ type Shape interface {
 }
 
 //line equals_null_in_collections.kt:11:1
-type Sq struct{}
+type Sq struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line equals_null_in_collections.kt:11:1
 func NewSq() *Sq {
@@ -217,7 +220,10 @@ func (s *Sq) String() string {
 func (s *Sq) IsShape_() {}
 
 //line equals_null_in_collections.kt:12:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line equals_null_in_collections.kt:12:1
 func NewPlain() *Plain {

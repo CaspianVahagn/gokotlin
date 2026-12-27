@@ -44,7 +44,10 @@ func (e *E) String() string {
 }
 
 //line equals_called_with_null.kt:3:1
-type Yes struct{}
+type Yes struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line equals_called_with_null.kt:3:1
 func NewYes() *Yes {
@@ -646,7 +649,10 @@ func main() {
 }
 
 //line equals_called_with_null.kt:38:80
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line equals_called_with_null.kt:38:80
 func newMainObj1() *mainObj1 {

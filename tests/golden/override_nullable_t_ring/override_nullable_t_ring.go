@@ -961,7 +961,10 @@ func main() {
 }
 
 //line override_nullable_t_ring.kt:66:13
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_ring.kt:66:13
 func newMainObj1() *mainObj1 {

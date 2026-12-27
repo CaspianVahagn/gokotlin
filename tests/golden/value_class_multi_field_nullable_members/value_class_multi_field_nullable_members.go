@@ -337,7 +337,10 @@ func init() {
 var Registry = newRegistry()
 
 //line value_class_multi_field_nullable_members.kt:44:1
-type Shared struct{}
+type Shared struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line value_class_multi_field_nullable_members.kt:44:1
 func NewShared() *Shared {

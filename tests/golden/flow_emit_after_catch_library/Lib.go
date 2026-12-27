@@ -131,7 +131,10 @@ type Step interface {
 }
 
 //line Lib.kt:14:1
-type QuietStep struct{}
+type QuietStep struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line Lib.kt:14:1
 func NewQuietStep() *QuietStep {

@@ -485,7 +485,10 @@ func (o *ob) IsSlot_() {}
 var Ob = newOb()
 
 //line override_nullable_t_properties.kt:13:1
-type Cmp struct{}
+type Cmp struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_properties.kt:13:1
 func NewCmp() *Cmp {
@@ -735,7 +738,10 @@ func Mk() *int {
 }
 
 //line override_nullable_t_properties.kt:27:1
-type Lazy2 struct{}
+type Lazy2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_properties.kt:27:1
 func NewLazy2() *Lazy2 {

@@ -236,7 +236,10 @@ func NewPingA(n int) *PingA {
 }
 
 //line inline_member_generic_reified_safe_cast.kt:64:1
-type PingB struct{}
+type PingB struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line inline_member_generic_reified_safe_cast.kt:64:1
 func NewPingB() *PingB {

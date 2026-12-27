@@ -15,7 +15,10 @@ type Named interface {
 }
 
 //line ../Lib.kt:8:1
-type L struct{}
+type L struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:8:1
 func NewL() *L {
@@ -79,7 +82,10 @@ var LCompanion = lCompanionType{}
 //line ../Lib.kt:15:1
 
 // Nothing to run: the program reads the variable only.
-type Inert struct{}
+type Inert struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:17:1
 func NewInert() *Inert {
@@ -108,7 +114,10 @@ var InertCompanion = inertCompanionType{}
 //line ../Lib.kt:22:1
 
 // No value (it implements nothing): only a statement can start it.
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:24:1
 func NewPlain() *Plain {
@@ -139,7 +148,10 @@ func StartPlainCompanion() {
 //line ../Lib.kt:30:1
 
 // Started by its own package alone: no exported function.
-type Own struct{}
+type Own struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:32:1
 func NewOwn() *Own {
@@ -307,7 +319,10 @@ func (c sourceCompanionType) IsNamed_() {}
 var SourceCompanion = sourceCompanionType{}
 
 //line ../Lib.kt:55:1
-type Outer struct{}
+type Outer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:55:1
 func NewOuter() *Outer {
@@ -316,7 +331,10 @@ func NewOuter() *Outer {
 }
 
 //line ../Lib.kt:56:5
-type OuterInner struct{}
+type OuterInner struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:56:5
 func NewOuterInner() *OuterInner {
@@ -380,7 +398,10 @@ func Load(s string) string {
 	return s
 }
 
-type Spliced struct{}
+type Spliced struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:68:1
 func NewSpliced() *Spliced {
@@ -433,7 +454,10 @@ func (c splicedCompanionType) IsNamed_() {}
 var SplicedCompanion = splicedCompanionType{}
 
 //line ../Lib.kt:79:1
-type Broken struct{}
+type Broken struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:79:1
 func NewBroken() *Broken {
@@ -492,7 +516,10 @@ var BrokenCompanion = brokenCompanionType{}
 //line ../Lib.kt:85:1
 
 // A function of the source has the name that the start of `Taken` would have: it keeps it.
-type Taken struct{}
+type Taken struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Lib.kt:87:1
 func NewTaken() *Taken {

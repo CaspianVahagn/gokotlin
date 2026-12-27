@@ -996,7 +996,10 @@ func (n *nestedObj1) Next() int {
 func (n *nestedObj1) IsP_() {}
 
 //line object_writes_captured_var.kt:47:13
-type ownVarObj1 struct{}
+type ownVarObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line object_writes_captured_var.kt:47:13
 func newOwnVarObj1() *ownVarObj1 {

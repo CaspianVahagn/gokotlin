@@ -751,7 +751,10 @@ func (p *plainObj1) Next() int {
 func (p *plainObj1) IsP_() {}
 
 //line anonymous_object_default.kt:5:23
-type noCapObj1 struct{}
+type noCapObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_default.kt:5:23
 func newNoCapObj1() *noCapObj1 {
@@ -1240,7 +1243,10 @@ func (i *innerObj1) Next() int {
 func (i *innerObj1) IsP_() {}
 
 //line anonymous_object_default.kt:49:111
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_default.kt:49:111
 func newMainObj1() *mainObj1 {

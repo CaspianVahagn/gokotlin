@@ -19,7 +19,10 @@ type Codec[T any] interface {
 }
 
 //line override_nullable_t_extension.kt:3:1
-type IC struct{}
+type IC struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_extension.kt:3:1
 func NewIC() *IC {
@@ -147,7 +150,10 @@ type Two[K, V any] interface {
 }
 
 //line override_nullable_t_extension.kt:9:1
-type TI struct{}
+type TI struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_extension.kt:9:1
 func NewTI() *TI {

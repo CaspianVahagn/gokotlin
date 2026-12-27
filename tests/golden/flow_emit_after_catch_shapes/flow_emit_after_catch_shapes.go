@@ -168,7 +168,10 @@ func FlowCollector_gen[T any](ctx context.Context, f func(context.Context, T), v
 }
 
 //line flow_emit_after_catch_shapes.kt:16:1
-type M struct{}
+type M struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line flow_emit_after_catch_shapes.kt:16:1
 func NewM() *M {

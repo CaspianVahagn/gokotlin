@@ -998,7 +998,10 @@ func Drop(m map[string]int) {
 }
 
 //line map_entry_list_live.kt:239:1
-type Init struct{}
+type Init struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line map_entry_list_live.kt:239:11
 func NewInit(m map[string]int) *Init {

@@ -27,7 +27,10 @@ func NewSome[T any](v T) *Some[T] {
 //line generics_sealed.kt:3:1
 func (s *Some[T]) isMaybe() {}
 
-type Nothing2[T any] struct{}
+type Nothing2[T any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line generics_sealed.kt:5:1
 func NewNothing2[T any]() *Nothing2[T] {

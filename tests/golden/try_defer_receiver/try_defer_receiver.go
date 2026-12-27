@@ -177,7 +177,10 @@ type Door interface {
 }
 
 //line try_defer_receiver.kt:119:1
-type Window struct{}
+type Window struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line try_defer_receiver.kt:119:1
 func NewWindow() *Window {

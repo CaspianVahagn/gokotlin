@@ -381,6 +381,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (base != null) decls += FuncDecl(Receiver(recv, self), base.name, sig = base.sig, body = Block(listOf(Return(listOf(Ident(recv, host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
             selfDecls(c, tps, recv, self, structName, typeName)?.let { decls += it }
         } else {
+            // P-728: Go has one address for every value of size zero, so two instances of a class without fields would be one object (an `object` is one)
+            if (c.kind == ClassKind.CLASS && fields.isEmpty()) fields += Field("_", GoType.Named(null, "byte"), doc = listOf("Gives every instance an address of its own."))
             // the name the user sees of an object is its value: the KDoc is there ([objectInstance])
             decls += TypeDecl(typeName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c), doc = if (c.kind == ClassKind.OBJECT) emptyList() else host.doc(c))
             decls += ctors
@@ -566,9 +568,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     private fun delegateField(f: IrField): String = (f.type.classOrNull?.owner?.name?.asString() ?: "delegate").lowercase() + "_"
 
-    /** The stdlib exception class that [c] extends directly (`class AppEx : Exception()`), or null. */
+    /** The stdlib exception class that [c] extends directly (`class AppEx : Exception()`, P-727: `object Err : Exception()`), or null. */
     private fun exceptionSuper(c: IrClass): IrClass? =
-        if (c.kind != ClassKind.CLASS) null else c.superTypes.firstNotNullOfOrNull { TypeMapper.exceptionClass(it) }
+        if (c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT) null else c.superTypes.firstNotNullOfOrNull { TypeMapper.exceptionClass(it) }
 
     /** True when [c] is an exception class of the user's code: its chain of superclasses ends in a stdlib exception (S4-01, ADR-0006). */
     private fun isException(c: IrClass): Boolean = exceptionSuper(c) != null || superclass(c)?.let(::isException) == true

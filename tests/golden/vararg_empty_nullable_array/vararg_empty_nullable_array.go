@@ -220,7 +220,10 @@ type Source interface {
 }
 
 //line vararg_empty_nullable_array.kt:48:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_empty_nullable_array.kt:48:1
 func NewPlain() *Plain {

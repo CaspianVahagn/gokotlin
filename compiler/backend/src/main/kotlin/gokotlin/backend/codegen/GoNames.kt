@@ -1235,7 +1235,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** True when the chain of superclasses of [c] ends in a stdlib exception (the struct embeds `rt.ThrowableBase`, ADR-0006). */
     private fun isException(c: IrClass): Boolean =
-        c.kind == ClassKind.CLASS && (c.superTypes.any { TypeMapper.isException(it) } || TypeMapper.superclass(c)?.let(::isException) == true)
+        (c.kind == ClassKind.CLASS || c.kind == ClassKind.OBJECT) && (c.superTypes.any { TypeMapper.isException(it) } || TypeMapper.superclass(c)?.let(::isException) == true)
 
     /**
      * P-410 (Q867): an unexported all-caps word is lower case in Go (`URL` -> `url`, [GoNameRules.withCase]) unless that name meets another one of the scope: a name

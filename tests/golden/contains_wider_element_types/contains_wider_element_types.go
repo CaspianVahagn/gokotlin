@@ -196,7 +196,10 @@ func (k DogKey) HashCode() int {
 func (d *Dog) IsAnimal_() {}
 
 //line contains_wider_element_types.kt:7:1
-type Cat struct{}
+type Cat struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line contains_wider_element_types.kt:7:1
 func NewCat() *Cat {

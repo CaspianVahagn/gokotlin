@@ -114,7 +114,10 @@ func ConfigLabel() string {
 }
 
 //line companion_init_errors.kt:36:1
-type Broken struct{}
+type Broken struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_init_errors.kt:36:1
 func NewBroken() *Broken {
@@ -152,7 +155,10 @@ func BrokenValue() int {
 }
 
 //line companion_init_errors.kt:43:1
-type Guarded struct{}
+type Guarded struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_init_errors.kt:43:1
 func NewGuarded() *Guarded {

@@ -234,7 +234,10 @@ func (o *Once) Next() int {
 }
 
 //line vararg_spread_changed_during_call.kt:60:1
-type Src struct{}
+type Src struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_spread_changed_during_call.kt:60:1
 func NewSrc() *Src {

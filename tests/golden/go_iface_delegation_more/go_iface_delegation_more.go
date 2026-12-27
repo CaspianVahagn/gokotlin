@@ -345,7 +345,10 @@ func (t *Trip) RoundTrip(p0 *http.Request) (*http.Response, error) {
 var _ http.RoundTripper = (*Trip)(nil)
 
 //line go_iface_delegation_more.kt:55:1
-type Null struct{}
+type Null struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_iface_delegation_more.kt:55:1
 func NewNull() *Null {
@@ -764,7 +767,10 @@ func (e *Ext) Read(p []byte) (int, error) {
 var _ io.Reader = (*Ext)(nil)
 
 //line go_iface_delegation_more.kt:64:1
-type ErrW struct{}
+type ErrW struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_iface_delegation_more.kt:64:1
 func NewErrW() *ErrW {

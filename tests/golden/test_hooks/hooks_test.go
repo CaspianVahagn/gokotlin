@@ -31,7 +31,10 @@ func TopLevelTest() {
 }
 
 //line hooks_test.kt:20:1
-type GreetTest struct{}
+type GreetTest struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line hooks_test.kt:20:1
 func NewGreetTest() *GreetTest {
@@ -78,7 +81,10 @@ func (g *GreetTest) Skipped() {
 }
 
 //line hooks_test.kt:51:1
-type IgnoredTest struct{}
+type IgnoredTest struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line hooks_test.kt:51:1
 func NewIgnoredTest() *IgnoredTest {

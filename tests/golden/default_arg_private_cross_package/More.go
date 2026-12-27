@@ -286,7 +286,10 @@ func HandlerDefaultH() Greeter {
 }
 
 //line ../More.kt:41:26
-type handlerObj1 struct{}
+type handlerObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../More.kt:41:26
 func newHandlerObj1() *handlerObj1 {

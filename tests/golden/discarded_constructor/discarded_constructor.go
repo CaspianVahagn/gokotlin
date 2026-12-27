@@ -9,7 +9,10 @@ import (
 )
 
 //line discarded_constructor.kt:1:1
-type Broken struct{}
+type Broken struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line discarded_constructor.kt:1:1
 func NewBroken() *Broken {

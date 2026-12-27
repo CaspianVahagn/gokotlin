@@ -11,7 +11,10 @@ import (
 )
 
 //line bound_stdlib_interface.kt:2:1
-type R struct{}
+type R struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line bound_stdlib_interface.kt:2:1
 func NewR() *R {
@@ -53,7 +56,10 @@ func (i *It) HasNext() bool {
 }
 
 //line bound_stdlib_interface.kt:4:1
-type Rev struct{}
+type Rev struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line bound_stdlib_interface.kt:4:1
 func NewRev() *Rev {
@@ -68,7 +74,10 @@ func (r *Rev) Compare(a int, b int) int {
 }
 
 //line bound_stdlib_interface.kt:5:1
-type Nums struct{}
+type Nums struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line bound_stdlib_interface.kt:5:1
 func NewNums() *Nums {
@@ -121,7 +130,10 @@ type G interface {
 }
 
 //line bound_stdlib_interface.kt:9:1
-type H struct{}
+type H struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line bound_stdlib_interface.kt:9:1
 func NewH() *H {
@@ -593,7 +605,10 @@ func main() {
 }
 
 //line bound_stdlib_interface.kt:39:7
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line bound_stdlib_interface.kt:39:7
 func newMainObj1() *mainObj1 {
@@ -608,7 +623,10 @@ func (m *mainObj1) Close() {
 }
 
 //line bound_stdlib_interface.kt:40:7
-type mainObj2 struct{}
+type mainObj2 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line bound_stdlib_interface.kt:40:7
 func newMainObj2() *mainObj2 {

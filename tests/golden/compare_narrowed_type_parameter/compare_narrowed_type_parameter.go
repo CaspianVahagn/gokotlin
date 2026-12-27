@@ -111,7 +111,10 @@ type Cmp[T any] interface {
 }
 
 //line compare_narrowed_type_parameter.kt:6:1
-type CI[T any] struct{}
+type CI[T any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line compare_narrowed_type_parameter.kt:6:1
 func NewCI[T any]() *CI[T] {

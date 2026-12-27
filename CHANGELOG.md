@@ -12,6 +12,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-728 (**silently wrong**): two instances of a final class without fields were one object in Go (`E() == E()` was true, a set of two had one element). The struct of such a class now has one field, `_ byte`.
+- P-727: `object X : Exception(..)` (also `data object`, any stdlib exception) was refused.
 - P-715 (**silently wrong**): `Result.success(1) == Result.success(1)` was false. `equals` and `hashCode` of a `Result` are those of its value or exception, in `==`, collections, sets, map keys and data classes.
 - P-716 (silently different): with an `equals` of the program that is not symmetric, `contains`, `indexOf`, `lastIndexOf` of an `Iterable` or `Sequence`, `containsValue` and `list - element` asked the other operand than JVM Kotlin.
 - P-717: `hashMapOf(k to v)` with keys compared by `equals` was Go that does not compile; `hashMapOf`, `hashSetOf`, `HashMap()`, `HashSet()` of data class keys were refused; `HashMap(original)` of a map with such keys did not copy it (an empty map, or Go that does not compile).

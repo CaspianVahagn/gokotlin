@@ -17,7 +17,10 @@ type C interface {
 }
 
 //line override_vararg_delegation.kt:3:1
-type IC struct{}
+type IC struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_delegation.kt:3:1
 func NewIC() *IC {

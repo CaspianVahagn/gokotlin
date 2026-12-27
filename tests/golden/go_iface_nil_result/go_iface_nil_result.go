@@ -41,7 +41,10 @@ func (n *NoResponse) RoundTrip(p0 *http.Request) (_r1 *http.Response, err error)
 var _ http.RoundTripper = (*NoResponse)(nil)
 
 //line go_iface_nil_result.kt:28:1
-type Canned struct{}
+type Canned struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_iface_nil_result.kt:28:1
 func NewCanned() *Canned {
@@ -74,7 +77,10 @@ func (c *Canned) RoundTrip(p0 *http.Request) (_r1 *http.Response, err error) {
 var _ http.RoundTripper = (*Canned)(nil)
 
 //line go_iface_nil_result.kt:39:1
-type Inferred struct{}
+type Inferred struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_iface_nil_result.kt:39:1
 func NewInferred() *Inferred {
@@ -105,7 +111,10 @@ func (i *Inferred) RoundTrip(p0 *http.Request) (_r1 *http.Response, err error) {
 var _ http.RoundTripper = (*Inferred)(nil)
 
 //line go_iface_nil_result.kt:44:1
-type Detached struct{}
+type Detached struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_iface_nil_result.kt:44:1
 func NewDetached() *Detached {

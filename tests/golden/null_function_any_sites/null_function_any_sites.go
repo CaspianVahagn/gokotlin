@@ -236,7 +236,10 @@ type Sink interface {
 }
 
 //line null_function_any_sites.kt:17:1
-type S1 struct{}
+type S1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line null_function_any_sites.kt:17:1
 func NewS1() *S1 {

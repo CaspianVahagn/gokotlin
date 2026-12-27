@@ -17,7 +17,10 @@ type Cmd[T any] interface {
 }
 
 //line unit_type_argument_overrides.kt:3:1
-type C struct{}
+type C struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_overrides.kt:3:1
 func NewC() *C {
@@ -51,7 +54,10 @@ func (c *C) Other() {
 func (c *C) IsCmd_() {}
 
 //line unit_type_argument_overrides.kt:8:1
-type X struct{}
+type X struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_overrides.kt:8:1
 func NewX() *X {
@@ -71,7 +77,10 @@ func (x *X) Exec() struct{} {
 func (x *X) IsCmd_() {}
 
 //line unit_type_argument_overrides.kt:9:1
-type Y struct{}
+type Y struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_overrides.kt:9:1
 func NewY() *Y {
@@ -158,7 +167,10 @@ type M[T any] interface {
 }
 
 //line unit_type_argument_overrides.kt:15:1
-type MU struct{}
+type MU struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_overrides.kt:15:1
 func NewMU() *MU {
@@ -205,7 +217,10 @@ type Def[T any] interface {
 }
 
 //line unit_type_argument_overrides.kt:21:1
-type DU struct{}
+type DU struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_type_argument_overrides.kt:21:1
 func NewDU() *DU {

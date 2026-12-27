@@ -7,7 +7,10 @@ package main
 import "github.com/CaspianVahagn/gokotlin/rt"
 
 //line plain.kt:5:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line plain.kt:5:1
 func NewPlain() *Plain {

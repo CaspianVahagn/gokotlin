@@ -10,7 +10,10 @@ import (
 )
 
 //line go_runtime_error_recover.kt:6:1
-type Broken struct{}
+type Broken struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line go_runtime_error_recover.kt:6:1
 func NewBroken() *Broken {

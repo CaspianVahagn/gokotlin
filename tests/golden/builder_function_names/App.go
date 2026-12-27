@@ -57,7 +57,10 @@ func buildSecret(block func(*secret)) *secret {
 }
 
 //line App.kt:20:1
-type Taken struct{}
+type Taken struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:20:1
 func NewTaken() *Taken {
@@ -105,7 +108,10 @@ func Shape_Int_Function0Int(extra int, block func() int) *Shape {
 }
 
 //line App.kt:28:1
-type Named struct{}
+type Named struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:28:1
 func NewNamed() *Named {
@@ -121,7 +127,10 @@ func MakeNamed(block func()) *Named {
 	return NewNamed()
 }
 
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:33:1
 func NewPlain() *Plain {
@@ -136,7 +145,10 @@ func Plain_2(n int) int {
 }
 
 //line App.kt:36:1
-type hidden struct{}
+type hidden struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:36:1
 func newHidden() *hidden {

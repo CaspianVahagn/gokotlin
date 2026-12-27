@@ -137,7 +137,10 @@ func NeverValueOf(name string) Never {
 }
 
 //line enum_value_of_table.kt:20:1
-type Outer struct{}
+type Outer struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line enum_value_of_table.kt:20:1
 func NewOuter() *Outer {

@@ -49,7 +49,10 @@ type Labelled interface {
 }
 
 //line iface_nominal_type_tests.kt:32:1
-type Dog struct{}
+type Dog struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:32:1
 func NewDog() *Dog {
@@ -73,7 +76,10 @@ func (d *Dog) IsNamed_2() string {
 func (d *Dog) IsNamed_() {}
 
 //line iface_nominal_type_tests.kt:39:1
-type Tag struct{}
+type Tag struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:39:1
 func NewTag() *Tag {
@@ -91,7 +97,10 @@ func (t *Tag) Label() string {
 func (t *Tag) IsLabelled_() {}
 
 //line iface_nominal_type_tests.kt:44:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:44:1
 func NewPlain() *Plain {
@@ -112,7 +121,10 @@ type Pet interface {
 }
 
 //line iface_nominal_type_tests.kt:51:1
-type Cat struct{}
+type Cat struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:51:1
 func NewCat() *Cat {
@@ -266,7 +278,10 @@ func (i Id) Equals(other any) bool {
 func (i Id) IsNamed_() {}
 
 //line iface_nominal_type_tests.kt:69:1
-type Registry struct{}
+type Registry struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:69:1
 func NewRegistry() *Registry {
@@ -397,7 +412,10 @@ type hidden interface {
 }
 
 //line iface_nominal_type_tests.kt:97:1
-type secret struct{}
+type secret struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:97:1
 func newSecret() *secret {
@@ -427,7 +445,10 @@ type Source[T any] interface {
 }
 
 //line iface_nominal_type_tests.kt:105:1
-type Ints struct{}
+type Ints struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:105:1
 func NewInts() *Ints {
@@ -445,7 +466,10 @@ func (i *Ints) Get() int {
 func (i *Ints) IsSource_() {}
 
 //line iface_nominal_type_tests.kt:109:1
-type Show struct{}
+type Show struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:109:1
 func NewShow() *Show {
@@ -466,7 +490,10 @@ var _ fmt.Stringer = (*Show)(nil)
 func (s *Show) IsS_() {}
 
 //line iface_nominal_type_tests.kt:113:1
-type Measured struct{}
+type Measured struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:113:1
 func NewMeasured() *Measured {
@@ -785,7 +812,10 @@ func main() {
 }
 
 //line iface_nominal_type_tests.kt:142:16
-type mainObj1 struct{}
+type mainObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line iface_nominal_type_tests.kt:142:16
 func newMainObj1() *mainObj1 {

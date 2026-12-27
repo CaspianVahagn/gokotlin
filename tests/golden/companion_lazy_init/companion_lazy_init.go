@@ -78,7 +78,10 @@ func SetConfigCount(v int) {
 }
 
 //line companion_lazy_init.kt:15:1
-type Plain struct{}
+type Plain struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_lazy_init.kt:15:1
 func NewPlain() *Plain {
@@ -90,7 +93,10 @@ func NewPlain() *Plain {
 var PlainX = 5
 
 //line companion_lazy_init.kt:21:1
-type Second struct{}
+type Second struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_lazy_init.kt:21:1
 func NewSecond() *Second {
@@ -160,7 +166,10 @@ func ThirdBoot() string {
 }
 
 //line companion_lazy_init.kt:34:1
-type Registry struct{}
+type Registry struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line companion_lazy_init.kt:34:24
 func newRegistry() *Registry {

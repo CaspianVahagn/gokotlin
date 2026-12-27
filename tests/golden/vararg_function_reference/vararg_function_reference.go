@@ -29,7 +29,10 @@ func Cnt(xs ...string) int {
 }
 
 //line vararg_function_reference.kt:4:1
-type K struct{}
+type K struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_function_reference.kt:4:1
 func NewK() *K {
@@ -81,7 +84,10 @@ func First() {
 }
 
 //line vararg_function_reference.kt:17:1
-type T0 struct{}
+type T0 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line vararg_function_reference.kt:17:1
 func NewT0() *T0 {

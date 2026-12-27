@@ -222,7 +222,10 @@ func EValueOf(name string) E {
 }
 
 //line enum_entry_body_lowered.kt:41:1
-type Box struct{}
+type Box struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line enum_entry_body_lowered.kt:41:1
 func NewBox() *Box {

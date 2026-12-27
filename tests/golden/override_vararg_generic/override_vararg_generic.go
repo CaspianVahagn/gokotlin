@@ -26,7 +26,10 @@ func c_two[T any](self C[T], n int, s ...string) int {
 }
 
 //line override_vararg_generic.kt:3:1
-type IC struct{}
+type IC struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:3:1
 func NewIC() *IC {
@@ -68,7 +71,10 @@ func (i *IC) Two(n int, s ...string) int {
 func (i *IC) IsC_() {}
 
 //line override_vararg_generic.kt:4:1
-type SC struct{}
+type SC struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:4:1
 func NewSC() *SC {
@@ -124,7 +130,10 @@ type E[T any] interface {
 }
 
 //line override_vararg_generic.kt:6:1
-type SE struct{}
+type SE struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:6:1
 func NewSE() *SE {
@@ -155,7 +164,10 @@ func (s *SE) Mid(xs []string, k int) string {
 func (s *SE) IsE_() {}
 
 //line override_vararg_generic.kt:7:1
-type NE struct{}
+type NE struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:7:1
 func NewNE() *NE {
@@ -200,7 +212,10 @@ func NewDog(n string) *Dog {
 }
 
 //line override_vararg_generic.kt:9:1
-type DE struct{}
+type DE struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:9:1
 func NewDE() *DE {
@@ -231,7 +246,10 @@ func (d *DE) Mid(xs []*Dog, k int) string {
 func (d *DE) IsE_() {}
 
 //line override_vararg_generic.kt:10:1
-type LE[A any] struct{}
+type LE[A any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:10:1
 func NewLE[A any]() *LE[A] {
@@ -262,7 +280,10 @@ func (l *LE[A]) Mid(xs [][]A, k int) string {
 func (l *LE[A]) IsE_() {}
 
 //line override_vararg_generic.kt:11:1
-type KE[A any] struct{}
+type KE[A any] struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:11:1
 func NewKE[A any]() *KE[A] {
@@ -428,7 +449,10 @@ type J interface {
 }
 
 //line override_vararg_generic.kt:16:1
-type JI struct{}
+type JI struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_vararg_generic.kt:16:1
 func NewJI() *JI {

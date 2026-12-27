@@ -11,7 +11,10 @@ import (
 )
 
 //line App.kt:11:1
-type Mine struct{}
+type Mine struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:11:1
 func NewMine() *Mine {
@@ -99,7 +102,10 @@ func (s *Sub) Last() rt.Opt[int] {
 }
 
 //line App.kt:13:1
-type Risky struct{}
+type Risky struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line App.kt:13:1
 func NewRisky() *Risky {

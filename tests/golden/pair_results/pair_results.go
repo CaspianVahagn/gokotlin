@@ -156,7 +156,10 @@ func blockParser_openTrimmed(self BlockParser, line string) (Node, State) {
 	return self.Open(strutil.Trim(line))
 }
 
-type ParagraphParser struct{}
+type ParagraphParser struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line pair_results.kt:40:1
 func NewParagraphParser() *ParagraphParser {
@@ -185,7 +188,10 @@ func (p *ParagraphParser) OpenTrimmed(line string) (Node, State) {
 func (p *ParagraphParser) IsBlockParser_() {}
 
 //line pair_results.kt:45:1
-type HeadingParser struct{}
+type HeadingParser struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line pair_results.kt:45:1
 func NewHeadingParser() *HeadingParser {

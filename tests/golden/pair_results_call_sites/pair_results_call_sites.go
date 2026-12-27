@@ -49,7 +49,10 @@ type Opener interface {
 }
 
 //line pair_results_call_sites.kt:8:1
-type LeafOpener struct{}
+type LeafOpener struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line pair_results_call_sites.kt:8:1
 func NewLeafOpener() *LeafOpener {
@@ -72,7 +75,10 @@ func (l *LeafOpener) Open(line string) (Node, int) {
 func (l *LeafOpener) IsOpener_() {}
 
 //line pair_results_call_sites.kt:11:1
-type FixedOpener struct{}
+type FixedOpener struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line pair_results_call_sites.kt:11:1
 func NewFixedOpener() *FixedOpener {

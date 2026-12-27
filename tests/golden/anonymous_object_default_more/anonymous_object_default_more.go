@@ -562,7 +562,10 @@ func (l *lateObj1) Next() int {
 func (l *lateObj1) IsP_() {}
 
 //line anonymous_object_default_more.kt:23:31
-type dfltObj1 struct{}
+type dfltObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line anonymous_object_default_more.kt:23:31
 func newDfltObj1() *dfltObj1 {

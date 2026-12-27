@@ -21,3 +21,10 @@ Found by P-726 (before and after it): `object Err : Exception("obj")` with `fun 
 ## Acceptance criteria
 - [ ] Golden with the output of JVM Kotlin, normal and `--prod` (or a diagnostic with the line and column of the object and a way out)
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: an `object` / `data object` with a stdlib exception as superclass takes the path of an exception class (`exceptionSuper` in `ClassCodegen`, `isException` in `GoNames`, so members named `kind` etc. are renamed). The value is lazy (`rt.ClassInit`), so the stack is captured at first use as on the JVM.
+- Deviations from ticket/spec: none.
+- Findings: P-729 (`===` on a stdlib exception type, a set of `Throwable`; also for exception classes). Nested classes print `Missing: m`, the JVM `Fail$Missing: m` (known, P-707).
+- Verification: golden `object_exception` (normal and `--prod`); probe `/var/tmp/sentinel/p727/a` against JVM Kotlin, the only differences are names without package or outer class.

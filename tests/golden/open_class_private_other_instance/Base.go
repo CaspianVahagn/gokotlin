@@ -209,7 +209,10 @@ func CounterGeneric[T Counter](other T) int {
 	return other.counterBase().n
 }
 
-type CounterInspector struct{}
+type CounterInspector struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line ../Base.kt:62:5
 func NewCounterInspector() *CounterInspector {

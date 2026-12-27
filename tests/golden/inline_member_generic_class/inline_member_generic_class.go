@@ -80,7 +80,10 @@ func (t *Tally) Equals(other any) bool {
 }
 
 //line inline_member_generic_class.kt:8:1
-type PingA struct{}
+type PingA struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line inline_member_generic_class.kt:8:1
 func NewPingA() *PingA {

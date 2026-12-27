@@ -18,7 +18,10 @@ func Top(x int) {
 }
 
 //line unit_result_sequence.kt:4:1
-type A struct{}
+type A struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line unit_result_sequence.kt:4:1
 func NewA() *A {

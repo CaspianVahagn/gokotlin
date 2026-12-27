@@ -65,7 +65,10 @@ func (i *I) Next() rt.Opt[int] {
 func (i *I) IsSrc_() {}
 
 //line override_nullable_t_fun_interface.kt:5:1
-type S struct{}
+type S struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line override_nullable_t_fun_interface.kt:5:1
 func NewS() *S {

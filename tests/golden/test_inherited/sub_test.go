@@ -109,7 +109,10 @@ func (c *CachedT) Closes() {
 func (c *CachedT) IsCloses_() {}
 
 //line sub_test.kt:29:1
-type OnlyInheritsT struct{}
+type OnlyInheritsT struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line sub_test.kt:29:1
 func NewOnlyInheritsT() *OnlyInheritsT {

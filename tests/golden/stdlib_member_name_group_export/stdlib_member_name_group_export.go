@@ -15,7 +15,10 @@ type Shut interface {
 }
 
 //line stdlib_member_name_group_export.kt:6:1
-type Both struct{}
+type Both struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group_export.kt:6:1
 func NewBoth() *Both {
@@ -106,7 +109,10 @@ type Door interface {
 }
 
 //line stdlib_member_name_group_export.kt:13:1
-type Wood struct{}
+type Wood struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line stdlib_member_name_group_export.kt:13:1
 func NewWood() *Wood {

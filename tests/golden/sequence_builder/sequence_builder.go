@@ -58,7 +58,10 @@ type Source interface {
 }
 
 //line sequence_builder.kt:10:1
-type Up struct{}
+type Up struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line sequence_builder.kt:10:1
 func NewUp() *Up {
@@ -84,7 +87,10 @@ func (u *Up) EmitAll(yield func(int) bool, n int) (bool, bool) {
 func (u *Up) IsSource_() {}
 
 //line sequence_builder.kt:11:1
-type Down struct{}
+type Down struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line sequence_builder.kt:11:1
 func NewDown() *Down {

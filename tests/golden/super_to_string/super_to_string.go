@@ -1603,7 +1603,10 @@ func (o *Outer) Full() string {
 }
 
 //line super_to_string.kt:235:5
-type OuterNested struct{}
+type OuterNested struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line super_to_string.kt:235:5
 func NewOuterNested() *OuterNested {
@@ -1788,7 +1791,10 @@ func titled_n(self Titled) string {
 }
 
 //line super_to_string.kt:267:1
-type Impl struct{}
+type Impl struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line super_to_string.kt:267:1
 func NewImpl() *Impl {
@@ -1977,7 +1983,10 @@ func (a *anonObj1) String() string {
 }
 
 //line super_to_string.kt:218:16
-type classesObj1 struct{}
+type classesObj1 struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
 
 //line super_to_string.kt:218:16
 func newClassesObj1() *classesObj1 {
