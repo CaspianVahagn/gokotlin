@@ -6,7 +6,6 @@ value class V(val x: Double, val y: Double) {
 }
 fun V.scaled(k: Double) = V(x * k, y * k)
 val limit = 3
-fun <T> runs(f: () -> T): T = f()
 fun main() {
     val v = V(1.0, 2.0)
     println(listOf(v::x).contains(v::x))
@@ -18,6 +17,4 @@ fun main() {
     val texts: List<(String) -> String> = listOf(String::uppercase)
     println(texts.contains(String::uppercase))
     println(listOf(V::of).contains(V::of))
-    val u: (() -> Unit) -> Unit = ::runs
-    u { }
 }

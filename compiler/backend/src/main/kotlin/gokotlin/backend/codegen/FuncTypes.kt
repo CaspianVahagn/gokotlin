@@ -49,7 +49,7 @@ object FuncTypes {
         val n = (suspend ?: m!!).groupValues.last().toInt()
         if (type.arguments.size != n + 1) return null
         val parts = type.arguments.map { (it as? IrTypeProjection)?.type ?: return null }
-        val params = (if (suspend != null) listOf(Param(null, TypeMapper.contextType())) else emptyList()) + parts.take(n).map { Param(null, mapper(it) ?: return null) }
+        val params = (if (suspend != null) listOf(Param(null, TypeMapper.contextType())) else emptyList()) + parts.take(n).map { Param(null, if (isUnit(it)) GoType.Struct() else mapper(it) ?: return null) }
         val ret = parts.last()
         val results = if (isUnit(ret) || TypeMapper.isNothing(ret)) emptyList() else listOf(Param(null, mapper(ret) ?: return null))
         return GoType.Func(Signature(params, results))

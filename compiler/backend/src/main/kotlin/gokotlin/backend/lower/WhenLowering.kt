@@ -70,7 +70,7 @@ class WhenLowering : GoktLowering {
         if (strategy != Strategy.CHAIN) w.origin = if (strategy == Strategy.SWITCH) GoktOrigins.SWITCH else GoktOrigins.TYPE_SWITCH
 
         val init = subject.initializer
-        val removable = subject.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && init is IrGetValue &&
+        val removable = subject.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && init is IrGetValue && (isPlainRead(init) || readsFirst(w, subject.symbol)) &&
             w.branches.all { kit.isPure(it.condition) }
         if (!removable) return null
         replaceReads(w, subject.symbol, init)
@@ -185,7 +185,7 @@ class WhenLowering : GoktLowering {
     private fun typeTests(c: IrExpression, subject: IrVariable): Boolean {
         if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return typeTests(c.branches[0].condition, subject) && typeTests(c.branches[1].result, subject)
         if (c is IrCall && c.origin == IrStatementOrigin.EQEQ && c.arguments.size == 2) {
-            val obj = (c.arguments[1] as? IrGetObjectValue)?.symbol?.owner ?: return false
+            val obj = (c.arguments[1] as? IrGetObjectValue)?.takeIf { !TypeMapper.isUnit(it.type) }?.symbol?.owner ?: return false // `Unit` is no pointer in Go (P-662)
             return (c.arguments[0] as? IrGetValue)?.symbol == subject.symbol && obj.declarations.none { it is IrSimpleFunction && !it.isFakeOverride && it.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && it.name.asString() == "equals" }
         }
         // P-409: a Go interface test of a subject that may hold a GoError also tests the Go error inside it (`rt.IsGoV`), which no case of a type switch does: a chain
@@ -230,6 +230,16 @@ class WhenLowering : GoktLowering {
             return call
         }
         return consts.drop(1).fold(eq(consts[0])) { acc, k -> kit.or(acc, eq(k), k) }
+    }
+
+    /** True when the first condition of [w] reads [subject], so that a `lateinit` local in its place is read (and throws) as the subject is (P-666). */
+    private fun readsFirst(w: IrWhen, subject: IrValueSymbol): Boolean {
+        var read = false
+        w.branches.first().condition.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!read) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == subject) read = true }
+        }, null)
+        return read
     }
 
     private fun replaceReads(root: IrElement, from: IrValueSymbol, to: IrGetValue) {

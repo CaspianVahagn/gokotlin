@@ -339,7 +339,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         }
 
         /** An expression that does nothing: a constant or the read of a variable (one of a `lateinit` may throw). */
-        private fun isRead(e: IrExpression): Boolean = e is IrConst || e is IrGetValue && (e.symbol.owner as? IrVariable)?.isLateinit != true || e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && isRead(e.argument)
+        private fun isRead(e: IrExpression): Boolean = e is IrConst || isPlainRead(e) || e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && isRead(e.argument)
 
         override fun visitStringConcatenation(expression: IrStringConcatenation): IrExpression {
             expression.transformChildrenVoid(this)
@@ -430,12 +430,12 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                     literalNull(last, depth + 1)?.let { e.statements.dropLast(1).filterNot(::isEmptyBlock) + it }
                 }
                 else -> null
-            } ?: if (TypeMapper.isNull(e.type)) listOf(uncast(e)).filterNot { it is IrGetValue } else null // P-496: `xs.first() ?: "none"` of a `List<Nothing?>`
+            } ?: if (TypeMapper.isNull(e.type)) listOf(uncast(e)).filterNot(::isPlainRead) else null // P-496: `xs.first() ?: "none"` of a `List<Nothing?>`
         }
 
         /** A value that a smart cast can be of: a variable, or a property of one, whose read runs nothing the program could see. */
         private fun isStable(e: IrExpression): Boolean = when (e) {
-            is IrGetValue -> true
+            is IrGetValue -> isPlainRead(e)
             is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isStable(e.argument)
             is IrCall -> (e.symbol.owner.correspondingPropertySymbol?.owner?.isVar == false) && e.arguments.all { it != null && isStable(it) }
             else -> false
@@ -455,7 +455,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         private fun returned(b: IrReturnableBlock): IrExpression? {
             var statements: List<IrStatement> = b.statements
             while (true) {
-                statements = statements.filterNot { isEmptyBlock(it) || (it is IrVariable && it.initializer.let { i -> i is IrConst || i is IrGetValue }) }
+                statements = statements.filterNot { isEmptyBlock(it) || (it is IrVariable && it.initializer.let { i -> i is IrConst || isPlainRead(i) }) }
                 val only = statements.singleOrNull()
                 if (only is IrContainerExpression && only !is IrReturnableBlock) statements = only.statements else return (only as? IrReturn)?.takeIf { it.returnTargetSymbol == b.symbol }?.value
             }
@@ -471,7 +471,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             is IrReturnableBlock -> returned(e)?.let { isValue(it, depth + 1) } == true
             is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let { isValue(it, depth + 1) } == true && e.statements.dropLast(1).all(::isEmptyBlock)
             is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isValue(e.argument, depth + 1)
-            is IrGetValue -> temporaryValue(e)?.let { isValue(it, depth + 1) } == true || (!e.type.isMarkedNullable() && noNull(e.type)) ||
+            is IrGetValue -> temporaryValue(e)?.let { isValue(it, depth + 1) } == true || (!e.type.isMarkedNullable() && noNull(e.type) && isPlainRead(e)) ||
                 (e.symbol.owner as? IrVariable)?.let { !it.isVar && it.initializer is IrFunctionExpression } == true
             else -> false
         }
@@ -502,7 +502,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == tmp.symbol) read = true }
             })
             if (read) return
-            if (init is IrConst || init is IrGetValue || isValue(init) || (nulls && literalNull(init)?.isEmpty() == true)) statements.removeAt(0) else statements[0] = init
+            if (init is IrConst || isPlainRead(init) || isValue(init) || (nulls && literalNull(init)?.isEmpty() == true)) statements.removeAt(0) else statements[0] = init
         }
 
         /** A returnable block that something `return`s from completes, whatever its last statement does. */
@@ -566,7 +566,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             for (o in operands) {
                 if (o == null) continue
                 if (o in throws) return o
-                if (o !is IrConst && o !is IrGetValue) return null // something runs before the jump: keep the statement
+                if (o !is IrConst && !isPlainRead(o)) return null // something runs before the jump: keep the statement
             }
             return null
         }
@@ -638,7 +638,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             for (st in b.statements.dropLast(1)) {
                 if (st !is IrVariable || st.isVar) return null
                 val init = st.initializer
-                if (init != null && init !is IrConst && init !is IrGetValue) return null
+                if (init != null && init !is IrConst && !isPlainRead(init)) return null
             }
             return when (last) {
                 is IrExpression -> decided(last)

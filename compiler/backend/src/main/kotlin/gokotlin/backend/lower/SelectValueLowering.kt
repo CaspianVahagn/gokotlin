@@ -148,7 +148,7 @@ class SelectValueLowering : GoktLowering {
 
         /** A value that nothing uses: nothing for a read (Go rejects a variable that only such a read uses), else a statement. */
         private fun discard(v: IrExpression): IrStatement? =
-            if (v is IrGetValue || v is IrConst) null else if (v.type.isUnit()) v else IrTypeOperatorCallImpl(v.startOffset, v.endOffset, unit, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, unit, v)
+            if (isPlainRead(v) || v is IrConst) null else if (v.type.isUnit()) v else IrTypeOperatorCallImpl(v.startOffset, v.endOffset, unit, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, unit, v)
 
         private fun store(v: IrVariable): (IrExpression) -> IrStatement =
             { value -> IrSetValueImpl(value.startOffset, value.endOffset, unit, v.symbol, value, null) }

@@ -795,7 +795,7 @@ func F36() {
 	result := make([]int, 0, len(m))
 //line map_entry_list_live.kt:185:23
 	for key, value := range m {
-//line map_entry_list_live.kt:310:18674
+//line map_entry_list_live.kt:310:17514
 		_t1 := value
 //line map_entry_list_live.kt:185:34
 		m["a"] = 45

@@ -10,7 +10,6 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileDocumentManagerListener
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
-import com.intellij.openapi.project.guessProjectForFile
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.AsyncFileListener
 import com.intellij.openapi.vfs.VirtualFile
@@ -26,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * P-436: runs `goktSync` (and refreshes the stub files in the VFS) when `go.mod` or `gokt.yaml` of a gokotlin project directory changes, or when the set
- * of `import go.*` lines of a Kotlin file under `src/` changes on save. One [GoktSyncQueue] per IDE project (P-464: a branch switch changes many `go.mod` at once): debounced, single-flight, changes
+ * of `import go.*` lines of a Kotlin file under `src/` changes on save. For a directory without Gradle ([GoktStandalone]) the run is `gokt bind` (P-684). One [GoktSyncQueue] per IDE project (P-464: a branch switch changes many `go.mod` at once): debounced, single-flight, changes
  * during a run schedule one more. The decisions are in [GoktAutoSyncPlan]; the run, the refresh and the re-import in [GoktSyncRunner.runAuto].
  */
 @Service(Service.Level.PROJECT)
@@ -34,6 +33,7 @@ class GoktAutoSync(private val project: Project) : Disposable {
     private val queue = GoktSyncQueue()
     private val changed = linkedSetOf<Path>() // the directories of the next run, guarded by queue
     private val imports = ConcurrentHashMap<String, Set<String>>()
+    private val outside = ConcurrentHashMap.newKeySet<String>()
     private val alarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
 
     /** A relevant change in [dir] (a project directory); safe from any thread. */
@@ -78,14 +78,17 @@ class GoktAutoSync(private val project: Project) : Disposable {
     /** A saved [document] of [file]: a changed set of `import go.*` lines asks for a run. */
     fun documentSaving(file: VirtualFile, document: Document) {
         if (!GoktSettings.getInstance().runSyncOnChange) return
-        val dir = projectDirOf(file) ?: return
         val path = file.path
-        val relative = Path.of(dir).relativize(Path.of(path)).toString()
-        if (!GoktAutoSyncPlan.isSourceFile(relative)) return
+        val standalone = project.service<GoktStandalone>()
+        // P-684: the last `gokt bind` named the source directories of a directory without Gradle; else the convention is src/
+        val own = standalone.directoryOfSource(Path.of(path))
+        val dir = own ?: projectDirOf(file)?.let { Path.of(it) }?.takeIf { GoktAutoSyncPlan.isSourceFile(it.relativize(Path.of(path)).toString()) } ?: return
         val after = GoktAutoSyncPlan.goImports(document.immutableCharSequence)
         // no baseline yet: the file as it is on disk (the save has not written yet)
         val before = imports.put(path, after) ?: runCatching { GoktAutoSyncPlan.goImports(String(file.contentsToByteArray(), file.charset)) }.getOrNull()
-        if (GoktAutoSyncPlan.importsChanged(before, after)) request(Path.of(dir))
+        // P-684: the first file of a source directory that the last run did not have (a first test) is in no module until the next run
+        val newRoot = own == null && standalone.isSetUp(dir) && outside.add(path)
+        if (newRoot || GoktAutoSyncPlan.importsChanged(before, after)) request(dir)
     }
 
     private fun projectDirOf(file: VirtualFile): String? {
@@ -96,7 +99,7 @@ class GoktAutoSync(private val project: Project) : Disposable {
             .firstOrNull { GoktModuleSdk.isGoktProjectDir(Path.of(it.path)) }?.path
     }
 
-    override fun dispose() { imports.clear() }
+    override fun dispose() { imports.clear(); outside.clear() }
 }
 
 /** The VFS side: a change, creation, deletion, copy or move of a `go.mod` / `gokt.yaml` outside `build/`, `gen/` and `.gradle/`. */
@@ -131,8 +134,10 @@ class GoktAutoSyncDocumentListener : FileDocumentManagerListener {
     override fun beforeDocumentSaving(document: Document) {
         val file = FileDocumentManager.getInstance().getFile(document) ?: return
         if (file.extension != "kt") return
-        val project = guessProjectForFile(file) ?: return
-        if (project.isDisposed) return
-        project.service<GoktAutoSync>().documentSaving(file, document)
+        // by the project's directory, as the file listener does: a new file of a source directory that no module has yet belongs to no project (P-684)
+        for (project in ProjectManager.getInstance().openProjects) {
+            val base = project.basePath ?: continue
+            if (!project.isDisposed && file.path.startsWith("$base/")) project.service<GoktAutoSync>().documentSaving(file, document)
+        }
     }
 }

@@ -28,7 +28,7 @@ object GoktStandalonePlan {
      * of the plugin) becomes a dependency on that module: a content root of ours in it would take its files away (the deepest content root owns a file).
      */
     fun spec(name: String, dir: Path, real: Path, out: Path, sources: Sources, ownerModule: (Path) -> String?, ownerSpec: (Path) -> String?): GoktModuleSpec {
-        fun seen(p: Path): Path = if (p.startsWith(real)) dir.resolve(real.relativize(p)) else p
+        fun seen(p: Path): Path = seen(dir, real, p)
         val roots = sources.own.map { it.copy(path = seen(it.path)) }.toMutableList()
         val modules = linkedSetOf<String>()
         val specs = linkedSetOf<String>()
@@ -40,6 +40,9 @@ object GoktStandalonePlan {
         listOf("bindings", "stdlib").map { out.resolve(it) }.filter { Files.isDirectory(it) }.mapTo(roots) { GoktRoot(it) }
         return GoktModuleSpec(name, roots.distinctBy { it.path }, modules.toList(), specs.toList())
     }
+
+    /** [path] as the IDE names it: below [dir], not below its real path [real]. */
+    fun seen(dir: Path, real: Path, path: Path): Path = if (path.startsWith(real)) dir.resolve(real.relativize(path)) else path
 
     /** `.genki` -> `gokt-genki`, `tools/x` -> `gokt-tools-x`: the wish for a module name of the directory [dir] of the project [base]. */
     fun moduleName(base: Path, dir: Path): String {

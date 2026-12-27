@@ -684,12 +684,12 @@ private class FunctionLowering(
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
-                if (hasClosureHazard(expression.arguments, stringified = true)) found = true else super.visitStringConcatenation(expression)
+                if (hasClosureHazard(expression.arguments, stringified = true) || expression.arguments.any(::hasNoValue)) found = true else super.visitStringConcatenation(expression)
             }
 
             // P-274: the elements of a vararg literal are the operands of one Go composite literal (`[]int{n, inc()}`), the literal is one argument of its call
             override fun visitVararg(expression: IrVararg) {
-                if (hasClosureHazard(varargOperands(expression))) found = true else super.visitVararg(expression)
+                if (hasClosureHazard(varargOperands(expression)) || varargOperands(expression).any(::hasNoValue)) found = true else super.visitVararg(expression)
             }
 
             override fun visitVariable(declaration: IrVariable) {
@@ -742,6 +742,10 @@ private class FunctionLowering(
                 found = true
             }
 
+            override fun visitLoop(loop: IrLoop) {
+                found = true // P-662: what is left of an inlined `Unit` function whose value is an operand (`println(units.first { it == u })`)
+            }
+
             override fun visitThrow(expression: IrThrow) {
                 found = true // a statement of its own when it is a value (`error()` in an expression, S2-09)
             }
@@ -755,12 +759,12 @@ private class FunctionLowering(
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
-                if (hasClosureHazard(expression.arguments, stringified = true)) found = true else super.visitStringConcatenation(expression)
+                if (hasClosureHazard(expression.arguments, stringified = true) || expression.arguments.any(::hasNoValue)) found = true else super.visitStringConcatenation(expression)
             }
 
             // P-274: the elements of a vararg literal are the operands of one Go composite literal (`[]int{n, inc()}`), the literal is one argument of its call
             override fun visitVararg(expression: IrVararg) {
-                if (hasClosureHazard(varargOperands(expression))) found = true else super.visitVararg(expression)
+                if (hasClosureHazard(varargOperands(expression)) || varargOperands(expression).any(::hasNoValue)) found = true else super.visitVararg(expression)
             }
 
             override fun visitFunction(declaration: IrFunction) {}
@@ -1006,7 +1010,8 @@ private class FunctionLowering(
             is IrWhileLoop -> whileLoop(s, out)
             is IrDoWhileLoop -> doWhileLoop(s, out)
             is IrBreak, is IrContinue -> out += s
-            is IrConst, is IrGetValue -> {} // a value without effect
+            is IrConst -> {} // a value without effect
+            is IrGetValue -> if (isLateinitRead(s)) out += s
             is IrGetField -> s.receiver?.let { statement(it, out) } // P-496: `p.copy(b = error("x"))` reads `p.a` for the call that never happens
             // a statement-template call whose value is dropped stays the one statement (its operands may still need statements)
             is IrCall -> if (hasValueForm(s)) { operands(s.arguments, out); beforeList(s, out); out += s } else { val v = value(s, out); if (!hasNoEffect(v)) out += v }
@@ -1090,7 +1095,8 @@ private class FunctionLowering(
      * result is discarded (`list.remove(x)` as a statement). Go rejects such an expression statement.
      */
     private fun hasNoEffect(e: IrExpression): Boolean = when (e) {
-        is IrConst, is IrGetValue -> true
+        is IrConst -> true
+        is IrGetValue -> isPlainRead(e)
         // P-337 (MK-30): also the Go map index `m[k]` (the `getOrZero` of a `getOrPut` whose value is dropped), which runs no code and cannot fail
         is IrCall -> (Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.Operator || effects.mapIndexForm(e) == true) && e.arguments.all { it != null && hasNoEffect(it) }
         else -> false
@@ -1337,7 +1343,7 @@ private class FunctionLowering(
                     read(t, e)
                 }
             }
-            is IrThrow -> { statement(e, pre); unitValue(e) }
+            is IrThrow, is IrLoop -> { statement(e, pre); unitValue(e) }
             is IrContainerExpression -> {
                 if (e.statements.isEmpty()) return unitValue(e)
                 for (s in e.statements.dropLast(1)) { statement(s, pre); if (terminates(s) || ended(pre)) return unitValue(e) }
@@ -1534,6 +1540,9 @@ private class FunctionLowering(
      */
     private fun unitOperand(e: IrExpression): Boolean = e.type.isUnit() && !statementOnly(e) &&
         (e is IrCall || (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT))
+
+    /** P-662: a [unitOperand] that is a call of a function without a Go result, for which a string or a vararg literal has no place; an element of a list of `Unit` is a value. */
+    private fun hasNoValue(e: IrExpression): Boolean = unitOperand(e) && (e !is IrCall || e.symbol.owner.returnType.isUnit())
 
     /** `defer`, `go`, `send` and `select` of the dialect are statements (S5-05): used as a value they keep their diagnostic in IrToGo, never hoisted. */
     private fun statementOnly(e: IrExpression): Boolean {

@@ -74,7 +74,7 @@ class DroppedValues(private val irBuiltIns: IrBuiltIns, private val leaf: (IrCal
     /** [v] as a value of a `Unit` place: a constant or a read is nothing, anything else keeps what it does. */
     private fun unit(v: IrExpression): IrExpression = when {
         v.type.isUnit() || v.type.isNothing() -> v
-        v is IrConst || v is IrGetValue -> IrGetObjectValueImpl(v.startOffset, v.endOffset, irBuiltIns.unitType, irBuiltIns.unitClass)
+        v is IrConst || isPlainRead(v) -> IrGetObjectValueImpl(v.startOffset, v.endOffset, irBuiltIns.unitType, irBuiltIns.unitClass)
         else -> IrTypeOperatorCallImpl(v.startOffset, v.endOffset, irBuiltIns.unitType, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, irBuiltIns.unitType, v)
     }
 }

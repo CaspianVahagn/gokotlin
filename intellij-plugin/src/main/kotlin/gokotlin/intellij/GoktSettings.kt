@@ -34,7 +34,7 @@ class GoktSettings : PersistentStateComponent<GoktSettings.State> {
         var showLibraryFrames: Boolean = false
         /** P-101: run `goktSync` after a Gradle sync of a gokotlin project (stdlib, stubs, gen/) */
         var runSyncAfterImport: Boolean = true
-        /** P-436: run `goktSync` and refresh the stubs when go.mod, gokt.yaml or the `import go.*` lines of a source file change */
+        /** P-436: run `goktSync` (P-684: `gokt bind` without Gradle) and refresh the stubs when go.mod, gokt.yaml or the `import go.*` lines of a source file change */
         var runSyncOnChange: Boolean = true
     }
 
@@ -97,8 +97,8 @@ class GoktSettingsConfigurable : BoundConfigurable("gokotlin") {
                     .comment("On (default): after each Gradle sync of a gokotlin project the gokotlin Gradle task goktSync runs in the background (stdlib, Go binding stubs, gen/), so a version bump or a changed `import go.*` needs no manual task (P-101).")
             }
             row {
-                checkBox("Run goktSync when go.mod, gokt.yaml or go imports change").bindSelected(settings::runSyncOnChange)
-                    .comment("On (default): saving a change of go.mod or gokt.yaml, or of the `import go.*` lines of a Kotlin file, runs goktSync in the background (debounced, one run at a time) and refreshes the stubs, so completion for a new dependency needs no Gradle sync and no cache invalidation (P-436).")
+                checkBox("Update the stubs when go.mod, gokt.yaml or go imports change").bindSelected(settings::runSyncOnChange)
+                    .comment("On (default): saving a change of go.mod or gokt.yaml, or of the `import go.*` lines of a Kotlin file, updates the stubs in the background (debounced, one run at a time): goktSync in a Gradle project, gokt bind in a directory without Gradle. Completion for a new dependency needs no Gradle sync and no cache invalidation.")
             }
         }
     }

@@ -53,21 +53,29 @@ public inline fun String.maxBy(selector: (Char) -> Float): Char = walkChars().ma
 @OverloadResolutionByLambdaReturnType
 public inline fun String.maxByOrNull(selector: (Char) -> Float): Char? = walkChars().maxByOrNull(selector)
 @OverloadResolutionByLambdaReturnType
-public inline fun String.minOf(selector: (Char) -> Int): Int = walkChars().minOf(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun String.minOf(selector: (Char) -> Long): Long = walkChars().minOf(selector)
+public inline fun <R : Comparable<R>> String.minOf(selector: (Char) -> R): R = walkChars().minOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.minOf(selector: (Char) -> Double): Double = walkChars().minOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.minOf(selector: (Char) -> Float): Float = walkChars().minOf(selector)
 @OverloadResolutionByLambdaReturnType
-public inline fun String.maxOf(selector: (Char) -> Int): Int = walkChars().maxOf(selector)
-@OverloadResolutionByLambdaReturnType
-public inline fun String.maxOf(selector: (Char) -> Long): Long = walkChars().maxOf(selector)
+public inline fun <R : Comparable<R>> String.maxOf(selector: (Char) -> R): R = walkChars().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.maxOf(selector: (Char) -> Double): Double = walkChars().maxOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.maxOf(selector: (Char) -> Float): Float = walkChars().maxOf(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <R : Comparable<R>> String.minOfOrNull(selector: (Char) -> R): R? = walkChars().minOfOrNull(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun String.minOfOrNull(selector: (Char) -> Double): Double? = walkChars().minOfOrNull(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun String.minOfOrNull(selector: (Char) -> Float): Float? = walkChars().minOfOrNull(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <R : Comparable<R>> String.maxOfOrNull(selector: (Char) -> R): R? = walkChars().maxOfOrNull(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun String.maxOfOrNull(selector: (Char) -> Double): Double? = walkChars().maxOfOrNull(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun String.maxOfOrNull(selector: (Char) -> Float): Float? = walkChars().maxOfOrNull(selector)
 public inline fun String.maxWithOrNull(comparator: Comparator<in Char>): Char? = walkChars().maxWithOrNull(comparator)
 public inline fun String.minWithOrNull(comparator: Comparator<in Char>): Char? = walkChars().minWithOrNull(comparator)
 public inline fun String.forEach(action: (Char) -> Unit) = walkChars().forEach(action)

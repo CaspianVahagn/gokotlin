@@ -26,11 +26,17 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-682: `gokt bind --out <dir>` writes the stubs, the stdlib sources and the lists of the source directories to a directory outside the project, and nothing into the project.
 - P-683: the IntelliJ plugin analyses a gokotlin directory without a Gradle build (`.genki/`, `tools/x/`): it asks once, runs `gokt bind --out` and adds a module of its own ([ADR-0067](docs/adr/0067-ide-model-without-gradle.md)). Nothing is written into the project, no Gradle runs.
+- P-684: a saved change of `go.mod`, `gokt.yaml` or a `go.*` import updates the stubs of such a directory, without Gradle.
+- P-685: such a directory inside a project has no Run / Debug icon on `fun main` (a run would write `gen/` and `build/` into it); the context menu still runs it, and the directory opened as the project has the icons.
 - P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
 - P-665: `maxOf` / `minOf` of three `Float`; `maxOf { }`, `minOf { }` and the `OrNull` forms with a `Float` on every collection, array, sequence, map and string; `compareValuesBy` with one or more selectors, or with a comparator.
+- P-662: a lambda or function value without a result where the declaration has a function that returns a type parameter: `run2 { println() }` with `fun <T> run2(f: () -> T): T`, `sequenceOf(1).map { println(it) }`, `lazy { println() }`, `run2(::f)`, a `fun interface Act<T>` (were diagnostics). `==`, `toString()`, `hashCode()` of the value `Unit`, and `arrayOf(Unit)`. The Go of every other lambda is unchanged. `Unit?` and a map with `Unit` values stay diagnostics (Won't fix).
+- P-669: `maxOf { }`, `minOf { }` and the `OrNull` forms with any `Comparable` (`String`, `Short`, an enum, a class of the program) on every collection, array, sequence, map and string; `maxOf` / `minOf` of three and more values of any `Comparable`, of an array (`maxOf(a, *rest)`) and with a comparator; `minOfOrNull` of a map, `maxOfOrNull` / `minOfOrNull` of a string.
 
 ### Fixed
 
+- P-666: a read of an unset `lateinit` local or property whose value nothing uses throws, as in Kotlin (`s` as a statement, `s.let { }`, `s == null`, the subject of a `when`, an argument that an inlined function does not read; was silently skipped).
+- P-667: a function value, or another value that cannot be null, compared with null as the only use of its variable (`val a = ::top; a == null`; was Go that does not compile). `x == null` of a `lateinit` array too, and `f() ?: "a"` as a statement (was `declared and not used`).
 - P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`.
 - P-654: the same for a companion of a library of `dependencies:`: it started with the first use of a member, after code that JVM Kotlin runs later. A companion of another package of the project, as a value or on its own line, compiles.
 - P-673: `xs?.indices` of a list, array or string that may be null compiles where it is used: `println(xs?.indices)`, `xs?.indices?.forEach { }`, `for (i in xs?.indices ?: return)`; also `m?.range?.first`. `for (i in (s ?: return).indices)` of a `String?` compiles too. A local `val r = xs?.indices` and `xs?.indices == null` stay a diagnostic.
@@ -717,7 +723,6 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |
 | P-417 | String order is UTF-8 byte order: `<`, `compareTo`, `sorted()` of `String` order by Go's bytes (= Unicode code points), Kotlin/JVM by UTF-16 units; they differ only between a character above U+FFFF and one in U+E000..U+FFFF (`"\uFFFF" < "\uD83D\uDE00"` is `true` here, `false` on the JVM) | owner 2026-12-19 (P-417): the default stays Go's (a byte compare, no per-call decoding); `compareToUtf16`, `utf16Comparator` name the JVM order | `docs/dialect.md` (Strings), `rt.CompareUTF16` |
-| Q466 | `Unit` as the type argument of a generic function with a function-type parameter | P-114 | ADR-0003 |
 | Q518 | unchecked `as` / `as?` of a non-reified type parameter is tested against the type argument in Go | P-157 era | `docs/dialect.md` (Casts) |
 | Q563, Q566 | smart cast of `Any?` to a nullable primitive, `is Nothing?` outside a type switch: reported, not supported | P-226 era | `docs/dialect.md` |
 | Q551 | `toList<Wider>()` copies twice | performance only | — |

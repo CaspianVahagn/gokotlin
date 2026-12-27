@@ -960,7 +960,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         for (k in call.arguments.indices) {
             val a = call.arguments[k] ?: continue
             if (a is IrCall && (IterableSources.isRange(a.type) || IterableSources.isView(a))) spillOperands(a, out, everyVar)
-            else if (!isPure(a) || everyVar && a is IrGetValue && (a.symbol.owner as? IrVariable)?.isVar == true) {
+            else if (a !is IrGetValue && !isPure(a) || everyVar && a is IrGetValue && (a.symbol.owner as? IrVariable)?.isVar == true) {
                 val t = buildVariable(functions.last(), a.startOffset, a.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, a.type, isVar = false)
                 t.initializer = a
                 out += t
@@ -988,7 +988,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
 
     private fun isComparisonOfReads(e: IrExpression): Boolean {
         fun read(x: IrExpression?): Boolean = when (x) {
-            is IrConst, is IrGetValue -> true
+            is IrConst -> true
+            is IrGetValue -> isPlainRead(x)
             is IrTypeOperatorCall -> x.operator == IrTypeOperator.IMPLICIT_CAST && read(x.argument)
             // the size of a collection: `len` of a receiver that is a value
             is IrCall -> x.symbol.owner.correspondingPropertySymbol?.owner?.name?.asString() == "size" &&
@@ -1004,7 +1005,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     }
 
     /** A constant or a read: an enum entry is read (the enum's values are made at program start), an object too unless its first use runs code (P-680, Q667). */
-    private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetEnumValue ||
+    private fun isPure(e: IrExpression) = e is IrConst || isPlainRead(e) || e is IrGetEnumValue ||
         e is IrGetObjectValue && isInertObject(e.symbol.owner)
 
     /** A value whose evaluation runs nothing: a lambda literal, a reference to a function without a bound receiver or argument, the `size` of a collection (P-496: Go's `len`). */
