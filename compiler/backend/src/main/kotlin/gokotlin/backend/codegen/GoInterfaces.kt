@@ -54,7 +54,7 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
         if (regular.size != sig.params.size) { host.unsupported(f, "member ${f.name} that implements a Go method (extension receiver)"); return null }
         if ((stub.params + stub.returns).any { it.startsWith("!") || it.startsWith("fn:") || it.startsWith("fns:") || it == "errors" || it.startsWith(PTR) }) {
-            host.unsupported(f, "member ${f.name} implements the Go method ${stub.name} whose signature has a type that no conversion handles yet (S5-08 follow-up)"); return null
+            host.unsupported(f, "member ${f.name} implements the Go method ${stub.name} whose signature has a type that no conversion handles yet"); return null
         }
         if (sig.variadic && stub.params.lastOrNull().orEmpty().isNotEmpty()) { host.unsupported(f, "variadic Go method ${stub.name} with a conversion of its parameters"); return null }
         // P-104: a defined Go type in the signature of the interface method (`tea.Cmd`) is written as that type, the member keeps the plain Kotlin one

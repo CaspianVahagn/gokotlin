@@ -1,4 +1,4 @@
-tbad_test.kt:7:15: error: unsupported: test function wrongType: the parameter name has type kotlin.String (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
+tbad_test.kt:7:15: error: unsupported: test function wrongType: the parameter name has type String (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
 tbad_test.kt:10:15: error: unsupported: test function nullableT: the parameter t has type go.testing.T? (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
 tbad_test.kt:13:25: error: unsupported: test function twoParameters has 2 parameters (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
 tbad_test.kt:16:17: error: unsupported: test function withDefault: the parameter t has a default value (the Go test passes its `*testing.T`)

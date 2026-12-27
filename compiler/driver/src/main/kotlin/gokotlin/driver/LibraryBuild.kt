@@ -124,7 +124,7 @@ object LibraryBuild {
             if (round == rounds) break
             demand = wanted
         }
-        return LibraryBuildResult(CompileResult(2, emptyList(), emptyList(), "internal error: the demand of the program on its libraries did not settle after $rounds compiles (ADR-0045 P-198e)"), compiled)
+        return LibraryBuildResult(CompileResult(2, emptyList(), emptyList(), "internal error: the demand of the program on its libraries did not settle after $rounds compiles"), compiled)
     }
 
     /** [libraries] with every library after the ones it uses; an unknown name is ignored (a library the program does not have), a cycle is an error. */

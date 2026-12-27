@@ -30,9 +30,9 @@ internal object LinkedMismatch {
         if (actual in LINKED) COPIES[expected]?.let { copy ->
             val same = actual.removePrefix("LinkedHash") == expected.removePrefix("Mutable")
             val keep = if (same) "declare it as a $actual to keep the order, or copy it with `$copy`" else "copy it with `$copy`"
-            return d.renderMessage() + " (a $actual is no $expected here, ADR-0060: $keep)"
+            return d.renderMessage() + " (a $actual is no $expected here: $keep)"
         }
-        if (expected.startsWith("LinkedHash") && actual in COPIES) return d.renderMessage() + " (a $actual is no $expected here, ADR-0060: copy it with `$expected(...)`)"
+        if (expected.startsWith("LinkedHash") && actual in COPIES) return d.renderMessage() + " (a $actual is no $expected here: copy it with `$expected(...)`)"
         return null
     }
 }

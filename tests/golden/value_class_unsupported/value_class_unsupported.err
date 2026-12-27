@@ -1,2 +1,2 @@
-value_class_unsupported.kt:3:1: error: unsupported: abstract value class Measure (ADR-0055: a Go struct value has no subtypes; declare the common members in an interface)
-value_class_unsupported.kt:5:1: error: unsupported: value class Meters with a superclass (ADR-0055: a Go struct value has no supertype but interfaces; implement an interface instead)
+value_class_unsupported.kt:3:1: error: unsupported: abstract value class Measure (a Go struct value has no subtypes; declare the common members in an interface)
+value_class_unsupported.kt:5:1: error: unsupported: value class Meters with a superclass (a Go struct value has no supertype but interfaces; implement an interface instead)

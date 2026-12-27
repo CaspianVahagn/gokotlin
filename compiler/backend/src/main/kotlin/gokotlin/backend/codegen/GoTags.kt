@@ -168,7 +168,7 @@ class GoTagReader(private val host: ClassHost) {
                 val name = args.string("name") ?: return bad("the name")
                 val opts = args.strings("options") ?: return bad("the options")
                 if (!GoTagText.isValidKey(k)) {
-                    host.problem(a, "@GoTag(\"${k.replace("\\", "\\\\").replace("\"", "\\\"")}\"...) is not a tag key: the whole-text form is gone, write @GoTag(\"json\", \"id\") or @GoTag.Json(\"id\"), or @GoTagRaw(\"...\") for a tag the shortcuts do not cover (P-20)")
+                    host.problem(a, "@GoTag(\"${k.replace("\\", "\\\\").replace("\"", "\\\"")}\"...) is not a tag key: the whole-text form is gone, write @GoTag(\"json\", \"id\") or @GoTag.Json(\"id\"), or @GoTagRaw(\"...\") for a tag the shortcuts do not cover")
                     return null
                 }
                 return key(KeySpec(k, name, opts))

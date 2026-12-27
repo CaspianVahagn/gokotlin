@@ -84,7 +84,7 @@ class GoOverloadsLowering : GoktLowering {
         owner != null && f.modality == Modality.ABSTRACT -> "an abstract member"
         owner != null && (owner.modality != Modality.FINAL || f.modality != Modality.FINAL) -> "a member of an open or abstract class"
         owner != null && (owner.kind != ClassKind.CLASS || owner.isCompanion || owner.isValue || owner.isInner) -> "a member of an object, companion, enum or value class"
-        f.isSuspend -> "a suspend function (P-42)"
+        f.isSuspend -> "a suspend function"
         f.typeParameters.isNotEmpty() -> "a generic function"
         f.isInline -> "an inline function"
         else -> null

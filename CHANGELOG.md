@@ -11,6 +11,15 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - **Breaking** (P-756): a generic declaration that uses its `T` as a map key or set element is also reported for `T` = `MutableList<..>`, which compared pointers (**silently wrong**: two equal lists were two elements), and for a `Set`, a `Map`, an array, a function, a `Sequence` or a `Comparator`, which were an internal error. The message names a way out for each.
 - P-764: a map of another Go type is reported with its full types and the copy to write (`a Map<String, Int> as Map<String, Int?> (... copy it with ...)`; was `a map of kotlin.collections.Map as kotlin.collections.Map`), and a function type is written `() -> Int` in messages, not `Function0<Int>`.
 
+### New (P-770)
+
+- `AutoCloseable { }`, the function of the Kotlin stdlib that makes an `AutoCloseable` from a lambda (was unsupported).
+
+### Changed (P-769, P-770)
+
+- The `unsupported` messages name types and members as Kotlin writes them (`IntRange?`, `` `Reader.toString()` ``, `` `==` / `!=` of `IntArray` and `IntArray` ``; was `kotlin.ranges.IntRange?`, `operator EQEQ on kotlin.IntArray`, `Call (origin ...)`), and carry no ticket or ADR numbers. No program is newly accepted or refused by this.
+- P-770: a data class with a function, `Comparator` or `AutoCloseable` property was and is unsupported; the message is now at the property and names a way out (was `Comparator.hashCode has no Go mapping` at the start of the line).
+
 ### Fixed (P-765, P-766)
 
 - P-765: a generic class or function given a value whose Go type is not the one of its Kotlin type compiles: `listOf(Key(c), Key(c))` with `val c = compareBy<Int> { it }` was an internal error (`*Key[rt.ComparatorFunc[int]]` is no `*Key[rt.Comparator[int]]`). The same for a `fun interface` made from a lambda, `val i: Iterable<Int> = listOf(1)`, a class as an `Iterator`, `Comparator` or `AutoCloseable`, `val e: Exception = IllegalStateException("x")`, a `sequence { }`, a `Job`, a `ReceiveChannel`. A `var` of such a type takes a value of another class (`var e: Exception = IllegalStateException("a"); e = IllegalArgumentException("b")` was an internal error).

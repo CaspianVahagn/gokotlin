@@ -1,1 +1,1 @@
-classes_unsupported.kt:2:5: error: unsupported: inner class Nested (S3-06 follow-up: it needs an outer reference)
+classes_unsupported.kt:2:5: error: unsupported: inner class Nested (it needs an outer reference)

@@ -94,18 +94,18 @@ object Builtins {
                 "<get-size>" -> CalleeKind.ArrayOp("size")
                 "get", "set" -> CalleeKind.ArrayOp(name)
                 "toString" -> CalleeKind.ArrayMember(hash = false) // P-503: `[a, b]`, as `"$a"`; the JVM prints the type and the identity
-                else -> CalleeKind.Unsupported("call to $owner.$name")
+                else -> CalleeKind.Unsupported(noMapping(parent, callee))
             }
             // P-422 (Q1049): the only `CharSequence` is the Go string (a StringBuilder is no CharSequence), so `toString()` of either is the receiver
             if ((owner == "kotlin.CharSequence" || owner == "kotlin.String") && name == "toString") return CalleeKind.Primitive("kotlin.String", name)
             if (owner == "kotlin.String" && name == "plus") return CalleeKind.StringPlus
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
             if (owner in Operators.OWNERS || (owner == "kotlin.String" && (name == "hashCode" || name == "compareTo" || name == "equals"))) return CalleeKind.Primitive(owner, name) // hashCode of String: S3-02
-            if (owner.startsWith("kotlin.reflect.KSuspendFunction")) return CalleeKind.Unsupported("call of a reference to a suspend function (P-27)")
+            if (owner.startsWith("kotlin.reflect.KSuspendFunction")) return CalleeKind.Unsupported("call of a reference to a suspend function")
             // P-505: `for (x in seq)` is a range loop; an iterator that the program holds would be a coroutine (`iter.Pull`) that nobody stops
             if (owner == "kotlin.sequences.Sequence" && name == "iterator")
-                return CalleeKind.Unsupported("iterator() of a Sequence (an iterator read by hand would have to be stopped, and nobody would do that, ADR-0023: use `for`, `zip` or `toList()`, or a class with `hasNext()` and `next()`)")
-            return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name has no Go mapping")
+                return CalleeKind.Unsupported("iterator() of a Sequence (an iterator read by hand would have to be stopped, and nobody would do that: use `for`, `zip` or `toList()`, or a class with `hasNext()` and `next()`)")
+            return CalleeKind.Unsupported(noMapping(parent, callee))
         }
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory
         val property = callee.correspondingPropertySymbol?.owner
@@ -114,10 +114,17 @@ object Builtins {
         }
         // P-198c: a function of a library header has no body here, its Go is the library's own
         if (parent is IrFile && callee.body == null && !callee.isFakeOverride && !HeaderDeclarations.isHeaderFile(parent)) {
-            return CalleeKind.NoMapping("call of ${callee.kotlinFqName}: a function without a body needs a `@GoIntrinsic(\"...\")` Go mapping")
+            return CalleeKind.NoMapping("call of `${callee.name.asString()}`: a function without a body needs a `@GoIntrinsic(\"...\")` Go mapping")
         }
         if (packageLevel && !callee.isFakeOverride) return CalleeKind.UserFunction
-        return CalleeKind.Unsupported("call to $name")
+        return CalleeKind.Unsupported("call of `$name`")
+    }
+
+    /** "`IntRange.iterator()` has no Go mapping": the member as a program writes it. */
+    private fun noMapping(owner: IrClass, callee: IrSimpleFunction): String {
+        val property = callee.correspondingPropertySymbol?.owner
+        val member = property?.name?.asString() ?: "${callee.name.asString()}()"
+        return "`${owner.name.asString()}.$member` has no Go mapping"
     }
 
     private val ARRAY_CLASSES: Set<String> = linkedSetOf(

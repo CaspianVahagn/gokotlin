@@ -150,10 +150,10 @@ class TestLowering : GoktLowering {
         if (tParam != null) {
             val fqName = tParam.type.classFqName
             val goTest = if (fqName == TESTING_B || fqName == TESTING_F) "; benchmarks and fuzz tests are not supported" else ""
-            if (!isTestingT(tParam.type)) return bad("$label: the parameter ${tParam.name} has type ${tParam.type.render()} ($shape$goTest)", tParam.startOffset)
+            if (!isTestingT(tParam.type)) return bad("$label: the parameter ${tParam.name} has type ${gokotlin.backend.TypeMapper.typeText(tParam.type)} ($shape$goTest)", tParam.startOffset)
             if (tParam.defaultValue != null) return bad("$label: the parameter ${tParam.name} has a default value (the Go test passes its `*testing.T`)", tParam.startOffset)
         }
-        if (test.isSuspend) return bad("$label is `suspend` (write `= runBlocking { ... }`, ADR-0029 has no virtual time for `runTest`)")
+        if (test.isSuspend) return bad("$label is `suspend` (write `= runBlocking { ... }`, there is no virtual time for `runTest`)")
         for (h in hooks.before + hooks.after) if (h.parameters.any { it.kind == IrParameterKind.Regular } || h.isSuspend) return bad("the `@BeforeTest` / `@AfterTest` function ${h.name} must take no parameters (a hook gets no `t`) and not be `suspend`")
         val ignored = (test.resolveFakeOverride() ?: test).hasAnnotation(IGNORE) || owner?.hasAnnotation(IGNORE) == true
         var ctor: IrConstructor? = null

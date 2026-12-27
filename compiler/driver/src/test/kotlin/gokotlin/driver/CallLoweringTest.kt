@@ -44,7 +44,7 @@ class CallLoweringTest {
     fun `an unsupported call is a diagnostic with a position, the statement is not dropped`(@TempDir dir: Path) {
         val r = compile(dir, "fun main() {\n    intArrayOf(1).equals(intArrayOf(2))\n}\n")
         assertEquals(1, r.exitCode)
-        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:2:") && "error: unsupported: call to kotlin.IntArray.equals" in it }, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:2:") && "error: unsupported: `IntArray.equals()` has no Go mapping" in it }, r.diagnostics.toString())
         assertFalse(Files.exists(dir.resolve("out/t.go")))
     }
 
