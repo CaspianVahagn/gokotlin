@@ -9,6 +9,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-772 (**silently wrong**): `plus` of the entries of a map (also of a `LinkedHashMap`) gave a list, so an entry that both sides have was there twice and the result was not equal to the entries. `plus`, `minus`, `union`, `intersect`, `subtract`, `plusElement`, `minusElement` and `distinct` of `m.entries` give the set that Kotlin gives (`EntrySet`); `union`, `intersect` and `subtract` were diagnostics.
 - P-776: `chunked(n) { }` and `windowed(..) { }` whose transform does not read the window copy nothing (`go vet` rejected the unused `slices.Clone`).
 - P-776: a cast to a supertype that is known at compile time (`listOf(1) as Iterable<Int>`, `as? Collection<Int>`, `as Iterator<Int>`, `as Comparator<Int>`) was a diagnostic; it is the conversion of a variable of that type.
+- P-779: a range written as the operand of such a cast (`(1..3) as Iterable<Int>`, `as?`, `as IntProgression`) is the range that a `val` of that type gets (was refused). A range cast to `Any` or `ClosedRange<Int>` names what to write instead.
 
 ### Changed
 

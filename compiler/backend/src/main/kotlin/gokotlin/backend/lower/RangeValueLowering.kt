@@ -6,6 +6,8 @@ import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
@@ -39,6 +41,7 @@ import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.isSubtypeOf
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -130,10 +133,6 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             "kotlin.ranges.CharRange", "kotlin.ranges.CharProgression", "kotlin.ranges.UIntRange", "kotlin.ranges.UIntProgression",
             "kotlin.ranges.ULongRange", "kotlin.ranges.ULongProgression",
         )
-        val VALUE_CLASSES = setOf(
-            "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression", "kotlin.ranges.LongRange", "kotlin.ranges.LongProgression",
-            "kotlin.ranges.CharRange", "kotlin.ranges.CharProgression",
-        )
         val FIXED_SIZE = setOf(
             "kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray",
             "kotlin.FloatArray", "kotlin.DoubleArray",
@@ -180,22 +179,6 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
         fun isPrint(call: IrCall): Boolean {
             val f = call.symbol.owner
             return call.arguments.size == 1 && f.name.asString().let { it == "println" || it == "print" } && (f.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.io"
-        }
-
-        /** True for a range expression of a shape [RangeShapes] reads (its step not checked yet), of an `Int`, `Long` or `Char` range. */
-        fun isRangeShape(e: IrExpression, shapes: RangeShapes): Boolean {
-            if (e.type.fq() !in VALUE_CLASSES) return false
-            if (simpleRange(e) != null) return true
-            val call = e as? IrCall ?: return false
-            val args = call.arguments
-            return when {
-                call.symbol.owner.name.asString() == "<get-indices>" ->
-                    (call.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString()?.let { it == "kotlin" || it.startsWith("kotlin.") } == true && shapes.indicesOf(call) != null
-                isRangesFunction(e, "downTo") -> args.size == 2
-                isRangesFunction(e, "step") -> args.size == 2 && args[0]?.let { isRangeShape(it, shapes) } == true
-                isRangesFunction(e, "reversed") -> args.size == 1 && args[0]?.let { isRangeShape(it, shapes) } == true
-                else -> false
-            }
         }
     }
 
@@ -613,6 +596,68 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             val col = if (at.startOffset >= 0) fe.getColumnNumber(at.startOffset) + 1 else 0
             ctx.diagnostics.report(GoktDiagnostic(fe.name, line, col, "unsupported: $message"))
         }
+    }
+}
+
+private val VALUE_CLASSES = setOf(
+    "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression", "kotlin.ranges.LongRange", "kotlin.ranges.LongProgression",
+    "kotlin.ranges.CharRange", "kotlin.ranges.CharProgression",
+)
+
+/** True for a range expression of a shape [RangeShapes] reads (its step not checked yet), of an `Int`, `Long` or `Char` range. */
+private fun isRangeShape(e: IrExpression, shapes: RangeShapes): Boolean {
+    if (e.type.fq() !in VALUE_CLASSES) return false
+    if (simpleRange(e) != null) return true
+    val call = e as? IrCall ?: return false
+    val args = call.arguments
+    return when {
+        call.symbol.owner.name.asString() == "<get-indices>" ->
+            (call.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString()?.let { it == "kotlin" || it.startsWith("kotlin.") } == true && shapes.indicesOf(call) != null
+        isRangesFunction(e, "downTo") -> args.size == 2
+        isRangesFunction(e, "step") -> args.size == 2 && args[0]?.let { isRangeShape(it, shapes) } == true
+        isRangesFunction(e, "reversed") -> args.size == 1 && args[0]?.let { isRangeShape(it, shapes) } == true
+        else -> false
+    }
+}
+
+/**
+ * P-779: `(a..b) as Iterable<Int>` (also `as?`, `as Iterable<Int>?`, `as IntProgression`) always succeeds, and the range written as its operand is what a
+ * `val r: Iterable<Int> = a..b` or the read of it gets: the cast is left out, so the passes that read a range apart see the range itself. A range cast to
+ * any other type (`Any`, `ClosedRange<Int>`) would be a Go value, which a range never is: reported here, with what can be written instead. Runs before
+ * [NullableRangeLowering], whose safe calls may have such a cast as their receiver.
+ */
+class RangeCastLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        val typeSystem = IrTypeSystemContextImpl(ctx.irBuiltIns)
+        for (file in module.files) {
+            if (!UserCode.isUser(file)) continue
+            val shapes = RangeShapes(ctx, "") { _, _ -> }
+            file.transformChildrenVoid(object : IrElementTransformerVoid() {
+                override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
+                    expression.transformChildrenVoid(this)
+                    if (expression.operator != IrTypeOperator.CAST && expression.operator != IrTypeOperator.SAFE_CAST) return expression
+                    val range = expression.argument
+                    if (!isRangeShape(range, shapes)) return expression
+                    val target = expression.typeOperand.makeNotNull()
+                    if (target.fq() in CAST_TARGETS && range.type.isSubtypeOf(target, typeSystem)) return range
+                    val fe = file.fileEntry
+                    val at = expression.startOffset
+                    ctx.diagnostics.report(
+                        GoktDiagnostic(
+                            fe.name, if (at >= 0) fe.getLineNumber(at) + 1 else 0, if (at >= 0) fe.getColumnNumber(at) + 1 else 0,
+                            "unsupported: a range cast to `${TypeMapper.typeText(target)}`: a range is no Go value. Leave the cast out and read the range " +
+                                "(`(a..b).first`, `(a..b).last`, `x in a..b`), or make a value of it: `(a..b).toList()`, `(a..b).toString()`",
+                        ),
+                    )
+                    return expression
+                }
+            })
+        }
+    }
+
+    private companion object {
+        /** The supertypes of a range (and the range class itself) that a range written as their value can have. */
+        val CAST_TARGETS = VALUE_CLASSES + "kotlin.collections.Iterable"
     }
 }
 

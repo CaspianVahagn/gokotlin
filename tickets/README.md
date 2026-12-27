@@ -833,7 +833,8 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-772 | **Silently wrong.** `m.entries + n.entries` is a list: an entry that both have is there twice (found by P-767; 0.21.0-alpha) | P-767 | scout |
 | [ ] | P-775 | A type parameter bounded by a collection (`T : List<Int>`, `C : Collection<T>`): Go that does not type-check (found by P-767; 0.21.0-alpha) | — | scout |
 | [x] | P-776 | `chunked(2) { 5 }` leaves an unused `slices.Clone` (vet); `xs as Iterable<Int>` of a `List<Int>` is refused (found by P-768; 0.21.0-alpha) | — | scout |
-| [ ] | P-779 | `(1..3) as Iterable<Int>` is refused: a range written as the operand of a cast (found by P-776; 0.21.0-alpha) | P-776 | scout |
+| [x] | P-779 | `(1..3) as Iterable<Int>` is refused: a range written as the operand of a cast (found by P-776; 0.21.0-alpha) | P-776 | scout |
+| [ ] | P-780 | A range in a `val r: Iterable<Int>` (or cast to it) refuses `for (i in r)`, `"$r"`, `r == r`, `r.withIndex()` and every read of a nullable one (found by P-779; 0.21.0-alpha) | P-779 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
