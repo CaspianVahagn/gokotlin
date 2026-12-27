@@ -1,0 +1,493 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktDiagnostic
+import gokotlin.backend.ProgramGenerics
+import gokotlin.backend.ProgramGenerics.argument
+import gokotlin.backend.ProgramGenerics.differ
+import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.FuncTypes
+import gokotlin.backend.codegen.GoStub
+import gokotlin.backend.codegen.supertypeAs
+import org.jetbrains.kotlin.descriptors.Modality
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
+import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrLocalDelegatedProperty
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrProperty
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.impl.IrSimpleTypeImpl
+import org.jetbrains.kotlin.ir.types.impl.makeTypeProjection
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.util.defaultType
+import org.jetbrains.kotlin.ir.util.isSubtypeOf
+import org.jetbrains.kotlin.ir.util.parentAsClass
+import org.jetbrains.kotlin.ir.util.substitute
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.types.Variance
+
+/**
+ * P-781: Kotlin infers `Box(Sq(2))` as a `Box<Sq>` also where a `Box<Shape>` is expected, and its `class Box<out T>` makes the one a subtype of the other. Go's generic types
+ * have no variance, so the object is made as what the place expects:
+ *
+ *     val b: Box<Shape> = Box(Sq(2))     ->  Box<Shape>(Sq(2))
+ *
+ * The JVM erases type arguments, so nobody can tell the two apart. The places are the ones that give a value a type of their own (an argument, a variable, a property, a result, a
+ * default value, a branch), the makers the constructors and generic functions whose type parameters decide the type of the result ([plan]), through the branches of an `if` / `when` / `try`,
+ * the last expression of a block, the body of a lambda and the conversion of a lambda to a `fun interface`. A value that exists already keeps its type: IrToGo reports it.
+ *
+ * So every value of the static type `Box<Shape>` is a Go `*Box[Shape]`. Kotlin narrows a variable after an assignment (`b = Box(Circle(1))` makes `b` a `Box<Circle>`): that smart cast
+ * has the type arguments of the variable, and what is read from it has the smart cast (`(b.v as Circle)`), [SmartCasts].
+ *
+ * It runs before the inliners, so that their copies have the types.
+ */
+class WiderClassArguments : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) = TypeMapper.withIdentityNames {
+        val calls = Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))
+        val smartCasts = SmartCasts(calls)
+        val places = Places(calls)
+        for (file in module.files) {
+            file.transformChildrenVoid(smartCasts)
+            reportSmartCasts(file, smartCasts.left, ctx)
+            file.acceptVoid(places)
+        }
+    }
+
+    /** Reports the smart casts to other type arguments that [SmartCasts] left in place ([left]): Go has no value for them. */
+    private fun reportSmartCasts(file: IrFile, left: Set<IrExpression>, ctx: GoktContext) = file.acceptChildrenVoid(object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+        override fun visitTypeOperator(expression: IrTypeOperatorCall) {
+            super.visitTypeOperator(expression)
+            val from = expression.argument.type
+            if (expression !in left) return
+            val fe = file.fileEntry
+            ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(expression.startOffset) + 1, fe.getColumnNumber(expression.startOffset) + 1, "unsupported: " + smartCastProblem(from, expression.typeOperand)))
+        }
+    })
+
+    companion object {
+        /** The diagnostic of the smart cast of a [from] to the narrower [to] that an assignment gives a variable. */
+        fun smartCastProblem(from: IrType, to: IrType): String {
+            val (wide, narrow) = TypeMapper.typeText(from) to TypeMapper.typeText(to)
+            return "the smart cast of a variable of the type $wide to $narrow after an assignment (Go has no variance: what is in it has the type $wide; " +
+                "read what needs the type $narrow from a `val` of its own, or give the variable to a function with a parameter of the type `$wide`)"
+        }
+    }
+
+    /** What the calls of generic declarations say about their type arguments. */
+    private class Calls(private val typeSystem: IrTypeSystemContextImpl) {
+        /** The type parameters that [call] has arguments for, in the order of its `typeArguments`. */
+        fun parameters(call: IrFunctionAccessExpression): List<IrTypeParameter> {
+            val f = call.symbol.owner
+            return if (f is IrConstructor) f.parentAsClass.typeParameters + f.typeParameters else f.typeParameters
+        }
+
+        /** The type arguments of [call], those of the class of its receiver included; null when one is not known. */
+        fun substitution(call: IrFunctionAccessExpression): Map<IrTypeParameterSymbol, IrType>? {
+            val f = call.symbol.owner
+            val map = LinkedHashMap<IrTypeParameterSymbol, IrType>()
+            val cls = f.parent as? IrClass
+            if (f !is IrConstructor && cls != null && cls.typeParameters.isNotEmpty()) {
+                val receiver = call.dispatchReceiver?.type?.let { supertypeAs(it.makeNotNull(), cls) } ?: return null
+                cls.typeParameters.forEachIndexed { i, p -> map[p.symbol] = argument(receiver, i) ?: return null }
+            }
+            parameters(call).forEachIndexed { i, p -> map[p.symbol] = call.typeArguments.getOrNull(i) ?: return null }
+            return map
+        }
+
+        fun result(f: IrFunction): IrType = if (f is IrConstructor) f.parentAsClass.defaultType else f.returnType
+
+        /**
+         * What the type parameters in [declared] have to be for it to be the type [wide], added to [found]; false when one of them would have to be two types. A part of [wide] that is a star
+         * projection, or a type that [declared] is no subtype of, decides nothing.
+         */
+        fun unify(declared: IrType, wide: IrType, parameters: Set<IrTypeParameterSymbol>, found: MutableMap<IrTypeParameterSymbol, IrType>): Boolean {
+            val p = declared.classifierOrNull
+            if (p is IrTypeParameterSymbol) {
+                if (p !in parameters) return true
+                // the `T?` of `Int?` is `T = Int`
+                val type = if (declared.isMarkedNullable() && wide.isMarkedNullable()) wide.makeNotNull() else wide
+                val known = found.put(p, type) ?: return true
+                return !ProgramGenerics.argumentsDiffer(known, type)
+            }
+            val target = (wide as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return true
+            if (wide.arguments.isEmpty() || TypeMapper.isErased(wide)) return true
+            val own = supertypeAs(declared.makeNotNull(), target) ?: return true
+            return wide.arguments.indices.all { i -> unify(argument(own, i) ?: return@all true, argument(wide, i) ?: return@all true, parameters, found) }
+        }
+
+        /**
+         * The type arguments that make the result of [call] a [wide], by type parameter; null when it cannot be made as one. The callee has to have type parameters that say it, which it does
+         * not look at itself (`reified`), and to take the arguments of the call as they are with the new ones: `boxOf(mutableListOf(Sq(1)))` of a `fun <T> boxOf(xs: MutableList<T>)` does not.
+         */
+        fun plan(call: IrExpression, wide: IrType): Map<IrTypeParameterSymbol, IrType>? {
+            if (call !is IrCall && call !is IrConstructorCall) return null
+            val f = call.symbol.owner
+            if (GoStub.ofFunction(f) != null || (f.parent as? IrClass)?.let { GoStub.isStubClass(it) || it.isInner } == true) return null
+            val parameters = parameters(call)
+            val all = if (parameters.isEmpty()) return null else substitution(call) ?: return null
+            val declared = result(f)
+            val found = LinkedHashMap<IrTypeParameterSymbol, IrType>()
+            if (!unify(declared, wide, parameters.map { it.symbol }.toSet(), found)) return null
+            // a call that cannot be null stays one: `T = Box<Shape>` where a `Box<Shape>?` is expected
+            (declared.classifierOrNull as? IrTypeParameterSymbol)?.let { p -> found[p]?.let { if (all[p]?.isMarkedNullable() == false) found[p] = it.makeNotNull() } }
+            found.entries.removeAll { (p, t) -> !ProgramGenerics.argumentsDiffer(all.getValue(p), t) }
+            return found.takeIf { it.isNotEmpty() && admits(call, all, it) }
+        }
+
+        /** True when [call] can have the type arguments [new] instead of its own ones ([old], all that its types can name). */
+        fun admits(call: IrFunctionAccessExpression, old: Map<IrTypeParameterSymbol, IrType>, new: Map<IrTypeParameterSymbol, IrType>): Boolean {
+            val f = call.symbol.owner
+            val all = old + new
+            for ((p, t) in new) {
+                if (p.owner.isReified) return false
+                if (p.owner.superTypes.any { !t.isSubtypeOf(it.substitute(all), typeSystem) }) return false
+            }
+            val library = isLibrary(f)
+            return f.parameters.withIndex().all { (i, p) ->
+                val a = call.arguments.getOrNull(i) ?: return@all true
+                if (a is IrVararg) {
+                    val element = p.varargElementType?.substitute(all) ?: return@all false
+                    return@all a.elements.all { e -> if (e is IrExpression) e.type.isSubtypeOf(element, typeSystem) else e is IrSpreadElement && e.expression.type.isSubtypeOf(p.type.substitute(all), typeSystem) }
+                }
+                val type = p.type.substitute(all)
+                a.type.isSubtypeOf(type, typeSystem) &&
+                    // `xs.first()` of a list that exists: its result is not made by the call, so the place says what does not fit
+                    !(library && p.kind != IrParameterKind.Regular && differ(a.type, type) && !made(a, type))
+            }
+        }
+
+        /** True when the arguments of [call] are what its parameters take with its type arguments and those of its receiver. */
+        fun fits(call: IrFunctionAccessExpression): Boolean {
+            val all = substitution(call) ?: return false
+            return call.symbol.owner.parameters.withIndex().all { (i, p) ->
+                val a = call.arguments.getOrNull(i)
+                a == null || a is IrVararg || p.kind == IrParameterKind.DispatchReceiver || a.type.isSubtypeOf(p.type.substitute(all), typeSystem)
+            }
+        }
+
+        /** True when [e] is a value that is made where it stands, as a [wide]. */
+        private fun made(e: IrExpression, wide: IrType): Boolean = !differ(e.type, wide) || plan(e, wide) != null
+
+        private fun isLibrary(f: IrFunction): Boolean {
+            var d: Any? = f
+            while (d is org.jetbrains.kotlin.ir.declarations.IrDeclaration) d = d.parent
+            return d !is IrFile || !UserCode.isUser(d)
+        }
+
+        /** Gives [call] the type arguments [new]: its type, and those of its `vararg` arguments, follow. */
+        fun apply(call: IrFunctionAccessExpression, new: Map<IrTypeParameterSymbol, IrType>) {
+            parameters(call).forEachIndexed { i, p -> new[p.symbol]?.let { call.typeArguments[i] = it } }
+            val all = substitution(call) ?: return
+            val f = call.symbol.owner
+            call.type = result(f).substitute(all)
+            f.parameters.forEachIndexed { i, p ->
+                val a = call.arguments.getOrNull(i) ?: return@forEachIndexed
+                if (a is IrVararg) {
+                    p.varargElementType?.let { a.varargElementType = it.substitute(all) }
+                    a.type = p.type.substitute(all)
+                }
+                // the `null` of a `T` that is a type parameter of the caller is the zero value of it, which the type of the constant says
+                val type = p.type.substitute(all)
+                if (a is IrConst && a.value == null && type.classifierOrNull is IrTypeParameterSymbol) a.type = type
+            }
+        }
+    }
+
+    /** The places that expect a type. */
+    private class Places(private val calls: Calls) : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+
+        override fun visitVariable(declaration: IrVariable) {
+            declaration.initializer?.let { expect(it, declaration.type) }
+            super.visitVariable(declaration)
+        }
+
+        override fun visitValueParameter(declaration: IrValueParameter) {
+            declaration.defaultValue?.let { expect(it.expression, declaration.type) }
+            super.visitValueParameter(declaration)
+        }
+
+        override fun visitField(declaration: IrField) {
+            declaration.initializer?.let { expect(it.expression, declaration.type) }
+            super.visitField(declaration)
+        }
+
+        /** `val b: Box<Shape> by lazy { Box(Sq(2)) }`: the delegate is inferred from the block, and the property has the type. */
+        override fun visitProperty(declaration: IrProperty) {
+            val field = declaration.backingField
+            val getter = declaration.getter
+            if (declaration.isDelegated && field != null && getter != null) lazyDelegate(field.type, getter.returnType)?.let { type ->
+                field.type = type
+                getter.acceptVoid(object : IrVisitorVoid() {
+                    override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+                    override fun visitGetField(expression: IrGetField) {
+                        super.visitGetField(expression)
+                        if (expression.symbol == field.symbol) expression.type = type
+                    }
+                })
+            }
+            super.visitProperty(declaration)
+        }
+
+        override fun visitLocalDelegatedProperty(declaration: IrLocalDelegatedProperty) {
+            val delegate = declaration.delegate
+            if (delegate != null) lazyDelegate(delegate.type, declaration.type)?.let { type ->
+                delegate.type = type
+                declaration.getter.acceptVoid(object : IrVisitorVoid() {
+                    override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+                    override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == delegate.symbol) expression.type = type }
+                })
+            }
+            super.visitLocalDelegatedProperty(declaration)
+        }
+
+        /** The type of the `lazy` delegate of the type [delegate] for a property of the type [property], or null when it has it. */
+        private fun lazyDelegate(delegate: IrType, property: IrType): IrType? {
+            if (!TypeMapper.isLazy(delegate) || !differ(argument(delegate, 0) ?: return null, property)) return null
+            return delegate.classOrNull?.typeWith(property)
+        }
+
+        override fun visitReturn(expression: IrReturn) {
+            (expression.returnTargetSymbol.owner as? IrFunction)?.let { expect(expression.value, it.returnType) }
+            super.visitReturn(expression)
+        }
+
+        override fun visitSetValue(expression: IrSetValue) {
+            expect(expression.value, expression.symbol.owner.type)
+            super.visitSetValue(expression)
+        }
+
+        override fun visitSetField(expression: IrSetField) {
+            expect(expression.value, expression.symbol.owner.type)
+            super.visitSetField(expression)
+        }
+
+        override fun visitWhen(expression: IrWhen) {
+            for (b in expression.branches) expect(b.result, expression.type)
+            super.visitWhen(expression)
+        }
+
+        override fun visitTry(aTry: IrTry) {
+            expect(aTry.tryResult, aTry.type)
+            for (c in aTry.catches) expect(c.result, aTry.type)
+            super.visitTry(aTry)
+        }
+
+        override fun visitContainerExpression(expression: IrContainerExpression) {
+            (expression.statements.lastOrNull() as? IrExpression)?.let { expect(it, expression.type) }
+            super.visitContainerExpression(expression)
+        }
+
+        override fun visitTypeOperator(expression: IrTypeOperatorCall) {
+            // `Box(Sq(2)) as Box<Shape>`
+            if (expression.operator == IrTypeOperator.CAST || expression.operator == IrTypeOperator.SAFE_CAST) expect(expression.argument, expression.typeOperand)
+            super.visitTypeOperator(expression)
+        }
+
+        override fun visitFunctionAccess(expression: IrFunctionAccessExpression) {
+            consumer(expression)
+            val f = expression.symbol.owner
+            val map = calls.substitution(expression)
+            f.parameters.forEachIndexed { i, p ->
+                val a = expression.arguments.getOrNull(i) ?: return@forEachIndexed
+                if (map == null && p.type.let { it.classifierOrNull is IrTypeParameterSymbol || (it as? IrSimpleType)?.arguments?.isNotEmpty() == true }) return@forEachIndexed
+                val type = if (map == null) p.type else p.type.substitute(map)
+                if (a is IrVararg) a.elements.forEach { e -> if (e is IrExpression) expect(e, a.varargElementType) else if (e is IrSpreadElement) expect(e.expression, type) } else expect(a, type)
+            }
+            super.visitFunctionAccess(expression)
+        }
+
+        /**
+         * `boxes += Box(Sq(2))` of a `MutableList<Box<Shape>>`: the receiver is a `MutableCollection<in T>`, for which Kotlin infers `T = Box<Sq>`. The value goes into the collection, so
+         * `T` is what the collection holds.
+         */
+        private fun consumer(call: IrFunctionAccessExpression) {
+            val f = call.symbol.owner
+            if (f.typeParameters.isEmpty()) return
+            val at = f.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
+            val declared = f.parameters.getOrNull(at)?.type as? IrSimpleType ?: return
+            if (declared.arguments.none { (it as? IrTypeProjection)?.variance == Variance.IN_VARIANCE }) return
+            val c = declared.classOrNull?.takeIf { it.isBound }?.owner ?: return
+            val receiver = call.arguments[at]?.type?.let { supertypeAs(it.makeNotNull(), c) } as? IrSimpleType ?: return
+            val old = calls.substitution(call) ?: return
+            val new = LinkedHashMap<IrTypeParameterSymbol, IrType>()
+            for ((i, a) in declared.arguments.withIndex()) {
+                val p = (a as? IrTypeProjection)?.takeIf { it.variance == Variance.IN_VARIANCE }?.type?.classifierOrNull as? IrTypeParameterSymbol ?: continue
+                val held = argument(receiver, i) ?: continue
+                if (differ(old[p] ?: continue, held)) new[p] = held
+            }
+            if (new.isNotEmpty() && calls.admits(call, old, new)) calls.apply(call, new)
+        }
+
+        /** [e] goes where a value of [type] is expected. */
+        private fun expect(e: IrExpression, type: IrType) {
+            if ((type as? IrSimpleType)?.arguments.isNullOrEmpty() || !differ(e.type, type)) return
+            when (e) {
+                is IrFunctionAccessExpression -> calls.plan(e, type)?.let { calls.apply(e, it) }
+                // the branches and the last expression are visited next, with the type set here
+                is IrWhen -> e.type = nullableAs(type, e.type)
+                is IrTry -> e.type = nullableAs(type, e.type)
+                is IrContainerExpression -> e.type = nullableAs(type, e.type)
+                is IrFunctionExpression -> lambda(e, type)
+                is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.SAM_CONVERSION) samConversion(e, type)
+                else -> {}
+            }
+        }
+
+        private fun nullableAs(type: IrType, own: IrType): IrType = if (own.isMarkedNullable()) type else type.makeNotNull()
+
+        /** The lambda [e] where the function type [type] is expected: its body gives the result that [type] has. */
+        private fun lambda(e: IrFunctionExpression, type: IrType) {
+            val own = e.type as? IrSimpleType ?: return
+            if (!FuncTypes.isFunctionType(type) || !FuncTypes.isFunctionType(own)) return
+            val last = own.arguments.lastIndex
+            if ((type as IrSimpleType).arguments.size != own.arguments.size) return
+            val wide = argument(type, last) ?: return
+            if (!differ(e.function.returnType, wide)) return
+            val result = nullableAs(wide, e.function.returnType)
+            e.function.returnType = result
+            e.type = IrSimpleTypeImpl(own.classifier, own.nullability, own.arguments.mapIndexed { i, a -> if (i == last) makeTypeProjection(result, Variance.INVARIANT) else a }, own.annotations)
+        }
+
+        /** `Src { Sq(3) }`, the conversion of a function to the `fun interface` of [type]. */
+        private fun samConversion(e: IrTypeOperatorCall, type: IrType) {
+            val c = ProgramGenerics.instantiated(type) ?: return
+            if (e.typeOperand.classOrNull != c.symbol) return
+            e.typeOperand = type.makeNotNull()
+            e.type = nullableAs(type, e.type)
+            val method = c.declarations.filterIsInstance<IrSimpleFunction>().singleOrNull { it.modality == Modality.ABSTRACT } ?: return
+            val f = e.argument as? IrFunctionExpression ?: return
+            val own = f.type as? IrSimpleType ?: return
+            if (own.arguments.isEmpty()) return
+            val result = method.returnType.substitute(c.typeParameters.mapIndexed { i, p -> p.symbol to (argument(type, i) ?: return) }.toMap())
+            lambda(f, IrSimpleTypeImpl(own.classifier, own.nullability, own.arguments.mapIndexed { i, a -> if (i == own.arguments.lastIndex) makeTypeProjection(result, Variance.INVARIANT) else a }, own.annotations))
+        }
+    }
+
+    /**
+     * The smart cast of a `Box<Shape>` to a `Box<Circle>`, or of a `Res<Shape>` to an `Ok<Circle>`, that Kotlin makes after an assignment: the object has the type argument `Shape` in Go. The
+     * cast is one to `Box<Shape>` (`Ok<Shape>`), the calls that take it are made for that type, and the result that is a `T` has the smart cast.
+     */
+    private class SmartCasts(private val calls: Calls) : IrElementTransformerVoid() {
+        /** The expressions that have other type arguments than Kotlin gave them, with the type that it gave. */
+        private val changed = java.util.IdentityHashMap<IrExpression, IrType>() // lookups only
+
+        /** The smart casts that stay because what takes the value does not take it with its own type arguments. */
+        val left: MutableSet<IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap()) // lookups only
+
+        /** The calls that give a list, map or function of a changed value (`b.items`), which keeps its smart cast, with the type that the call has without the cast. */
+        private val containers = java.util.IdentityHashMap<IrExpression, IrType>() // lookups only
+
+        override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
+            super.visitTypeOperator(expression)
+            if (expression.operator != IrTypeOperator.IMPLICIT_CAST) return expression
+            val from = expression.argument.type
+            val declared = ProgramGenerics.instantiated(from) ?: return expression
+            val narrow = expression.typeOperand
+            val c = ProgramGenerics.instantiated(narrow) ?: return expression
+            val differing = ProgramGenerics.differingArguments(narrow, from).ifEmpty { return expression }
+            // the type parameters of the narrower class that are the arguments of the declared one
+            val own = supertypeAs(c.defaultType, declared) ?: return expression
+            val arguments = c.typeParameters.mapIndexedTo(ArrayList()) { i, _ -> argument(narrow, i) ?: return expression }
+            for (i in differing) {
+                val p = c.typeParameters.indexOfFirst { it.symbol == argument(own, i)?.classifierOrNull }
+                if (p >= 0) arguments[p] = argument(from, i) ?: return expression
+            }
+            val type = c.typeWith(arguments).let { if (narrow.isMarkedNullable()) it.makeNullable() else it }
+            expression.typeOperand = type
+            expression.type = type
+            val result = if (c === declared && from.isMarkedNullable() == type.isMarkedNullable()) expression.argument else expression
+            changed[result] = narrow
+            return result
+        }
+
+        /**
+         * A call that takes a changed value has the type arguments that follow from it, and its result the smart cast. Where the call does not take the value (a lambda for a `Circle`, a `reified`
+         * type parameter), the value keeps the smart cast, which IrToGo reports. So does a list, map or function in the result (`b.items`), but as the receiver of a member that gives none (`b.items.size`).
+         */
+        override fun visitFunctionAccess(expression: IrFunctionAccessExpression): IrExpression {
+            super.visitFunctionAccess(expression)
+            val f = expression.symbol.owner
+            val receiver = expression.dispatchReceiver
+            val wide = containers[receiver]
+            if (receiver is IrCall && wide != null && f.typeParameters.isEmpty()) {
+                val narrow = expression.type
+                val given = receiver.type
+                receiver.type = wide
+                val type = calls.substitution(expression)?.let { f.returnType.substitute(it) }
+                if (type != null && calls.fits(expression) && (!ProgramGenerics.argumentsDiffer(type, narrow) || f.returnType.classifierOrNull is IrTypeParameterSymbol && !differ(narrow, type))) {
+                    receiver.dispatchReceiver = (receiver.dispatchReceiver as IrTypeOperatorCall).argument
+                    return typed(expression, type, narrow)
+                }
+                receiver.type = given
+            }
+            if (expression.arguments.none { it in changed }) return expression
+            val narrow = expression.type
+            val old = calls.substitution(expression) ?: return kept(expression)
+            val own = f.typeParameters.map { it.symbol }.toSet()
+            val found = LinkedHashMap<IrTypeParameterSymbol, IrType>()
+            for ((i, p) in f.parameters.withIndex()) {
+                val a = expression.arguments.getOrNull(i) ?: continue
+                if (a !in changed || p.kind == IrParameterKind.DispatchReceiver) continue
+                // an `Ok<Shape>` for a `Res<T>`: as the `Res<Shape>` it is
+                val given = p.type.classOrNull?.takeIf { it.isBound }?.owner?.let { supertypeAs(a.type.makeNotNull(), it) } ?: a.type
+                if (!calls.unify(p.type, given, own, found)) return kept(expression)
+            }
+            found.entries.removeAll { (p, t) -> !ProgramGenerics.argumentsDiffer(old.getValue(p), t) }
+            if (found.isNotEmpty()) if (calls.admits(expression, old, found)) calls.apply(expression, found) else return kept(expression)
+            if (!calls.fits(expression)) return kept(expression)
+            if (f is IrConstructor) return expression
+            val type = f.returnType.substitute(calls.substitution(expression) ?: return expression)
+            if (ProgramGenerics.argumentsDiffer(type, narrow) && ProgramGenerics.instantiated(type) == null && (f.returnType.classifierOrNull !is IrTypeParameterSymbol || differ(narrow, type))) {
+                if (found.isNotEmpty()) calls.apply(expression, old.filterKeys { it in found })
+                val alone = expression.arguments.withIndex().all { (i, a) -> a !in changed || f.parameters[i].kind == IrParameterKind.DispatchReceiver }
+                kept(expression)
+                expression.type = narrow
+                if (alone && found.isEmpty()) containers[expression] = type
+                return expression
+            }
+            return typed(expression, type, narrow)
+        }
+
+        /** [call] with its new type [type] where Kotlin has a [narrow]. */
+        private fun typed(call: IrFunctionAccessExpression, type: IrType, narrow: IrType): IrExpression {
+            if (!ProgramGenerics.argumentsDiffer(type, narrow)) return call
+            call.type = type
+            return if (ProgramGenerics.instantiated(type) != null) call.also { changed[it] = narrow } else cast(call, narrow)
+        }
+
+        /** [call] with the smart casts of its arguments as Kotlin has them. */
+        private fun kept(call: IrFunctionAccessExpression): IrExpression {
+            for (i in call.arguments.indices) call.arguments[i]?.let { a -> changed[a]?.let { type -> call.arguments[i] = cast(a, type).also { left += it } } }
+            return call
+        }
+
+        private fun cast(e: IrExpression, type: IrType): IrExpression = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, type, IrTypeOperator.IMPLICIT_CAST, type, e)
+    }
+}

@@ -4,6 +4,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-781)
+
+- P-781: an object of a program's `class Box<out T>` made where a wider type argument is expected is made with it: `take(Box(Sq(2)))` with `fun take(b: Box<Shape>)` is `Take(NewBox[Shape](NewSq(2)))`. It was an internal error in every place that takes a value (argument, `val`, result, property, element, branch, lambda, default value), also for `in` parameters, `fun interface` lambdas and generic functions. An object that exists already is a diagnostic with a way out (`Box<Shape>(b.v)`).
+- P-781 (**silently wrong**): with `sealed class Res<out T>` and `class Ok<T>(val v: T) : Res<T>()`, `val r: Res<Shape> = Ok(Sq(2))` held an `*Ok[*Sq]`, so `r is Ok` was false and `when (r)` fell through. It is an `*Ok[Shape]`; an existing `Res<Sq>` given as a `Res<Shape>` is reported where the program tests for `Ok`. A `List<Box<Sq>>` or `Pair<Box<Sq>, Int>` given at the wider type panicked at run time; it is a diagnostic with the copy to write.
+- P-781: the smart cast of a `var b: Box<Shape>` after `b = Box(Sq(3))` works for what is read from it (`b.v.s`, `b.get().s`; was unsupported), and `==` / `===` of a `Box<Sq>` and a `Box<Shape>` compile (was an internal error).
+- **Breaking** (P-781): the unchecked cast `x as Box<Sq>` of a `Box<Shape>`, or `r as Ok<Sq>` of a `Res<Shape>`, is reported; the object has the type argument `Shape` in Go. It worked where the object was made as `Box(Sq(2))`. Cast what is read from it: `x.v as Sq`.
+
 ### Fixed (P-772, P-776)
 
 - P-772 (**silently wrong**): `plus` of the entries of a map (also of a `LinkedHashMap`) gave a list, so an entry that both sides have was there twice and the result was not equal to the entries. `plus`, `minus`, `union`, `intersect`, `subtract`, `plusElement`, `minusElement` and `distinct` of `m.entries` give the set that Kotlin gives (`EntrySet`); `union`, `intersect` and `subtract` were diagnostics.

@@ -79,16 +79,7 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
     }
 
     /** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (`Box<Int>` -> `Source<Int>`), or null. */
-    fun supertypeOf(t: IrType, target: IrClass): IrType? {
-        val st = t as? IrSimpleType ?: return null
-        val c = st.classOrNull?.takeIf { it.isBound }?.owner ?: return null
-        if (c === target) return t
-        val args = st.arguments.map { (it as? IrTypeProjection)?.type }
-        val map = HashMap<IrTypeParameterSymbol, IrType>()
-        for ((i, p) in c.typeParameters.withIndex()) map[p.symbol] = args.getOrNull(i) ?: return null
-        for (s in c.superTypes) supertypeOf(s.substitute(map), target)?.let { return it }
-        return null
-    }
+    fun supertypeOf(t: IrType, target: IrClass): IrType? = supertypeAs(t, target)
 
     /** True when [type] is, or has inside it, the type parameter [p]. */
     fun mentions(type: IrType, p: IrTypeParameter): Boolean {
@@ -103,4 +94,16 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
         if (FuncTypes.isFunctionClass(st.classFqName?.asString()) && mentions(type, p)) return true
         return st.arguments.any { a -> (a as? IrTypeProjection)?.type?.let { mentionsInFunctionType(it, p) } == true }
     }
+}
+
+/** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (`Box<Int>` -> `Source<Int>`), or null. */
+internal fun supertypeAs(t: IrType, target: IrClass): IrType? {
+    val st = t as? IrSimpleType ?: return null
+    val c = st.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+    if (c === target) return t
+    val args = st.arguments.map { (it as? IrTypeProjection)?.type }
+    val map = HashMap<IrTypeParameterSymbol, IrType>()
+    for ((i, p) in c.typeParameters.withIndex()) map[p.symbol] = args.getOrNull(i) ?: return null
+    for (s in c.superTypes) supertypeAs(s.substitute(map), target)?.let { return it }
+    return null
 }

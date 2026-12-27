@@ -1,0 +1,50 @@
+package gokotlin.backend
+
+import gokotlin.backend.codegen.supertypeAs
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.makeNotNull
+
+/**
+ * P-781: the instantiations of a generic class or interface of the program. Kotlin's `Box<out T>` is covariant (`Sink<in T>` contravariant), Go's `*Box[*Sq]` and `*Box[Shape]`
+ * are two types. Every value of the static type `Box<Shape>` is made with that type argument ([gokotlin.backend.lower.WiderClassArguments]); one that exists with another is reported.
+ */
+internal object ProgramGenerics {
+    /** The type argument [i] of [t], or null for a star projection. */
+    fun argument(t: IrType, i: Int): IrType? = ((t as? IrSimpleType)?.arguments?.getOrNull(i) as? IrTypeProjection)?.type
+
+    /** True when the type arguments [a] and [b] have two different Go types. */
+    fun argumentsDiffer(a: IrType, b: IrType): Boolean {
+        val x = TypeMapper.typeArgument(a) ?: return false
+        val y = TypeMapper.typeArgument(b) ?: return false
+        return x != y
+    }
+
+    /** The class of the program that [t] instantiates with type arguments that its Go type has (no star projection, no use-site variance), or null. */
+    fun instantiated(t: IrType): IrClass? = TypeMapper.userClass(t)?.takeIf { it.typeParameters.isNotEmpty() && !TypeMapper.isErased(t) }
+
+    /** The indexes of the type arguments of [to], an instantiated class of the program, whose Go type is another one in [from], a subtype of it. */
+    fun differingArguments(from: IrType, to: IrType): List<Int> {
+        val c = instantiated(to) ?: return emptyList()
+        val own = supertypeAs(from.makeNotNull(), c) ?: return emptyList()
+        if (TypeMapper.isErased(own)) return emptyList()
+        return c.typeParameters.indices.filter { i -> argumentsDiffer(argument(own, i) ?: return@filter false, argument(to, i) ?: return@filter false) }
+    }
+
+    /**
+     * True when a value of the Kotlin type [from] is used as a [to] and a class of the program in it has another type argument there: `Box<Sq>` as `Box<Shape>`, `List<Box<Sq>>` as
+     * `Iterable<Box<Shape>>`, `Ok<Sq>` as `Res<Shape>`. Not for a [to] that is erased (`Box<*>`, `Any`).
+     */
+    fun differ(from: IrType, to: IrType): Boolean {
+        if (from == to || TypeMapper.isTypeParam(from) || TypeMapper.isTypeParam(to)) return false
+        val target = to as? IrSimpleType ?: return false
+        if (target.arguments.isEmpty()) return false
+        if (TypeMapper.userClass(to) != null) return differingArguments(from, to).isNotEmpty()
+        val c = target.classOrNull?.takeIf { it.isBound }?.owner ?: return false
+        val own = supertypeAs(from.makeNotNull(), c) ?: return false
+        return target.arguments.indices.any { i -> differ(argument(own, i) ?: return@any false, argument(to, i) ?: return@any false) }
+    }
+}

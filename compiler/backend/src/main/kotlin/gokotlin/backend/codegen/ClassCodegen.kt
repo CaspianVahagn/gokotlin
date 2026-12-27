@@ -2460,7 +2460,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * knows), or the class is one whose generic members are no package functions (an object, an enum, an interface, an open class; [liftedMember]).
      * P-543: a `private inline fun` whose calls are all inlined has no Go function either, as a top-level one (S2-01): nothing in Go could call it.
      */
-    private fun inlineOnly(c: IrClass, f: IrSimpleFunction): Boolean {
+    fun inlineOnly(c: IrClass, f: IrSimpleFunction): Boolean {
         if (!f.isInline || f.isFakeOverride) return false
         if (f.visibility == DescriptorVisibilities.PRIVATE && f.symbol !in referencedInline) return true
         if (f.typeParameters.isEmpty()) return false

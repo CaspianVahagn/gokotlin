@@ -180,3 +180,10 @@ Not built; each stays a diagnostic (Won't fix list):
 - The other way (a bridge that keeps `Exec()` for direct calls and renames the interface method) is not possible: the name of the interface method is fixed.
 
 A group without a type parameter as a result is unchanged.
+
+## Addendum (2026-12-27, P-781): variance of the program's own generic classes
+
+- **Before.** `Box<Sq>` given as a `Box<Shape>` of a `class Box<out T>` was Go that does not type-check (an internal error), and in a list, a tuple or a sealed hierarchy it could compile and be wrong: a `Res[*Sq]` is a `Res[Shape]` for Go when no method names `T`, but the `*Ok[*Sq]` in it is no `*Ok[Shape]`, so `r is Ok` was false.
+- **Decision.** A value of the static type `Box<Shape>` is a Go `*Box[Shape]`, always. A constructor or generic function call at a place that expects the wider type gets the type arguments of that place, before the inliners run (`WiderClassArguments`). An object that exists with other type arguments is reported with a way out (`WidenedClasses`); it is taken as it is only where Go takes it and no test in the program could tell. For a library, tests in files that are not compiled here count as present.
+- **Smart casts.** The narrower type that Kotlin gives a variable after an assignment has the type arguments of the declared type; what is read from the object has the cast. Where a use needs the narrower type arguments themselves, the smart cast is reported.
+- **Rejected.** A copy of the object at the widening point, as for lists ([ADR-0021](0021-generics-representation-p17.md)): identity (`===`), a `var` and state set in the body would be observed differently. A generated non-generic interface per class (`BoxAny` used for every variance) would let existing objects be used as they are, but changes the Go type of every such parameter; it needs a decision of its own.
