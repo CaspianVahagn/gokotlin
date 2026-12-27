@@ -12,6 +12,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-742 (**silently wrong**): a branch of `when (x)` with `is Comparable<*>`, a generic interface with `*` (`is Source<*>`), an array (`is IntArray` was true for a `List<Int>`) or `is AutoCloseable` (true for any class with a `close()`) was true for values that are none. It is the diagnostic that `x is T` gives now. `when (s)` of a `String`, enum or value class with such a branch was Go that did not compile.
 - P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
 - P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.
 - P-743: the message for a type test or cast that is not supported says in Kotlin's terms what cannot be tested and what to write instead (was `instanceof from ... (...; S3-08)`).

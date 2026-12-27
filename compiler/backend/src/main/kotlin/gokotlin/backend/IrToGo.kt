@@ -3466,6 +3466,8 @@ class IrToGo(
                 isTypedNil(t) -> nilOrAny(g, t)
                 t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer -> Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = g.pos)
                 (TypeMapper.userClass(t) != null || TypeMapper.isIdentityStdlib(t)) && TypeMapper.map(t) is GoType.Pointer -> Conversion(GoType.Any(), g, g.pos)
+                // P-742: `when (s: String) { is Comparable<*> -> }`, an enum or value class subject: Go switches on interfaces only
+                !t.isMarkedNullable() && (TypeMapper.isPrimitive(t) || TypeMapper.isEnum(t) || TypeMapper.userClass(t)?.isValue == true) -> Conversion(GoType.Any(), g, g.pos)
                 else -> g
             }
         }
@@ -3679,8 +3681,8 @@ class IrToGo(
                 // P-352: `is Number` is the case of every Go type a number has (`case int8, int16, int, int64, float32, float64:`); a case of several types binds the
                 // subject's `any`, which is what a `Number` is, so the branch reads the subject as it is (no narrowing)
                 if (c is IrTypeOperatorCall && TypeMapper.isNumber(tested)) { out += TypeMapper.numberGoTypes(); return true }
-                // P-743: a target without a Go type is a test that is not supported, not only a type that is not
-                if (c is IrTypeOperatorCall && TypeMapper.map(tested) == null) { unsupported(c, typeOperatorProblem(c)); return false }
+                // P-743: a target without a Go type is a test that is not supported, not only a type that is not; P-742: so is one whose case would take more than Kotlin's test
+                if (c is IrTypeOperatorCall && (TypeMapper.map(tested) == null || !exactCase(arg.type, tested))) { unsupported(c, typeOperatorProblem(c)); return false }
                 val t = goType(c, tested) ?: return false
                 out += t
                 return true
@@ -3742,6 +3744,18 @@ class IrToGo(
             }
             val used = uses.any { it.used }
             return TypeSwitch(bind = if (used) bind else null, x = x, cases = cases, pos = pos(w))
+        }
+
+        /**
+         * P-742 (ADR-0068): false when `case T:` takes values that Kotlin's `is T` does not, and the static type of the subject does not rule them out: `T` is
+         * Go's `any` without being `Any` (`Comparable<*>`, an erased generic interface), an array (its slice is that of a list too) or `AutoCloseable` / `Closeable`
+         * (Go interfaces that every class with a `close()` satisfies). `ByteArray` is supported (P-235).
+         */
+        private fun exactCase(subject: IrType, t: IrType): Boolean {
+            val fq = TypeMapper.fqName(t) ?: return true
+            val wider = TypeMapper.isGoAny(t) && !TypeMapper.isAny(t) || Builtins.isArrayClass(fq) && !isByteArray(t) || fq == "kotlin.AutoCloseable" || fq == "kotlin.Closeable"
+            // an array subject is a slice, which Go cannot switch on
+            return !wider || !Builtins.isArrayClass(fq) && t.classOrNull?.let { subject.isSubtypeOfClass(it) } == true
         }
 
         private fun IrExpression.isTrueConst(): Boolean = this is IrConst && value == true
@@ -3918,7 +3932,7 @@ class IrToGo(
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isAny(e.typeOperand) && !e.typeOperand.isMarkedNullable() && arg.type.isMarkedNullable() && TypeMapper.isNilable(arg.type) &&
                 !TypeMapper.isBoxed(arg.type) && !TypeMapper.isOpt(arg.type) && !TypeMapper.isTypeParam(arg.type)) return expr(arg)
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand) && !TypeMapper.hasErasedInterface(e.typeOperand)) {
-                unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a use-site variant generic class (`Box<in X>`) is erased to `any`, Go cannot test for it (cast to a concrete instantiation or use `Box<*>`, ADR-0021)"); return null
+                unsupported(e, typeOperatorProblem(e)); return null
             }
             // `x is Pair<*, *>` (S3-27): Kotlin erases the type arguments of a tuple too, so the test is the class: the marker method of rt (rt/tuples.go)
             if ((e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) && TypeMapper.isTuple(e.typeOperand)) {
@@ -4632,11 +4646,17 @@ class IrToGo(
                     "a cast can name a `List`, `Collection`, `Set` or `Map` (also mutable) with type arguments without `*`, `in` or `out`, such as `as List<Int>`. Cast to one of them, or declare the value with the type you need"
                 else "$noun has no type of its own at run time in Go. Declare the value with the type you need, or $sealed"
             }
+            if (TypeMapper.userClass(target) != null && TypeMapper.isErased(target))
+                return "`${written(target).substringBefore('<')}` is generic, and Go cannot test for it with `*`, `in` or `out`. Test for a class that implements it, or declare the value with the type you need"
             if (FuncTypes.isFunctionType(target)) return "a function cannot be told apart by its type at run time. Declare the value with that function type, or wrap it in a class of your own and test for the class"
             val enum = TypeMapper.userClass(target)?.takeIf { it.kind == ClassKind.ENUM_CLASS }
             if (enum != null) {
                 val entry = enum.declarations.filterIsInstance<IrEnumEntry>().firstOrNull()?.name?.asString()
-                return "an enum is a plain number in Go, and this test or cast of it is not supported. Declare the value as `${written(target)}`" + (entry?.let { ", or compare it with an entry (`== ${written(target).substringBefore('<')}.$it`)" } ?: "")
+                // the value read in an `is Color?` branch of such a `when`
+                if (e.operator == IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable())
+                    return "an enum is a plain number in Go, and a value cannot be read as `${written(e.typeOperand)}` after this test. Test for `is ${written(target)}` and leave `null` to the `else`"
+                return "an enum is a plain number in Go, and outside a `when` this test or cast of it is not supported. Test for it in a `when (x)` whose branches are all `is` tests " +
+                    "(`is ${written(target)} ->`), declare the value as `${written(target)}`" + (entry?.let { ", or compare it with an entry (`== ${written(target).substringBefore('<')}.$it`)" } ?: "")
             }
             return when (fq) {
                 "kotlin.Pair", "kotlin.Triple", "kotlin.collections.Map.Entry" -> {

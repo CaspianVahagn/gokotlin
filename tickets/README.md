@@ -806,12 +806,13 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-737 | `x is F` of an operand that is statically `F?` is refused (found by P-719; 0.21.0-alpha) | — | drone |
 | [-] | P-740 | **Silently wrong.** Two `Box(Unit)` of a generic class are one element of a set (found by P-728; 0.21.0-alpha); won't fix (owner, 2026-12-27, CHANGELOG) | — | drone |
 | [ ] | P-741 | **Silently wrong.** A generic declaration with a set of `T`, instantiated with a stdlib exception type, ignores the `equals` of an exception class (found by P-729; 0.21.0-alpha) | — | scout |
-| [ ] | P-742 | **Silently wrong.** `is Comparable<*>` in a `when` is true for every value (found by P-743; 0.21.0-alpha) | — | drone |
+| [x] | P-742 | **Silently wrong.** `is Comparable<*>` in a `when` is true for every value (found by P-743; 0.21.0-alpha) | — | drone |
 | [x] | P-743 | A clear message for a type test or cast that is not supported (ADR-0068; 0.21.0-alpha) | — | scout |
 | [ ] | P-746 | **Silently wrong.** Data that a Go `Read` returns together with `io.EOF` is lost when the stub's parameter is nullable (0.21.0-alpha) | — | scout |
 | [ ] | P-747 | Messages of `gokt` that mislead: `doctor` with a broken `gokt.yaml`, `path:` of a library, `api-check` (0.21.0-alpha) | — | scout |
 | [ ] | P-748 | An external test of the `main` package: refused without a position, or accepted against the documentation (0.21.0-alpha) | — | scout |
 | [ ] | P-749 | `println(e.err)` prints `NumError@<hash>` instead of the text of the Go error (0.21.0-alpha) | — | scout |
+| [ ] | P-755 | **Silently wrong.** A generic declaration with a set of `T` = `Any` or `Comparable<*>` compares pointers, and panics for lists (found by P-741; 0.21.0-alpha) | — | scout |
 | [ ] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
 | [ ] | P-754 | Checks before the release of 0.21.0-alpha (showcases, bench, full gate, release notes, open owner decisions) | all others except P-514 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

@@ -30,3 +30,13 @@ fun main() = println(count<Exception>(listOf(Keyed(1), Keyed(1))))   // JVM 1, G
 - [ ] The result of JVM Kotlin, or a diagnostic
 - [ ] Programs without such a class keep their Go
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Notes (2026-12-27): stopped, an owner decision
+The generic has one Go body with a Go map for every `T`, so there is no result without a second copy of it. Options:
+
+1. **Refuse** the call where an exception class of the compile below the type argument has its own `equals` / `hashCode` (a data class does): the message names the class and the way out (the concrete type, `fun count(xs: List<Exception>)`, is an `rt.HashSet`). Built and tried, then taken out: it also refuses programs that are right today, among them the golden `exception_identity_keys` (`count<Throwable>` of a list without two equal values, in a program with such a class). No cost for other programs. The patch is `/var/tmp/sentinel/p741/refuse.patch` with two goldens beside it.
+2. **A second Go copy of the generic** with an `rt.HashSet` for these type arguments: right result, no refusal; a new mechanism (the size of a `major` ticket).
+3. **Every generic set of `T` as `rt.HashSet`**: slows generic sets of all other types; against the rule of this wave.
+4. **Won't fix** (CHANGELOG): the case needs an exception class with `equals`, a generic of the program that keeps a set or map of `T` to itself, an exception type for `T`, and two equal instances in it.
+
+The scout's suggestion is 4 or 1: 1 if a silently wrong result counts more than the refused right programs.
