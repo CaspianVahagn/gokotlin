@@ -115,7 +115,7 @@ func (c OuterColor) String() string {
 //line nested_class.kt:8:5
 func OuterColorValueOf(name string) OuterColor {
 //line nested_class.kt:8:5
-	return OuterColor(rt.EnumOrdinal(outerColorNames[:], name, "Color"))
+	return OuterColor(rt.EnumOrdinal(outerColorNames[:], name, "Outer.Color"))
 }
 
 //line nested_class.kt:10:5

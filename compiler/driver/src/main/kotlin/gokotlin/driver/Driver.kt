@@ -298,7 +298,7 @@ object Driver {
         val world = if (closedWorld && library == null && !exportCheck && !diagnostics.hasErrors) {
             gokotlin.backend.ClosedWorld.compute(fe.userFiles, libraryFiles.keys.map { it.toString() }.toSet(), testNames, fixtureSources.map { it.toString() }.toSet(), constrained, selection)
         } else null
-        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants)
+        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants, ctx.nullEquals)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)
         // P-483: the dry compile of a later selection ends here; its problems are reported by the compile that writes its files
         if (collect != null) {

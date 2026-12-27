@@ -1,0 +1,27 @@
+named NAMED5
+[1, 2]
+true
+getter1getter2
+[1, 2, 3]
+GETTER getter3 0 full []
+STATE state30 31 full []
+CONSTANT constant 5 null []
+LIST plain 0 full [1, 2, 3]
+named NAMED5 []
+BRANCH plain 18 full []
+OTHER plain 32 full []
+PLAIN plain 0 full []
+9 9 10 9
+101
+5
+true
+7 7
+13 13 73
+true
+true
+No enum constant Outer.Inner.Y
+No enum constant Outer.Mid.Deep.Y
+No enum constant Outer.O.InObject.Y
+No enum constant I.E.
+No enum constant Top.x
+no exception

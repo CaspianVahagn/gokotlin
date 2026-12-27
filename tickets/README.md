@@ -764,11 +764,15 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-694 | `"${i.set(8)}"`: a `Unit` member of a list iterator as a value gives Go that does not compile (found with P-692; 0.21.0-alpha) | - | scout |
 | [ ] | P-695 | `a() && b()` as a statement is refused (`when with origin ANDAND`; found by P-666; 0.21.0-alpha) | — | drone |
 | [ ] | P-696 | A class that implements `Cmd<Unit>` (`override fun exec()` for `fun exec(): T`) is Go that does not compile where the interface is expected (found by P-662; 0.21.0-alpha) | P-662 | major |
-| [ ] | P-700 | `for` over a `Long` range that ends at `MAX_VALUE` (or `MIN_VALUE`) never ends (found by the triage of P-668; 0.21.0-alpha) | — | scout |
-| [ ] | P-701 | Go that does not compile: a write of a `lateinit var` of a companion, a call of a `suspend` or bounded function value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
-| [ ] | P-702 | `first()` of a flow whose body catches `Exception` around `emit` returns the last value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
-| [ ] | P-703 | Results that differ from the JVM: field initialisers of the default value, a `val` override of an enum entry, `valueOf` of a nested enum, inherited test hooks (found by the triage of P-668; 0.21.0-alpha) | — | major |
-| [ ] | P-704 | `a == b` with a null `b` does not call the `equals` of `a` (found by P-668; 0.21.0-alpha) | — | scout |
+| [x] | P-700 | `for` over a `Long` range that ends at `MAX_VALUE` (or `MIN_VALUE`) never ends (found by the triage of P-668; 0.21.0-alpha) | — | scout |
+| [x] | P-701 | Go that does not compile: a write of a `lateinit var` of a companion, a call of a `suspend` or bounded function value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
+| [x] | P-702 | `first()` of a flow whose body catches `Exception` around `emit` returns the last value (found by the triage of P-668; 0.21.0-alpha) | — | scout |
+| [x] | P-703 | Results that differ from the JVM: field initialisers of the default value, a `val` override of an enum entry, `valueOf` of a nested enum, inherited test hooks (found by the triage of P-668; 0.21.0-alpha) | — | major |
+| [x] | P-704 | `a == b` with a null `b` does not call the `equals` of `a` (found by P-668; 0.21.0-alpha) | — | scout |
+| [ ] | P-710 | A flow body that swallows an exception and emits again: operators in between run once more, an exception of the collector is let through (left by P-702; 0.21.0-alpha) | P-702 | major |
+| [ ] | P-711 | A `@Test` inherited from a superclass does not run for the subclass; one of an abstract class is Go that does not compile (left by P-703; 0.21.0-alpha) | P-703 | scout |
+| [ ] | P-712 | **Silently wrong.** Elements of a collection compared with null do not reach the program's `equals` (left by P-704; 0.21.0-alpha) | P-704 | scout |
+| [ ] | P-713 | Go that does not compile: a file that names `StringBuilder` only as a type does not import `strings` (found by P-701; 0.21.0-alpha) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

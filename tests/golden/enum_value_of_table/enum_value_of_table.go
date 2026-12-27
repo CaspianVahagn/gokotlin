@@ -178,7 +178,7 @@ func (i OuterInner) String() string {
 //line enum_value_of_table.kt:21:5
 func OuterInnerValueOf(name string) OuterInner {
 //line enum_value_of_table.kt:21:5
-	return OuterInner(rt.EnumOrdinal(outerInnerNames[:], name, "Inner"))
+	return OuterInner(rt.EnumOrdinal(outerInnerNames[:], name, "Outer.Inner"))
 }
 
 //line enum_value_of_table.kt:28:1

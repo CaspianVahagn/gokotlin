@@ -58,7 +58,6 @@ var configClassInit = rt.ClassInit{Name: "Config"}
 
 //line companion_init_errors.kt:12:5
 func initConfigCompanion() {
-	configCountValue = 0
 //line companion_init_errors.kt:17:9
 	{
 		fmt.Println("config init")

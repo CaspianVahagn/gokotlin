@@ -48,6 +48,8 @@ import gokotlin.backend.codegen.MutableLists
 import gokotlin.backend.codegen.ZeroValues
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.neverChanges
+import gokotlin.backend.lower.NullEqualsLowering
+import gokotlin.backend.lower.comparesValue
 import gokotlin.backend.lower.isAddressed
 import gokotlin.backend.lower.isLateinitRead
 import gokotlin.backend.lower.isPlainRead
@@ -82,6 +84,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.util.defaultType
@@ -158,6 +161,8 @@ class IrToGo(
     private val closedWorld: ClosedWorld? = null,
     /** P-483: what the other selections of a program with `@file:GoBuild` files need from the files written by this compile. */
     private val variantDemand: VariantDemand? = null,
+    /** P-704: [GoktContext.nullEquals]. */
+    private val nullEquals: Set<IrClass> = emptySet(),
 ) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
@@ -785,7 +790,7 @@ class IrToGo(
         private fun backingVariable(p: IrProperty, field: org.jetbrains.kotlin.ir.declarations.IrField, decls: MutableList<GoDecl>) {
             val name = names.property(p)?.let { ident(p, it) } ?: return
             val type = declType(p, field) ?: return
-            // a top-level `lateinit var` is the holder `rt.Lateinit[T]`: its reads and writes check and mark it (P-21, Q193)
+            // a top-level `lateinit var`, or that of a companion, is the holder `rt.Lateinit[T]`: its reads and writes check and mark it (P-21, Q193, P-701)
             if (p.isLateinit && field.initializer == null) { decls += VarDecl(name, lateinitType(type), pos = pos(p), doc = doc(p)); return }
             embedAnnotation(p)?.let { embedVariable(p, it, field, name, type, decls); return }
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer"); return }
@@ -917,15 +922,13 @@ class IrToGo(
         /** Go's pattern syntax: a pattern with a space is quoted. */
         private fun embedQuote(p: String): String = if (p.any { it == ' ' || it == '"' || it == '`' || it == '\\' }) BasicLit.quote(p) else p
 
-        /** `rt.Lateinit[T]`: the Go type of a top-level or local `lateinit var` of the Go type [t] (P-21, Q193). */
+        /** `rt.Lateinit[T]`: the Go type of a `lateinit var` of the Go type [t] that is top-level, local or a companion's (P-21, Q193, P-701). */
         private fun lateinitType(t: GoType): GoType = GoType.Named(imports.use(Templates.RT), "Lateinit", listOf(t))
 
         /** `x.Get("x")` / `x.Set(v)` / `x.IsSet()`: a method of the holder [holder] of a `lateinit var` that is not a class member. */
         private fun lateinitCall(holder: GoExpr, method: String, args: List<GoExpr>, p: SourcePos?): GoExpr =
             Call(Selector(if (holder is Star) Paren(holder, p) else holder, method, p), args, pos = p)
 
-        /** The `lateinit var` of a package (top-level), whose holder is a package variable. */
-        private fun isTopLevelLateinit(p: IrProperty): Boolean = p.isLateinit && p.parent is IrFile
 
         /** `func() T { statements; return v }()`: the initializer of a property that needs statements (see [GoktOrigins.INIT_FUNC]). */
         private fun initFunc(b: IrBlock): GoExpr? {
@@ -2337,7 +2340,7 @@ class IrToGo(
                     val v = exprInto(value, kind.property.backingField?.takeIf { TypeMapper.optOverride(prm) != null } ?: prm) ?: return null
                     classes.lazyCompanionWrite(kind.property, v, c)?.let { return it }
                     val n = propertyName(c, kind.property) ?: return null
-                    if (isTopLevelLateinit(kind.property)) return ExprStmt(lateinitCall(QualifiedName.expr(n), "Set", listOf(v), p), p)
+                    if (TypeMapper.isPackageLateinit(kind.property)) return ExprStmt(lateinitCall(QualifiedName.expr(n), "Set", listOf(v), p), p)
                     return assignment(QualifiedName.expr(n), c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.property) }
                 }
                 is CalleeKind.GoIntrinsic -> if (kind.spec.isStatement) return intrinsicStatement(c, c.symbol.owner, kind.spec, p)
@@ -5634,6 +5637,7 @@ class IrToGo(
                 }
                 is CalleeKind.Invoke -> {
                     val value = args[0] ?: return null
+                    if (TypeMapper.isTypeParam(value.type)) return typeParameterAsFunction(value, "call of")
                     // P-662: `b.f()` of a `Box<Unit>(val f: () -> T)`: nobody reads the `struct{}` that the call gives
                     val fn = (if (TypeMapper.isNoResult(c.type)) withUnits(value) { expr(value) } else expr(value)) ?: return null
                     Call(fn, (if (callee.isSuspend) listOf(suspendContext(c)) else emptyList()) + (invokeArgs(c, callee) ?: return null), pos = p)
@@ -5654,7 +5658,7 @@ class IrToGo(
                 }
                 is CalleeKind.ArrayOp -> arrayOp(c, kind, p)
                 is CalleeKind.PropertyRead -> classes.lazyCompanionRead(kind.property, c) ?: propertyName(c, kind.property)?.let { n ->
-                    if (isTopLevelLateinit(kind.property)) lateinitCall(QualifiedName.expr(n, p), "Get", listOf(BasicLit.string(kind.property.name.asString(), p)), p) else QualifiedName.expr(n, p)
+                    if (TypeMapper.isPackageLateinit(kind.property)) lateinitCall(QualifiedName.expr(n, p), "Get", listOf(BasicLit.string(kind.property.name.asString(), p)), p) else QualifiedName.expr(n, p)
                 }
                 is CalleeKind.PropertyWrite -> { unsupported(c, "assignment to ${kind.property.name} used as a value"); null }
                 is CalleeKind.Unsupported -> { unsupported(c, kind.what); null }
@@ -6194,7 +6198,7 @@ class IrToGo(
             param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
             // P-587: an `S`, `S?` or `List<S>` that goes into a collection of `T`, with `S : T`: Kotlin infers `S` for the function (`MutableCollection<in T>.plusAssign`), the Go list holds `T`
             param != null && at is IrFunctionAccessExpression && mentionsTypeParam(param.type) && mentionsTypeParam(a.type) && !looksUpByEquality(at, callee) &&
-                storedAs(at, callee, param)?.let { boundedValue(a.type, it) || boundedList(a.type, it) } == true -> exprAs(a, storedAs(at, callee, param)!!)
+                storedAs(at, callee, param)?.let { boundedValue(a.type, it) || boundedList(a.type, it) || TypeMapper.isTypeParam(a.type) && FuncTypes.isFunctionType(it) } == true -> exprAs(a, storedAs(at, callee, param)!!)
             // P-468: a nullable key of `compareValues` is its value or nil (`rt.AnyOrNil`, `rt.IfaceOrNil`), not the box or a typed nil pointer, which `rt.CompareValues` would not take for null
             // P-583: the `T?` of a type parameter is `n.Any()` (`rt.CompareValues` takes no `rt.Opt`), a `T` that may be a box or a typed nil `rt.Erase(n)`
             callee.kotlinFqName.asString() == "kotlin.compareValues" && (uncoercedKey(a).type.isMarkedNullable() || erasesOperand(uncoercedKey(a).type)) -> uncoercedKey(a).let { k ->
@@ -6253,7 +6257,15 @@ class IrToGo(
         // ------------------------------------------------------------ lists (ADR-0004)
 
         /** [e] where a Go value of the Kotlin type [expected] is needed: a `MutableList` (`*[]T`) given to a read-only `List` parameter is its slice. */
+        /** P-701: Go calls no value of a type parameter, and a constraint would refuse the function types that Kotlin takes as subtypes of the bound. */
+        private fun typeParameterAsFunction(e: IrExpression, use: String): GoExpr? {
+            val f = TypeMapper.describe(e.type)
+            unsupported(e, "$use a value of the type parameter $f, whose bound is a function type: give it the function type itself instead of $f")
+            return null
+        }
+
         override fun exprAs(e: IrExpression, expected: IrType?): GoExpr? =
+            if (expected != null && TypeMapper.isTypeParam(e.type) && FuncTypes.isFunctionType(expected)) typeParameterAsFunction(e, "function made of") else
             // P-662: a value that is a `func() struct{}` already where one is expected (`run2(b.f)` of a `Box<Unit>`)
             if (expected != null && unitSide(e)?.let { TypeMapper.map(it) == TypeMapper.map(expected) } == true) withUnits(e) { expr(e) } else
             // the inliner casts the `null` of an inlined `return null` to the type of the call (`T?`): the cast is no Go operation (S3-23)
@@ -8118,12 +8130,12 @@ class IrToGo(
          * P-233 (GK-074): the arguments of `f(x)` / `f.invoke(x)` / `f?.invoke(x)` of a function value [c] (the `invoke` [callee] of `kotlin.FunctionN`), each converted
          * to its parameter type in the function type of the receiver as the argument of any other call is ([exprAs]): `(Long?) -> R` takes the box `rt.Ptr(n)`, `(Any?) -> R`
          * the value of a box or nil, `(Shape?) -> R` the nil interface for a nil class, `(List<Any>) -> R` a widened list. The Go func type is the one of the receiver's
-         * Kotlin type, so its type arguments are the parameter types. A receiver whose function type is not known here (a type parameter bounded by one) and a `suspend`
-         * function type (out of P-233) keep the plain arguments.
+         * Kotlin type, so its type arguments are the parameter types; the same for a `suspend` function type (P-701). A receiver whose function type is not known here keeps the
+         * plain arguments.
          */
         private fun invokeArgs(c: IrCall, callee: IrSimpleFunction): List<GoExpr>? {
             val owner = callee.parent as? IrClass
-            val fnType = if (callee.isSuspend || owner == null) null else c.arguments.getOrNull(0)?.type?.let { generics.supertypeOf(it, owner) } as? IrSimpleType
+            val fnType = if (owner == null) null else c.arguments.getOrNull(0)?.type?.let { generics.supertypeOf(it, owner) } as? IrSimpleType
             val subst = fnType?.let { t ->
                 if (t.arguments.size != owner!!.typeParameters.size) return@let null
                 owner.typeParameters.zip(t.arguments).associate { (tp, a) -> tp.symbol to ((a as? IrTypeProjection)?.type ?: return@let null) }
@@ -8360,6 +8372,8 @@ class IrToGo(
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }
                 val other = args[1 - maxOf(nullIndex, 0)]
                 if (args.all { it is IrConst && it.value == null }) return Ident(if (kind.op == "==") "true" else "false", p) // null == null
+                // P-704: an inlined `a == b` whose b is a `null` of the call: the `equals` of the program runs
+                if (nullIndex == 1 && c.comparesValue == true && callsEquals(args[0], args[1])) return equalsWithNull(kind.op, args, p)
                 // P-244: the null test of a map lookup that is `v, ok := m[k]`: `!ok` / `ok`
                 if (nullIndex >= 0 && other is IrGetValue) splitLookups[other.symbol]?.flag?.let { ok -> return if (kind.op == "==") Unary("!", Ident(ok, p), p) else Ident(ok, p) }
                 // `message == null` of an inlined parameter whose argument was a literal (`assertEquals(1, 2, "text")`): a value of a non-null type is never null, and it has no effect to drop
@@ -8512,6 +8526,7 @@ class IrToGo(
             // P-195: a box and a value of type `Any` / `Any?` (`a == b` of an `Int?` and an `Any`): `rt.Equals`, which compares the box by its value, also with the
             // value that the `any` holds (5 in an `Int?` equals 5 in an `Any`)
             if (boxed.any { it } && args.any { TypeMapper.isAny(it.type) || TypeMapper.isNumber(it.type) }) {
+                if (callsEquals(args[0], args[1])) return equalsWithNull(op, args, p)
                 val call = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 return if (op == "!=") Unary("!", call, p) else call
             }
@@ -8560,6 +8575,7 @@ class IrToGo(
             }
             val a = args[0]
             val b = args[1]
+            if (callsEquals(a, b)) return equalsWithNull(op, args, p)
             val cls = TypeMapper.userClass(a.type)
             val sameClass = cls != null && cls === TypeMapper.userClass(b.type)
             // P-472: two references of one Go pointer type to a class with an `equals` call it (`rt.EqualsRef`, null equal only to null); of two (`Box<Int>` and `Box<Any>`) `rt.Equals` decides
@@ -8584,6 +8600,35 @@ class IrToGo(
                 }
                 sameClass -> return bin(op, a, b, p)
                 else -> return null
+            }
+            return if (op == "!=") Unary("!", call, p) else call
+        }
+
+        /** P-704: true when `a == b` must reach the `equals` of the program for a null [b]: [a] may be of a class whose `equals` does something then, and [b] may be null. */
+        private fun callsEquals(a: IrExpression, b: IrExpression): Boolean = nullEquals.isNotEmpty() && b.type.isNullable() && NullEqualsLowering.mayBeCalled(a.type, nullEquals)
+
+        override fun equalsWithNull(a: IrExpression, b: IrExpression, p: SourcePos?): GoExpr? = if (callsEquals(a, b)) equalsWithNull("==", listOf(a, b), p) else null
+
+        /**
+         * P-704: `a == b` (or `!=`, [op]) that calls the `equals` of [args]`[0]` for a null `args[1]` too, as the JVM does: `a.Equals(rt.Erase(b))` of a reference to a class,
+         * `rt.EqualsOther(a, b)` where it may be null itself, `rt.EqualsWithNull(a, b)` where the class is only known at run time.
+         */
+        private fun equalsWithNull(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            val (a, b) = args
+            val rt = Ident(imports.use(Templates.RT))
+            fun operand(x: IrExpression): GoExpr? = expr(x)?.let { g -> if (isGoConstant(x) && TypeMapper.fqName(x.type) != null) typedForAny(x, g) else g }
+            val none = b is IrConst && b.value == null
+            val left = operand(a) ?: return null
+            val right = if (none) Ident("nil", p) else operand(b) ?: return null
+            val call = when {
+                !ElementEquality.byReference(a.type, classes::hasEquals) -> {
+                    val na = nullsOf(a)
+                    val nb = nullsOf(b)
+                    if (!none && (na == -1L || nb == -1L || hasNonNullInside(b))) Call(Selector(rt, "EqualsNullsWithNull"), listOf(left, right, nullsLit(na, p), nullsLit(nb, p)), pos = p)
+                    else Call(Selector(rt, "EqualsWithNull"), listOf(left, right), pos = p)
+                }
+                a.type.isMarkedNullable() -> Call(Selector(rt, "EqualsOther"), listOf(left, right), pos = p)
+                else -> Call(Selector(left, "Equals", p), listOf(if (none || TypeMapper.isAny(b.type)) right else Call(Selector(rt, "Erase"), listOf(right), pos = p)), pos = p)
             }
             return if (op == "!=") Unary("!", call, p) else call
         }
@@ -8966,6 +9011,7 @@ class IrToGo(
                 "equals" -> if (c.arguments.any { a -> a != null && neverEqualFunction(a, null) }) null
                     // P-481: the arrays of `xs.equals(ys)` compare by identity, as in `xs == ys`
                     else if (c.arguments.all { a -> a != null && arrayElements(a) }) collectionEquality(uncast(c.arguments[0]!!), uncast(c.arguments[1]!!), if (c.arguments.any { TypeMapper.isNullableCollection(uncast(it!!).type) }) "EqualsNull" else "Equals", p)
+                    else if (callsEquals(c.arguments[0] ?: return null, c.arguments[1] ?: return null)) equalsWithNull("==", listOf(c.arguments[0]!!, c.arguments[1]!!), p)
                     else nullsEquality(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)
                     ?: c.arguments.map { a -> a?.let { x -> wholeRead(x)?.let { if (isGoConstant(x)) typedForAny(x, it) else it } } ?: return null }
                         .let { Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), it, pos = p) }

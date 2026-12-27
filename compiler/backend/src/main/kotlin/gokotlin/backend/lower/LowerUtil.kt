@@ -82,6 +82,16 @@ internal class IrKit(private val ctx: GoktContext) {
         return call
     }
 
+    /** `l != r` of two values of one primitive type. */
+    fun notEqual(l: IrExpression, r: IrExpression, at: IrElement): IrExpression {
+        val equal = IrCallImpl(at.startOffset, at.endOffset, b.booleanType, b.eqeqSymbol, 0, IrStatementOrigin.EXCLEQ, null)
+        equal.arguments[0] = l
+        equal.arguments[1] = r
+        val not = IrCallImpl(at.startOffset, at.endOffset, b.booleanType, b.booleanNotSymbol, 0, IrStatementOrigin.EXCLEQ, null)
+        not.arguments[0] = equal
+        return not
+    }
+
     /** P-07: the builtin comparison table has no unsigned types; `l < r` of two unsigned values is `less(l.compareTo(r), 0)`, the shape fir2ir gives it. */
     private fun unsignedCmp(op: Cmp, table: Map<org.jetbrains.kotlin.ir.symbols.IrClassifierSymbol, IrSimpleFunctionSymbol>, l: IrExpression, r: IrExpression, at: IrElement): IrExpression? {
         val cls = (l.type as? IrSimpleType)?.classifier?.owner as? org.jetbrains.kotlin.ir.declarations.IrClass ?: return null

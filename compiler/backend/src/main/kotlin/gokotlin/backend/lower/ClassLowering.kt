@@ -1,8 +1,10 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.GoConstants
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
+import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
@@ -23,6 +25,8 @@ import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
+import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrEnumConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
@@ -30,7 +34,10 @@ import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrSetFieldImpl
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.parentAsClass
 
 /** The temporaries of a read that is only a value: `p.y++` (`<receiver>`) and `val (a, b) = p` (`<destruct>`, S3-02). */
@@ -112,6 +119,7 @@ class ClassLowering : GoktLowering {
             is IrField -> if (d.origin == IrDeclarationOrigin.DELEGATE) d.initializer?.expression?.let { items += Item.DelegateInit(d, it) }
             else -> {}
         }
+        dropDefaults(c, items)
         for (ctor in c.declarations.filterIsInstance<IrConstructor>()) {
             val body = ctor.body as? IrBlockBody ?: continue
             val out = ArrayList<IrStatement>()
@@ -124,9 +132,22 @@ class ClassLowering : GoktLowering {
             body.statements.clear()
             body.statements.addAll(out)
         }
-        for (item in items) if (item is Item.FieldInit) item.field.initializer = null
+        for (d in c.declarations) if (d is IrProperty && !d.isFakeOverride && d.backingField?.isStatic == false) d.backingField!!.initializer = null
         for (item in items) if (item is Item.DelegateInit) item.field.initializer = null
         c.declarations.removeAll { it is IrAnonymousInitializer }
+    }
+
+    /**
+     * P-703 (Q1280): Kotlin/JVM makes no code for a property initialiser that is the default value of its field (`var n = 0`): what the constructor of the superclass or an `init`
+     * block before it stored there, through a member function, stays. Such an [Item.FieldInit] goes here where something ran before it; otherwise the field is in the struct literal.
+     */
+    private fun dropDefaults(c: IrClass, items: MutableList<Item>) {
+        var ran = c.superTypes.any { t -> t.classOrNull?.owner?.let { it.kind != ClassKind.INTERFACE && (it.fileOrNull?.let(UserCode::isUser) ?: !it.kotlinFqName.asString().startsWith("kotlin.")) } == true }
+        val it = items.iterator()
+        for (item in it) {
+            if (ran && item is Item.FieldInit && isDefault(item.field, item.value)) it.remove()
+            else if (item !is Item.FieldInit || item.value !is IrConst && item.value !is IrGetValue) ran = true
+        }
     }
 
     /**
@@ -168,3 +189,14 @@ class ClassLowering : GoktLowering {
         is Item.Init -> item.block.body.deepCopyWithSymbols(ctor).statements.toList()
     }
 }
+
+/** P-703: true when [value], the initialiser of [field], is a constant that is the default of the type, which the JVM does not store: `0`, `0.0` (not `-0.0`), `false`, the null of a reference. */
+internal fun isDefault(field: IrField, value: IrExpression): Boolean {
+    val constant = value as? IrConst ?: if (isConstRead(value)) (value as IrCall).symbol.owner.correspondingPropertySymbol?.owner?.backingField?.initializer?.expression as? IrConst else null
+    if (field.type.isMarkedNullable()) return constant != null && constant.value == null
+    if (constant?.value == false) return field.type.fq() == "kotlin.Boolean"
+    if (field.type.fq() !in NUMBERS) return false
+    return GoConstants.of(value)?.isZero == true
+}
+
+private val NUMBERS = setOf("Int", "Long", "Short", "Byte", "Char", "Float", "Double", "UInt", "ULong", "UShort", "UByte").map { "kotlin.$it" }.toSet()

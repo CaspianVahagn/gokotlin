@@ -36,6 +36,14 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-700 (was silently wrong, or never ended): `for (i in top - 2..top)` with `val top = Long.MAX_VALUE` and every other range whose end the source shows to be at the limit of a 64-bit type (`Int` is one): a `val`, a `var` with its assignments, a property, a default value, a function of the program, a branch of an `if`. Also `toList()`, `take(n)` and the other functions of such a range. Every other loop has the same Go as before. A limit that only a caller passes is not seen: that loop does not end ([dialect](docs/dialect.md)).
+- P-702 (was silently wrong): `first()` of a flow whose body catches `Exception` around `emit` returned the last value; it is the first. An `emit` after the stop of `first` / `take` throws `IllegalStateException` (`Flow exception transparency is violated: ...`), as in Kotlin.
+- P-701: a write of a `lateinit var` of a companion object, and a call of a `suspend` function value with an argument that needs a conversion (`f(n)` of a `suspend (Long?) -> Unit`), were Go that does not compile. A value of a type parameter whose bound is a function type (`fun <F : (Long?) -> Unit> g(f: F)`) that is called or made a function is a diagnostic (was Go that does not compile).
+- P-704 (was silently wrong): `a == b` calls the `equals` of the program when `b` is null, not only when it is a value; `a == null` with the literal does not, as on the JVM. Only for a class whose `equals` does something for null or may be `true` for it; every other comparison has the same Go.
+- P-703 (was silently wrong): a property with the default value of its type (`var n = 0`, `var s: String? = null`) keeps what an override called by the superclass, or an `init` block, stored before, as on the JVM.
+- P-703 (was silently wrong): a `val` that an enum entry overrides (`A { override val title = load() }`) runs its initialiser once, not at every read; it runs at the start of the program, as the other values of an enum.
+- P-703: `valueOf` of a nested enum names it in full: `No enum constant Outer.Inner.Y`.
+- P-703: under `gokt test` the `@BeforeTest` and `@AfterTest` functions of a superclass or interface run for the tests of the subclass, in the order of JUnit 5 (they were skipped without a word).
 - P-666: a read of an unset `lateinit` local or property whose value nothing uses throws, as in Kotlin (`s` as a statement, `s.let { }`, `s == null`, the subject of a `when`, an argument that an inlined function does not read; was silently skipped).
 - P-667: a function value, or another value that cannot be null, compared with null as the only use of its variable (`val a = ::top; a == null`; was Go that does not compile). `x == null` of a `lateinit` array too, and `f() ?: "a"` as a statement (was `declared and not used`).
 - P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`.
@@ -718,6 +726,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q162 | `===` of two reads of one Go `error` is reported (each read wraps the error) | owner 2026-12-03 (P-47) | `docs/dialect.md`, ADR-0009 |
 | Q197, Q370 | `Map` / `Set` are plain Go maps: no insertion order, iteration order unspecified (D14). `LinkedHashMap` / `LinkedHashSet` keep it since P-506 (ADR-0060) | owner 2026-12-02, 2026-12-25 | `docs/dialect.md` |
 | P-499 | `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `removeIf`, `replaceAll` of collections: members of `java.util`, outside the dialect; the message names `getOrPut`, `removeAll { }` or an assignment | owner 2026-12-25 | `not-supported.md` (with P-499) |
+| Q44 (rest) | `for (i in e - 2..e)` where only a caller passes `Long.MAX_VALUE` (or `Int.MAX_VALUE`) as `e` does not end: a test in every loop would make running programs slower; a limit that the source shows is guarded | 2026-12-27 (rule of P-700) | `docs/dialect.md` (ranges) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |
