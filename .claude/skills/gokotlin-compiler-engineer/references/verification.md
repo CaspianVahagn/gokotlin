@@ -28,6 +28,8 @@ mise exec -- ./gradlew goldenProdTest -Pcase=<name>
 - `.out` comes from the JVM run, never from the Go run.
 - `-PupdateGolden` writes `.go` only. It accepts wrong code without a word: the diff is the review.
 - Also run the existing cases near your change: `grep -l` over `tests/golden/*/*.kt` for the construct. For many cases start the runner once: its directories may be given with `--golden`, so link the cases into a temporary directory (`main` of `gokotlin.tests.GoldenRunnerKt`, arguments as in the root `build.gradle.kts`).
+- An error of a lowering stops the pipeline before code generation reports its own: do not mix both kinds in one `_unsupported` case.
+- Checks that prove nothing: old XML in `build/test-results` after a Gradle start that failed; a sample project compared against its committed `gen/` without deleting it first; "worked before" that was not run on the unchanged compiler.
 - The full suites are run by the sentinel after a batch, not by you.
 - For a matrix (type pairs times uses) generate small functions and compare them with the JVM in one program. In P-778 this found function values, sequences and `q.sumOf { }`, which hand-written examples had missed.
 - `pgrep -f` in a wait loop matches the loop itself.

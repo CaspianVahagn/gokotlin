@@ -30,6 +30,17 @@ Each of these produced a real bug here, most of them silently wrong. The ids lea
 - Changing the type of a variable is not enough: every `IrGetValue` has a type of its own, and `intrinsicArg` converts by the receiver's type arguments. Retype the reads too.
 - `smart cast to X` in a message is an `IMPLICIT_CAST` of fir2ir, which also puts it into the temporaries of `?.` and of destructuring.
 
+- A conversion rule in one entry point leaves holes: `exprAs` (expressions), `convertGo` (Go values already made), `intrinsicArg` (stdlib arguments), and inside containers `resultValueProblem`, `elementWidenProblem`, `tuplePartProblem`.
+- An `IMPLICIT_CAST` that narrows has two causes: an assignment (`Box<Shape>` to `Box<Sq>`, the Go types differ) and a type test (`Res<T>` to `Err`, right). Only the first is a problem: `IrToGo.castsArgumentDown`.
+
+## Classes of the program with type arguments (P-781)
+
+- A value of the static type `Box<Shape>` is always a Go `*Box[Shape]`: `WiderClassArguments` makes it so where the object is written, and one that exists is a diagnostic. Keep this invariant in every new path.
+- Go interfaces are structural: a `Res[*Sq]` passes as a `Res[Shape]` when no method names `T`, and then `is Ok` is silently false. Ask `WidenedClasses.inSignatures` and `hidden`. Go cannot infer `T` from such an argument either (`namedInGo`).
+- For a `MutableCollection<in T>` receiver Kotlin infers the narrower `T` (`boxes += Box(Sq(2))`): the receiver decides, not the argument.
+- Mapping a type during code generation registers imports. A scan before the declarations changes the import aliases of the file.
+- A name in a message may come from an inlined body (`accumulator_1`): a read is the program's own only if its source length is the length of the name (`classWayOut`).
+
 ## Evaluation order
 
 - Kotlin evaluates operands left to right; Go leaves the order of variable reads and calls open. `f(e(a), a.x, g(a))` needs temporaries (P-476).
