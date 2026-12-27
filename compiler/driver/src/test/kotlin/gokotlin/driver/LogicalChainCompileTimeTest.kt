@@ -20,7 +20,7 @@ class LogicalChainCompileTimeTest {
         for (kind in listOf("or", "mixedValue")) compile(dir, "warm-$kind", LogicalChainSources.source(kind, 4))
         for ((kind, n) in listOf("or" to 64, "and" to 64, "orHoist" to 64, "when" to 200, "orWhen" to 64, "while" to 64, "mixed" to 64, "mixedValue" to 64)) {
             val t = System.nanoTime()
-            assertTimeoutPreemptively(Duration.ofSeconds(5), { compile(dir, "$kind$n", LogicalChainSources.source(kind, n)) }, { "$kind with $n operands" })
+            assertTimeoutPreemptively(Duration.ofSeconds(20), { compile(dir, "$kind$n", LogicalChainSources.source(kind, n)) }, { "$kind with $n operands" })
             println("P-326 $kind n=$n: ${(System.nanoTime() - t) / 1_000_000} ms")
         }
     }

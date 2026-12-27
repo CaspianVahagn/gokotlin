@@ -18,8 +18,8 @@ Found by P-706 (probe `/var/tmp/sentinel/p706/noticed`). `class Outer { class De
 - out: other differences of names or enums
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod` (or a diagnostic with `.kt:line:col`)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Closed as a documented difference: no change of the output, so no golden (docs/dialect.md, Won't fix list in CHANGELOG.md)
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
 - Date: 2026-12-27

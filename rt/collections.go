@@ -177,10 +177,17 @@ func plainElements(t reflect.Type) bool {
 }
 
 // mapEquals reports whether every key of the Go map a has an equal value in another map of the same size, the value that find gives (the zero Value for a missing key).
+// In a program with equalsForNull the value decides for a missing key, which reads as null (P-712).
 func mapEquals(a reflect.Value, find func(k reflect.Value) reflect.Value, na, nb Nulls) bool {
 	for _, k := range a.MapKeys() {
 		w := find(k)
-		if !w.IsValid() || !EqualsNulls(a.MapIndex(k).Interface(), w.Interface(), na, nb) {
+		if !w.IsValid() {
+			if equalsForNull && equalsMissing(a.MapIndex(k).Interface()) {
+				continue
+			}
+			return false
+		}
+		if !EqualsNulls(a.MapIndex(k).Interface(), w.Interface(), na, nb) {
 			return false
 		}
 	}
@@ -287,8 +294,8 @@ func ToStringNulls(v any, n Nulls) string {
 
 // EqualsNull is `a == b` where one side is a nullable collection: null equals only null, otherwise the elements decide.
 func EqualsNull(a, b any) bool {
-	if isNullCollection(a) || isNullCollection(b) {
-		return isNullCollection(a) && isNullCollection(b)
+	if an, bn := isNullCollection(a), isNullCollection(b); an || bn {
+		return an && bn || equalsForNull && !an && callEqualsNil(a)
 	}
 	return Equals(a, b)
 }

@@ -1,0 +1,62 @@
+-- quiet
+map 1
+quiet true
+threw true
+got 1
+quiet false
+threw true
+-- both
+map 1
+quiet true
+threw true
+got 1
+quiet false
+threw true
+-- guard
+map 1
+guard true
+threw true
+got 1
+guard false
+threw true
+-- keeper
+map 1
+keeper true
+keeper true
+1
+got 1
+keeper false
+keeper true
+-- step
+map 1
+quiet true
+threw true
+got 1
+quiet false
+threw true
+-- swallowing
+map 1
+quiet true
+threw true
+got 1
+quiet false
+threw true
+-- plain
+map 1
+1
+got 1
+threw false
+-- object
+map 1
+caught
+threw true
+got 1
+caught
+threw true
+-- value
+map 1
+caught
+threw true
+got 1
+caught
+threw true

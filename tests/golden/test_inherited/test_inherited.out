@@ -1,0 +1,38 @@
+=== RUN   TestNestedT_closes
+closes
+--- PASS: TestNestedT_closes
+=== RUN   TestDiskT_starts
+starts disk
+--- PASS: TestDiskT_starts
+=== RUN   TestDiskT_replaced
+replaced of StoreT: never
+--- PASS: TestDiskT_replaced
+=== RUN   TestDiskT_again
+again of StoreT: never
+--- PASS: TestDiskT_again
+=== RUN   TestDiskT_filled
+filled of DiskT
+--- PASS: TestDiskT_filled
+=== RUN   TestMemoryT_starts
+starts memory
+--- PASS: TestMemoryT_starts
+=== RUN   TestMemoryT_again
+again of MemoryT
+--- PASS: TestMemoryT_again
+=== RUN   TestCachedT_starts
+before CachedT
+starts memory
+--- PASS: TestCachedT_starts
+=== RUN   TestCachedT_again
+before CachedT
+again of MemoryT
+--- PASS: TestCachedT_again
+=== RUN   TestCachedT_closes
+before CachedT
+closes
+--- PASS: TestCachedT_closes
+=== RUN   TestOnlyInheritsT_closes
+closes
+--- PASS: TestOnlyInheritsT_closes
+PASS
+ok  	goldencase

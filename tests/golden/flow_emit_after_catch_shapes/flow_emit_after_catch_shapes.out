@@ -1,0 +1,202 @@
+-- plain
+c
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception Boom: x, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- lines
+c
+threw true             Flow exception transparency is violated:
+                Previous 'emit' call has thrown exception Boom: x
+y
+
+  z, but then emission attempt of value '2' has been detected.
+                Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+                For a more detailed explanation, please refer to Flow documentation.|
+-- lines2
+c
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception Boom: x
+  y, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- twice
+            Flow exception transparency is violated:
+                Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value 'a
+b' has been detected.
+                Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+                For a more detailed explanation, please refer to Flow documentation.|
+            Flow exception transparency is violated:
+                Previous 'emit' call has thrown exception IllegalStateException:             Flow exception transparency is violated:
+                Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value 'a
+b' has been detected.
+                Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+                For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '
+' has been detected.
+                Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+                For a more detailed explanation, please refer to Flow documentation.|
+threw true             Flow exception transparency is violated:
+                Previous 'emit' call has thrown exception IllegalStateException:             Flow exception transparency is violated:
+                Previous 'emit' call has thrown exception IllegalStateException:             Flow exception transparency is violated:
+                Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value 'a
+b' has been detected.
+                Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+                For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '
+' has been detected.
+                Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+                For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '' has been detected.
+                Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+                For a more detailed explanation, please refer to Flow documentation.|
+-- npe2
+c
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception NullPointerException, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- retry loop
+t1
+t2
+t3
+threw true         Flow exception transparency is violated:
+            Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated:
+Previous 'emit' call has thrown exception Boom: b, but then emission attempt of value '1' has been detected.
+Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '2' has been detected.
+            Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+            For a more detailed explanation, please refer to Flow documentation.|
+-- again same flow
+= 6
+-- do while
+dw
+dw
+dw
+= [0]
+-- labels
+f
+f
+f
+= [1]
+-- return finally
+= [1]
+-- around
+a1
+= [1]
+-- keep
+m 1
+keep true
+keep true
+= 1
+-- object
+m 1
+obj true
+obj true
+= 1
+-- inline
+m 1
+q true
+q true
+= 1
+-- gen
+m a
+gen
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value 'b' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- ext
+m 1
+ext
+ext
+threw true         Flow exception transparency is violated:
+            Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated:
+Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '1' has been detected.
+Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected.
+            Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+            For a more detailed explanation, please refer to Flow documentation.|
+-- collector val
+m 1
+cv
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- lambda val
+m 1
+lv
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- lambda val catches
+m 1
+lvc true
+lvc true
+= 1
+-- body value
+m 1
+bv
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- wrong context timeout
+got 1
+r null
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception TimeoutCancellationException: Timed out waiting for 10 ms, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- nested flows
+n 1
+m 1
+in
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- transform after
+m 1
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '10' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- if
+m 1
+bad
+= 1
+-- cancel
+got 1
+cc true
+cc true
+cc true
+joined
+= kotlin.Unit
+-- catch in when
+m 1
+w
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception Boom: w, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- callable
+m 1
+src
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- let
+m 1
+let
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|
+-- with
+m 1
+with
+threw true Flow exception transparency is violated:
+    Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected.
+    Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead.
+    For a more detailed explanation, please refer to Flow documentation.|

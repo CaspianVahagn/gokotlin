@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	_ "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 )
 
 //line equals_called_with_null.kt:2:1
@@ -401,19 +402,19 @@ func (d *D) Equals(other any) bool {
 //line equals_called_with_null.kt:18:1
 func Geq[T any](a T, b T) bool {
 //line equals_called_with_null.kt:18:33
-	return rt.EqualsNullsWithNull(a, b, rt.NullsAll, rt.NullsAll)
+	return rt.EqualsNulls(a, b, rt.NullsAll, rt.NullsAll)
 }
 
 //line equals_called_with_null.kt:19:1
 func Beq[T Named](a T, b rt.Opt[T]) bool {
 //line equals_called_with_null.kt:19:42
-	return rt.EqualsWithNull(a, b)
+	return rt.Equals(a, b)
 }
 
 //line equals_called_with_null.kt:20:1
 func Any(a any, b any) bool {
 //line equals_called_with_null.kt:20:35
-	return rt.EqualsWithNull(a, b)
+	return rt.Equals(a, b)
 }
 
 //line equals_called_with_null.kt:21:1
@@ -500,11 +501,11 @@ func main() {
 //line equals_called_with_null.kt:29:25
 	var a any = NewE(6)
 //line equals_called_with_null.kt:29:44
-	fmt.Println(rt.EqualsWithNull(a, i))
+	fmt.Println(rt.Equals(a, i))
 //line equals_called_with_null.kt:29:61
-	fmt.Println(rt.EqualsWithNull(a, None[string]().Ptr()))
+	fmt.Println(rt.Equals(a, None[string]().Ptr()))
 //line equals_called_with_null.kt:29:91
-	fmt.Println(rt.EqualsWithNull(a, nil))
+	fmt.Println(rt.Equals(a, nil))
 //line equals_called_with_null.kt:29:116
 	fmt.Println(s.Equals(nil))
 //line equals_called_with_null.kt:29:141
@@ -586,7 +587,7 @@ func main() {
 //line equals_called_with_null.kt:35:46
 	var bn Base = nil
 //line equals_called_with_null.kt:35:68
-	fmt.Println(rt.EqualsWithNull(b, bn))
+	fmt.Println(rt.Equals(b, bn))
 //line equals_called_with_null.kt:35:86
 	d := NewDerived()
 //line equals_called_with_null.kt:35:115
@@ -607,13 +608,13 @@ func main() {
 //line equals_called_with_null.kt:36:50
 	var nz Named = nil
 //line equals_called_with_null.kt:36:73
-	fmt.Println(rt.EqualsWithNull(n, nz))
+	fmt.Println(rt.Equals(n, nz))
 //line equals_called_with_null.kt:36:91
 	fmt.Println(Beq(NewN("m"), rt.None[*N]()))
 //line equals_called_with_null.kt:36:119
 	fmt.Println(Beq(n, rt.OptNil(nz)))
 //line equals_called_with_null.kt:36:140
-	fmt.Println(rt.EqualsWithNull(n, nz))
+	fmt.Println(rt.Equals(n, nz))
 	fmt.Println("data")
 //line equals_called_with_null.kt:37:22
 	fmt.Println(rt.EqualsRef(NewD(NewE(7), 1), NewD(nil, 1)))

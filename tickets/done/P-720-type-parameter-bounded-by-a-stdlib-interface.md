@@ -29,6 +29,13 @@ The Go is `func A[T any](t T)`: "t.Close undefined (type T has no field or metho
 - out: `CharSequence` as a bound (its members are missing in the stdlib)
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod`
-- [ ] The Go of generics that compile today is unchanged
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod`
+- [x] The Go of generics that compile today is unchanged
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `codegen/StdlibBounds.kt` says which stdlib bounds are Go constraints (`Generics.constraint`); `AutoCloseable`, `Closeable`, `Iterator`, `Comparator`, `Iterable`, `Throwable` and the stdlib exceptions, each only where the declaration needs it (a member of the bound, a `T` handed on as the bound), with `lower/BoundArguments.kt` reporting a list given to it. An implicit cast from such a `T` to its bound is the value; `for` over `T : Iterable / Iterator` calls its methods; a `Nothing?` type argument is the bound.
+- Deviations from ticket/spec: a list as a `T : Iterable` that is used as one is a diagnostic. A final exception class as a bound stays the diagnostic of ADR-0003.
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: probes against JVM Kotlin, normal and `--prod`, one with a library project; goldens `bound_stdlib_interface`, `bound_stdlib_interface_classes`, `bound_stdlib_interface_passed`, `bound_throwable` (the coordinator added `Throwable` and exception bounds during the work), `bound_iterable_rejected`.

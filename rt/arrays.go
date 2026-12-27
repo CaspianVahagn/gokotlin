@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"maps"
 	"math"
+	"reflect"
 	"slices"
 	"unsafe"
 )
@@ -188,6 +189,27 @@ func EqualArrayLists[T any](xs, ys [][]T) bool {
 // EqualArrayMaps is EqualArrayLists for two maps whose values are arrays.
 func EqualArrayMaps[K comparable, T any](a, b map[K][]T) bool {
 	return (a == nil) == (b == nil) && maps.EqualFunc(a, b, SameArray[T])
+}
+
+// ArraysDeepEqual is `a.contentDeepEquals(b)` in a program with equalsForNull (P-712): a and b are arrays nested depth deep. Unlike every other comparison Kotlin's does not ask an element
+// whose counterpart is null; what is inside an element (a list) compares as anywhere else.
+func ArraysDeepEqual(a, b any, depth int) bool {
+	if an, bn := isNullAt(a, NullsAll), isNullAt(b, NullsAll); an || bn {
+		return an && bn
+	}
+	if depth <= 0 {
+		return EqualsNulls(a, b, NullsAll, NullsAll)
+	}
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	if va.Len() != vb.Len() {
+		return false
+	}
+	for i := range va.Len() {
+		if !ArraysDeepEqual(va.Index(i).Interface(), vb.Index(i).Interface(), depth-1) {
+			return false
+		}
+	}
+	return true
 }
 
 // SameArray is `a === b` of two arrays (P-335, MK-09): the identity of the backing memory, the same first element and the same length. A view

@@ -2,6 +2,7 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -63,7 +64,7 @@ class RangeContainsLowering : GoktLowering {
             val impure = !(kit.isPure(a0) && (kit.isPure(b0) || isSize(b0)) && kit.isPure(x0))
             val temps = ArrayList<IrStatement>()
             fun operand(e: IrExpression, plainOnly: Boolean): IrExpression {
-                val plain = e is IrConst || e is IrGetValue || isConstRead(e)
+                val plain = isPlain(e) || e is IrCall && e.origin == GoktOrigins.RANGE_CONVERSION && isPlain(e.arguments[0]!!)
                 val spill = (impure && !kit.isStable(e)) || (plainOnly && !plain)
                 if (!spill) return e
                 val t = kit.temp(owner, e)
@@ -86,6 +87,8 @@ class RangeContainsLowering : GoktLowering {
             if (temps.isEmpty()) return cond
             return IrBlockImpl(contains.startOffset, contains.endOffset, cond.type, null, temps + cond)
         }
+
+        private fun isPlain(e: IrExpression): Boolean = e is IrConst || e is IrGetValue || isConstRead(e)
 
         /** `xs.size` / `s.length` of a local, the end of `xs.indices`: next to operands without an effect it is the same wherever it is read. */
         private fun isSize(e: IrExpression): Boolean =

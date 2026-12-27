@@ -1,0 +1,79 @@
+1 list ==: 1.eq(null) 2.eq(Y2) -> true
+2 list == rev: -> false
+3 list == nn: 1.eq(null) 2.eq(Y2) -> true
+4 list any: 1.eq(null) 2.eq(Y2) -> true
+5 list any2: 1.eq(null) 2.eq(Y2) -> true
+6 list iface: Sq.eq(null) -> true
+7 list plain: -> false
+8 as any: 1.eq(null) 2.eq(Y2) -> true
+9 generic list: 1.eq(null) 2.eq(Y2) -> true
+10 generic list shape: Sq.eq(null) -> true
+11 nested: 1.eq(null) 2.eq(Y2) -> true
+12 contains: 1.eq(null) -> true
+13 contains null: -> false
+14 contains n1: -> false
+15 contains nn: -> false
+16 indexOf: 1.eq(null) -> 0
+17 indexOf null: -> -1
+18 lastIndexOf: 1.eq(null) -> 2
+19 contains any: 1.eq(null) -> true
+20 contains any null: -> false
+21 contains single: 1.eq(null) -> true
+22 contains iface: Sq.eq(null) -> true
+23 contains gen: 1.eq(null) -> true
+24 contains gen null: -> false
+25 indexOf gen: 1.eq(null) -> 0
+26 order non-null contains: 1.eq(Y2) 1.eq(Y2) -> false
+27 order non-null indexOf any: 1.eq(Y2) 1.eq(Y2) -> -1
+28 order non-null last: 1.eq(Y1) -> 1
+29 remove: 1.eq(null) -> true [Y2]
+30 remove null: -> true [Y1]
+31 remove any: 1.eq(null) -> true [Y2]
+32 removeAll: 1.eq(null) 2.eq(null) -> true []
+33 removeAll2: 2.eq(Y1) -> false [null, Y2]
+34 retainAll: 1.eq(null) 2.eq(null) -> false [Y1, Y2]
+35 minus: 2.eq(Y1) -> [null, Y2]
+36 minus null: 1.eq(null) -> [Y2, null]
+37 minus list: 1.eq(null) 2.eq(null) -> []
+38 array contains: 1.eq(null) -> true
+39 array contains null: -> true
+40 array indexOf: 1.eq(null) -> 0
+41 array last: 1.eq(Y2) 1.eq(null) -> 0
+42 contentEquals: 1.eq(null) -> true
+43 contentEquals rev: -> false
+44 contentEquals any: 1.eq(null) -> true
+45 contentDeep: -> false
+46 contentDeep nn: 1.eq(Y2) -> false
+47 pair: 1.eq(null) -> true
+48 pair rev: -> false
+49 pair2: 1.eq(null) -> true
+50 triple: 1.eq(null) -> true
+51 triple rev: -> false
+52 data: 1.eq(null) -> true
+53 data rev: -> false
+54 data gen: 1.eq(null) -> true
+55 data gen any: 1.eq(null) -> true
+56 data gen list: 1.eq(null) 2.eq(Y2) -> true
+57 data as any: 1.eq(null) -> true
+58 data list: 1.eq(null) -> true
+59 map ==: 1.eq(null) -> true
+60 map == rev: -> false
+61 map missing: 1.eq(null) -> true
+62 map containsValue: 1.eq(null) -> true
+63 seq contains: 1.eq(null) -> true
+64 assertContains: 1.eq(null) -> kotlin.Unit
+65 deque: 1.eq(null) 1.eq(null) -> true 0
+66 deque remove: 1.eq(null) -> true [Y2]
+67 deque ==: 1.eq(null) -> true
+68 containsAll: 1.eq(null) -> true
+69 equals(): 1.eq(null) 2.eq(Y2) -> true
+70 entries: 1.eq(null) 1.eq(null) -> true
+71 iterable: -> false
+72 collection: 1.eq(null) -> true
+73 enum: -> false
+74 startsWith fold: 2.eq(Y1) -> 0
+75 enum: -> false
+76 elementwise: 1.eq(Y1) -> true
+77 sublist: 1.eq(null) -> true
+78 zip: 1.eq(null) -> false
+79 sameclass hash: -> true

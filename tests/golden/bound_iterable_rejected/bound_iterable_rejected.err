@@ -1,0 +1,1 @@
+bound_iterable_rejected.kt:5:13: error: unsupported: kotlin.collections.List as the type argument T of total: the body uses a T as an Iterable, and this Go value has no iterator(); declare the parameter as Iterable<...> instead of T

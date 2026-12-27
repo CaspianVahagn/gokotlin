@@ -2,6 +2,7 @@
 
 package kotlin.collections
 
+import gokotlin.internal.AsksElements
 import gokotlin.internal.GoIntrinsic
 import gokotlin.internal.checkChunkSize
 import gokotlin.internal.checkElementCount
@@ -447,6 +448,7 @@ public inline operator fun <T> SetLike<T>.minus(elements: SetLike<T>): Set<T> {
 }
 
 /** `xs - element`: a new list without the first element equal to [element] (`indexOf`: `slices.Index`, or `rt.ListIndexOf` for a data class element, P-176). */
+@AsksElements
 public inline operator fun <T> List<T>.minus(element: T): List<T> {
     val index = indexOf(element)
     val result = mutableListOf<T>()

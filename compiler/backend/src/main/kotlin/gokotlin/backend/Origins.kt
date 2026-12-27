@@ -32,6 +32,9 @@ object GoktOrigins {
     val RANGE_NEXT = IrStatementOriginImpl("GOKT_RANGE_NEXT")
     val RANGE_STEP = IrStatementOriginImpl("GOKT_RANGE_STEP")
 
+    /** P-714: the `toInt()` / `toLong()` that `MixedRangeLowering` puts around an operand of a range of two integer types: a plain Go conversion, read again where its operand is. */
+    val RANGE_CONVERSION = IrStatementOriginImpl("GOKT_RANGE_CONVERSION")
+
     /** `IrDoWhileLoop` whose test was moved into the body as `if (!cond) break`; no `continue` leaves it (that would skip the test, Q42). */
     val DO_WHILE = IrStatementOriginImpl("GOKT_DO_WHILE")
 

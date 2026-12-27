@@ -4,6 +4,7 @@ import (
 	"context"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -217,5 +218,67 @@ func TestFlowEmitAfterTheStop(t *testing.T) {
 				t.Errorf("the catches saw %v, want %v", seen, tt.seen)
 			}
 		})
+	}
+}
+
+// P-710: a body that goes on after an emit has thrown does not reach the collector, or an operator before it, again.
+func TestCheckedEmit(t *testing.T) {
+	boom := NewRuntimeException(Ptr("boom"), nil)
+	tests := []struct {
+		name   string
+		panics any // of the collector for the first element; nil for none
+		reach  []int
+		want   []string // what the body catches for each of its three elements
+	}{
+		{"no exception", nil, []int{1, 2, 3}, []string{"", "", ""}},
+		{"an exception", boom, []int{1}, []string{"boom", "RuntimeException: boom", "IllegalStateException: Flow exception"}},
+		{"the stop of first", &flowAbort{}, []int{1}, []string{"Flow was aborted", "AbortFlowException: Flow was aborted", "IllegalStateException: Flow exception"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var caught []string
+			f := NewFlow(CheckedEmit(func(ctx context.Context, emit func(context.Context, int)) {
+				for i := 1; i <= 3; i++ {
+					func() {
+						message := ""
+						defer func() {
+							if r := recover(); r != nil {
+								message = *ToThrowable(r).Message()
+							}
+							caught = append(caught, message)
+						}()
+						emit(ctx, i)
+					}()
+				}
+			}))
+			for round := 1; round <= 2; round++ { // every collect starts anew
+				var reached []int
+				caught = nil
+				f(context.Background(), func(_ context.Context, v int) {
+					reached = append(reached, v)
+					if tc.panics != nil {
+						panic(tc.panics)
+					}
+				})
+				if !slices.Equal(reached, tc.reach) {
+					t.Errorf("round %d: the collector got %v, want %v", round, reached, tc.reach)
+				}
+				for i, want := range tc.want {
+					if (want == "") != (caught[i] == "") || !strings.Contains(caught[i], want) {
+						t.Errorf("round %d, element %d: caught %q, want %q in it", round, i+1, caught[i], want)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestTrimIndent(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"  a\n    b", "a\n  b"}, {"  a\n\n  b", "a\n\nb"}, {"  a\n \n  b", "a\n\nb"}, {"  a\nb", "  a\nb"}, {"", ""},
+	} {
+		if got := trimIndent(tc.in); got != tc.want {
+			t.Errorf("trimIndent(%q) = %q, want %q", tc.in, got, tc.want)
+		}
 	}
 }

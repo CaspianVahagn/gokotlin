@@ -34,6 +34,14 @@ public class Char private constructor() : Comparable<Char> {
 }
 
 public class Byte private constructor() : Number(), Comparable<Byte> {
+    public operator fun rangeTo(other: Byte): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Short): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Int): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Long): kotlin.ranges.LongRange
+    public operator fun rangeUntil(other: Byte): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Short): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Int): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Long): kotlin.ranges.LongRange
     public override fun compareTo(other: Byte): Int
     public operator fun compareTo(other: Short): Int
     public operator fun compareTo(other: Int): Int
@@ -94,6 +102,14 @@ public class Byte private constructor() : Number(), Comparable<Byte> {
 }
 
 public class Short private constructor() : Number(), Comparable<Short> {
+    public operator fun rangeTo(other: Byte): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Short): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Int): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Long): kotlin.ranges.LongRange
+    public operator fun rangeUntil(other: Byte): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Short): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Int): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Long): kotlin.ranges.LongRange
     public operator fun compareTo(other: Byte): Int
     public override fun compareTo(other: Short): Int
     public operator fun compareTo(other: Int): Int
@@ -154,8 +170,14 @@ public class Short private constructor() : Number(), Comparable<Short> {
 }
 
 public class Int private constructor() : Number(), Comparable<Int> {
+    public operator fun rangeTo(other: Byte): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Short): kotlin.ranges.IntRange
     public operator fun rangeTo(other: Int): kotlin.ranges.IntRange
+    public operator fun rangeTo(other: Long): kotlin.ranges.LongRange
+    public operator fun rangeUntil(other: Byte): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Short): kotlin.ranges.IntRange
     public operator fun rangeUntil(other: Int): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Long): kotlin.ranges.LongRange
     public operator fun compareTo(other: Byte): Int
     public operator fun compareTo(other: Short): Int
     public override fun compareTo(other: Int): Int
@@ -226,7 +248,13 @@ public class Int private constructor() : Number(), Comparable<Int> {
 }
 
 public class Long private constructor() : Number(), Comparable<Long> {
+    public operator fun rangeTo(other: Byte): kotlin.ranges.LongRange
+    public operator fun rangeTo(other: Short): kotlin.ranges.LongRange
+    public operator fun rangeTo(other: Int): kotlin.ranges.LongRange
     public operator fun rangeTo(other: Long): kotlin.ranges.LongRange
+    public operator fun rangeUntil(other: Byte): kotlin.ranges.LongRange
+    public operator fun rangeUntil(other: Short): kotlin.ranges.LongRange
+    public operator fun rangeUntil(other: Int): kotlin.ranges.LongRange
     public operator fun rangeUntil(other: Long): kotlin.ranges.LongRange
     public operator fun compareTo(other: Byte): Int
     public operator fun compareTo(other: Short): Int

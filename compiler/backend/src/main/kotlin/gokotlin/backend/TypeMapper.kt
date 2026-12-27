@@ -9,6 +9,7 @@ import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.lower.SequenceScopeLowering
 import gokotlin.goast.ChanDir
 import gokotlin.goast.GoType
+import gokotlin.goast.ImportRegistry
 import gokotlin.goast.Param
 import gokotlin.goast.Signature
 import org.jetbrains.kotlin.descriptors.ClassKind
@@ -865,7 +866,15 @@ object TypeMapper {
     // ------------------------------------------------------------ the classes of the Go binding stubs (S5-07, ADR-0009)
 
     /** `context.Context`, the first parameter of every suspend function and function value (ADR-0029, P-27). */
-    fun contextType(): GoType = GoType.Named(goQualifier.get()?.invoke("context", null) ?: "context", "Context")
+    fun contextType(): GoType = goPackageType("context", "Context")
+
+    /**
+     * The name of the Go package [path] in the file that is generated, for a type of it. Asking registers the import (P-713: a field or a result may be the only mention of the package); one
+     * that nothing written uses is dropped.
+     */
+    private fun goPackage(path: String): String = goQualifier.get()?.invoke(path, null) ?: ImportRegistry.defaultName(path)
+
+    private fun goPackageType(path: String, name: String): GoType = GoType.Named(goPackage(path), name)
 
     /** The local qualifier of a Go package (its import is added to the file being generated), set by the generator of a file; null outside of one. */
     private val goQualifier = ThreadLocal<((String, String?) -> String)?>()
@@ -1306,7 +1315,7 @@ object TypeMapper {
         "kotlin.text.MatchGroupCollection" to "MatchResult", "kotlin.text.MatchResult.Destructured" to "MatchResult",
     )
 
-    private fun regexQualifier(): String = goQualifier.get()?.invoke("github.com/CaspianVahagn/gokotlin/rt/regex", null) ?: "regex"
+    private fun regexQualifier(): String = goPackage("github.com/CaspianVahagn/gokotlin/rt/regex")
 
     private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder" + "kotlin.random.Random"
 
@@ -1634,22 +1643,22 @@ object TypeMapper {
 
     fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) } ?: when {
         fq == UNIT_RESULT -> GoType.Struct()
-        // S2-07: the text buffer is a `*strings.Builder`; its package is imported by the constructor template (`new(strings.Builder)`)
-        fq == "kotlin.text.StringBuilder" -> GoType.Pointer(GoType.Named("strings", "Builder"))
+        // S2-07: the text buffer is a `*strings.Builder`
+        fq == "kotlin.text.StringBuilder" -> GoType.Pointer(goPackageType("strings", "Builder"))
         // P-333: the byte buffer is the Go `*rt.ByteBuilder` (rt/bytebuilder.go)
         fq == "kotlin.text.ByteBuilder" -> GoType.Pointer(GoType.Named("rt", "ByteBuilder"))
         // P-503: `Random` is the Go `*rt.Random` (rt/random.go)
         fq == "kotlin.random.Random" -> GoType.Pointer(GoType.Named("rt", "Random"))
         // P-515 (ADR-0062): `Regex` and what it gives are types of rt/regex; the groups and `destructured` of a match are the match
         fq in REGEX_TYPES -> GoType.Pointer(GoType.Named(regexQualifier(), REGEX_TYPES.getValue(fq)))
-        // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup` (its constructor template imports `sync`)
-        fq == "gokotlin.sync.WaitGroup" -> GoType.Pointer(GoType.Named("sync", "WaitGroup"))
+        // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup`
+        fq == "gokotlin.sync.WaitGroup" -> GoType.Pointer(goPackageType("sync", "WaitGroup"))
         // P-27: a `CoroutineScope` is the Go `*rt.Scope` (stdlib/src/kotlinx/coroutines/Coroutines.kt)
         fq == "kotlinx.coroutines.CoroutineScope" -> GoType.Pointer(GoType.Named("rt", "Scope"))
         // P-29: a `CoroutineContext` (a dispatcher, `NonCancellable` too) is the Go `context.Context`
         fq in COROUTINE_CONTEXTS -> contextType()
         // P-32: a `Mutex` is the Go `*sync.Mutex` (stdlib/src/kotlinx/coroutines/sync/Mutex.kt)
-        fq == "kotlinx.coroutines.sync.Mutex" -> GoType.Pointer(GoType.Named("sync", "Mutex"))
+        fq == "kotlinx.coroutines.sync.Mutex" -> GoType.Pointer(goPackageType("sync", "Mutex"))
         else -> null
     }
 

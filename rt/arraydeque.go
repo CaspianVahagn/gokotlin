@@ -156,10 +156,10 @@ func (d *ArrayDeque[E]) Clear() {
 	d.head, d.n = 0, 0
 }
 
-// IndexOf is the index of the first element equal to x by `==` of Kotlin, or -1.
+// IndexOf is the index of the first element equal to x by `==` of Kotlin (`x == e`), or -1.
 func (d *ArrayDeque[E]) IndexOf(x E) int {
 	for i := range d.n {
-		if Equals(d.buf[d.slot(i)], x) {
+		if Equals(x, d.buf[d.slot(i)]) {
 			return i
 		}
 	}

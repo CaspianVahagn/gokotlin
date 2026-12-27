@@ -64,6 +64,43 @@ public fun IntProgression.reversed(): IntProgression
 public fun LongProgression.reversed(): LongProgression
 public fun CharProgression.reversed(): CharProgression
 
+// P-714: the ranges of two integer types, as in Kotlin: a `LongRange` when one is a `Long`, else an `IntRange`. MixedRangeLowering makes them ranges of that one type.
+public infix fun Byte.until(to: Byte): IntRange
+public infix fun Byte.until(to: Short): IntRange
+public infix fun Byte.until(to: Int): IntRange
+public infix fun Byte.until(to: Long): LongRange
+public infix fun Short.until(to: Byte): IntRange
+public infix fun Short.until(to: Short): IntRange
+public infix fun Short.until(to: Int): IntRange
+public infix fun Short.until(to: Long): LongRange
+public infix fun Int.until(to: Byte): IntRange
+public infix fun Int.until(to: Short): IntRange
+public infix fun Int.until(to: Long): LongRange
+public infix fun Long.until(to: Byte): LongRange
+public infix fun Long.until(to: Short): LongRange
+public infix fun Long.until(to: Int): LongRange
+public infix fun Byte.downTo(to: Byte): IntProgression
+public infix fun Byte.downTo(to: Short): IntProgression
+public infix fun Byte.downTo(to: Int): IntProgression
+public infix fun Byte.downTo(to: Long): LongProgression
+public infix fun Short.downTo(to: Byte): IntProgression
+public infix fun Short.downTo(to: Short): IntProgression
+public infix fun Short.downTo(to: Int): IntProgression
+public infix fun Short.downTo(to: Long): LongProgression
+public infix fun Int.downTo(to: Byte): IntProgression
+public infix fun Int.downTo(to: Short): IntProgression
+public infix fun Int.downTo(to: Long): LongProgression
+public infix fun Long.downTo(to: Byte): LongProgression
+public infix fun Long.downTo(to: Short): LongProgression
+public infix fun Long.downTo(to: Int): LongProgression
+
+public operator fun IntRange.contains(value: Byte): Boolean
+public operator fun IntRange.contains(value: Short): Boolean
+public operator fun IntRange.contains(value: Long): Boolean
+public operator fun LongRange.contains(value: Byte): Boolean
+public operator fun LongRange.contains(value: Short): Boolean
+public operator fun LongRange.contains(value: Int): Boolean
+
 // P-07: the unsigned ranges, the same shells (the lowering walks `a..b` / `until` / `downTo` / `step` of unsigned bounds).
 public open class UIntProgression protected constructor() : Iterable<UInt> {
     public val first: UInt

@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.lower.simpleRange
@@ -51,6 +52,7 @@ import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.neverChanges
 import gokotlin.backend.lower.NullEqualsLowering
 import gokotlin.backend.lower.comparesValue
+import gokotlin.backend.lower.runsForNull
 import gokotlin.backend.lower.isAddressed
 import gokotlin.backend.lower.isLateinitRead
 import gokotlin.backend.lower.isPlainRead
@@ -615,7 +617,9 @@ class IrToGo(
             // a String or ByteArray `//go:embed` needs `import _ "embed"`
             val embedImport = if (embedBlank && named.none { it.path == "embed" }) listOf(GoImport("embed", "_")) else emptyList()
             val jsonImport = if (orderedTables && named.any { it.path == "encoding/json" }) listOf(GoImport(LINKED_JSON, "_")) else emptyList()
-            val blank = embedImport + jsonImport + file.annotations.filter { it.type.classFqName?.asString() == "gokotlin.GoBlankImport" }
+            // P-712: a class whose `equals` does something for null switches the comparisons of rt
+            val nullEqualsImport = if (nullEquals.isNotEmpty() && file.declarations.any { it is IrClass && it !in unmadeObjects && NullEqualsLowering.ownEquals(it)?.runsForNull == true }) listOf(GoImport(NULL_EQUALS, "_")) else emptyList()
+            val blank = embedImport + jsonImport + nullEqualsImport + file.annotations.filter { it.type.classFqName?.asString() == "gokotlin.GoBlankImport" }
                 .mapNotNull { a -> ((a.arguments.getOrNull(0) as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String) ?: run { unsupported(a, "@GoBlankImport needs a string literal"); null } }
                 .distinct().filter { p -> named.none { it.path == p } && jsonImport.none { it.path == p } }.map { GoImport(it, "_") }
             val all = (named + blank).sortedWith(compareBy<GoImport>({ if (Imports.isStd(it.path)) 0 else 1 }, { it.path }))
@@ -3828,6 +3832,12 @@ class IrToGo(
                 IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {}
                 else -> { unsupported(e, typeOperatorProblem(e)); return null }
             }
+            // P-720: a `T` of a stdlib bound, where the bound is expected (`t.iterator()`, `list.sortedWith(t)`): Go takes the `T`, its constraint is that `rt` interface
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && StdlibBounds.isBoundOf(arg.type, e.typeOperand)) return exprAs(arg, e.typeOperand)
+            // P-699: the result of an `iterator()` with its own iterator class, which Go declares as `rt.Iterator[E]` ([CovariantIteratorLowering]): `x.(*MyIterator)`
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isIterator(arg.type) && TypeMapper.userClass(e.typeOperand) != null) {
+                return TypeAssert(expr(arg) ?: return null, goType(e, e.typeOperand) ?: return null, p)
+            }
             // `return null` of an inlined function: the null constant keeps its own type (`nil`, typed by where it goes)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg.type.classFqName?.asString() == "kotlin.Nothing") return expr(arg)
             // P-244: the smart cast of a map lookup that is `v, ok := m[k]` reads `v`
@@ -5852,7 +5862,7 @@ class IrToGo(
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
             val spec2 = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
             // P-176 (GK-043): `x in xs` / `indexOf` of a list or array whose elements compare with equals (a data class, an interface ...) is `rt.ListContains`, not `slices.Contains`
-            val spec3 = (if (spec2.equalsTarget != null && !goEqualElement(args0.firstOrNull()?.type)) spec2.forEquals() else spec2).let { s -> nullableArraysSpec(callee, s, args0) ?: arraySpec(s, args0) ?: nullsSpec(s, args0) ?: s }
+            val spec3 = (if (spec2.equalsTarget != null && (!goEqualElement(args0.firstOrNull()?.type) || asksElement(args0))) spec2.forEquals() else spec2).let { s -> deepNullsSpec(callee, args0) ?: nullableArraysSpec(callee, s, args0) ?: arraySpec(s, args0) ?: nullsSpec(s, args0) ?: s }
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
             val spec4 = if (spec3.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec3.forUnit() else spec3
             // P-477: `clear()` of a list of numbers has no element to let go of
@@ -5966,6 +5976,19 @@ class IrToGo(
             TypeMapper.goClass(element)?.let { return !GoStub.isInterface(it) && TypeMapper.map(element) is GoType.Pointer }
             val cls = TypeMapper.userClass(element) ?: return false
             return cls.kind == ClassKind.CLASS && cls.modality == Modality.FINAL && !cls.isValue && !cls.isInner && !classes.hasEquals(cls) && TypeMapper.map(element) is GoType.Pointer
+        }
+
+        /** P-712: true for `xs.contains(x)` whose x may be of a class that [gokotlin.backend.lower.WiderElementLowering] keeps, although the elements are of a type that Go compares. */
+        private fun asksElement(args: List<IrExpression?>): Boolean = nullEquals.isNotEmpty() && args.size == 2 && args[1]?.let { NullEqualsLowering.mayBeCalled(uncast(it).type, nullEquals) } == true
+
+        /**
+         * P-712: `contentDeepEquals` in a program with a class whose `equals` does something for null: unlike every other comparison it does not ask an element of an array when the
+         * other one is null. `rt.ArraysDeepEqual(a, b, depth)`, [args] being arrays nested that deep.
+         */
+        private fun deepNullsSpec(callee: IrFunction, args: List<IrExpression?>): IntrinsicSpec? {
+            if (nullEquals.isEmpty() || callee.name.asString() != "contentDeepEquals" || args.size != 2) return null
+            fun depth(t: IrType?): Int = if (t == null || !ElementEquality.isArray(t)) 0 else 1 + depth(((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type)
+            return IntrinsicSpec("`${Templates.RT}`.ArraysDeepEqual(\$0, \$1, ${minOf(depth(args[0]?.let(::uncast)?.type), depth(args[1]?.let(::uncast)?.type))})", null)
         }
 
         /**
@@ -7672,6 +7695,9 @@ class IrToGo(
             if (tparams.isEmpty()) return emptyList()
             if (targs.size != tparams.size) { unsupported(c, "call of ${callee.name} without all its type arguments"); return null }
             for ((i, tp) in tparams.withIndex()) TypeMapper.argumentProblem(tp, targs[i])?.let { unsupported(c, it); return null }
+            // P-720: `f(null)` of a `T : Sh?` infers `T = Nothing?`, whose Go type `any` does not satisfy the constraint: the type argument is the bound
+            @Suppress("NAME_SHADOWING")
+            val targs = targs.mapIndexed { i, t -> if (t.classFqName?.asString() == "kotlin.Nothing") StdlibBounds.constraintType(tparams[i]) ?: t else t }
             val goTargs = targs.map { t -> TypeMapper.typeArgument(t) ?: run { unsupported(c, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type argument ${TypeMapper.describe(t)}"); return null } }
             // Go infers a type argument from an argument whose Go type is exactly the instantiated parameter type: not from an untyped constant of a type
             // that Go would not default to, a value that is converted on the way (a class passed as its interface) or a parameter that does not mention it
@@ -8620,7 +8646,7 @@ class IrToGo(
 
         /**
          * P-704: `a == b` (or `!=`, [op]) that calls the `equals` of [args]`[0]` for a null `args[1]` too, as the JVM does: `a.Equals(rt.Erase(b))` of a reference to a class,
-         * `rt.EqualsOther(a, b)` where it may be null itself, `rt.EqualsWithNull(a, b)` where the class is only known at run time.
+         * `rt.EqualsOther(a, b)` where it may be null itself, `rt.Equals(a, b)` where the class is only known at run time (it asks for null too, `rt/nullequals`).
          */
         private fun equalsWithNull(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
             val (a, b) = args
@@ -8633,8 +8659,8 @@ class IrToGo(
                 !ElementEquality.byReference(a.type, classes::hasEquals) -> {
                     val na = nullsOf(a)
                     val nb = nullsOf(b)
-                    if (!none && (na == -1L || nb == -1L || hasNonNullInside(b))) Call(Selector(rt, "EqualsNullsWithNull"), listOf(left, right, nullsLit(na, p), nullsLit(nb, p)), pos = p)
-                    else Call(Selector(rt, "EqualsWithNull"), listOf(left, right), pos = p)
+                    if (!none && (na == -1L || nb == -1L || hasNonNullInside(b))) Call(Selector(rt, "EqualsNulls"), listOf(left, right, nullsLit(na, p), nullsLit(nb, p)), pos = p)
+                    else Call(Selector(rt, "Equals"), listOf(left, right), pos = p)
                 }
                 a.type.isMarkedNullable() -> Call(Selector(rt, "EqualsOther"), listOf(left, right), pos = p)
                 else -> Call(Selector(left, "Equals", p), listOf(if (none || TypeMapper.isAny(b.type)) right else Call(Selector(rt, "Erase"), listOf(right), pos = p)), pos = p)
@@ -8833,6 +8859,9 @@ class IrToGo(
             // a hashed set or map is a pointer to a class of rt that has an Equals (ADR-0043)
             if (TypeMapper.isHashed(a.type) && TypeMapper.map(a.type) == TypeMapper.map(b.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "EqualsRef"), listOf(l, r), pos = p)
             val typed = ElementEquality.ofElements(a.type, b.type, private(a), private(b), classes::hasEquals)
+            // P-712: the elements are asked for a null counterpart; a key that the other map does not have reads as null there too, which `maps.EqualFunc` does not know
+            val asked = nullEquals.isNotEmpty() && ((uncast(a).type as? IrSimpleType)?.arguments?.lastOrNull() as? IrTypeProjection)?.type?.let { NullEqualsLowering.mayBeCalled(it, nullEquals) } == true
+            if (asked && TypeMapper.isMap(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), rtHelper), listOf(l, r), pos = p)
             val nullable = rtHelper == "EqualsNull"
             // P-481: nullable lists or maps of arrays that are read once (`f() == g()`): by identity there too
             if (typed != null && nullable && (typed.equality as? ElementEquality.Function)?.name == "SameArray" && !(rereadable(l) && rereadable(r)))
@@ -8845,7 +8874,7 @@ class IrToGo(
                 is ElementEquality.Go -> Call(Selector(Ident(imports.use(pkg)), "Equal"), listOf(l, r), pos = p)
                 is ElementEquality.Function -> {
                     val operands = if (typed.swapped) listOf(r, l) else listOf(l, r)
-                    Call(Selector(Ident(imports.use(pkg)), "EqualFunc"), operands + Selector(Ident(imports.use(element.pkg)), element.name, p), pos = p)
+                    Call(Selector(Ident(imports.use(pkg)), "EqualFunc"), operands + Selector(Ident(imports.use(element.pkg)), if (asked && element.name == "EqualsRef") "EqualsRefNull" else element.name, p), pos = p)
                 }
             }
             if (!nullable) return equal
@@ -9064,6 +9093,9 @@ private object Reported : Exception() { private fun readResolve(): Any = Reporte
 
 /** The package of rt that gives `*rt.LinkedMap` and its like their JSON form (P-506). */
 private const val LINKED_JSON = "github.com/CaspianVahagn/gokotlin/rt/linkedjson"
+
+/** The package of rt whose init makes the comparisons of rt call the `equals` of the program for null (P-712). */
+private const val NULL_EQUALS = "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 
 /** The fields of `rt.Pair` / `rt.Triple` in the order of the components (rt/tuples.go). */
 private val TUPLE_FIELDS = listOf("First", "Second", "Third")

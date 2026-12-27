@@ -25,5 +25,12 @@ fun main() { val i: Iterable<Int> = R(); for (x in i) println(x) }
 - in: covariant results of `Iterable.iterator`
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `lower/CovariantIteratorLowering.kt` declares such an `iterator()` with `Iterator<E>` and casts each call back (`IrToGo`: `x.(*It)`), so the class is an `rt.Iterable` also for type tests and conversions; a reference to it is a diagnostic.
+- Deviations from ticket/spec: the Go of a program with such a class that compiled before (`for (x in R())`) has the interface result and a type assertion at calls.
+- Findings / open questions added to docs/open-questions.md: ticket P-722.
+- Verification: probes against JVM Kotlin, normal and `--prod`; goldens `covariant_iterator`, `covariant_iterator_reference`.

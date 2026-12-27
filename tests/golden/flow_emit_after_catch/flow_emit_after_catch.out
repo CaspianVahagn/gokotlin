@@ -1,0 +1,340 @@
+-- swallow collect
+got 1
+got 2
+end
+= kotlin.Unit
+-- swallow first
+map 1
+caught Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- swallow take
+filter 1
+caught Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- swallow throws
+each 1
+caught boom 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- loop collect
+got 1
+got 2
+got 3
+got 4
+= kotlin.Unit
+-- loop first
+map 1
+1 caught Flow was aborted, no more elements needed
+2 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+3 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+4 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException:         Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '4' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= 10
+-- loop take
+filter 1
+1 caught Flow was aborted, no more elements needed
+2 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+3 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+4 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException:         Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '4' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= [1]
+-- loop throws
+each 1
+1 caught boom 1
+2 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+3 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+4 caught Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException:         Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '4' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= kotlin.Unit
+-- inCatch collect
+got 1
+= kotlin.Unit
+-- inCatch first
+map 1
+= 10
+-- inCatch take
+filter 1
+= [1]
+-- inCatch throws
+each 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '-1' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- inFinally collect
+got 1
+finally
+got 9
+= kotlin.Unit
+-- inFinally first
+map 1
+finally
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '9' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- inFinally take
+filter 1
+finally
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '9' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- inFinally throws
+each 1
+finally
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '9' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- leaves collect
+got 1
+got 2
+got 3
+= kotlin.Unit
+-- leaves first
+map 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- leaves take
+filter 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- leaves throws
+each 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '3' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- result collect
+got 1
+false
+got 2
+= kotlin.Unit
+-- result first
+map 1
+true
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- result take
+filter 1
+true
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- result throws
+each 1
+true
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaFunction collect
+got 1
+got 2
+= kotlin.Unit
+-- viaFunction first
+map 1
+quiet Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaFunction take
+filter 1
+quiet Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaFunction throws
+each 1
+quiet boom 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- aroundFunction collect
+got 1
+got 2
+= kotlin.Unit
+-- aroundFunction first
+map 1
+around Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- aroundFunction take
+filter 1
+around Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- aroundFunction throws
+each 1
+around boom 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaTwice collect
+got 1
+got 2
+= kotlin.Unit
+-- viaTwice first
+map 1
+quiet Flow was aborted, no more elements needed
+quiet Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= 10
+-- viaTwice take
+filter 1
+quiet Flow was aborted, no more elements needed
+quiet Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= [1]
+-- viaTwice throws
+each 1
+quiet boom 1
+quiet Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= kotlin.Unit
+-- viaParameter collect
+got 1
+got 2
+= kotlin.Unit
+-- viaParameter first
+map 1
+quiet Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaParameter take
+filter 1
+quiet Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaParameter throws
+each 1
+quiet boom 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaBlock collect
+got 1
+got 2
+= kotlin.Unit
+-- viaBlock first
+map 1
+guard Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaBlock take
+filter 1
+guard Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaBlock throws
+each 1
+guard boom 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- viaLocal collect
+got 1
+got 2
+= kotlin.Unit
+-- viaLocal first
+map 1
+local Flow was aborted, no more elements needed
+local Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= 10
+-- viaLocal take
+filter 1
+local Flow was aborted, no more elements needed
+local Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= [1]
+-- viaLocal throws
+each 1
+local boom 1
+local Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= kotlin.Unit
+-- recursive collect
+got 3
+got 2
+got 1
+= kotlin.Unit
+-- recursive first
+map 3
+down Flow was aborted, no more elements needed
+down Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+down Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '1' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= 30
+-- recursive take
+filter 3
+down Flow was aborted, no more elements needed
+down Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+down Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '1' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= [3]
+-- recursive throws
+each 3
+down boom 3
+down Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 3, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+down Flow exception transparency is violated: | Previous 'emit' call has thrown exception IllegalStateException: Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 3, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation., but then emission attempt of value '1' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= kotlin.Unit
+-- quiet collect
+got 1
+got 7
+= kotlin.Unit
+-- quiet first
+map 1
+quiet Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '7' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- quiet take
+filter 1
+quiet Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '7' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- quiet throws
+each 1
+quiet boom 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '7' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- loud collect
+got 1
+got 7
+= kotlin.Unit
+-- loud first
+map 1
+= 10
+-- loud take
+filter 1
+= [1]
+-- loud throws
+each 1
+threw false false boom 1
+-- collects collect
+got 1
+got 2
+got 5
+= kotlin.Unit
+-- collects first
+map 1
+collect Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '5' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- collects take
+filter 1
+collect Flow was aborted, no more elements needed
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '5' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- collects throws
+each 1
+collect boom 1
+threw true false Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '5' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+-- transformed collect
+got 1
+got 2
+= kotlin.Unit
+-- transformed first
+map 1
+transform Flow was aborted, no more elements needed
+transform Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= 10
+-- transformed take
+filter 1
+transform Flow was aborted, no more elements needed
+transform Flow exception transparency is violated: | Previous 'emit' call has thrown exception AbortFlowException: Flow was aborted, no more elements needed, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= [1]
+-- transformed throws
+each 1
+transform boom 1
+transform Flow exception transparency is violated: | Previous 'emit' call has thrown exception Boom: boom 1, but then emission attempt of value '2' has been detected. | Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead. | For a more detailed explanation, please refer to Flow documentation.
+= kotlin.Unit
+-- logged collect
+got 1
+got 2
+= kotlin.Unit
+-- logged first
+map 1
+logged Flow was aborted, no more elements needed
+= 10
+-- logged take
+filter 1
+logged Flow was aborted, no more elements needed
+= [1]
+-- logged throws
+each 1
+logged boom 1
+threw false false boom 1
+-- last collect
+got 1
+got 2
+= kotlin.Unit
+-- last first
+map 1
+= 10
+-- last take
+filter 1
+= [1]
+-- last throws
+each 1
+threw false false boom 1
+-- tidy collect
+got 1
+got 2
+tidy
+= kotlin.Unit
+-- tidy first
+map 1
+tidy
+= 10
+-- tidy take
+filter 1
+tidy
+= [1]
+-- tidy throws
+each 1
+tidy
+threw false false boom 1

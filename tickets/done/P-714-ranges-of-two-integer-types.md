@@ -24,6 +24,13 @@ Kotlin has `rangeTo`, `rangeUntil`, `until` and `downTo` for every pair of `Byte
 - out: unsigned types, which Kotlin does not mix either
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, normal and `--prod`: loops, `toList()`, `in`, `step`, literal and variable bounds
-- [ ] The Go of existing loops is unchanged
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, normal and `--prod`: loops, `toList()`, `in`, `step`, literal and variable bounds
+- [x] The Go of existing loops is unchanged
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: the declarations of Kotlin in `Primitives.kt` / `ranges/Ranges.kt`; `lower/MixedRangeLowering.kt` (before `RangeValueLowering`) makes each a range of one type (`toInt()` / `toLong()`, constants folded), so the range lowerings and `RangeLimits` are unchanged and see them.
+- Deviations from ticket/spec: none
+- Findings / open questions added to docs/open-questions.md: ticket P-721 (pre-existing vet warning of `r == a..b`).
+- Verification: probe against JVM Kotlin, normal and `--prod`; golden `range_mixed_types`; 220 existing goldens with a range unchanged.

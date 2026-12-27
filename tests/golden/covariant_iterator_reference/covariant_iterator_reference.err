@@ -1,0 +1,1 @@
+covariant_iterator_reference.kt:6:13: error: unsupported: a reference to an iterator() whose result is an iterator class of its own (write the lambda `{ x.iterator() }`)

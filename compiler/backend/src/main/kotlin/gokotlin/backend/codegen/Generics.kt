@@ -20,9 +20,10 @@ import org.jetbrains.kotlin.ir.util.substitute
  * type arguments that the call sites ask.
  *
  * A Kotlin type parameter is a Go type parameter of the same (escaped) name. Its constraint is the Go interface of the bound when the bound is an
- * interface or an open class of the program or an interface of a Go package (`T : Shape` is `[T Shape]`, several bounds are one embedding interface), and `any` for everything else:
- * no bound, `Any`, `Comparable<T>` (the order is `rt.Compare`, a Go constraint cannot admit both `int` and a class with a method) and the
- * library types, whose members have no Go method on a type parameter anyway. A bound that is a final class of the program has no Go constraint
+ * interface or an open class of the program, an interface of a Go package or a stdlib interface that is an interface of `rt` (P-720: `T : AutoCloseable` is `[T rt.AutoCloseable]`;
+ * also `Closeable`, `Iterator`, `Comparator`, `Throwable` and the stdlib exceptions, and `Iterable` where the declaration uses a `T` as one, [StdlibBounds]) (`T : Shape` is `[T Shape]`, several bounds are one embedding
+ * interface), and `any` for everything else: no bound, `Any`, `Comparable<T>` (the order is `rt.Compare`, a Go constraint cannot admit both `int` and a class with a method) and
+ * the other library types, whose members have no Go method on a type parameter anyway. A bound that is a final class of the program has no Go constraint
  * and is reported.
  */
 class Generics(private val host: ClassHost, private val names: GoNaming) {
@@ -49,7 +50,11 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
                 continue
             }
             val user = TypeMapper.userClass(b)
-            if (user == null) continue // a library bound: `any`, the body reports what it cannot translate
+            if (user == null) {
+                // another library bound is `any`, the body reports what it cannot translate
+                if (StdlibBounds.isConstraint(tp, b)) mapped += host.goType(tp, b) ?: return null
+                continue
+            }
             if (!TypeMapper.isInterface(b) || TypeMapper.isErased(b)) {
                 host.unsupported(tp, "bound ${TypeMapper.describe(b)} of type parameter ${tp.name}: a bound must be an interface or an open class of the user's code, a final class has no Go constraint (ADR-0003)")
                 return null

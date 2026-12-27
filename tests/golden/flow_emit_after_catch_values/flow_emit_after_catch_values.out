@@ -1,0 +1,75 @@
+-- value
+map 1
+c
+threw true
+got 1
+c
+threw true
+-- value plain
+map 1
+1
+got 1
+threw false
+-- value 2
+map 1
+c true
+c true
+1
+got 1
+c false
+c true
+-- value 3
+map 1
+c
+threw true
+got 1
+c
+threw true
+-- holder
+map 1
+c
+threw true
+got 1
+c
+threw true
+-- around
+map 1
+c
+threw true
+got 1
+c
+threw true
+-- lambda
+map 1
+c
+threw true
+got 1
+c
+threw true
+-- in function
+map 1
+quietly true
+threw true
+got 1
+quietly false
+threw true
+-- anonymous
+map 1
+quietly true
+quietly true
+1
+got 1
+quietly false
+quietly true
+-- deep
+map 1
+c
+threw true
+got 1
+c
+threw true
+-- no object
+map 1
+1
+got 1
+threw false
