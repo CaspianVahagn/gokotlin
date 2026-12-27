@@ -18,9 +18,19 @@ const val COMPILE_STUBS = "compile-stubs"
  * The binder of [project] for a build with the toolchain of [version] on [classpath]: its binding cache ([bindCacheDir], said with `GOKT_VERBOSE=1` when it is a workspace's), the
  * binder of that version ([bindEnvironment]) and the extension sources of the toolchain. The stubs follow the stdlib of their compiler, so [version] must be this `gokt`'s;
  * another one is refused in one line, exit 2 ([otherVersionStubs]; P-260: the toolchain has no binder of its own; a build is refused here, after the no-op decision and before a JVM starts).
+ * With [out] (P-682) everything it writes goes there: the work files, a binding cache of its own, the copies of `go.mod` and `go.sum`.
  */
-fun projectBinder(s: Settings, version: String, classpath: String, project: ResolvedProject, transitive: Boolean, tags: List<String>, goVersion: String?): GoBinder {
+fun projectBinder(
+    s: Settings, version: String, classpath: String, project: ResolvedProject, transitive: Boolean, tags: List<String>, goVersion: String?, out: BindOut? = null,
+): GoBinder {
     if (version != GOKT_VERSION) throw GoktException(otherVersionStubs(version), 2)
+    if (out != null) {
+        return GoBinder(
+            project.root, out.dir, join(out.dir, "cache"), transitive, project.config.bindExtra, tags, project.bindNonNull, bindEnvironment(s, version), goVersion, extSourcesOf(classpath),
+            { line -> eprintln(line) },
+            ideStubsOf(project), out.module.goMod,
+        )
+    }
     val cache = bindCacheDir(project.root)
     if (verboseOutput() && cache != join(project.root, "build", "gokt", "cache")) {
         note("binding cache $cache (shared by the projects of ${join(parentOf(parentOf(parentOf(cache))), "go.work")})")
@@ -127,26 +137,33 @@ private fun bindFailure(e: Exception): Int {
 /**
  * `gokt bind` / `gokt stubs` (P-252c; `Gokt.stubs` of the JVM until then): the Go binding stubs of the project in `build/gokt/bindings` without compiling, the IDE's set: the
  * sources' and the tests' (P-173), or the sources' alone with a warning when only the packages of the tests cannot be bound. The directory goes to stdout. With
- * `--sources <dir>... --work <dir>` the stubs of loose sources ([bindLooseSources], the repository's golden cases). [version] and [classpath] are the toolchain's: the stubs are
+ * `--out <dir>` (P-682) they go to `<dir>/bindings`, with the stdlib sources and the lists of source directories next to them, and nothing is written into the project
+ * ([BindOut]). With `--sources <dir>... --work <dir>` the stubs of loose sources ([bindLooseSources], the repository's golden cases). [version] and [classpath] are the toolchain's: the stubs are
  * this `gokt`'s, so they must be of its version.
  */
 fun bindCommand(s: Settings, version: String, classpath: String, p: ParsedCommand, cwd: String): Int {
     val transitiveFlag = transitiveFlagOf(p)
     val tagFlag = tagFlagOf(p)
     val sourceDirs = p.all("--sources")
+    val outFlag = p.flags["--out"]
     if (sourceDirs.isNotEmpty()) {
+        if (outFlag != null) throw UsageProblem("gokt bind --out is for a project; the stubs of --sources go to --work <dir>")
         val work = p.flags["--work"] ?: throw UsageProblem("gokt bind --sources needs --work <dir>")
         return bindLooseSources(s, version, classpath, sourceDirs.map { resolveAgainst(cwd, it) }, resolveAgainst(cwd, work), resolveTransitive(transitiveFlag, GoktYaml()) { k -> getenv(k) })
     }
-    val project = resolveProject(cwd, false) { m, v, by -> goModDownloadDir(findBuildRoot(cwd), m, v, by) }
+    val out = if (outFlag == null) null else openBindOut(findBuildRoot(cwd), resolveAgainst(cwd, outFlag))
+    val modFile = out?.module?.goMod
+    if (out != null) out.module.open()
+    val project = resolveProject(cwd, false) { m, v, by -> goModDownloadDir(findBuildRoot(cwd), m, v, by, modFile) }
+    if (out != null) out.module.settle(project.libraries)
     if (project.root != clean(cwd) || verboseOutput()) note("project ${project.root}")
     val tags = buildTags(tagFlag, project.config)
     val transitive = resolveTransitive(transitiveFlag, project.config) { k -> getenv(k) }
-    val binder = projectBinder(s, version, classpath, project, transitive, tags, goToolchainVersion())
-    if (!prepareGoMod(project)) return 1
+    val binder = projectBinder(s, version, classpath, project, transitive, tags, goToolchainVersion(), out)
+    if (!prepareGoMod(project, modFile)) return 1
     try {
-        writeSourceRoots(project)
-        val into = join(project.work, "bindings")
+        writeSourceRoots(project, out?.dir)
+        val into = join(out?.dir ?: project.work, "bindings")
         val sources = compiledSources(project)
         val tests = project.uncompiledTests
         if (tests.isNotEmpty()) {
@@ -167,6 +184,12 @@ fun bindCommand(s: Settings, version: String, classpath: String, p: ParsedComman
             }
         }
         ensureDir(into)
+        if (out != null) {
+            writeStdlib(classpath, join(out.dir, "stdlib"))
+            writeIfChanged(join(out.dir, "sources.txt"), sourcesText(project))
+            val lacking = out.module.lacking()
+            if (lacking != null) note(lacking)
+        }
         println(into)
         return 0
     } catch (e: Exception) {

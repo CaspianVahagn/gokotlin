@@ -130,7 +130,30 @@ private fun isInertValue(e: IrExpression): Boolean = e is IrConst ||
 
 /** P-680: a read of the object [c] runs nothing: `Unit`, an object of the library, one whose constructor stores constants, a companion that is made of constants. */
 internal fun isInertObject(c: IrClass): Boolean = inLibraryPackage(c) ||
-    if (c.isCompanion) !gokotlin.backend.HeaderDeclarations.inHeader(c) && isInertCompanion(c, hashSetOf(c)) else gokotlin.backend.codegen.objectHasConstInit(c)
+    // (a companion of a library compiled alone cannot be started from outside: its members do that)
+    if (c.isCompanion) gokotlin.backend.HeaderDeclarations.inHeader(c) || isInertCompanion(c, hashSetOf(c)) else gokotlin.backend.codegen.objectHasConstInit(c) || storesConstants(c)
+
+/** P-671: [objectHasConstInit] through the superclasses of the program: `object Dot : Shape()` of a `Shape` that does nothing when constructed. */
+private fun storesConstants(c: IrClass): Boolean {
+    if (gokotlin.backend.HeaderDeclarations.inHeader(c) || inLibraryPackage(c) || GoStub.isStubClass(c)) return false
+    val companion = c.declarations.firstOrNull { it is IrClass && it.isCompanion } as IrClass?
+    if (companion != null && !isInertCompanion(companion, hashSetOf(companion))) return false
+    return c.declarations.filterIsInstance<org.jetbrains.kotlin.ir.declarations.IrConstructor>().all { ctor ->
+        (ctor.body as? org.jetbrains.kotlin.ir.expressions.IrBlockBody)?.statements?.all { s ->
+            when (s) {
+                is org.jetbrains.kotlin.ir.expressions.IrSetField -> s.value is IrConst || s.value is org.jetbrains.kotlin.ir.expressions.IrGetValue
+                is org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall ->
+                    s.arguments.all { it is IrConst } && (s.symbol.owner.parent as? IrClass)?.let { it.kotlinFqName.asString() == "kotlin.Any" || storesConstants(it) } == true
+                // before ClassLowering the initialisers are still in the declarations: an `init` block, `val n = load()`, `by lazy { }`
+                is org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall -> c.declarations.none { d ->
+                    d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer ||
+                        d is IrProperty && !d.isFakeOverride && !d.isConst && (d.isDelegated || d.backingField?.initializer?.expression.let { it != null && it !is IrConst })
+                }
+                else -> false
+            }
+        } ?: false
+    }
+}
 
 private fun isInertCompanion(comp: IrClass, seen: MutableSet<IrClass>): Boolean = comp.declarations.all { d ->
     when {
@@ -164,7 +187,11 @@ private fun storesOnly(ctor: IrConstructor, c: IrClass): Boolean {
 internal fun isLazyCompanionRead(p: IrProperty): Boolean {
     val comp = (p.parent as? IrClass)?.takeIf { it.isCompanion } ?: return false
     if (!companionMayInit(p)) return false
-    if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) return true
+    return gokotlin.backend.HeaderDeclarations.inHeader(comp) || companionRunsAtFirstUse(comp)
+}
+
+/** An initialiser of the companion [comp] runs code of the program or prints, or it has an `init` block: at least what makes `GoNames` hold the companion lazy. */
+internal fun companionRunsAtFirstUse(comp: IrClass): Boolean {
     var runs = false
     val calls = object : IrVisitorVoid() {
         override fun visitElement(element: IrElement) { if (!runs) element.acceptChildren(this, null) }
@@ -179,6 +206,9 @@ internal fun isLazyCompanionRead(p: IrProperty): Boolean {
         runs || (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
     }
 }
+
+/** P-671, P-675: a read of a companion in front of which its first use has already run: no trigger stands at it. */
+internal var org.jetbrains.kotlin.ir.expressions.IrGetObjectValue.startedBefore: Boolean? by irAttribute(copyByDefault = true)
 
 /**
  * P-275: the read of [p], a property of a companion object, may run the companion's initialisers: IrToGo makes a companion lazy (`HolderSize()`

@@ -27,6 +27,8 @@
   <extensions defaultExtensionNs="com.intellij">
     <vfs.asyncListener implementation="gokotlin.intellij.GoktAutoSyncFileListener"/>
     <postStartupActivity implementation="gokotlin.intellij.GoktSdkStartupActivity"/>
+    <vfs.asyncListener implementation="gokotlin.intellij.GoktStandaloneFileListener"/>
+    <postStartupActivity implementation="gokotlin.intellij.GoktStandaloneStartup"/>
     <sdkType implementation="gokotlin.intellij.GoktSdkType"/>
     <xdebugger.breakpointType implementation="gokotlin.intellij.GoktLineBreakpointType"/>
     <xdebugger.breakpointType implementation="gokotlin.intellij.GoktExceptionBreakpointType"/>
@@ -35,7 +37,19 @@
     <programRunner implementation="gokotlin.intellij.GoktProgramRunner"/>
     <runLineMarkerContributor language="kotlin" implementationClass="gokotlin.intellij.GoktRunLineMarker"/>
     <notificationGroup id="gokotlin" displayType="BALLOON"/>
+    <notificationGroup id="gokotlin setup" displayType="STICKY_BALLOON"/>
     <applicationService serviceImplementation="gokotlin.intellij.GoktSettings"/>
     <applicationConfigurable parentId="tools" instance="gokotlin.intellij.GoktSettingsConfigurable" id="gokotlin.settings" displayName="gokotlin"/>
   </extensions>
+
+  <actions>
+    <action id="gokotlin.SetUp" class="gokotlin.intellij.GoktSetUpAction" text="Set Up gokotlin"
+            description="Analyse the Kotlin sources of this gokotlin directory without a Gradle build: runs gokt bind">
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+    </action>
+    <action id="gokotlin.RemoveSetUp" class="gokotlin.intellij.GoktRemoveSetUpAction" text="Remove gokotlin Setup"
+            description="Remove the analysis of this gokotlin directory and the files that gokt bind wrote for it">
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+    </action>
+  </actions>
 </idea-plugin>

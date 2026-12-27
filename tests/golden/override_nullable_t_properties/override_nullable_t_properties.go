@@ -843,6 +843,8 @@ func LazyCompanion() {
 	SetLazy2Cur(rt.Ptr(5))
 //line override_nullable_t_properties.kt:28:88
 	fmt.Println(rt.StrInt(Lazy2Cur()))
+//line override_nullable_t_properties.kt:28:113
+	lazy2ClassInit.Run(initLazy2Companion)
 //line override_nullable_t_properties.kt:28:108
 	Show(Lazy2Companion)
 }

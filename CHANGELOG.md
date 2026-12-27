@@ -12,6 +12,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-675: `withIndex()` of an `Iterator<T>`.
+- P-674: `Iterator.asSequence()`, and `for` over the iterator of a range or a string kept as a value (`val r = (1..9).iterator(); r.next(); for (x in r)`).
+- P-672: `isNullOrEmpty` and `orEmpty` of an `Array<T>?`; `contentEquals`, `contentToString` and `contentHashCode` of an array that may be null; `contentDeepEquals`, `contentDeepToString` and `contentDeepHashCode`.
 - P-652: `isSorted*` and `allEqual*` of `Iterable` and `Sequence`. As in Kotlin, `allEqual` and `allEqualBy` (of arrays too) need `@OptIn(ExperimentalStdlibApi::class)`.
 - P-610: `sortWith`, `sortBy`, `sortByDescending`, `sortedArrayWith` of an `Array<T>`; `isSorted*`, `allEqual*` and `contentHashCode()` of every array. No "Redundant call of conversion method" warning for `it.toString()` in the transform of `chunked` / `windowed` of a `String` (Kotlin's transform gets a `CharSequence`).
 - P-660: a type of an internal Go package that a bound package exports with an alias has its members, fields and constants in Kotlin: `newImageBuf(8, 8, FormatRGBA8).width()`, `setBlendMode(BlendMultiply)` of gg (it could only be held and passed on).
@@ -21,6 +24,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
 - P-661: every other callable reference is the lambda it stands for: bound extensions `v::scaled`, constructors `::V`, members of a companion `V::of`, members with type parameters, `::println`, `String::uppercase`, `xs::add`, functions of Go packages, `@Throws` functions of another package, `::limit` (were diagnostics). A comparison with one is still reported.
 
+- P-682: `gokt bind --out <dir>` writes the stubs, the stdlib sources and the lists of the source directories to a directory outside the project, and nothing into the project.
+- P-683: the IntelliJ plugin analyses a gokotlin directory without a Gradle build (`.genki/`, `tools/x/`): it asks once, runs `gokt bind --out` and adds a module of its own ([ADR-0067](docs/adr/0067-ide-model-without-gradle.md)). Nothing is written into the project, no Gradle runs.
 - P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
 - P-665: `maxOf` / `minOf` of three `Float`; `maxOf { }`, `minOf { }` and the `OrNull` forms with a `Float` on every collection, array, sequence, map and string; `compareValuesBy` with one or more selectors, or with a comparator.
 
@@ -29,6 +34,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-664: arrays and sequences of `Double` / `Float` have the order of `compareTo` everywhere, as lists had: `sort`, `sorted`, `sortedArray`, `sortDescending` of an `Array<Double>`, `sorted`, `min`, `max` of a sequence, `min` / `max` of a `DoubleArray` with both zeros (was silently another order with a NaN or a `-0.0`). `DoubleArray.sort()` and `List<Double>.sorted()` of 1000 elements take about a tenth of the time.
 - P-663: a type test of a type parameter in an inlined body is decided by the type of the argument: `if (a is Double) a + 1.0 else 0.0` with an `Int` (was `unsupported: implicit cast from kotlin.Int to kotlin.Double`), `a is Double && b is Double` (was `true && true`), `eq<Any>(1.0, 1)` for an inlined `a == b` (was `unsupported: operator EQEQ`), `o === S` of an inlined `o: Any` that is another object (was Go that does not type-check).
 - P-461: the message for `==` / `===` of two function values says what to write (was `operator EQEQ on kotlin.reflect.KFunction1, kotlin.reflect.KFunction1`).
+- P-675: a companion with an initialiser that is used as a value of its interface (`take(H)`, `val s: Shape = H`, `return H`, a `vararg`, a list element) was never initialised: the program went on without its `init`. Not yet for a companion of a library of `dependencies:` (P-654).
+- IntelliJ plugin: a change of `go.mod`, `gokt.yaml` or a `go.*` import in a directory without a Gradle build (`.genki/`) no longer starts `goktSync` there, which failed in the Build window (P-653).
 - P-650: `==` of a type parameter that is a `Double` or `Float` is Kotlin's `equals` in an inlined body too: NaN equals NaN, `0.0` is not `-0.0` (was silently Go's `==`; `allEqualBy` was affected). `<`, `in a..b` and `coerceIn` of a `T : Comparable<T>` order such values by `compareTo`. Two values declared `Double` compare as before.
 - P-650: `==` of a `T : Double` is a diagnostic (was silently `equals`, Kotlin compares as IEEE).
 - P-661: a reference to a member of an `object` or companion (`Registry::find`) initialises it where the reference is, as on the JVM (was at the first call).
@@ -42,6 +49,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-680: an `object` or companion that is an argument of an `inline fun` that does not read it is initialised, as on the JVM (its initialiser was skipped without a word); an object on a line of its own (`Registry`) compiles.
 - P-680: `is Any`, `as Any`, `as Any?` and `as? Any` of a list, set, map or array, and `is Any` in a `when` on one, compile; `"a" as Any?` compared with `null` was Go that does not compile.
 - P-680: `x?.isEmpty()` and `x?.isNotEmpty()` of an `Array<T>?` compile.
+- P-671: an object that is an argument of an `inline fun` whose body reads it is initialised at the call, as on the JVM (was at the first read, or never after an early return).
+- P-672: `arr.iterator()` and `arr.withIndex()` as a value compile, for every array.
 - P-670: after a `go mod tidy` before the first build, `gokt` writes the `require` of `rt` again (was a warning that the generated Go was not type-checked). In a source checkout, two `gokt-jvm` commands at once no longer fail with `Exec failed, error: 2`.
 - P-651: the channel functions on a nullable channel (`ch?.trySend(v)`, `ch?.tryReceive()`, `send`, `receive`, `receiveOk`, `close`), also of a `SendChan?` / `RecvChan?`, compile.
 - P-646: several `gokt` commands started at once after an update no longer break each other's download (`rename ...: no such file or directory`); a killed download blocks nothing, and a file system error is a message of `gokt`, no stack trace. The same for `gokt-bind` and the native `gokt` that `gokt-jvm` installs.
@@ -738,6 +747,8 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q908 | a program compiled against a library header can name declarations differently from a whole-source compile | owner 2026-12-19 (open-questions review): the P-198 one-compile-path design | ADR-0045 A / B' |
 | Q909 | a library header carries `gofilled` and `array=<n>` facts | owner 2026-12-19 (open-questions review): the program's Go depends on library bodies | ADR-0045 B' |
 | Q1091 / P-434 (eva EV-013) | overrides of Go interface methods with struct parameters or results (gogpu/ui `Layout(ctx, constraints) Size`) keep the `rt.Ptr` box and the `Layout_` twin | 2026-12-21 (owner) | implemented and measured, not merged: Go already removes both boxes for inlinable bodies (0 allocations before and after); only a non-inlinable body saves 1 allocation per call, and the change would have made a Kotlin call of such a member on the class copy its structs while every other Kotlin function shares them (signature-only decision, the body is not visible to callers in other packages or library headers). Reopen when a profile shows the allocation | P-434 ticket note |
+| Q1056, Q1242 / P-662 | `Unit?` has no Go type: `val u: Unit? = null`, `runCatching { check() }.getOrNull()`, `listOf(Unit, null)`, a class that implements `Source<Unit>` with a `T?` | owner 2026-12-27: about 70 places of the compiler would change for a type that hardly anybody writes on purpose; use `isSuccess` / `exceptionOrNull()` | ADR-0003 addendum P-662 |
+| P-662 | a map with `Unit` values (`mapOf("a" to Unit)`) | owner 2026-12-27: `map[K]struct{}` is the Go type of a set; use a `Set` | ADR-0003 addendum P-662 |
 
 ### Launcher / tooling
 

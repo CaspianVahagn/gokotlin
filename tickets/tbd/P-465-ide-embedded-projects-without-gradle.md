@@ -63,3 +63,23 @@ Fallback when 1 or 2 fails: the plugin writes the Gradle build of the evidence i
 - Reuse: `GoktModuleSdk` / `GoktSdk` (SDK), `GoktAutoSync` and `GoktSyncRunner` (triggers, queue), `GoktSyncMemory`, `GoktTools` (finds `gokt`), the stdlib extraction of `goktStdlib`.
 - `GoktModules.projectDir` already accepts `go.mod` next to `src/main/kotlin`, so breakpoints and icons see such a project today.
 - Every genki user has this problem: the genki guide should name the plugin once this is released.
+
+## Spike result (2026-12-26, [ADR-0067](../../docs/adr/0067-ide-model-without-gradle.md), proposed)
+
+1. The facet's compiler arguments are honoured in a module that the plugin adds through the workspace model: the pipeline of `.genki/` has no error, a probe file has exactly its three, `println`, stdlib-only functions, `go.*` stubs and the library resolve, no JDK class. **Works.**
+2. Inside another module's content the plugin's module owns the files, also below an outer source root or an excluded `.genki/`; a real headless Gradle sync and re-import of the outer build keep it; nothing about it is saved to `.idea/` or `.iml`. **Works.** After a reopen it is gone and has to be added again.
+3. **A stdlib copy per module.** A shared root works too but belongs to one module; a shared stdlib module gives 24 `INVISIBLE_REFERENCE` in the stubs.
+
+The fallback (a second Gradle project) is not needed. Tests: `GoktWorkspaceModuleTest`, module code in `WorkspaceModuleFixture.kt` (to move into the plugin). Owner decisions and what only the IDE can show: ADR-0067.
+
+Scope notes for the build: detection skips excluded directories itself (an exclusion does not stop the module); "trust" and the refusal are stored outside the project (not in `.idea/`); P-653 (today the plugin would start Gradle in `.genki/`); the gutter icons of `.genki/` are on today.
+
+### Split (accepted 2026-12-26: a = P-682, b = P-683, c = P-684, d = P-685)
+
+| Part | What | Route | Size |
+|---|---|---|---|
+| a | `gokt bind --out <dir>`, also writing the stdlib sources; nothing in the project (the link `src` then goes) | scout | S |
+| b | plugin: detection, trust and prompt, work directory, the module (from the spike), at every open and removed when a Gradle import covers the directory or it is gone | major | M to L |
+| c | plugin: refresh after `gokt.yaml`, `go.mod`, `import go.*` in the queue and memory limit of P-464, without Gradle (with P-653) | scout | M |
+| d | gutter icons off, docs/ide.md section, genki guide, measurements and the owner's IDE check | scout | S |
+

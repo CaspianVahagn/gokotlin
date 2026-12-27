@@ -1185,8 +1185,8 @@ func CompareGoVersions(a string, b string) int {
 
 //line ../../../src/main/kotlin/Resolve.kt:334:1
 
-// The exit code (127: `go` cannot be started) and the standard output followed by the standard error of [args] run in [dir] (`GoModDownload.run`): `GOWORK=off`, `GOFLAGS=-mod=mod` unless set.
-func RunGo(dir string, args []string) (int, string) {
+// The exit code (127: `go` cannot be started) and the standard output followed by the standard error of [args] run in [dir] (`GoModDownload.run`): `GOWORK=off`, `GOFLAGS=-mod=mod` unless set; with [modFile] (P-682) the command uses that copy of `go.mod`.
+func RunGo(dir string, args []string, modFile *string) (int, string) {
 	cmd := exec.Command("go", append([]string{}, args...)...)
 	cmd.Dir = dir
 	_t1 := os.Environ()
@@ -1204,8 +1204,30 @@ func RunGo(dir string, args []string) (int, string) {
 //line ../../../src/main/kotlin/Resolve.kt:339:16
 		result = append(result, x_1)
 	}
+//line ../../../src/main/kotlin/Resolve.kt:339:47
+	var _t3 []string
+//line ../../../src/main/kotlin/Resolve.kt:339:51
+	if modFile == nil {
+//line ../../../src/main/kotlin/Resolve.kt:339:68
+		_t3 = []string{}
+	} else {
+//line ../../../src/main/kotlin/Resolve.kt:339:85
+		_t3 = []string{"GOFLAGS=" + ModFileGoFlags(os.Getenv("GOFLAGS"), *modFile)}
+	}
+//line ../../../src/main/kotlin/Resolve.kt:339:16
+	result_1 := make([]string, 0, len(result)+len(_t3))
+//line ../../../src/main/kotlin/Resolve.kt:339:16
+	for _, x := range result {
+//line ../../../src/main/kotlin/Resolve.kt:339:16
+		result_1 = append(result_1, x)
+	}
+//line ../../../src/main/kotlin/Resolve.kt:339:16
+	for _, x_2 := range _t3 {
+//line ../../../src/main/kotlin/Resolve.kt:339:16
+		result_1 = append(result_1, x_2)
+	}
 //line ../../../src/main/kotlin/Resolve.kt:339:9
-	cmd.Env = append([]string{}, result...)
+	cmd.Env = append([]string{}, result_1...)
 	out := &bytes.Buffer{}
 	err := &bytes.Buffer{}
 	cmd.Stdout = out
@@ -1293,9 +1315,9 @@ func jsonText(body string) (result string) {
 //line ../../../src/main/kotlin/Resolve.kt:377:1
 
 // The directory of [module] at [version] in the Go module cache (`GoModDownload.fetch`): `go mod download -json <module>@<version>` in [root], so that `GOPROXY`, `GOFLAGS`,
-// `GONOSUMDB`, `GOMODCACHE` and the checksum database of the user apply. [by] names who required it.
-func GoModDownloadDir(root string, module string, version string, by string) string {
-	r := rt.MakePair[int, string](RunGo(root, []string{"mod", "download", "-json", module + "@" + version}))
+// `GONOSUMDB`, `GOMODCACHE` and the checksum database of the user apply. [by] names who required it; [modFile] as for [runGo].
+func GoModDownloadDir(root string, module string, version string, by string, modFile *string) string {
+	r := rt.MakePair[int, string](RunGo(root, []string{"mod", "download", "-json", module + "@" + version}, modFile))
 	out := r.Second
 	dirMatch := jsonDir.FindStringSubmatch(out)
 	errorMatch := jsonError.FindStringSubmatch(out)
@@ -1466,764 +1488,810 @@ func (g *GoModSync) Changed() bool {
 
 // The `require` lines that the libraries need in the project's `go.mod` (ADR-0045 #5, P-238): a module that every library marks `// indirect` and the project lacks is appended in a
 // block of its own; the others go through one `go mod edit -require=...`. Nothing is written when `go.mod` holds them already.
-func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
+// With [modFile] (P-682) that copy is completed instead of the project's `go.mod`.
+func SyncGoMod(root string, libraries []*ResolvedLibrary, modFile *string) *GoModSync {
 	if len(libraries) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:432:30
+//line ../../../src/main/kotlin/Resolve.kt:433:30
 		return NewGoModSync([]string{}, []string{})
 	}
-//line ../../../src/main/kotlin/Resolve.kt:433:5
-	goMod := filepath.Join(root, "go.mod")
+//line ../../../src/main/kotlin/Resolve.kt:434:5
+	var goMod string
+//line ../../../src/main/kotlin/Resolve.kt:434:17
+	if modFile == nil {
+//line ../../../src/main/kotlin/Resolve.kt:434:28
+		goMod = filepath.Join(root, "go.mod")
+	} else {
+//line ../../../src/main/kotlin/Resolve.kt:434:17
+		goMod = *modFile
+	}
+//line ../../../src/main/kotlin/Resolve.kt:435:5
 	text := ReadText(goMod)
 	// lookups only
-//line ../../../src/main/kotlin/Resolve.kt:435:5
+//line ../../../src/main/kotlin/Resolve.kt:436:5
 	have := map[string]string{}
 	for _, r := range GoModRequirements(text) {
-//line ../../../src/main/kotlin/Resolve.kt:436:40
+//line ../../../src/main/kotlin/Resolve.kt:437:40
 		have[r.Module] = r.Version
 	}
-//line ../../../src/main/kotlin/Resolve.kt:437:50
+//line ../../../src/main/kotlin/Resolve.kt:438:50
 	_t1 := WantedModules(text, libraries)
-//line ../../../src/main/kotlin/Resolve.kt:437:50
+//line ../../../src/main/kotlin/Resolve.kt:438:50
 	missing := []*WantedModule{}
-//line ../../../src/main/kotlin/Resolve.kt:437:50
+//line ../../../src/main/kotlin/Resolve.kt:438:50
 	for _, w := range _t1 {
 		v, ok := have[w.Module]
-//line ../../../src/main/kotlin/Resolve.kt:437:50
+//line ../../../src/main/kotlin/Resolve.kt:438:50
 		if !ok || CompareGoVersions(v, w.Version) < 0 {
-//line ../../../src/main/kotlin/Resolve.kt:437:50
+//line ../../../src/main/kotlin/Resolve.kt:438:50
 			missing = append(missing, w)
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:441:9
+//line ../../../src/main/kotlin/Resolve.kt:442:9
 	if len(missing) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:441:28
+//line ../../../src/main/kotlin/Resolve.kt:442:28
 		return NewGoModSync([]string{}, []string{})
 	}
-//line ../../../src/main/kotlin/Resolve.kt:442:26
+//line ../../../src/main/kotlin/Resolve.kt:443:26
 	append_ := []*WantedModule{}
-//line ../../../src/main/kotlin/Resolve.kt:442:26
+//line ../../../src/main/kotlin/Resolve.kt:443:26
 	for _, it := range missing {
-//line ../../../src/main/kotlin/Resolve.kt:442:26
+//line ../../../src/main/kotlin/Resolve.kt:443:26
 		if it.Indirect && !rt.HasKey(have, it.Module) {
-//line ../../../src/main/kotlin/Resolve.kt:442:26
+//line ../../../src/main/kotlin/Resolve.kt:443:26
 			append_ = append(append_, it)
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:443:27
+//line ../../../src/main/kotlin/Resolve.kt:444:27
 	appended := map[string]struct{}{}
-//line ../../../src/main/kotlin/Resolve.kt:443:27
+//line ../../../src/main/kotlin/Resolve.kt:444:27
 	for _, it := range append_ {
-//line ../../../src/main/kotlin/Resolve.kt:443:45
+//line ../../../src/main/kotlin/Resolve.kt:444:45
 		appended[it.Module] = struct{}{}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:444:24
+//line ../../../src/main/kotlin/Resolve.kt:445:24
 	edit := []*WantedModule{}
-//line ../../../src/main/kotlin/Resolve.kt:444:24
+//line ../../../src/main/kotlin/Resolve.kt:445:24
 	for _, it := range missing {
-//line ../../../src/main/kotlin/Resolve.kt:444:24
+//line ../../../src/main/kotlin/Resolve.kt:445:24
 		if _, ok_1 := appended[it.Module]; !ok_1 {
-//line ../../../src/main/kotlin/Resolve.kt:444:24
+//line ../../../src/main/kotlin/Resolve.kt:445:24
 			edit = append(edit, it)
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:445:9
+//line ../../../src/main/kotlin/Resolve.kt:446:9
 	if len(edit) > 0 {
 		_t2 := []string{"mod", "edit"}
-//line ../../../src/main/kotlin/Resolve.kt:446:58
+//line ../../../src/main/kotlin/Resolve.kt:447:58
 		result_4 := make([]string, 0, len(edit))
-//line ../../../src/main/kotlin/Resolve.kt:446:58
+//line ../../../src/main/kotlin/Resolve.kt:447:58
 		for _, it := range edit {
-//line ../../../src/main/kotlin/Resolve.kt:446:58
+//line ../../../src/main/kotlin/Resolve.kt:447:58
 			result_4 = append(result_4, "-require="+it.Module+"@"+it.Version)
 		}
-//line ../../../src/main/kotlin/Resolve.kt:446:29
+//line ../../../src/main/kotlin/Resolve.kt:447:29
 		result_5 := make([]string, 0, len(_t2)+len(result_4))
-//line ../../../src/main/kotlin/Resolve.kt:446:29
+//line ../../../src/main/kotlin/Resolve.kt:447:29
 		for _, x := range _t2 {
-//line ../../../src/main/kotlin/Resolve.kt:446:29
+//line ../../../src/main/kotlin/Resolve.kt:447:29
 			result_5 = append(result_5, x)
 		}
-//line ../../../src/main/kotlin/Resolve.kt:446:29
+//line ../../../src/main/kotlin/Resolve.kt:447:29
 		for _, x_1 := range result_4 {
-//line ../../../src/main/kotlin/Resolve.kt:446:29
+//line ../../../src/main/kotlin/Resolve.kt:447:29
 			result_5 = append(result_5, x_1)
 		}
-//line ../../../src/main/kotlin/Resolve.kt:446:9
-		r := rt.MakePair[int, string](RunGo(root, result_5))
+//line ../../../src/main/kotlin/Resolve.kt:447:9
+		r := rt.MakePair[int, string](RunGo(root, result_5, modFile))
 		if r.First != 0 {
-//line ../../../src/main/kotlin/Resolve.kt:447:83
+//line ../../../src/main/kotlin/Resolve.kt:448:83
 			joined := new(strings.Builder)
-//line ../../../src/main/kotlin/Resolve.kt:447:83
+//line ../../../src/main/kotlin/Resolve.kt:448:83
 			_t3 := len(edit)
-//line ../../../src/main/kotlin/Resolve.kt:447:83
+//line ../../../src/main/kotlin/Resolve.kt:448:83
 			for i := 0; i < _t3; i++ {
-//line ../../../src/main/kotlin/Resolve.kt:447:83
+//line ../../../src/main/kotlin/Resolve.kt:448:83
 				if i > 0 {
-//line ../../../src/main/kotlin/Resolve.kt:447:83
+//line ../../../src/main/kotlin/Resolve.kt:448:83
 					joined.WriteString(", ")
 				}
-//line ../../../src/main/kotlin/Resolve.kt:447:83
+//line ../../../src/main/kotlin/Resolve.kt:448:83
 				_t4 := edit[i]
-//line ../../../src/main/kotlin/Resolve.kt:447:83
+//line ../../../src/main/kotlin/Resolve.kt:448:83
 				joined.WriteString(_t4.Module + "@" + _t4.Version)
 			}
-//line ../../../src/main/kotlin/Resolve.kt:447:27
+//line ../../../src/main/kotlin/Resolve.kt:448:27
 			panic(NewGoktException("cannot add the requirements "+joined.String()+" of the dependencies to go.mod: "+strutil.Trim(r.Second), 1))
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:449:9
+//line ../../../src/main/kotlin/Resolve.kt:450:9
 	if len(append_) > 0 {
 		// after the go mod edit, so that the direct requirements join the project's and the indirect ones get a block of their own, as Go writes them
 		now := ReadText(goMod)
 		block := strutil.NewBuilder("\nrequire (\n")
 		for _, w := range append_ {
-//line ../../../src/main/kotlin/Resolve.kt:453:33
+//line ../../../src/main/kotlin/Resolve.kt:454:33
 			block.WriteString("\t" + w.Module + " " + w.Version + " // indirect\n")
 		}
-//line ../../../src/main/kotlin/Resolve.kt:454:15
+//line ../../../src/main/kotlin/Resolve.kt:455:15
 		block.WriteString(")\n")
 		var _t5 string
-//line ../../../src/main/kotlin/Resolve.kt:455:31
+//line ../../../src/main/kotlin/Resolve.kt:456:31
 		if len(now) == 0 || strings.HasSuffix(now, "\n") {
-//line ../../../src/main/kotlin/Resolve.kt:455:68
+//line ../../../src/main/kotlin/Resolve.kt:456:68
 			_t5 = now
 		} else {
-//line ../../../src/main/kotlin/Resolve.kt:455:77
+//line ../../../src/main/kotlin/Resolve.kt:456:77
 			_t5 = now + "\n"
 		}
-//line ../../../src/main/kotlin/Resolve.kt:455:9
+//line ../../../src/main/kotlin/Resolve.kt:456:9
 		WriteText(goMod, _t5+block.String())
 	}
 	result_6 := make([]string, 0, len(missing))
-//line ../../../src/main/kotlin/Resolve.kt:457:30
+//line ../../../src/main/kotlin/Resolve.kt:458:30
 	for _, it := range missing {
-//line ../../../src/main/kotlin/Resolve.kt:457:30
+//line ../../../src/main/kotlin/Resolve.kt:458:30
 		if !it.Indirect {
-//line ../../../src/main/kotlin/Resolve.kt:457:54
+//line ../../../src/main/kotlin/Resolve.kt:458:54
 			result_6 = append(result_6, it.Module+"@"+it.Version)
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:457:100
+//line ../../../src/main/kotlin/Resolve.kt:458:100
 	result_7 := make([]string, 0, len(missing))
-//line ../../../src/main/kotlin/Resolve.kt:457:100
+//line ../../../src/main/kotlin/Resolve.kt:458:100
 	for _, it := range missing {
-//line ../../../src/main/kotlin/Resolve.kt:457:100
+//line ../../../src/main/kotlin/Resolve.kt:458:100
 		if it.Indirect {
-//line ../../../src/main/kotlin/Resolve.kt:457:123
+//line ../../../src/main/kotlin/Resolve.kt:458:123
 			result_7 = append(result_7, it.Module+"@"+it.Version)
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:457:5
+//line ../../../src/main/kotlin/Resolve.kt:458:5
 	return NewGoModSync(result_6, result_7)
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:461:1
+//line ../../../src/main/kotlin/Resolve.kt:462:1
 
 // Whether [goSum] has, for each of [modules] at the version that [goMod] requires, the checksum of its `go.mod` and one of its code at that version or a higher one
 // (`Dependencies.sumsComplete`). A module that [goMod] does not require counts as missing.
 func SumsComplete(goMod string, goSum string, modules []string) bool {
 	// lookups only
-//line ../../../src/main/kotlin/Resolve.kt:465:5
+//line ../../../src/main/kotlin/Resolve.kt:466:5
 	listed := map[string]string{}
 	for _, r := range GoModRequirements(goMod) {
-//line ../../../src/main/kotlin/Resolve.kt:466:41
+//line ../../../src/main/kotlin/Resolve.kt:467:41
 		listed[r.Module] = r.Version
 	}
-//line ../../../src/main/kotlin/Resolve.kt:467:5
+//line ../../../src/main/kotlin/Resolve.kt:468:5
 	goModSums := map[string]struct{}{}
 	// lookups only
-//line ../../../src/main/kotlin/Resolve.kt:468:5
+//line ../../../src/main/kotlin/Resolve.kt:469:5
 	code := map[string]*[]string{}
 	for _, line := range strutil.Lines(goSum) {
 		f := WhiteFields(strutil.Trim(line))
 		if len(f) < 3 {
-//line ../../../src/main/kotlin/Resolve.kt:471:25
+//line ../../../src/main/kotlin/Resolve.kt:472:25
 			continue
 		}
-//line ../../../src/main/kotlin/Resolve.kt:472:13
+//line ../../../src/main/kotlin/Resolve.kt:473:13
 		if strings.HasSuffix(f[1], "/go.mod") {
 			_t1 := f[0] + " "
-//line ../../../src/main/kotlin/Resolve.kt:473:45
+//line ../../../src/main/kotlin/Resolve.kt:474:45
 			text := f[1]
-//line ../../../src/main/kotlin/Resolve.kt:473:45
+//line ../../../src/main/kotlin/Resolve.kt:474:45
 			var _t2 string
-//line ../../../src/main/kotlin/Resolve.kt:473:45
+//line ../../../src/main/kotlin/Resolve.kt:474:45
 			if strings.HasSuffix(text, "/go.mod") {
-//line ../../../src/main/kotlin/Resolve.kt:473:45
+//line ../../../src/main/kotlin/Resolve.kt:474:45
 				_t2 = text[0 : len(text)-len("/go.mod")]
 			} else {
-//line ../../../src/main/kotlin/Resolve.kt:473:45
+//line ../../../src/main/kotlin/Resolve.kt:474:45
 				_t2 = text
 			}
-//line ../../../src/main/kotlin/Resolve.kt:473:23
+//line ../../../src/main/kotlin/Resolve.kt:474:23
 			goModSums[_t1+_t2] = struct{}{}
 		} else {
 			versions := code[f[0]]
-//line ../../../src/main/kotlin/Resolve.kt:475:28
+//line ../../../src/main/kotlin/Resolve.kt:476:28
 			if versions == nil {
-//line ../../../src/main/kotlin/Resolve.kt:475:42
+//line ../../../src/main/kotlin/Resolve.kt:476:42
 				versions = &[]string{}
 			}
-//line ../../../src/main/kotlin/Resolve.kt:476:22
+//line ../../../src/main/kotlin/Resolve.kt:477:22
 			*versions = append(*versions, f[1])
 			code[f[0]] = versions
 		}
 	}
 	for _, m := range modules {
 		v, ok := listed[m]
-//line ../../../src/main/kotlin/Resolve.kt:481:17
+//line ../../../src/main/kotlin/Resolve.kt:482:17
 		if !ok {
-//line ../../../src/main/kotlin/Resolve.kt:481:30
+//line ../../../src/main/kotlin/Resolve.kt:482:30
 			return false
 		}
-//line ../../../src/main/kotlin/Resolve.kt:482:13
+//line ../../../src/main/kotlin/Resolve.kt:483:13
 		if _, ok_1 := goModSums[m+" "+v]; !ok_1 {
-//line ../../../src/main/kotlin/Resolve.kt:482:43
+//line ../../../src/main/kotlin/Resolve.kt:483:43
 			return false
 		}
-//line ../../../src/main/kotlin/Resolve.kt:483:14
+//line ../../../src/main/kotlin/Resolve.kt:484:14
 		_t3 := code[m]
-//line ../../../src/main/kotlin/Resolve.kt:483:14
+//line ../../../src/main/kotlin/Resolve.kt:484:14
 		var _t4 []string
-//line ../../../src/main/kotlin/Resolve.kt:483:14
+//line ../../../src/main/kotlin/Resolve.kt:484:14
 		if _t3 == nil {
-//line ../../../src/main/kotlin/Resolve.kt:483:25
+//line ../../../src/main/kotlin/Resolve.kt:484:25
 			_t4 = []string{}
 		} else {
-//line ../../../src/main/kotlin/Resolve.kt:483:14
+//line ../../../src/main/kotlin/Resolve.kt:484:14
 			_t4 = *_t3
 		}
-//line ../../../src/main/kotlin/Resolve.kt:483:46
+//line ../../../src/main/kotlin/Resolve.kt:484:46
 		found := false
-//line ../../../src/main/kotlin/Resolve.kt:483:46
+//line ../../../src/main/kotlin/Resolve.kt:484:46
 		for _, it := range _t4 {
-//line ../../../src/main/kotlin/Resolve.kt:483:46
+//line ../../../src/main/kotlin/Resolve.kt:484:46
 			if CompareGoVersions(it, v) >= 0 {
-//line ../../../src/main/kotlin/Resolve.kt:483:46
+//line ../../../src/main/kotlin/Resolve.kt:484:46
 				found = true
-//line ../../../src/main/kotlin/Resolve.kt:483:46
+//line ../../../src/main/kotlin/Resolve.kt:484:46
 				break
 			}
 		}
-//line ../../../src/main/kotlin/Resolve.kt:483:13
+//line ../../../src/main/kotlin/Resolve.kt:484:13
 		if !found {
-//line ../../../src/main/kotlin/Resolve.kt:483:86
+//line ../../../src/main/kotlin/Resolve.kt:484:86
 			return false
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:485:5
+//line ../../../src/main/kotlin/Resolve.kt:486:5
 	return true
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:489:1
+//line ../../../src/main/kotlin/Resolve.kt:490:1
 
 // P-238 (GK-080): the checksums of the libraries' Go modules before any of their packages is named or bound: `go mod download <module>...` when [force] (`go.mod` was just
 // written) or `go.sum` lacks one ([sumsComplete]). True when it ran; a [GoktException] of one line when that fails.
-func CompleteSums(root string, libraries []*ResolvedLibrary, force bool) bool {
+// With [modFile] (P-682) that copy and the `go.sum` next to it.
+func CompleteSums(root string, libraries []*ResolvedLibrary, force bool, modFile *string) bool {
 	if len(libraries) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:493:30
+//line ../../../src/main/kotlin/Resolve.kt:495:30
 		return false
 	}
-//line ../../../src/main/kotlin/Resolve.kt:494:5
-	goMod := ReadText(filepath.Join(root, "go.mod"))
-	_t1 := WantedModules(goMod, libraries)
-//line ../../../src/main/kotlin/Resolve.kt:495:51
-	modules := make([]string, 0, len(_t1))
-//line ../../../src/main/kotlin/Resolve.kt:495:51
-	for _, it := range _t1 {
-//line ../../../src/main/kotlin/Resolve.kt:495:51
+//line ../../../src/main/kotlin/Resolve.kt:496:26
+	var _t1 string
+//line ../../../src/main/kotlin/Resolve.kt:496:26
+	if modFile == nil {
+//line ../../../src/main/kotlin/Resolve.kt:496:37
+		_t1 = filepath.Join(root, "go.mod")
+	} else {
+//line ../../../src/main/kotlin/Resolve.kt:496:26
+		_t1 = *modFile
+	}
+//line ../../../src/main/kotlin/Resolve.kt:496:5
+	goMod := ReadText(_t1)
+	_t2 := WantedModules(goMod, libraries)
+//line ../../../src/main/kotlin/Resolve.kt:497:51
+	modules := make([]string, 0, len(_t2))
+//line ../../../src/main/kotlin/Resolve.kt:497:51
+	for _, it := range _t2 {
+//line ../../../src/main/kotlin/Resolve.kt:497:51
 		modules = append(modules, it.Module)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:496:9
+//line ../../../src/main/kotlin/Resolve.kt:498:9
 	if len(modules) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:496:28
+//line ../../../src/main/kotlin/Resolve.kt:498:28
 		return false
 	}
-//line ../../../src/main/kotlin/Resolve.kt:497:5
-	sumFile := filepath.Join(root, "go.sum")
+//line ../../../src/main/kotlin/Resolve.kt:499:24
+	var _t3 string
+//line ../../../src/main/kotlin/Resolve.kt:499:28
+	if modFile == nil {
+//line ../../../src/main/kotlin/Resolve.kt:499:45
+		_t3 = root
+	} else {
+//line ../../../src/main/kotlin/Resolve.kt:499:55
+		_t3 = ParentOf(*modFile)
+	}
+//line ../../../src/main/kotlin/Resolve.kt:499:5
+	sumFile := filepath.Join(_t3, "go.sum")
 	var sum string
-//line ../../../src/main/kotlin/Resolve.kt:498:19
+//line ../../../src/main/kotlin/Resolve.kt:500:19
 	if IsRegularFile(sumFile) {
-//line ../../../src/main/kotlin/Resolve.kt:498:43
+//line ../../../src/main/kotlin/Resolve.kt:500:43
 		sum = ReadText(sumFile)
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:498:66
+//line ../../../src/main/kotlin/Resolve.kt:500:66
 		sum = ""
 	}
-//line ../../../src/main/kotlin/Resolve.kt:499:9
+//line ../../../src/main/kotlin/Resolve.kt:501:9
 	if !force && SumsComplete(goMod, sum, modules) {
-//line ../../../src/main/kotlin/Resolve.kt:499:54
+//line ../../../src/main/kotlin/Resolve.kt:501:54
 		return false
 	}
-//line ../../../src/main/kotlin/Resolve.kt:500:25
-	_t2 := []string{"mod", "download"}
-//line ../../../src/main/kotlin/Resolve.kt:500:25
-	result_1 := make([]string, 0, len(_t2)+len(modules))
-//line ../../../src/main/kotlin/Resolve.kt:500:25
-	for _, x := range _t2 {
-//line ../../../src/main/kotlin/Resolve.kt:500:25
+//line ../../../src/main/kotlin/Resolve.kt:502:25
+	_t4 := []string{"mod", "download"}
+//line ../../../src/main/kotlin/Resolve.kt:502:25
+	result_1 := make([]string, 0, len(_t4)+len(modules))
+//line ../../../src/main/kotlin/Resolve.kt:502:25
+	for _, x := range _t4 {
+//line ../../../src/main/kotlin/Resolve.kt:502:25
 		result_1 = append(result_1, x)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:500:25
+//line ../../../src/main/kotlin/Resolve.kt:502:25
 	for _, x_1 := range modules {
-//line ../../../src/main/kotlin/Resolve.kt:500:25
+//line ../../../src/main/kotlin/Resolve.kt:502:25
 		result_1 = append(result_1, x_1)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:500:5
-	r := rt.MakePair[int, string](RunGo(root, result_1))
+//line ../../../src/main/kotlin/Resolve.kt:502:5
+	r := rt.MakePair[int, string](RunGo(root, result_1, modFile))
 	if r.First != 0 {
-		_t3 := strutil.Lines(r.Second)
-//line ../../../src/main/kotlin/Resolve.kt:502:38
-		lines := make([]string, 0, len(_t3))
-//line ../../../src/main/kotlin/Resolve.kt:502:38
-		for _, it := range _t3 {
-//line ../../../src/main/kotlin/Resolve.kt:502:56
+		_t5 := strutil.Lines(r.Second)
+//line ../../../src/main/kotlin/Resolve.kt:504:38
+		lines := make([]string, 0, len(_t5))
+//line ../../../src/main/kotlin/Resolve.kt:504:38
+		for _, it := range _t5 {
+//line ../../../src/main/kotlin/Resolve.kt:504:56
 			it_1 := strutil.Trim(it)
-//line ../../../src/main/kotlin/Resolve.kt:502:56
+//line ../../../src/main/kotlin/Resolve.kt:504:56
 			if len(it_1) != 0 {
-//line ../../../src/main/kotlin/Resolve.kt:502:56
+//line ../../../src/main/kotlin/Resolve.kt:504:56
 				lines = append(lines, it_1)
 			}
 		}
-//line ../../../src/main/kotlin/Resolve.kt:503:9
+//line ../../../src/main/kotlin/Resolve.kt:505:9
 		var first string
-//line ../../../src/main/kotlin/Resolve.kt:503:25
+//line ../../../src/main/kotlin/Resolve.kt:505:25
 		if len(lines) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:503:42
+//line ../../../src/main/kotlin/Resolve.kt:505:42
 			first = "go mod download exited with " + strconv.Itoa(r.First)
 		} else {
-//line ../../../src/main/kotlin/Resolve.kt:503:97
+//line ../../../src/main/kotlin/Resolve.kt:505:97
 			text := lines[0]
-//line ../../../src/main/kotlin/Resolve.kt:503:97
+//line ../../../src/main/kotlin/Resolve.kt:505:97
 			if strings.HasPrefix(text, "go: ") {
-//line ../../../src/main/kotlin/Resolve.kt:503:97
+//line ../../../src/main/kotlin/Resolve.kt:505:97
 				first = text[len("go: "):]
 			} else {
-//line ../../../src/main/kotlin/Resolve.kt:503:97
+//line ../../../src/main/kotlin/Resolve.kt:505:97
 				first = text
 			}
 		}
-//line ../../../src/main/kotlin/Resolve.kt:504:9
+//line ../../../src/main/kotlin/Resolve.kt:506:9
 		var more string
-//line ../../../src/main/kotlin/Resolve.kt:504:24
+//line ../../../src/main/kotlin/Resolve.kt:506:24
 		if len(lines) <= 1 {
-//line ../../../src/main/kotlin/Resolve.kt:504:41
+//line ../../../src/main/kotlin/Resolve.kt:506:41
 			more = ""
 		} else if len(lines) == 2 {
-//line ../../../src/main/kotlin/Resolve.kt:504:70
+//line ../../../src/main/kotlin/Resolve.kt:506:70
 			more = " (and 1 more error)"
 		} else {
-//line ../../../src/main/kotlin/Resolve.kt:504:97
+//line ../../../src/main/kotlin/Resolve.kt:506:97
 			more = " (and " + strconv.Itoa(len(lines)-1) + " more errors)"
 		}
-//line ../../../src/main/kotlin/Resolve.kt:505:9
+//line ../../../src/main/kotlin/Resolve.kt:507:9
 		panic(NewGoktException("go.mod and go.sum are incomplete for the dependencies: go mod download failed: "+first+more+"; build again when the Go proxy can be reached (offline, the modules must be in the Go module cache)", 1))
 	}
-//line ../../../src/main/kotlin/Resolve.kt:509:5
+//line ../../../src/main/kotlin/Resolve.kt:511:5
 	return true
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:511:1
+//line ../../../src/main/kotlin/Resolve.kt:513:1
 
 // `a@v1, b@v2 (needed by the dependencies) and 3 modules that they require indirectly`; `3 modules that the dependencies require indirectly` without direct ones (`Gokt.goModChange`).
 func GoModChange(sync *GoModSync) string {
 	n := len(sync.Indirect)
 	var modules string
-//line ../../../src/main/kotlin/Resolve.kt:515:23
+//line ../../../src/main/kotlin/Resolve.kt:517:23
 	if n == 1 {
-//line ../../../src/main/kotlin/Resolve.kt:515:31
+//line ../../../src/main/kotlin/Resolve.kt:517:31
 		modules = "1 module"
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:515:47
+//line ../../../src/main/kotlin/Resolve.kt:517:47
 		modules = strconv.Itoa(n) + " modules"
 	}
-//line ../../../src/main/kotlin/Resolve.kt:516:9
+//line ../../../src/main/kotlin/Resolve.kt:518:9
 	if len(sync.Direct) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:516:32
+//line ../../../src/main/kotlin/Resolve.kt:518:32
 		return modules + " that the dependencies require indirectly"
 	}
-//line ../../../src/main/kotlin/Resolve.kt:517:79
+//line ../../../src/main/kotlin/Resolve.kt:519:79
 	var _t1 string
-//line ../../../src/main/kotlin/Resolve.kt:517:83
+//line ../../../src/main/kotlin/Resolve.kt:519:83
 	if n == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:517:91
+//line ../../../src/main/kotlin/Resolve.kt:519:91
 		_t1 = ""
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:517:99
+//line ../../../src/main/kotlin/Resolve.kt:519:99
 		_t1 = " and " + modules + " that they require indirectly"
 	}
-//line ../../../src/main/kotlin/Resolve.kt:517:5
+//line ../../../src/main/kotlin/Resolve.kt:519:5
 	return strings.Join(sync.Direct, ", ") + " (needed by the dependencies)" + _t1
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:519:1
+//line ../../../src/main/kotlin/Resolve.kt:521:1
 
 // The text of [file], or null when it cannot be read.
 func readOrNull(file string) (result *string) {
-//line ../../../src/main/kotlin/Resolve.kt:521:49
+//line ../../../src/main/kotlin/Resolve.kt:523:49
 	defer func() {
-//line ../../../src/main/kotlin/Resolve.kt:521:49
+//line ../../../src/main/kotlin/Resolve.kt:523:49
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/Resolve.kt:521:49
+//line ../../../src/main/kotlin/Resolve.kt:523:49
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line ../../../src/main/kotlin/Resolve.kt:524:5
+//line ../../../src/main/kotlin/Resolve.kt:526:5
 				result = nil
 			default:
-//line ../../../src/main/kotlin/Resolve.kt:521:49
+//line ../../../src/main/kotlin/Resolve.kt:523:49
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/Resolve.kt:521:49
+//line ../../../src/main/kotlin/Resolve.kt:523:49
 	}()
 	if IsRegularFile(file) {
-//line ../../../src/main/kotlin/Resolve.kt:522:30
+//line ../../../src/main/kotlin/Resolve.kt:524:30
 		return rt.Ptr(ReadText(file))
 	}
-//line ../../../src/main/kotlin/Resolve.kt:522:50
+//line ../../../src/main/kotlin/Resolve.kt:524:50
 	return nil
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:528:1
+//line ../../../src/main/kotlin/Resolve.kt:530:1
 
 // The libraries' modules in `go.mod` and their checksums in `go.sum` before a compile (`Gokt.prepareGoMod`, P-145, P-238): [syncGoMod], then [completeSums], each change said
-// in one line. False when they cannot be completed (the problem is said).
-func PrepareGoMod(project *ResolvedProject) (result bool) {
+// in one line. False when they cannot be completed (the problem is said). With [modFile] (P-682) the copies are completed; what they got is said at the end ([ModuleCopy.lacking]).
+func PrepareGoMod(project *ResolvedProject, modFile *string) (result bool) {
 	if len(project.Libraries) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:532:38
+//line ../../../src/main/kotlin/Resolve.kt:534:38
 		return true
 	}
-//line ../../../src/main/kotlin/Resolve.kt:533:5
+//line ../../../src/main/kotlin/Resolve.kt:535:5
 	defer func() {
-//line ../../../src/main/kotlin/Resolve.kt:533:5
+//line ../../../src/main/kotlin/Resolve.kt:535:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/Resolve.kt:533:5
+//line ../../../src/main/kotlin/Resolve.kt:535:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *GoktException:
-//line ../../../src/main/kotlin/Resolve.kt:543:14
+//line ../../../src/main/kotlin/Resolve.kt:546:14
 				_t2 := e.Message()
-//line ../../../src/main/kotlin/Resolve.kt:543:14
+//line ../../../src/main/kotlin/Resolve.kt:546:14
 				var _t3 string
-//line ../../../src/main/kotlin/Resolve.kt:543:14
+//line ../../../src/main/kotlin/Resolve.kt:546:14
 				if _t2 == nil {
-//line ../../../src/main/kotlin/Resolve.kt:543:27
+//line ../../../src/main/kotlin/Resolve.kt:546:27
 					_t3 = "go.mod cannot be completed"
 				} else {
-//line ../../../src/main/kotlin/Resolve.kt:543:14
+//line ../../../src/main/kotlin/Resolve.kt:546:14
 					_t3 = *_t2
 				}
-//line ../../../src/main/kotlin/Resolve.kt:543:9
+//line ../../../src/main/kotlin/Resolve.kt:546:9
 				Note(_t3)
 				result = false
 			case rt.GoError:
 				Note("cannot complete go.mod for the dependencies: " + e.Err().Error())
 				result = false
 			default:
-//line ../../../src/main/kotlin/Resolve.kt:533:5
+//line ../../../src/main/kotlin/Resolve.kt:535:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/Resolve.kt:533:5
+//line ../../../src/main/kotlin/Resolve.kt:535:5
 	}()
-	sync := SyncGoMod(project.Root, project.Libraries)
+	sync := SyncGoMod(project.Root, project.Libraries, modFile)
 	goSum := filepath.Join(project.Root, "go.sum")
 	before := readOrNull(goSum)
-	downloaded := CompleteSums(project.Root, project.Libraries, sync.Changed())
+	downloaded := CompleteSums(project.Root, project.Libraries, sync.Changed(), modFile)
+	if modFile != nil {
+//line ../../../src/main/kotlin/Resolve.kt:540:30
+		return true
+	}
 	// said after the download, so that a failure is the one line of its exception
+//line ../../../src/main/kotlin/Resolve.kt:542:13
 	if sync.Changed() {
-//line ../../../src/main/kotlin/Resolve.kt:539:27
+//line ../../../src/main/kotlin/Resolve.kt:542:27
 		Note("go.mod now requires " + GoModChange(sync))
 	} else if downloaded && !rt.EqPtr(readOrNull(goSum), before) {
-//line ../../../src/main/kotlin/Resolve.kt:540:61
+//line ../../../src/main/kotlin/Resolve.kt:543:61
 		Note("go.sum now lists the checksums of the dependencies' Go modules")
 	}
-//line ../../../src/main/kotlin/Resolve.kt:541:9
+//line ../../../src/main/kotlin/Resolve.kt:544:9
 	return true
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:550:1
+//line ../../../src/main/kotlin/Resolve.kt:553:1
 
 // `-tags=a,b` for `go build` / `go test` / `go list`, nothing without tags.
 func TagArgs(tags []string) []string {
-//line ../../../src/main/kotlin/Resolve.kt:552:53
+//line ../../../src/main/kotlin/Resolve.kt:555:53
 	if len(tags) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:552:69
+//line ../../../src/main/kotlin/Resolve.kt:555:69
 		return []string{}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:552:86
+//line ../../../src/main/kotlin/Resolve.kt:555:86
 	return []string{"-tags=" + strings.Join(tags, ",")}
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:555:1
+//line ../../../src/main/kotlin/Resolve.kt:558:1
 
 // P-264 (GK-099): true when `go.sum` lacks the module hash (`<module> <version> h1:`, not the `/go.mod` line) of a direct requirement of `go.mod` that is not replaced, so that a
 // plain `go build` would fail with "missing go.sum entry". Reads two small files, starts no process.
 func GoSumLacksModules(root string) bool {
 	goMod := filepath.Join(root, "go.mod")
 	if !IsRegularFile(goMod) {
-//line ../../../src/main/kotlin/Resolve.kt:560:32
+//line ../../../src/main/kotlin/Resolve.kt:563:32
 		return false
 	}
-//line ../../../src/main/kotlin/Resolve.kt:561:5
+//line ../../../src/main/kotlin/Resolve.kt:564:5
 	text := ReadText(goMod)
 	replaced := map[string]struct{}{}
 	for _, raw := range strutil.Lines(text) {
 		text_1 := raw
-//line ../../../src/main/kotlin/Resolve.kt:564:24
+//line ../../../src/main/kotlin/Resolve.kt:567:24
 		index := strings.Index(text_1, "//")
-//line ../../../src/main/kotlin/Resolve.kt:564:24
+//line ../../../src/main/kotlin/Resolve.kt:567:24
 		var _t1 string
-//line ../../../src/main/kotlin/Resolve.kt:564:24
+//line ../../../src/main/kotlin/Resolve.kt:567:24
 		if index < 0 {
-//line ../../../src/main/kotlin/Resolve.kt:564:24
+//line ../../../src/main/kotlin/Resolve.kt:567:24
 			_t1 = raw
 		} else {
-//line ../../../src/main/kotlin/Resolve.kt:564:24
+//line ../../../src/main/kotlin/Resolve.kt:567:24
 			_t1 = text_1[0:index]
 		}
-//line ../../../src/main/kotlin/Resolve.kt:564:53
+//line ../../../src/main/kotlin/Resolve.kt:567:53
 		text_2 := strutil.Trim(_t1)
-//line ../../../src/main/kotlin/Resolve.kt:564:53
+//line ../../../src/main/kotlin/Resolve.kt:567:53
 		var _t2 string
-//line ../../../src/main/kotlin/Resolve.kt:564:53
+//line ../../../src/main/kotlin/Resolve.kt:567:53
 		if strings.HasPrefix(text_2, "replace") {
-//line ../../../src/main/kotlin/Resolve.kt:564:53
+//line ../../../src/main/kotlin/Resolve.kt:567:53
 			_t2 = text_2[len("replace"):]
 		} else {
-//line ../../../src/main/kotlin/Resolve.kt:564:53
+//line ../../../src/main/kotlin/Resolve.kt:567:53
 			_t2 = text_2
 		}
-//line ../../../src/main/kotlin/Resolve.kt:564:9
+//line ../../../src/main/kotlin/Resolve.kt:567:9
 		line := strutil.Trim(_t2)
 		arrow := strings.Index(line, "=>")
 		if arrow > 0 {
-//line ../../../src/main/kotlin/Resolve.kt:566:33
+//line ../../../src/main/kotlin/Resolve.kt:569:33
 			replaced[WhiteFields(strutil.Trim(line[0:arrow]))[0]] = struct{}{}
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:568:42
+//line ../../../src/main/kotlin/Resolve.kt:571:42
 	_t3 := GoModRequirements(text)
-//line ../../../src/main/kotlin/Resolve.kt:568:42
+//line ../../../src/main/kotlin/Resolve.kt:571:42
 	wanted := []*GoRequire{}
-//line ../../../src/main/kotlin/Resolve.kt:568:42
+//line ../../../src/main/kotlin/Resolve.kt:571:42
 	for _, it := range _t3 {
-//line ../../../src/main/kotlin/Resolve.kt:568:42
+//line ../../../src/main/kotlin/Resolve.kt:571:42
 		if !it.Indirect && !rt.HasKey(replaced, it.Module) {
-//line ../../../src/main/kotlin/Resolve.kt:568:42
+//line ../../../src/main/kotlin/Resolve.kt:571:42
 			wanted = append(wanted, it)
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:569:9
+//line ../../../src/main/kotlin/Resolve.kt:572:9
 	if len(wanted) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:569:27
+//line ../../../src/main/kotlin/Resolve.kt:572:27
 		return false
 	}
-//line ../../../src/main/kotlin/Resolve.kt:570:5
+//line ../../../src/main/kotlin/Resolve.kt:573:5
 	have := map[string]struct{}{}
 	_t4 := readOrNull(filepath.Join(root, "go.sum"))
-//line ../../../src/main/kotlin/Resolve.kt:571:5
+//line ../../../src/main/kotlin/Resolve.kt:574:5
 	var sum string
-//line ../../../src/main/kotlin/Resolve.kt:571:15
+//line ../../../src/main/kotlin/Resolve.kt:574:15
 	if _t4 == nil {
-//line ../../../src/main/kotlin/Resolve.kt:571:51
+//line ../../../src/main/kotlin/Resolve.kt:574:51
 		sum = ""
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:571:15
+//line ../../../src/main/kotlin/Resolve.kt:574:15
 		sum = *_t4
 	}
-//line ../../../src/main/kotlin/Resolve.kt:572:5
+//line ../../../src/main/kotlin/Resolve.kt:575:5
 	for _, line := range strutil.Lines(sum) {
 		f := WhiteFields(strutil.Trim(line))
 		if len(f) >= 3 && !strings.HasSuffix(f[1], "/go.mod") && strings.HasPrefix(f[2], "h1:") {
-//line ../../../src/main/kotlin/Resolve.kt:574:86
+//line ../../../src/main/kotlin/Resolve.kt:577:86
 			have[f[0]+" "+f[1]] = struct{}{}
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:576:19
+//line ../../../src/main/kotlin/Resolve.kt:579:19
 	found := false
-//line ../../../src/main/kotlin/Resolve.kt:576:19
+//line ../../../src/main/kotlin/Resolve.kt:579:19
 	for _, it := range wanted {
-//line ../../../src/main/kotlin/Resolve.kt:576:19
+//line ../../../src/main/kotlin/Resolve.kt:579:19
 		if _, ok := have[it.Module+" "+it.Version]; !ok {
-//line ../../../src/main/kotlin/Resolve.kt:576:19
+//line ../../../src/main/kotlin/Resolve.kt:579:19
 			found = true
-//line ../../../src/main/kotlin/Resolve.kt:576:19
+//line ../../../src/main/kotlin/Resolve.kt:579:19
 			break
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:576:5
+//line ../../../src/main/kotlin/Resolve.kt:579:5
 	return found
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:580:1
+//line ../../../src/main/kotlin/Resolve.kt:583:1
 
 // P-179 (GK-041): after the compile wrote `gen/`, `go.mod` and `go.sum` are completed for its packages (`go list -mod=mod -deps [-test] [-tags=...] ./gen/...`), so that a plain
 // `go build` of `gen/` works. Null when it worked, else the reason for a warning.
 func CompleteGoMod(root string, tests bool, tags []string) *string {
 	if !IsDirectory(filepath.Join(root, "gen")) {
-//line ../../../src/main/kotlin/Resolve.kt:584:42
+//line ../../../src/main/kotlin/Resolve.kt:587:42
 		return nil
 	}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	_t1 := []string{"list", "-mod=mod", "-deps", "-f", "{{if false}}{{end}}"}
-//line ../../../src/main/kotlin/Resolve.kt:585:84
+//line ../../../src/main/kotlin/Resolve.kt:588:84
 	var _t2 []string
-//line ../../../src/main/kotlin/Resolve.kt:585:88
+//line ../../../src/main/kotlin/Resolve.kt:588:88
 	if tests {
-//line ../../../src/main/kotlin/Resolve.kt:585:95
+//line ../../../src/main/kotlin/Resolve.kt:588:95
 		_t2 = []string{"-test"}
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:585:116
+//line ../../../src/main/kotlin/Resolve.kt:588:116
 		_t2 = []string{}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	for _, x := range _t1 {
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	for _, x_1 := range _t2 {
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	_t3 := TagArgs(tags)
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	result_1 := make([]string, 0, len(result)+len(_t3))
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	for _, x := range result {
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 		result_1 = append(result_1, x)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	for _, x_2 := range _t3 {
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 		result_1 = append(result_1, x_2)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	_t4 := []string{"./gen/..."}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	args := make([]string, 0, len(result_1)+len(_t4))
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	for _, x := range result_1 {
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 		args = append(args, x)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 	for _, x_3 := range _t4 {
-//line ../../../src/main/kotlin/Resolve.kt:585:16
+//line ../../../src/main/kotlin/Resolve.kt:588:16
 		args = append(args, x_3)
 	}
-//line ../../../src/main/kotlin/Resolve.kt:586:5
-	r := rt.MakePair[int, string](RunGo(root, args))
+//line ../../../src/main/kotlin/Resolve.kt:589:5
+	r := rt.MakePair[int, string](RunGo(root, args, nil))
 	if r.First == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:587:23
+//line ../../../src/main/kotlin/Resolve.kt:590:23
 		return nil
 	}
-//line ../../../src/main/kotlin/Resolve.kt:588:24
+//line ../../../src/main/kotlin/Resolve.kt:591:24
 	_t5 := strutil.Lines(r.Second)
-//line ../../../src/main/kotlin/Resolve.kt:588:32
+//line ../../../src/main/kotlin/Resolve.kt:591:32
 	result_3 := new(strings.Builder)
-//line ../../../src/main/kotlin/Resolve.kt:588:32
+//line ../../../src/main/kotlin/Resolve.kt:591:32
 	first := true
-//line ../../../src/main/kotlin/Resolve.kt:588:32
+//line ../../../src/main/kotlin/Resolve.kt:591:32
 	for _, it := range _t5 {
-//line ../../../src/main/kotlin/Resolve.kt:588:32
+//line ../../../src/main/kotlin/Resolve.kt:591:32
 		if strutil.IsNotBlank(it) {
-//line ../../../src/main/kotlin/Resolve.kt:588:59
+//line ../../../src/main/kotlin/Resolve.kt:591:59
 			if !first {
-//line ../../../src/main/kotlin/Resolve.kt:588:59
+//line ../../../src/main/kotlin/Resolve.kt:591:59
 				result_3.WriteString("\n  ")
 			}
-//line ../../../src/main/kotlin/Resolve.kt:588:59
+//line ../../../src/main/kotlin/Resolve.kt:591:59
 			first = false
-//line ../../../src/main/kotlin/Resolve.kt:588:59
+//line ../../../src/main/kotlin/Resolve.kt:591:59
 			result_3.WriteString(it)
 		}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:588:80
+//line ../../../src/main/kotlin/Resolve.kt:591:80
 	_t6 := result_3.String()
-//line ../../../src/main/kotlin/Resolve.kt:588:5
+//line ../../../src/main/kotlin/Resolve.kt:591:5
 	var why string
-//line ../../../src/main/kotlin/Resolve.kt:588:80
+//line ../../../src/main/kotlin/Resolve.kt:591:80
 	if len(_t6) == 0 {
-//line ../../../src/main/kotlin/Resolve.kt:588:90
+//line ../../../src/main/kotlin/Resolve.kt:591:90
 		why = "go list exited with " + strconv.Itoa(r.First)
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:588:80
+//line ../../../src/main/kotlin/Resolve.kt:591:80
 		why = _t6
 	}
-//line ../../../src/main/kotlin/Resolve.kt:589:5
+//line ../../../src/main/kotlin/Resolve.kt:592:5
 	var offline bool
-//line ../../../src/main/kotlin/Resolve.kt:589:19
+//line ../../../src/main/kotlin/Resolve.kt:592:19
 	if os.Getenv("GOPROXY") == "off" || strings.Contains(why, "GOPROXY=off") {
-//line ../../../src/main/kotlin/Resolve.kt:589:19
+//line ../../../src/main/kotlin/Resolve.kt:592:19
 		offline = true
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:589:178
+//line ../../../src/main/kotlin/Resolve.kt:592:178
 		found := false
-//line ../../../src/main/kotlin/Resolve.kt:589:178
+//line ../../../src/main/kotlin/Resolve.kt:592:178
 		for _, it := range []string{"dial tcp", "no such host", "i/o timeout", "connection refused", "network is unreachable"} {
-//line ../../../src/main/kotlin/Resolve.kt:589:178
+//line ../../../src/main/kotlin/Resolve.kt:592:178
 			if strings.Contains(why, it) {
-//line ../../../src/main/kotlin/Resolve.kt:589:178
+//line ../../../src/main/kotlin/Resolve.kt:592:178
 				found = true
-//line ../../../src/main/kotlin/Resolve.kt:589:178
+//line ../../../src/main/kotlin/Resolve.kt:592:178
 				break
 			}
 		}
-//line ../../../src/main/kotlin/Resolve.kt:589:178
+//line ../../../src/main/kotlin/Resolve.kt:592:178
 		offline = found
 	}
 	var _t7 string
-//line ../../../src/main/kotlin/Resolve.kt:591:13
+//line ../../../src/main/kotlin/Resolve.kt:594:13
 	if offline {
-//line ../../../src/main/kotlin/Resolve.kt:591:22
+//line ../../../src/main/kotlin/Resolve.kt:594:22
 		_t7 = "\n  (offline: the modules must be in the Go module cache; run `go mod tidy` or the build again when the Go proxy can be reached)"
 	} else {
-//line ../../../src/main/kotlin/Resolve.kt:591:158
+//line ../../../src/main/kotlin/Resolve.kt:594:158
 		_t7 = ""
 	}
-//line ../../../src/main/kotlin/Resolve.kt:590:5
+//line ../../../src/main/kotlin/Resolve.kt:593:5
 	return rt.Ptr("go.mod and go.sum could not be completed for the Go modules of the dependencies, so `go build` will ask for `go mod tidy` (gen/ itself is complete):\n  " + why + _t7)
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:593:1
+//line ../../../src/main/kotlin/Resolve.kt:596:1
 
-// `build/gokt/dependencies.txt`: the source directories of the libraries, one per line, for the IDE (`Dependencies.writeSourceRoots`); removed without libraries, written only on a change.
-func WriteSourceRoots(project *ResolvedProject) {
-	file := filepath.Join(project.Work(), "dependencies.txt")
+// `build/gokt/dependencies.txt`: the source directories of the libraries, one per line, for the IDE (`Dependencies.writeSourceRoots`); removed without libraries, written only on a change. [into]: another directory (P-682).
+func WriteSourceRoots(project *ResolvedProject, into *string) {
+	var _t1 string
+//line ../../../src/main/kotlin/Resolve.kt:599:21
+	if into == nil {
+//line ../../../src/main/kotlin/Resolve.kt:599:37
+		_t1 = project.Work()
+	} else {
+//line ../../../src/main/kotlin/Resolve.kt:599:21
+		_t1 = *into
+	}
+//line ../../../src/main/kotlin/Resolve.kt:599:5
+	file := filepath.Join(_t1, "dependencies.txt")
 	if len(project.Libraries) == 0 {
 		if Exists(file) {
-//line ../../../src/main/kotlin/Resolve.kt:598:27
+//line ../../../src/main/kotlin/Resolve.kt:601:27
 			rt.Check(os.Remove(file))
 		}
-//line ../../../src/main/kotlin/Resolve.kt:599:9
+//line ../../../src/main/kotlin/Resolve.kt:602:9
 		return
 	}
-	_t1 := project.Libraries
-//line ../../../src/main/kotlin/Resolve.kt:601:34
+	_t2 := project.Libraries
+//line ../../../src/main/kotlin/Resolve.kt:604:34
 	joined := new(strings.Builder)
-//line ../../../src/main/kotlin/Resolve.kt:601:34
-	_t2 := len(_t1)
-//line ../../../src/main/kotlin/Resolve.kt:601:34
-	for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/Resolve.kt:601:34
-		joined.WriteString(_t1[i].SourceDir + "\n")
+//line ../../../src/main/kotlin/Resolve.kt:604:34
+	_t3 := len(_t2)
+//line ../../../src/main/kotlin/Resolve.kt:604:34
+	for i := 0; i < _t3; i++ {
+//line ../../../src/main/kotlin/Resolve.kt:604:34
+		joined.WriteString(_t2[i].SourceDir + "\n")
 	}
-//line ../../../src/main/kotlin/Resolve.kt:601:5
+//line ../../../src/main/kotlin/Resolve.kt:604:5
 	text := joined.String()
 	if IsRegularFile(file) && ReadText(file) == text {
-//line ../../../src/main/kotlin/Resolve.kt:602:56
+//line ../../../src/main/kotlin/Resolve.kt:605:56
 		return
 	}
-//line ../../../src/main/kotlin/Resolve.kt:603:5
+//line ../../../src/main/kotlin/Resolve.kt:606:5
 	WriteText(file, text)
 }
 
-//line ../../../src/main/kotlin/Resolve.kt:607:1
+//line ../../../src/main/kotlin/Resolve.kt:610:1
 
 // The binding cache of the project at [root] (`Gokt.bindCacheDir`, P-183): `build/gokt/cache` below the directory of the nearest `go.work` (at [root] or above) that lists [root]
 // in a `use` directive, so the projects of one workspace bind a Go package once; else the project's own.
@@ -2235,57 +2303,57 @@ func BindCacheDir(root string) string {
 		work := filepath.Join(d, "go.work")
 		if IsRegularFile(work) {
 			_t1 := readOrNull(work)
-//line ../../../src/main/kotlin/Resolve.kt:617:42
+//line ../../../src/main/kotlin/Resolve.kt:620:42
 			var _t2 []string
-//line ../../../src/main/kotlin/Resolve.kt:617:42
+//line ../../../src/main/kotlin/Resolve.kt:620:42
 			if _t1 != nil {
-//line ../../../src/main/kotlin/Resolve.kt:617:48
+//line ../../../src/main/kotlin/Resolve.kt:620:48
 				_t2 = GoWorkUseDirs(*_t1)
 			}
-//line ../../../src/main/kotlin/Resolve.kt:617:13
+//line ../../../src/main/kotlin/Resolve.kt:620:13
 			uses := _t2
-//line ../../../src/main/kotlin/Resolve.kt:617:24
+//line ../../../src/main/kotlin/Resolve.kt:620:24
 			if uses == nil {
-//line ../../../src/main/kotlin/Resolve.kt:617:71
+//line ../../../src/main/kotlin/Resolve.kt:620:71
 				uses = []string{}
 			}
-//line ../../../src/main/kotlin/Resolve.kt:618:13
+//line ../../../src/main/kotlin/Resolve.kt:621:13
 			dir := d
 			found := false
-//line ../../../src/main/kotlin/Resolve.kt:619:29
+//line ../../../src/main/kotlin/Resolve.kt:622:29
 			for _, it := range uses {
-//line ../../../src/main/kotlin/Resolve.kt:619:49
+//line ../../../src/main/kotlin/Resolve.kt:622:49
 				var _t3 string
-//line ../../../src/main/kotlin/Resolve.kt:619:53
+//line ../../../src/main/kotlin/Resolve.kt:622:53
 				if filepath.IsAbs(it) {
-//line ../../../src/main/kotlin/Resolve.kt:619:81
+//line ../../../src/main/kotlin/Resolve.kt:622:81
 					_t3 = filepath.Clean(it)
 				} else {
-//line ../../../src/main/kotlin/Resolve.kt:619:96
+//line ../../../src/main/kotlin/Resolve.kt:622:96
 					_t3 = filepath.Clean(filepath.Join(dir, it))
 				}
-//line ../../../src/main/kotlin/Resolve.kt:619:29
+//line ../../../src/main/kotlin/Resolve.kt:622:29
 				if SameDirectory(_t3, project) {
-//line ../../../src/main/kotlin/Resolve.kt:619:29
+//line ../../../src/main/kotlin/Resolve.kt:622:29
 					found = true
-//line ../../../src/main/kotlin/Resolve.kt:619:29
+//line ../../../src/main/kotlin/Resolve.kt:622:29
 					break
 				}
 			}
-//line ../../../src/main/kotlin/Resolve.kt:619:24
+//line ../../../src/main/kotlin/Resolve.kt:622:24
 			if found {
-//line ../../../src/main/kotlin/Resolve.kt:619:130
+//line ../../../src/main/kotlin/Resolve.kt:622:130
 				return filepath.Join(d, "build", "gokt", "cache")
 			}
-//line ../../../src/main/kotlin/Resolve.kt:619:169
+//line ../../../src/main/kotlin/Resolve.kt:622:169
 			return own
 		}
 		up := ParentOf(d)
 		if up == d {
-//line ../../../src/main/kotlin/Resolve.kt:622:22
+//line ../../../src/main/kotlin/Resolve.kt:625:22
 			return own
 		}
-//line ../../../src/main/kotlin/Resolve.kt:623:9
+//line ../../../src/main/kotlin/Resolve.kt:626:9
 		d = up
 	}
 }

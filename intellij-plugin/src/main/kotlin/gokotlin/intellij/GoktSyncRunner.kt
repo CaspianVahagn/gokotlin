@@ -34,6 +34,15 @@ object GoktSyncPlan {
     /** The [sourceRootDirs] that exist in [projectDir]. Not every project gets both: one with a `stdlibDir` of its own never has `build/gokt/stdlib`. */
     fun sourceRoots(projectDir: Path): Set<String> = sourceRootDirs.filterTo(linkedSetOf()) { Files.isDirectory(projectDir.resolve(it)) }
 
+    private val gradleScripts = listOf("settings.gradle.kts", "settings.gradle", "build.gradle.kts", "build.gradle")
+
+    /**
+     * P-653: the [dirs] that Gradle can run in: an imported module (a build [rootOf] knows), or a directory with a build or settings script of its own,
+     * not imported yet (a new project, a subproject `gokt add` has just written). Any other, such as a `.genki/` in a Go project, gets no run.
+     */
+    fun gradleDirs(dirs: List<Path>, rootOf: (Path) -> Path?): List<Path> =
+        dirs.filter { dir -> rootOf(dir) != null || gradleScripts.any { Files.isRegularFile(dir.resolve(it)) } }
+
     /**
      * P-464: the directories to start `goktSync` in, one Gradle run each, for the projects [dirs]. The projects of one Gradle build ([rootOf]) share one
      * run in its root directory, where the task name selects the task of every project; a project alone in its build runs in its own directory.
@@ -56,6 +65,11 @@ object GoktSyncRunner {
     private val reimporting = ConcurrentHashMap.newKeySet<String>()
     private val running = ConcurrentHashMap.newKeySet<String>()
 
+    /** How a `goktSync` run is started; a test replaces it to see which runs the plugin asks for. */
+    internal var startTask: (Project, ExternalSystemTaskExecutionSettings, TaskCallback) -> Unit = { project, settings, callback ->
+        ExternalSystemUtil.runTask(settings, DefaultRunExecutor.EXECUTOR_ID, project, gradle, callback, ProgressExecutionMode.IN_BACKGROUND_ASYNC, false)
+    }
+
     fun afterImport(project: Project) {
         if (project.isDisposed) return
         val base = project.basePath ?: return
@@ -69,14 +83,25 @@ object GoktSyncRunner {
     /**
      * P-436: `goktSync` for [dirs] after changes of go.mod, gokt.yaml or `import go.*` lines. False when a sync of the project is already in flight
      * (the caller tries again); otherwise [onDone] runs on the EDT after the run, the refresh and the re-import, if [GoktAutoSyncPlan.reimportNeeded].
-     * The re-import is ours: its import-finished event runs nothing (no loop).
+     * The re-import is ours: its import-finished event runs nothing (no loop). Directories outside every build are left out ([GoktSyncPlan.gradleDirs]).
      */
     fun runAuto(project: Project, dirs: List<Path>, onDone: () -> Unit): Boolean {
         val base = project.basePath ?: return true
+        val roots = buildRoots(project)
+        val gradleDirs = GoktSyncPlan.gradleDirs(dirs) { roots[it] }
+        if (gradleDirs.isEmpty()) {
+            ApplicationManager.getApplication().invokeLater { if (!project.isDisposed) onDone() }
+            return true
+        }
         if (!running.add(base)) return false
-        Chain(project, base, dirs, onDone).start()
+        Chain(project, base, gradleDirs, onDone).start()
         return true
     }
+
+    /** P-683: takes the place of the one sync of [project] for work that is not Gradle's (`gokt bind`, [GoktStandalone.bind]); false when one is in flight. [release] gives it back. */
+    fun acquire(project: Project): Boolean = running.add(project.basePath ?: return false)
+
+    fun release(project: Project) { project.basePath?.let { running.remove(it) } }
 
     /** The Gradle project directories that are gokotlin projects, in module order without duplicates. */
     private fun gokotlinProjectDirs(project: Project): List<Path> =
@@ -108,10 +133,10 @@ object GoktSyncRunner {
                 scriptParameters = "--max-workers=$workers"
                 externalSystemIdString = gradle.id
             }
-            ExternalSystemUtil.runTask(settings, DefaultRunExecutor.EXECUTOR_ID, project, gradle, object : TaskCallback {
+            startTask(project, settings, object : TaskCallback {
                 override fun onSuccess() = run(todo.drop(1))
                 override fun onFailure() = refresh(completed = false) // the failure is in the Build window; no re-import on top
-            }, ProgressExecutionMode.IN_BACKGROUND_ASYNC, false)
+            })
         }
 
         /** Off the EDT: a synchronous recursive refresh so the indexer sees the new stub files at once, then the decision on what the runs changed. */

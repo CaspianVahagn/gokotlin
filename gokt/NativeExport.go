@@ -575,7 +575,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	transitiveFlag := TransitiveFlagOf(p)
 	project := ResolveProject(cwd, false, func(m string, v string, by string) string {
 //line ../../../src/main/kotlin/NativeExport.kt:193:106
-		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by)
+		return GoModDownloadDir(FindBuildRoot(cwd), m, v, by, nil)
 	})
 //line ../../../src/main/kotlin/NativeExport.kt:194:9
 	if project.Root != filepath.Clean(cwd) || VerboseOutput() {
@@ -598,14 +598,14 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 //line ../../../src/main/kotlin/NativeExport.kt:204:5
 	tags := BuildTags(nil, project.Config)
 	// P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
-	if !PrepareGoMod(project) {
+	if !PrepareGoMod(project, nil) {
 //line ../../../src/main/kotlin/NativeExport.kt:206:33
 		return 1
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:207:5
-	WriteSourceRoots(project)
+	WriteSourceRoots(project, nil)
 	// P-252c: the stubs are bound here as for a build (P-253), so the compiler binds nothing for an export either
-	binder := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion())
+	binder := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion(), nil)
 	stubs := CompileStubs(binder, project)
 //line ../../../src/main/kotlin/NativeExport.kt:210:17
 	if stubs == nil {

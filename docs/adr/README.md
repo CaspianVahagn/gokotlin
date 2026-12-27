@@ -79,3 +79,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0064 | one-body-per-collection-function | Accepted | P-497 |
 | 0065 | names-of-builder-functions | Accepted (owner 2026-12-25) | P-544 |
 | 0066 | structural-go-interfaces-in-stubs | Accepted | P-540 |
+| 0067 | ide-model-without-gradle | Accepted (amended by P-683: the entity source) | P-465, P-683 |

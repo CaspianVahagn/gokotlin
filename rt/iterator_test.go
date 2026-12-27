@@ -503,3 +503,27 @@ func TestRangeCap(t *testing.T) {
 		}
 	}
 }
+
+func TestIteratorWithIndex(t *testing.T) {
+	tests := []struct {
+		name  string
+		xs    []string
+		taken int
+		want  []IndexedValue[string]
+	}{
+		{"all", []string{"a", "b"}, 0, []IndexedValue[string]{{0, "a"}, {1, "b"}}},
+		{"partly read counts from 0", []string{"a", "b", "c"}, 1, []IndexedValue[string]{{0, "b"}, {1, "c"}}},
+		{"empty", nil, 0, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			it := SliceIterable[string](tt.xs).Iterator()
+			for range tt.taken {
+				it.Next()
+			}
+			if got := drain(IteratorWithIndex(it)); !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

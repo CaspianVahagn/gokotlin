@@ -172,6 +172,10 @@ public fun <T> List<T>.withIndex(): List<IndexedValue<T>>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexedIterable(\$0)")
 public fun <T> Iterable<T>.withIndex(): Iterable<IndexedValue<T>>
 
+/** What the iterator has not handed out yet, counted from 0 and read as the result is: `rt.IteratorWithIndex`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IteratorWithIndex(\$0)")
+public fun <T> Iterator<T>.withIndex(): Iterator<IndexedValue<T>>
+
 /** Only meaningful as the source of a `for` loop (`for (i in xs.indices)`) or as a range. */
 public val Collection<*>.indices: kotlin.ranges.IntRange
     get() = 0..size - 1

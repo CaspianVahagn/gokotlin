@@ -4,11 +4,14 @@
 |---|---|
 | Stage / WP | S3 (type system), 0.21.0-alpha |
 | Depends on | P-648 |
-| Route | research and an ADR first, then major |
-| Spec | docs/adr/0003-generics.md (*`Unit`*), docs/dialect.md; Q1056, Q1242 |
+| Route | major |
+| Spec | docs/adr/0003-generics.md (addendum P-662), docs/dialect.md; Q1056, Q1242 |
 
 ## Goal
-Decide whether `Unit?` gets a Go type and whether a lambda without a value may go where a `() -> T` is expected; then build it, or close it in the Won't fix list.
+Build what the addendum P-662 of ADR-0003 accepts; the rest stays refused with a diagnostic.
+
+## Owner decision (2026-12-27)
+Built: a lambda or function value without a result where `() -> T` is expected, and the small gaps (`==`, `toString()`, `arrayOf(Unit)`). Refused, in the Won't fix list: `Unit?` and a map with `Unit` values.
 
 ## Evidence
 P-648 made a list of `Unit` a `[]struct{}`. These stay diagnostics (golden `list_of_unit_unsupported`), all valid Kotlin:
@@ -18,7 +21,8 @@ P-648 made a list of `Unit` a `[]struct{}`. These stay diagnostics (golden `list
 - `mapOf("a" to Unit)`: `map[string]struct{}` is the Go type of a set, whose text and equality `rt` would use. Needs another type, or stays reported.
 
 ## Acceptance criteria
-- [ ] ADR (an amendment of ADR-0003) accepted by the owner before code
+- [x] ADR (an amendment of ADR-0003) accepted by the owner before code
 - [ ] Golden with the output of JVM Kotlin for what is built; `list_of_unit_unsupported` keeps the rest
-- [ ] Q1056 and Q1242 closed
+- [ ] The Go of existing programs is unchanged: no lambda gains a result where none is needed
+- [ ] Q1056 and Q1242 closed (won't fix, see CHANGELOG.md)
 - [ ] Definition of Done (CLAUDE.md) satisfied
