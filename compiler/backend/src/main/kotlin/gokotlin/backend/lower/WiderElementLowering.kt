@@ -120,25 +120,27 @@ class WiderElementLowering : GoktLowering {
             }
             // a mutable list is read in place: a temporary would share it
             val stableReceiver = if (r is IrGetValue && kit.isStable(a)) r else once(r)
+            // P-712: an element whose `equals` may do something for null is asked for every element of a list, an array, a sequence or the values of a map, whatever their type
+            val asked = !fits && name in WALKS && !isHashed(receiver.type, name) && NullEqualsLowering.mayBeCalled(argument.type, ctx.nullEquals)
             val x = if (fits) a else once(a)
 
             val target = if (marked) target(stableReceiver.type, name, call) ?: return null else call.symbol
             val replaced = IrCallImpl(call.startOffset, call.endOffset, if (marked && name == "remove" && discarded) target.owner.returnType else call.type, target,
                 target.owner.typeParameters.size, call.origin, null)
-            if (target.owner.typeParameters.isNotEmpty()) for (i in replaced.typeArguments.indices) replaced.typeArguments[i] = if (i == index || !marked && i == typeArgumentOf(callee, typeParameter)) element else call.typeArguments[i]
+            if (target.owner.typeParameters.isNotEmpty()) for (i in replaced.typeArguments.indices) replaced.typeArguments[i] = if (i == index || !marked && i == typeArgumentOf(callee, typeParameter)) { if (asked) argument.type else element } else call.typeArguments[i]
             replaced.arguments[0] = stableReceiver
             val never = x is IrConst && x.value == null && !element.isMarkedNullable()
             val plain = element.makeNotNull()
             // the element of a collection of nullables may be null itself: `a == null || a is String`, and `a as? String` is the element
             val orNull = !fits && element.isMarkedNullable() && argument.type.isMarkedNullable()
             val test: IrExpression? = when {
-                fits || never -> null
+                fits || never || asked -> null
                 !element.isMarkedNullable() && argument.type.isMarkedNullable() && argument.type.makeNotNull().isSubtypeOf(element, typeSystem) -> notNull(x, call)
                 orNull -> kit.or(isNull(x, call, IrStatementOrigin.EQEQ), instanceOf(x, plain, call), call)
                 else -> instanceOf(x, plain, call)
             }
             replaced.arguments[1] = when {
-                fits -> x
+                fits || asked -> x
                 orNull -> IrTypeOperatorCallImpl(call.startOffset, call.endOffset, element, IrTypeOperator.SAFE_CAST, plain, copy(x))
                 else -> {
                     val target2 = if (element.isMarkedNullable()) plain else element
@@ -160,6 +162,10 @@ class WiderElementLowering : GoktLowering {
             if (temps.isEmpty() && value != null) return value
             return IrBlockImpl(call.startOffset, call.endOffset, type, null, temps + listOfNotNull(value))
         }
+
+        /** True for a lookup by hash: a Set, or a Map but for `containsValue`. */
+        private fun isHashed(receiver: IrType, name: String): Boolean =
+            receiver.classOrNull?.owner?.name?.asString()?.let { it.endsWith("Set") || it.endsWith("Map") && name != "containsValue" } == true
 
         /** The index of the type parameter [classifier] among those of [callee]. */
         private fun typeArgumentOf(callee: IrSimpleFunction, classifier: org.jetbrains.kotlin.ir.symbols.IrClassifierSymbol): Int = callee.typeParameters.indexOfFirst { it.symbol == classifier }
@@ -221,6 +227,8 @@ class WiderElementLowering : GoktLowering {
     private companion object {
         val WIDER = FqName("gokotlin.internal.WiderElement")
         val PACKAGES = setOf("kotlin", "kotlin.collections", "kotlin.sequences")
+        /** The lookups that compare one element after the other. */
+        val WALKS = setOf("contains", "indexOf", "lastIndexOf", "remove", "containsValue")
         val NAMES = setOf("contains", "indexOf", "lastIndexOf", "remove", "containsKey", "containsValue", "get")
     }
 }

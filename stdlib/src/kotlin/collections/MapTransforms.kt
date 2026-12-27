@@ -2,6 +2,7 @@
 
 package kotlin.collections
 
+import gokotlin.internal.AsksArgument
 import gokotlin.internal.GoIntrinsic
 
 // Map transforms (S2-04, S2-08). The lambda of `mapValues`, `mapKeys` and `Map.filter` takes a `Map.Entry`, the Go struct value `rt.Entry[K, V]`
@@ -205,6 +206,7 @@ public inline fun <K, V> MapLike<K, V>.count(predicate: (Map.Entry<K, V>) -> Boo
 public inline operator fun <K, V> MapLike<K, V>.contains(key: K): Boolean = containsKey(key)
 
 /** `m.containsValue(v)` (P-395): true when some value is equal to [value] by `==`. A loop over the values, no Go function. */
+@AsksArgument
 public inline fun <K, V> MapLike<K, V>.containsValue(value: V): Boolean {
     for ((_, v) in this) {
         if (v == value) {

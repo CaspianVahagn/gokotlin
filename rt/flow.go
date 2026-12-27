@@ -3,6 +3,7 @@ package rt
 import (
 	"context"
 	"strconv"
+	"strings"
 )
 
 // Flow is `kotlinx.coroutines.flow.Flow<T>` (ADR-0029 section 9, P-33): a cold stream, the function that runs the flow's body with the collector's `emit`.
@@ -19,6 +20,59 @@ func NewFlow[T any](block func(ctx context.Context, emit func(context.Context, T
 			emit(ctx, v)
 		})
 	}
+}
+
+// CheckedEmit is the body of a flow that may emit after its own `catch`, or a `finally`, has stopped an exception of emit (P-710): the emit that it gets remembers what the last one threw,
+// and every later one throws Kotlin's IllegalStateException instead of handing over its element. The compiler writes it around such a body only, the defer costs about 10 ns
+// for each element.
+func CheckedEmit[T any](body func(context.Context, func(context.Context, T))) func(context.Context, func(context.Context, T)) {
+	return func(ctx context.Context, emit func(context.Context, T)) {
+		var thrown any
+		body(ctx, func(ctx context.Context, v T) {
+			done := false
+			defer func() {
+				if !done {
+					if r := recover(); r != nil { // nil in a goroutine that ends (runtime.Goexit)
+						if _, ok := r.(*flowAbort); !ok {
+							r = ToThrowable(r) // here, where the stack still has the place of a Go panic
+						}
+						thrown = r
+						panic(r)
+					}
+				}
+			}()
+			if thrown != nil {
+				ThrowIfCancelled(ctx)
+				panic(emittedAfter(ToThrowable(thrown), v))
+			}
+			emit(ctx, v)
+			done = true
+		})
+	}
+}
+
+// emittedAfter is Kotlin's exception for the element v that a flow's body emits after an emit that threw t.
+func emittedAfter(t Throwable, v any) Throwable {
+	const text, more = "            ", "\n                "
+	return NewIllegalStateException(Ptr(trimIndent(text+"Flow exception transparency is violated:"+
+		more+"Previous 'emit' call has thrown exception "+ToString(t)+", but then emission attempt of value '"+ToString(v)+"' has been detected."+
+		more+"Emissions from 'catch' blocks are prohibited in order to avoid unspecified behaviour, 'Flow.catch' operator can be used instead."+
+		more+"For a more detailed explanation, please refer to Flow documentation.")), nil)
+}
+
+// trimIndent takes the common indentation from the lines of s. Kotlin does it after the texts of the exception and the element are in the message, so a line of them counts.
+func trimIndent(s string) string {
+	lines := strings.Split(s, "\n")
+	common := len(s)
+	for _, l := range lines {
+		if rest := strings.TrimLeft(l, " \t"); rest != "" {
+			common = min(common, len(l)-len(rest))
+		}
+	}
+	for i, l := range lines {
+		lines[i] = l[min(common, len(l)):]
+	}
+	return strings.Join(lines, "\n")
 }
 
 // flowAbort is the panic value with which a collector stops its upstream (`take`, `first`; Kotlin's AbortFlowException). It is not a Throwable and each
@@ -44,12 +98,8 @@ func (a *flowAbort) throwable() Throwable {
 }
 
 // emitted is thrown for the element v that a flow's body emits after the stop: its `catch` swallowed the stop, or its `finally` emits (P-702). It is
-// Kotlin's IllegalStateException, which the same `catch` may swallow again; the element reaches no collector.
-func (a *flowAbort) emitted(v any) Throwable {
-	return NewIllegalStateException(Ptr("Flow exception transparency is violated:\n    Previous 'emit' call has thrown exception "+ToString(a.throwable())+
-		", but then emission attempt of value '"+ToString(v)+"' has been detected.\n    Emissions from 'catch' blocks are prohibited in order to avoid "+
-		"unspecified behaviour, 'Flow.catch' operator can be used instead.\n    For a more detailed explanation, please refer to Flow documentation."), nil)
-}
+// Kotlin's IllegalStateException, which the same `catch` may swallow again; the element reaches no collector. It serves a body that has no CheckedEmit.
+func (a *flowAbort) emitted(v any) Throwable { return emittedAfter(a.throwable(), v) }
 
 // recoverAbort is deferred by the collector that panics with token: it swallows that panic and passes on any other.
 func recoverAbort(token *flowAbort) {

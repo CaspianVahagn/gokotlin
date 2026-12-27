@@ -13,7 +13,9 @@ public annotation class GoHeader
 /**
  * P-693: what the `toString` (`text`) and the `equals`, `hashCode` and `compareTo` (`compare`) of the classes of a header's source do besides giving their result, one `<member>.<effect>=<type>`
  * per type that may hide such a class: `text.writes=lib.Loud`, `text.writes=kotlin.Any`, `text.fails=lib.Shape`, `compare.locals=...`. Not written for a source without such a member. A
- * program keeps Kotlin's order where it makes a text of such a type or compares it.
+ * program keeps Kotlin's order where it makes a text of such a type or compares it. P-712: `null.equals=lib.Yes` is a type that may hide a class whose `equals` does something for null.
+ * P-710: `flow.catches=lib.retry(...)#0:swallows` is a function that catches an exception of an `emit` it runs through that parameter
+ * (`gokotlin.backend.lower.CheckedEmitLowering` has the other forms).
  */
 @Target(AnnotationTarget.FILE)
 public annotation class GoHeaderEffects(vararg val effects: String)

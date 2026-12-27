@@ -2,6 +2,7 @@
 
 package kotlin.collections
 
+import gokotlin.internal.AsksArgument
 import gokotlin.internal.checkChunkSize
 import gokotlin.internal.checkElementCount
 import gokotlin.internal.checkWindowSize
@@ -288,6 +289,7 @@ public inline fun <T> Iterable<T>.elementAt(index: Int): T {
 public inline fun <T> List<T>.elementAt(index: Int): T = this[index]
 
 /** `x in xs` of an `Iterable` that is no `Collection` (a progression, a class that implements it): the walk stops at the first equal element. */
+@AsksArgument
 public inline operator fun <T> Iterable<T>.contains(element: T): Boolean {
     var found = false
     for (x in this) {
@@ -300,8 +302,10 @@ public inline operator fun <T> Iterable<T>.contains(element: T): Boolean {
 }
 
 /** The index of the first element equal to [element] in the order of the walk, or -1. */
+@AsksArgument
 public inline fun <T> Iterable<T>.indexOf(element: T): Int = indexOfFirst { it == element }
 
+@AsksArgument
 public inline fun <T> Iterable<T>.lastIndexOf(element: T): Int {
     var last = -1
     for ((index, x) in withIndex()) {

@@ -1371,14 +1371,18 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * ```
      */
     private fun dispatch(c: IrClass, f: IrSimpleFunction, entries: List<IrEnumEntry>, entryNames: List<String>, recv: String, self: GoType): FuncDecl? {
-        val name = names.method(f) ?: run { host.unsupported(f, "member ${f.name} has no Go name"); return null }
+        // P-705: the `toString` that the enum only inherits and an entry overrides is its `String()`, which answers with the name for the other entries
+        val inheritedString = f.isFakeOverride && StdlibMembers.anyGoName(f) == "String"
+        val name = if (inheritedString) "String" else names.method(f) ?: run { host.unsupported(positioned(f, c), "member ${f.name} has no Go name"); return null }
         val sig = host.bodySignature(f, host.signature(f))
-        val at = host.pos(f)
+        val at = if (inheritedString) host.pos(c) else host.pos(f)
         val own = (f.body as? IrBlockBody)
         val overrides = entries.mapIndexedNotNull { i, e -> overrideOf(e, f)?.let { Triple(entryNames[i], e, it) } }
         // what runs for the entries that do not override the member: its own body, the default of an interface (a forwarder), the table read of a default getter; nothing when abstract
         val property = f.correspondingPropertySymbol?.owner
         val fallback: List<GoStmt> = when {
+            inheritedString && overrides.size == entries.size -> emptyList()
+            inheritedString -> listOf(Return(listOf(nameRead(c, Ident(recv), at) ?: return null), at))
             f.isFakeOverride -> forwarder(c, f, recv, self)?.body?.stmts.orEmpty()
             own == null -> emptyList()
             f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property != null -> accessor(property, f, recv, self)?.body?.stmts ?: return null
@@ -2318,6 +2322,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val what = if (p != null) "property ${p.name}" else f.name.asString()
         val root = if (p != null) "property" else "member"
         fun lastVararg(g: IrSimpleFunction) = g.parameters.lastOrNull()?.varargElementType != null
+        // P-706: `message` and `cause` of an exception have the type of Throwable's property in Go, so an interface that declares a narrower one cannot be implemented
+        if (p != null && StdlibMembers.overridesThrowable(f)) overridden.firstOrNull { !StdlibMembers.overridesThrowable(it) }?.let { o ->
+            return "override of $what, which Throwable declares with another type than ${(o.parent as? IrClass)?.name} does: the Go method of an exception has the type of Throwable's property " +
+                "(declare `${p.name}` in ${(o.parent as? IrClass)?.name} as `${if (p.name.asString() == "cause") "Throwable?" else "String?"}`)"
+        }
         // P-492: Kotlin lets a `vararg` override an `Array` parameter and the other way round
         if (overridden.any { lastVararg(it) != lastVararg(f) }) return "override of $what, which has a `vararg` where the member it overrides has an `Array` parameter or the other way round: a Go variadic and a slice are two signatures " +
             "(declare the parameter the same way in both)"
@@ -2866,6 +2875,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val fn = target?.let { names.defaultFunction(it) } ?: run { host.unsupported(c, "super<${superOf.name}>.${callee.name}() has no default body"); return null }
             return Call(QualifiedName.expr(fn), listOf(host.expr(recvArg) ?: return null) + args.args, args.ellipsis, interfaceArguments(recvArg.type, superOf, c) ?: return null, pos = p)
         }
+        // an enum is a Go `int`: the body of its member is a part of the method that switches on the entry, not a function that an entry could call
+        if (superOf != null && superOf.kind == ClassKind.ENUM_CLASS) { host.unsupported(c, "super call of ${callee.correspondingPropertySymbol?.owner?.name ?: callee.name} of enum ${superOf.name} in an entry (move the code of the enum's member to another function and call that)"); return null }
         // super.f() of a class: a static call on the embedded base struct, never `self` (that would be the override itself)
         if (superOf != null) {
             val embedded = structName(superOf) ?: run { host.unsupported(c, "super call of ${callee.name} on a class without a Go struct"); return null }
@@ -3114,14 +3125,25 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && it.name.asString() == member && StdlibMembers.overridesAny(it) } ||
             superclass(c)?.let { overrides(it, member) } == true
 
-    /** True when the enum declares its own `toString` (S3-20): the Go method `String()` is then that override, not the entry-name table. */
-    private fun enumOverridesString(c: IrClass): Boolean = c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && StdlibMembers.anyGoName(it) == "String" }
+    /** True when the enum (S3-20) or one of its entries (P-705) declares a `toString`: the Go method `String()` is then that override, not the entry-name table. */
+    private fun enumOverridesString(c: IrClass): Boolean = declaresString(c) || c.declarations.any { it is IrEnumEntry && it.correspondingClass?.let(::declaresString) == true }
+
+    private fun declaresString(c: IrClass): Boolean = c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && StdlibMembers.anyGoName(it) == "String" }
 
     /** The members every enum class has without declaring them: `valueOf`, `values`, `entries`, `name`, `ordinal`, `compareTo`, `toString`. */
     private fun isEnumBuiltin(f: IrSimpleFunction): Boolean {
         val owner = (f.parent as? IrClass)?.let { enumOfEntry(it) ?: it } ?: return false
         if (owner.kind != ClassKind.ENUM_CLASS || !isUserClass(owner)) return false
         return f.origin == IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER || (f.isFakeOverride && f.name.asString() in setOf("<get-name>", "<get-ordinal>", "compareTo", "toString"))
+    }
+
+    /** `colorNames[c]`: the entry name, for an enum whose `String()` is an override. */
+    private fun nameRead(c: IrClass, value: GoExpr, p: SourcePos?, at: IrElement = c): GoExpr? {
+        val table = names.enumNames(c) ?: run { host.unsupported(at, "enum ${c.name} has no name table"); return null }
+        // the table of an enum of another Go package is not exported: the names are written here
+        if (names.inCurrentPackage(c)) return Index(QualifiedName.expr(table, p), listOf(value), p)
+        val entryNames = c.declarations.filterIsInstance<IrEnumEntry>().map { BasicLit.string(it.name.asString(), p) }
+        return Index(CompositeLit(GoType.Array(null, GoType.Named(null, "string")), entryNames, p), listOf(value), p)
     }
 
     private fun enumCall(c: IrCall, callee: IrSimpleFunction): GoExpr? {
@@ -3140,8 +3162,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             }
             // `name` is the entry-name table; when the enum overrides toString, String() is the override, so the table is read directly (S3-20)
             "<get-name>" -> if (!enumOverridesString(owner)) Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
-                else Index(QualifiedName.expr(names.enumNames(owner) ?: run { host.unsupported(c, "enum ${owner.name} has no name table"); return null }, p), listOf(receiver() ?: return null), p)
-            "toString" -> Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
+                else nameRead(owner, receiver() ?: return null, p, c)
+            // P-705: `super.toString()` in the `toString` of an entry of an enum without one is the name
+            "toString" -> if (c.superQualifierSymbol != null) nameRead(owner, receiver() ?: return null, p, c)
+                else Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
             "<get-ordinal>" -> Conversion(int, receiver() ?: return null, p)
             "compareTo" -> Binary("-", Conversion(int, receiver() ?: return null, p), Conversion(int, receiver(1) ?: return null, p), p)
             else -> { host.unsupported(c, "call of ${callee.name} on an enum"); null }

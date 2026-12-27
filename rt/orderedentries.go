@@ -140,6 +140,17 @@ func (o *orderedEntries[K, V]) keys() iter.Seq[K] {
 	}
 }
 
+// anyEntries is All with keys and values of type any.
+func (o *orderedEntries[K, V]) anyEntries() iter.Seq2[any, any] {
+	return func(yield func(any, any) bool) {
+		for k, v := range o.All() {
+			if !yield(k, v) {
+				return
+			}
+		}
+	}
+}
+
 // Values is `m.values` of a map that is no LinkedHashMap in Kotlin: a new list, never nil.
 func (o *orderedEntries[K, V]) Values() []V {
 	out := make([]V, 0, o.n)
@@ -218,7 +229,14 @@ func mapEqualsAny[K, V any](m hashedMap, o *orderedEntries[K, V], other any) boo
 		return false
 	}
 	for k, v := range o.All() {
-		if w, ok := h.lookup(k); !ok || !EqualsNulls(v, w, NullsAll, NullsAll) {
+		w, ok := h.lookup(k)
+		if !ok {
+			if equalsForNull && equalsMissing(v) {
+				continue
+			}
+			return false
+		}
+		if !EqualsNulls(v, w, NullsAll, NullsAll) {
 			return false
 		}
 	}
@@ -234,6 +252,14 @@ func elementsEqual[E any](s hashedMap, all iter.Seq[E], other any) bool {
 	}
 	if isNilValue(other) || !o.isSet() || s.Len() != o.Len() {
 		return false
+	}
+	if equalsForNull { // the elements of other are asked, as on the JVM (P-712)
+		for e := range o.anyEntries() {
+			if _, ok := s.lookup(e); !ok {
+				return false
+			}
+		}
+		return true
 	}
 	for e := range all {
 		if _, ok := o.lookup(e); !ok {

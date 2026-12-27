@@ -27,7 +27,13 @@ class VariantDemand {
     /** P-693: what the `toString`, `equals`, `hashCode` and `compareTo` of the classes do ([gokotlin.backend.lower.MemberEffects.records]): a class of one selection may stand behind a type of every other. */
     val memberEffects: MutableSet<String> = java.util.TreeSet()
 
-    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty() && memberEffects.isEmpty()
+    /** P-712: the classes whose `equals` does something for null, or is true for it, and their supertypes ([gokotlin.backend.lower.NullEqualsLowering]). */
+    val nullEquals: MutableSet<String> = java.util.TreeSet()
+
+    /** P-710: the functions that catch an exception of an `emit` that they run ([gokotlin.backend.lower.CheckedEmitLowering]). */
+    val catchingFunctions: MutableSet<String> = java.util.TreeSet()
+
+    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty() && memberEffects.isEmpty() && nullEquals.isEmpty() && catchingFunctions.isEmpty()
 
     companion object {
         fun name(c: IrClass): String = c.kotlinFqName.asString()

@@ -137,6 +137,17 @@ public fun lastChar(text: String): Char
 @Target(AnnotationTarget.FUNCTION)
 public annotation class WiderElement
 
+/**
+ * P-712: marks a function that walks its receiver with `x == element` where Kotlin's own compares `element == x`: the one whose `equals` runs. It shows only for an `equals` that does
+ * something for null, and in a program with such a class the compiler turns the comparison round.
+ */
+@Target(AnnotationTarget.FUNCTION)
+public annotation class AsksArgument
+
+/** P-712: marks `List<T>.minus(element)`, which asks the `equals` of `element` (`indexOf`) where Kotlin asks the elements: such a program calls the function of `Iterable`. */
+@Target(AnnotationTarget.FUNCTION)
+public annotation class AsksElements
+
 /** `rt.CaseInsensitiveOrder`, behind `String.CASE_INSENSITIVE_ORDER` (P-502). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CaseInsensitiveOrder")
 public fun caseInsensitiveOrder(): Comparator<String>

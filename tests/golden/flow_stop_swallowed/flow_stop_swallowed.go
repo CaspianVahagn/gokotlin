@@ -14,7 +14,7 @@ import (
 //line flow_stop_swallowed.kt:4:1
 func Sw() rt.Flow[int] {
 //line flow_stop_swallowed.kt:4:219
-	return rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
+	return rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, this func(context.Context, int)) {
 //line flow_stop_swallowed.kt:4:19
 		for i := 1; i <= 4; i++ {
 //line flow_stop_swallowed.kt:4:35
@@ -70,13 +70,13 @@ func Sw() rt.Flow[int] {
 		}
 //line flow_stop_swallowed.kt:4:198
 		fmt.Println("body end")
-	})
+	}))
 }
 
 //line flow_stop_swallowed.kt:5:1
 func SwT() rt.Flow[int] {
 //line flow_stop_swallowed.kt:5:151
-	return rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
+	return rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, this func(context.Context, int)) {
 //line flow_stop_swallowed.kt:5:20
 		for i := 1; i <= 4; i++ {
 //line flow_stop_swallowed.kt:5:36
@@ -101,13 +101,13 @@ func SwT() rt.Flow[int] {
 		}
 //line flow_stop_swallowed.kt:5:130
 		fmt.Println("body end")
-	})
+	}))
 }
 
 //line flow_stop_swallowed.kt:6:1
 func SwC() rt.Flow[int] {
 //line flow_stop_swallowed.kt:6:143
-	return rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
+	return rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, this func(context.Context, int)) {
 //line flow_stop_swallowed.kt:6:20
 		for i := 1; i <= 4; i++ {
 //line flow_stop_swallowed.kt:6:36
@@ -135,7 +135,7 @@ func SwC() rt.Flow[int] {
 		}
 //line flow_stop_swallowed.kt:6:122
 		fmt.Println("body end")
-	})
+	}))
 }
 
 //line flow_stop_swallowed.kt:7:1
@@ -219,7 +219,7 @@ func Rt() rt.Flow[int] {
 //line flow_stop_swallowed.kt:9:1
 func Fin() rt.Flow[int] {
 //line flow_stop_swallowed.kt:9:102
-	return rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
+	return rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, this func(context.Context, int)) {
 //line flow_stop_swallowed.kt:9:20
 		defer func() {
 //line flow_stop_swallowed.kt:9:55
@@ -234,7 +234,7 @@ func Fin() rt.Flow[int] {
 		this(ctx, 1)
 //line flow_stop_swallowed.kt:9:35
 		this(ctx, 2)
-	})
+	}))
 }
 
 //line flow_stop_swallowed.kt:10:1
