@@ -15,7 +15,7 @@ class Only(val k: Int) : Exception("only") {
 interface Marker
 class Marked : Exception("marked"), Marker
 fun <T> same(a: T, b: T) = a === b
-fun <T> count(xs: List<T>): Int = xs.toSet().size
+fun count(xs: List<Throwable>): Int = xs.toSet().size
 fun pick(i: Int): Exception? = if (i == 0) null else Err
 fun mine(i: Int): Boom? = if (i == 0) null else Boom("x")
 fun thr(): Throwable = Err
@@ -63,6 +63,6 @@ fun main() {
     println(setOf(a, b).size)
     println(mapOf(Pair<Throwable, Int>(a, 1) to 2)[Pair(a, 1)])
     println(setOf(boom, Boom("boom")).size)
-    println(count<Throwable>(errs))
+    println(count(errs))
     try { throw Missing } catch (e: Exception) { println("${e === Missing} ${e !== Missing} ${e === Err} ${missing(e)} ${missing(Err)} ${missing(boom)}") }
 }

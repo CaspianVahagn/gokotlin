@@ -46,3 +46,10 @@ Owner, 2026-12-27: refused with a clear error (never silently wrong, ADR-0068), 
 - The message names a way out that really compiles and gives Kotlin's result: a concrete element type (`List<Exception>`), a key of an allowed type, or `distinctBy { }` / a list where that works. Each one is checked with a program.
 - `T` that is not a key (`fun <T> first(xs: List<T>)`) is not affected.
 - A built version: `/var/tmp/sentinel/p741/refuse.patch` and the goldens beside it (line 66 of golden `exception_identity_keys` has to change).
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `TypeMapper.keyArgumentProblem` reports a stdlib exception type argument of a key `T` where an exception class of the program or a library below it has an own `equals` / `hashCode` (local, anonymous and private library classes too: library headers record `ownEquals=` and `keys=`). Done with P-755.
+- Deviations from ticket/spec: none. Programs without such a class keep their Go.
+- Findings: P-756, P-757 (see P-755).
+- Verification: see P-755.

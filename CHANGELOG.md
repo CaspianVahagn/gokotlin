@@ -4,6 +4,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Changed
+
+- **Breaking** (P-741, P-755): a generic declaration that uses its `T` as a map key or set element is reported for `T` = `Any`, `Any?`, `Comparable<*>` and `Number`, and for a stdlib exception type when an exception class below it has its own `equals` / `hashCode`. These compiled to a Go map of `T`, which was **silently wrong** (data classes counted twice, `equals` not called) or panicked (lists). Some programs that were right are refused too, e.g. `count<Any>(listOf(1, "a"))`. Write the declaration without `T` (`linkedSetOf<Any>()`, `List<Exception>`) or search a list with `in`. Also reported now, where it was silently wrong: such a type argument, a data class or a list given to a generic supertype (`class Seen : Base<P>()`), and a generic of a library compiled against its header.
+
 ### Fixed (P-750, P-751)
 
 - P-750 (**silently wrong**): `println(e)` and `print(e)` of a `GoError` held as `GoError`, `Exception` or `Throwable` printed the Go text (`EOF`), also through `forEach(::println)`, `onFailure(::println)` and type inference; they print `GoError: EOF` as `"$e"` does. A Go function given the value still gets the Go error.

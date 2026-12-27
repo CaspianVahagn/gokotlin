@@ -36,3 +36,10 @@ fun main() {
 Owner, 2026-12-27: refused with a clear error (never silently wrong, ADR-0068), as `setOf<Any>(..)` and a data class as `T` are today. That some programs that are right today no longer compile is accepted. P-741 and P-755 are done together.
 - The message names a way out that really compiles and gives Kotlin's result: a concrete element type (`List<Exception>`), a key of an allowed type, or `distinctBy { }` / a list where that works. Each one is checked with a program.
 - `T` that is not a key (`fun <T> first(xs: List<T>)`) is not affected.
+
+## Completion note
+- Date: 2026-12-27
+- Summary: a key `T` is reported for `Any`, `Any?`, `Comparable<*>`, `Number` (written or inferred, through generic declarations, function references, supertypes, library headers). The supertype check (`class Seen : Base<Any>()`, also with a data class or list) and the key check for library headers were missing for every type argument and are added. Goldens `generic_key_any_unsupported`, `generic_key_exception_unsupported`, `generic_key_way_out`; `LibraryGenericKeyTest`; `exception_identity_keys` counts with a concrete `List<Throwable>`.
+- Deviations from ticket/spec: none. Refused although right before: `count<Any>(listOf(1, "a"))`, `count<Comparable<*>>` / `count<Number>` without NaN, data or collection values; `Any` keys of linked collections were wrong too.
+- Findings: P-756 (generic key of a `MutableList` / `Set` / `Map` / array / function), P-757 (arrays in `Any` compare by content).
+- Verification: comparison programs against JVM Kotlin (normal and `--prod`), unit tests of backend, driver and frontend-bridge, `checkStdlib`, the key and library goldens.

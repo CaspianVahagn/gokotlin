@@ -16,4 +16,4 @@ package lib
 
 @gokotlin.internal.GoHeaderNames("func=Map") inline fun <T, R> map(p: P<T>, crossinline f: (T) -> R): P<R> = object : P<R> { override fun next(): R = f(p.next()) }
 
-@gokotlin.internal.GoHeaderNames("func=Distinct") fun <T> distinct(): P<(T) -> Boolean>
+@gokotlin.internal.GoHeaderNames("func=Distinct", "keys=T") fun <T> distinct(): P<(T) -> Boolean>

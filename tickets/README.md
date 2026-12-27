@@ -805,7 +805,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-735 | Go that does not compile: `toString()` / `hashCode()` / `equals()` of the result type `Nothing` (found by P-724; 0.21.0-alpha) | — | drone |
 | [x] | P-737 | `x is F` of an operand that is statically `F?` is refused (found by P-719; 0.21.0-alpha) | — | drone |
 | [-] | P-740 | **Silently wrong.** Two `Box(Unit)` of a generic class are one element of a set (found by P-728; 0.21.0-alpha); won't fix (owner, 2026-12-27, CHANGELOG) | — | drone |
-| [ ] | P-741 | **Silently wrong.** A generic declaration with a set of `T`, instantiated with a stdlib exception type, ignores the `equals` of an exception class (found by P-729; 0.21.0-alpha) | — | scout |
+| [x] | P-741 | **Silently wrong.** A generic declaration with a set of `T`, instantiated with a stdlib exception type, ignores the `equals` of an exception class (found by P-729; 0.21.0-alpha) | — | scout |
 | [x] | P-742 | **Silently wrong.** `is Comparable<*>` in a `when` is true for every value (found by P-743; 0.21.0-alpha) | — | drone |
 | [x] | P-743 | A clear message for a type test or cast that is not supported (ADR-0068; 0.21.0-alpha) | — | scout |
 | [ ] | P-744 | A `Result` that is passed on as a wider `Result` is Go that does not type-check (found by P-733; 0.21.0-alpha) | P-733 | scout |
@@ -817,7 +817,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-751 | **Silently different.** `fun marshalText(): Array<UByte>?` is called by `encoding/json` by itself (0.21.0-alpha) | — | drone |
 | [ ] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
 | [ ] | P-754 | Checks before the release of 0.21.0-alpha (showcases, bench, full gate, release notes, open owner decisions) | all others except P-514 | sentinel |
-| [ ] | P-755 | **Silently wrong.** A generic declaration with a set of `T` = `Any` or `Comparable<*>` compares pointers, and panics for lists (found by P-741; 0.21.0-alpha) | — | scout |
+| [x] | P-755 | **Silently wrong.** A generic declaration with a set of `T` = `Any` or `Comparable<*>` compares pointers, and panics for lists (found by P-741; 0.21.0-alpha) | — | scout |
+| [ ] | P-756 | **Silently wrong.** A generic key of a `MutableList` compares pointers; of a `Set`, `Map`, array or function it is Go that does not type-check (found by P-755; 0.21.0-alpha) | — | scout |
+| [ ] | P-757 | **Silently wrong.** Two arrays in an `Any` with the same content are one set element (found by P-755; 0.21.0-alpha) | — | scout |
 | [ ] | P-759 | Every commit and every new file empties the binding cache of a development tree (a flaky `CliTest`, slower test runs; 0.21.0-alpha) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |

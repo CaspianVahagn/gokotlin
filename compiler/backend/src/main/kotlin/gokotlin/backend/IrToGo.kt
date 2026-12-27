@@ -236,6 +236,9 @@ class IrToGo(
     /** P-510: the type parameters of the generic declarations of the last [generate] that need a nullable argument, for the `nullable` role of [headerNames]. */
     private var nullableParameters: Map<org.jetbrains.kotlin.ir.declarations.IrDeclaration, List<String>> = emptyMap()
 
+    /** P-755: the type parameters of the generic declarations of the last [generate] that are used as a key, for the `keys` role of [headerNames]. */
+    private var keyParameters: Map<org.jetbrains.kotlin.ir.declarations.IrDeclaration, List<String>> = emptyMap()
+
     /** P-198c: the fixed-size arrays of the last [generate] (ADR-0056), for the `array` role of [headerNames]. */
     private var fixedArrays: FixedArrays? = null
 
@@ -260,6 +263,7 @@ class IrToGo(
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.writtenParameter(d)?.let { out += "${VarargWrites.ROLE}=$it" }
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.quietParameter(d)?.let { out += "${VarargWrites.QUIET_ROLE}=$it" }
         if (out.isNotEmpty()) nullableParameters[d]?.let { out += "${TypeMapper.NULLABLE_ROLE}=${it.joinToString(",")}" }
+        if (out.isNotEmpty()) keyParameters[d]?.let { out += "${TypeMapper.KEYS_ROLE}=${it.joinToString(",")}" }
         if (d is org.jetbrains.kotlin.ir.declarations.IrFunction) for (p in d.parameters) defaultHelpers[p]?.let { h ->
             names.headerNames(h).firstOrNull { it.startsWith("func=") }?.let { out += "default.${p.name.asString()}=" + it.removePrefix("func=") }
         }
@@ -312,7 +316,8 @@ class IrToGo(
         reportRenames(names, users)
         apiMarks = names.apiMarks()
         // the mapping of a class type needs the Go name of the class
-        return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
+        val ownEquals = lazy { TypeMapper.ownEqualsClasses(userFiles) + header?.files.orEmpty().flatMap(TypeMapper::recordedOwnEquals) }
+        return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType, ownEquals) {
             val erased = LinkedHashSet(ErasedClasses.scan(userFiles)).apply { addAll(demanded?.erasedClasses.orEmpty()); addAll(classesNamed(otherSelections?.erasedClasses.orEmpty())) }
             erasedClasses = erased
             needed.keyClasses += keyClasses.map(VariantDemand::name)
@@ -340,6 +345,7 @@ class IrToGo(
             val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics, headerTables)
             fixedArrays = fixed
             nullableParameters = TypeMapper.nullableParameters(userFiles)
+            keyParameters = TypeMapper.keyParameters(userFiles)
             // P-387 (Q888): the open classes whose private property is reached through another instance
             val baseReads = BaseReads.scan(userFiles)
             closedWorld?.assignAliases(names::type, names.packageLevelNames)
