@@ -1,0 +1,1 @@
+nothing_override_reference.kt:8:16: error: unsupported: a reference to a function of the result type Nothing that overrides one with a result (write a lambda that uses it, `{ x.member() }`)
