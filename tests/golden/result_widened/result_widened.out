@@ -1,0 +1,100 @@
+1
+Success(1) 1 true
+Success(2) 2 true
+Success(1)
+Success(1) Success(x)
+receiver Success(1)
+Success(1)
+Success(s)
+Success(null)
+Success(1)
+true
+true
+Success(1)
+Success(1)
+Success(1)
+Failure(IllegalStateException: no) null false
+null
+Success(1)
+Success(none)
+Success(Sq(3)) 9
+Success(Sq(3)) Sq(3) true
+Success(2.5) 2
+Success(4) 4 true
+Success(null) null true
+Success(Label(text=l)) Label(text=l) true
+Success(Label(text=l)) Label(text=l) true
+Success(RED) RED true
+run
+Success(kotlin.Unit) kotlin.Unit true
+Success([]) [] true
+Success(null) null true
+true
+true
+{a=Success(null)}
+{b=Success(1)}
+(k, Success(1))
+(z, Success(1))
+[Success(1), Success(2)]
+[Success(1), Success(x)]
+[Success(1), Success(1)]
+{a=Success(1)}
+(1, Success(1), Success(t))
+true
+Success(1)
+Success(11)
+Success(11)
+Success(9)
+Success(9)
+Success(1)
+Success(null)
+2.5
+true
+Success(2.5) 2
+3
+4
+Success(5)
+5
+Success(11) 11 true
+12
+3 null
+3 null
+3 null
+3 null
+3 null
+3
+3 null
+3 null
+3 null
+3 null
+3 null
+3 null
+3 null
+3 null
+6 null
+6 null
+3 null
+3 null
+3
+[3]
+null neg
+null neg
+null neg
+null neg
+null neg
+null
+null neg
+null neg
+null neg
+null neg
+-3 null
+x null
+null w
+null neg
+null neg
+null neg
+rec null
+null null
+-1
+[-1]
+null always 1

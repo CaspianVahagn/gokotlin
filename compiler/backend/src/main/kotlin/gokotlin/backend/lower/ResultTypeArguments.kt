@@ -4,6 +4,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -33,6 +34,7 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
@@ -40,8 +42,9 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
 
 /**
  * P-733: `Result<out T>` is covariant, Go's `*rt.Result[T]` is not. `Result.success(x)` whose value goes to a `Result<W>` (an argument, a result, a variable, a property, a
- * branch of an `if` / `when` / `try` of it) is a `Result.success<W>(x)`: Kotlin infers the narrowest `T` (`Nothing?` for `null`), which Go cannot assign. A `Result` that
- * exists already keeps its type (P-744). It runs before the inliners, so their copies have the corrected types.
+ * branch of an `if` / `when` / `try` of it) is a `Result.success<W>(x)`: Kotlin infers the narrowest `T` (`Nothing?` for `null`), which Go cannot assign. So is one that
+ * is a part of a `Pair` / `Triple` / `a to b`. A `Result` that exists already keeps its type and is converted where it goes (P-744, `rt.WidenResult`); the smart cast
+ * of a `Result` that is only the receiver of a member (`v.isSuccess`) is dropped. It runs before the inliners, so their copies have the corrected types.
  */
 class ResultTypeArguments : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
@@ -84,6 +87,7 @@ class ResultTypeArguments : GoktLowering {
             }
 
             override fun visitCall(expression: IrCall) {
+                memberReceiver(expression)
                 arguments(expression)
                 super.visitCall(expression)
             }
@@ -93,6 +97,13 @@ class ResultTypeArguments : GoktLowering {
                 super.visitConstructorCall(expression)
             }
         })
+    }
+
+    /** P-744: a member of `Result` does not depend on the type argument, so a smart cast of its receiver (`v.isSuccess` after `v = Result.success(2)`) converts nothing. */
+    private fun memberReceiver(call: IrCall) {
+        if ((call.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() != RESULT) return
+        val cast = call.arguments.firstOrNull() as? IrTypeOperatorCall ?: return
+        if (cast.operator == IrTypeOperator.IMPLICIT_CAST && cast.argument.type.classFqName?.asString() == RESULT) call.arguments[0] = cast.argument
     }
 
     private fun arguments(call: IrFunctionAccessExpression) {
@@ -129,6 +140,7 @@ class ResultTypeArguments : GoktLowering {
 
     /** [e] goes where a value of [type] is expected: the `Result.success` calls that give its value take the type argument of [type]. */
     private fun expect(e: IrExpression, type: IrType) {
+        if (tuple(e, type)) return
         if (type.classFqName?.asString() != RESULT) return
         val wide = ((type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return
         fun walk(x: IrExpression) {
@@ -154,6 +166,23 @@ class ResultTypeArguments : GoktLowering {
             }
         }
         walk(e)
+    }
+
+    /** P-744: the parts of a `Pair(a, b)`, `a to b` or `Triple(a, b, c)` of the tuple type [type]; true when [e] is such a call. */
+    private fun tuple(e: IrExpression, type: IrType): Boolean {
+        val call = e as? IrFunctionAccessExpression ?: return false
+        val f = call.symbol.owner
+        val maker = when (f) {
+            is IrConstructor -> f.parentAsClass.kotlinFqName.asString().let { it == "kotlin.Pair" || it == "kotlin.Triple" }
+            is IrSimpleFunction -> f.kotlinFqName.asString() == "kotlin.to"
+        }
+        if (!maker) return false
+        val parts = (type as? IrSimpleType)?.arguments ?: return true
+        if (parts.size == call.arguments.size) parts.forEachIndexed { i, part ->
+            val wide = (part as? IrTypeProjection)?.type ?: return@forEachIndexed
+            call.arguments[i]?.let { expect(it, wide) }
+        }
+        return true
     }
 
     private fun isSuccess(f: IrSimpleFunction): Boolean = f.name.asString() == "success" && f.typeParameters.size == 1 &&

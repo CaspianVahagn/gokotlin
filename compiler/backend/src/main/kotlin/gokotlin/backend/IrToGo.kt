@@ -1265,6 +1265,9 @@ class IrToGo(
             for (s in prefix) statement(s, level)
             t.finallyExpression?.let { level += deferFinally(t, p) }
             if (t.catches.isNotEmpty()) {
+                // P-744: `val r = try ..; return r` with a narrower `r` (an `Int` returned as `Int?`, a `Result<Int>` as a `Result<Any?>`): the catch assigns the named
+                // result, so its values are converted to the function's type, as the `return` of the body converts its own
+                if (name != null) tail.result?.takeIf { TypeMapper.map(it.type) != TypeMapper.map(f.returnType) }?.let { it.type = f.returnType }
                 // P-348: the temporary is the named result, so it has the result's form (`rt.Opt[X]` or not)
                 if (name != null) tail.result?.let { loopIterators[it.symbol] = name; optAliases[it] = TypeMapper.optReturn(f); TypeMapper.optOverride(f)?.let { u -> optOverrides[it] = u } }
                 tryFrames += TryFrame(breakables.size, listOf(EscapeKey.RETURN), null, true, name, true)
@@ -3877,6 +3880,9 @@ class IrToGo(
             val from = TypeMapper.map(arg.type)
             val target = TypeMapper.map(e.typeOperand)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
+            // P-744: the smart cast of a `Result` variable after an assignment (`Result<Double>` of a `var v: Result<Number?>`), or the cast that the inliner leaves of a
+            // wider parameter: a new `Result` of the other value type
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && resultWidens(arg.type, e.typeOperand)) return resultWiden(expr(arg) ?: return null, arg.type, e.typeOperand, e, smartCast = true)
             // P-680 (Q1241): `x?.isEmpty()` of an `Array<T>?` casts to `Array<*>` what Kotlin knows is not null: the slice itself, as a nil one is null (P-166)
             // (P-672: and of a receiver that is not nullable, `a.isNullOrEmpty()`)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.map(arg.type.makeNotNull()) is GoType.Slice && arg.type.classFqName == e.typeOperand.classFqName &&
@@ -6360,7 +6366,7 @@ class IrToGo(
         private fun boundedContainer(from: IrType, to: IrType): Boolean {
             if (TypeMapper.isTypeParam(from) || TypeMapper.isTypeParam(to) || !boundedArgument(from, to)) return false
             // those with a conversion of their own
-            if (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || funcWidens(from, to) || sequenceWidens(from, to) || comparatorWidens(from, to)) return false
+            if (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || funcWidens(from, to) || sequenceWidens(from, to) || comparatorWidens(from, to) || resultWidens(from, to)) return false
             val a = TypeMapper.map(from) ?: return false
             val b = TypeMapper.map(to) ?: return false
             return a != b
@@ -6454,7 +6460,7 @@ class IrToGo(
             // `Map<List<Int?>, V>`) is converted as any argument is; a lookup that `rt` answers by equality takes it as it is
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && !looksUpByEquality(at, callee) &&
                 param.type.substitute(substitution(at, callee)).let { to ->
-                    listWidens(a.type, to) || mapWidens(a.type, to) || setWidens(a.type, to) || mutableListWidens(a.type, to) || funcWidens(a.type, to) || sequenceWidens(a.type, to) ||
+                    resultWidens(a.type, to) || listWidens(a.type, to) || mapWidens(a.type, to) || setWidens(a.type, to) || mutableListWidens(a.type, to) || funcWidens(a.type, to) || sequenceWidens(a.type, to) ||
                         TypeMapper.isTuple(to) && TypeMapper.isTuple(a.type) && !mentionsTypeParam(to) && !mentionsTypeParam(a.type) && TypeMapper.map(to) != TypeMapper.map(a.type)
                 } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-530: a box whose value goes where the `T` of the call is not nullable (`out.add(r)` after `if (r != null)` in an inline function with `R = Int`, which leaves no cast): the value
@@ -6497,6 +6503,9 @@ class IrToGo(
             if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && e.argument.let { it is IrConst && it.value == null }) exprAs(e.argument, expected)
             // P-540: `b as Reader` of a Go class that is one, where the interface is expected: Go assigns the value
             else if (expected != null && goUpcastValue(e) != null && TypeMapper.goClass(expected).let { it != null && it == TypeMapper.goClass((e as IrTypeOperatorCall).typeOperand) }) exprAs(goUpcastValue(e)!!, expected)
+            // P-744: the smart cast of a `Result` (after an assignment) that goes where a `Result` or an `Any` is expected is converted once, from the value itself
+            else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && TypeMapper.isResult(e.argument.type) && TypeMapper.isResult(e.typeOperand) &&
+                (TypeMapper.isResult(expected) || TypeMapper.isGoAny(expected)) && TypeMapper.map(expected.makeNotNull()) != TypeMapper.map(e.typeOperand.makeNotNull())) exprAs(e.argument, expected)
             // P-105: the smart cast of an interface value to a Go struct class that goes on where an `Any` is expected is the interface value itself: the struct that Go put in it, by value or
             // as a pointer, is what the callee (`spinner.Model.Update(msg)`, which switches on the value type) must get back
             else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && TypeMapper.isAny(expected) && structTarget(e.typeOperand) != null && TypeMapper.isAny(e.argument.type)) exprAs(e.argument, expected)
@@ -6554,6 +6563,8 @@ class IrToGo(
             // `rt.Iterable[Shape]`, so the view `rt.WidenIterable` (before the nil interface below: a nil `Bag?` is a nil `Iterable` there too); the same for an interface
             // of the program that extends `Iterable` (P-209) and for a value of the stdlib `Iterable<Sq>` or `Iterable<T>` (P-210)
             else if (expected != null && userIterableWidens(e.type, expected)) expr(e)?.let { userIterableConv(it, e.type, expected, e) }
+            // P-744: a `Result<Int>` where a `Result<Any?>` is expected: Go generics are invariant, so a new one (Kotlin's `Result` has no identity)
+            else if (expected != null && resultWidens(e.type, expected)) expr(e)?.let { resultWiden(it, e.type, expected, e) }
             // P-620: any other container of an `S` where the one of a `T` is expected, `S : T` (a map, a set, an array, a class with `out`): two Go types, and a copy would be
             // seen (before the nil interface of a pointer below, whose assertion would panic). A list goes on to the list conversions
             else if (expected != null && boundedContainer(e.type, expected) && !((TypeMapper.isIterable(expected) || TypeMapper.isSliceViewOrNullable(expected)) && (isIterableTable(e.type) ||
@@ -6650,6 +6661,52 @@ class IrToGo(
         private fun funcParts(t: IrType): List<IrType>? {
             SequenceScopeLowering.scopeParts(t)?.let { return it }
             return (t as? IrSimpleType)?.takeIf { FuncTypes.isFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
+        }
+
+        /**
+         * P-744: true when the `Result` [from] is used as the `Result` [to] whose Go type differs (`*rt.Result[int]` as `*rt.Result[any]`; also the other way, a smart cast
+         * after an assignment). Not for a [to] with a type parameter that [from] does not name: a declared type that was not substituted.
+         */
+        private fun resultWidens(from: IrType, to: IrType): Boolean {
+            if (!TypeMapper.isResult(from) || !TypeMapper.isResult(to) || mentionsTypeParam(to) && !mentionsTypeParam(from)) return false
+            val a = TypeMapper.map(from.makeNotNull()) ?: return false
+            val b = TypeMapper.map(to.makeNotNull()) ?: return false
+            return a != b
+        }
+
+        /**
+         * P-744: true when `rt.Widen` (of `rt.WidenResult`) does not convert the value of a `Result` of [a] into a [b]: a tuple, function, collection or `Result` of another
+         * Go type, a `T?` of a generic declaration (an `rt.Opt`).
+         */
+        private fun resultValueProblem(a: IrType, b: IrType): Boolean = TypeMapper.typeArgument(a) != TypeMapper.typeArgument(b) && !TypeMapper.isNothing(a) &&
+            (TypeMapper.isOpt(b) || TypeMapper.isTuple(a) && TypeMapper.isTuple(b) || funcWidens(a, b) || sequenceWidens(a, b) || comparatorWidens(a, b) || listWidens(a, b) ||
+                mapWidens(a, b) || setWidens(a, b) || mutableListWidens(a, b) || collectionHole(a, b) || typeParamHole(a, b) || userIterableWidens(a, b) || resultWidens(a, b) || boundedContainer(a, b))
+
+        /**
+         * P-744: true, after a diagnostic at [at], when the `Result` [from] has no copy as the `Result` [to] ([resultValueProblem]). [smartCast]: the narrower type is that
+         * of an assigned value, which `map` cannot help with.
+         */
+        private fun resultProblem(at: IrElement, from: IrType, to: IrType, smartCast: Boolean = false): Boolean {
+            val a = typeArgOf(from, 0) ?: return false
+            val b = typeArgOf(to, 0) ?: return false
+            if (!resultValueProblem(a, b)) return false
+            val help = if (smartCast) "give the new value a `val` of its own instead of assigning the variable" else "write `.map<${typeText(b)}, ${typeText(a)}> { it }`"
+            unsupported(at, noResults(to) ?: "${article(typeText(from))} as ${typeText(to)} (the Go types of the values differ; $help)")
+            return true
+        }
+
+        /** P-744: `rt.WidenResultList[W](g)`, the list [g] of `Result`s of the type [a] as one of `Result`s of the type [b]; null after a diagnostic. */
+        private fun resultList(g: GoExpr, a: IrType, b: IrType, at: IrElement): GoExpr? {
+            if (resultProblem(at, a, b)) return null
+            val named = (goType(at, b.makeNotNull()) as? GoType.Pointer)?.elem as? GoType.Named ?: return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), "WidenResultList"), listOf(g), targs = named.targs, pos = pos(at))
+        }
+
+        /** P-744: `rt.WidenResult[W](g)`, the `Result` [g] of the Kotlin type [from] as a new one of the value type of [to]; null after a diagnostic. */
+        private fun resultWiden(g: GoExpr, from: IrType, to: IrType, at: IrElement, smartCast: Boolean = false): GoExpr? {
+            if (resultProblem(at, from, to, smartCast)) return null
+            val named = (goType(at, to.makeNotNull()) as? GoType.Pointer)?.elem as? GoType.Named ?: return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), "WidenResult"), listOf(g), targs = named.targs, pos = pos(at))
         }
 
         /** True when the function type [from] is used as [to] and their Go `func` types differ (`func() *Circle` and `func() Shape`). */
@@ -6755,6 +6812,7 @@ class IrToGo(
                 setWidens(from, to) -> { setWidenProblem(at, from, to); g }
                 // P-192: a function whose result is a tuple of other type arguments (`() -> Pair<Sq, Int>` as `() -> Pair<Shape, Int>`); null after a diagnostic
                 TypeMapper.isTuple(from) && TypeMapper.isTuple(to) && TypeMapper.map(from) != TypeMapper.map(to) -> tupleConv(g, from, to, at) ?: g
+                resultWidens(from, to) -> resultWiden(g, from, to, at) ?: g // P-744
                 // P-201: a function whose result is a function of another Go func type (`() -> () -> MutableList<Int>` as `() -> () -> List<Int>`): its own adapter
                 // P-662: the parameter of an adapter holds one function: the adapter of a `func() struct{}` may name it
                 funcWidens(from, to) -> funcAdapter(from, to, at, simple = g is Ident && (TypeMapper.givesUnitValue(from) || TypeMapper.givesUnitValue(to))) { g } ?: g
@@ -6797,6 +6855,7 @@ class IrToGo(
                 // a type parameter of a library function is no Go type of this code; one of the declaration ([a]) is converted when rt.Widen can (P-208, [listElementProblem])
                 mentionsTypeParam(b) -> { unsupported(at, "a list of ${TypeMapper.describe(a)} as ${TypeMapper.describe(to)} in a function type (the Go element types differ; copy it with map { })"); return null }
                 valueToPtrList(from, to) -> Call(Selector(rt(), "PtrList"), listOf(slice), pos = p)
+                resultWidens(a, b) -> resultList(slice, a, b, at) ?: return null // P-744
                 listElementProblem(at, from, to) -> return null
                 else -> Call(Selector(rt(), widenListFn(a, b)), listOf(slice), targs = listOf(gb), pos = p)
             }
@@ -7244,9 +7303,11 @@ class IrToGo(
          * so this is a copy; a later change of a `MutableList` that [e] was taken from is not seen by it.
          */
         private fun listWiden(e: IrExpression, expected: IrType): GoExpr? {
-            if (listElementProblem(e, e.type, expected)) return null
             val from = listElem(e.type)!!
             val to = listElem(expected)!!
+            // P-744: the elements are `Result`s of another value type: each one converted
+            val results = resultWidens(from, to)
+            if (!results && listElementProblem(e, e.type, expected)) return null
             val ptr = valueToPtrList(e.type, expected)
             val target = goType(e, to) ?: return null
             // P-119 (Q470): the elements of a list that goes where Go has a slice of an empty interface are the values that Go code sends: `listOf(key, tick)` is the literal of them
@@ -7264,6 +7325,7 @@ class IrToGo(
                 else -> expr(e)
             } ?: return null
             val structs = structElements(from, to)
+            if (results) return resultList(src, from, to, e)
             if (ptr) return Call(Selector(Ident(imports.use(Templates.RT)), "PtrList"), listOf(src), pos = pos(e))
             return Call(Selector(Ident(imports.use(Templates.RT)), if (structs) "WidenStructList" else widenListFn(from, to)), listOf(src), targs = listOf(target), pos = pos(e))
         }
@@ -7300,7 +7362,7 @@ class IrToGo(
          * [typeParamWidens] does not admit (P-208).
          */
         private fun elementWidenProblem(a: IrType, b: IrType): Boolean =
-            TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) ||
+            TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || resultWidens(a, b) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) ||
                 (mentionsTypeParam(a) && !mentionsTypeParam(b) && TypeMapper.map(a) != TypeMapper.map(b) && !typeParamWidens(a, b))
 
         /** The diagnostic of a map [from] used as the map type [to] whose Go map type differs ([mapWidens]): a map is not copied implicitly (P-122, Q212). */
@@ -7425,7 +7487,7 @@ class IrToGo(
         private fun ownConversion(from: IrType, to: IrType): Boolean {
             val a = TypeMapper.map(from) ?: return false
             val b = TypeMapper.map(to) ?: return false
-            return a != b && (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || funcWidens(from, to) || sequenceWidens(from, to) || TypeMapper.isBoxed(from) && b !is GoType.Pointer || userIterableWidens(from, to) ||
+            return a != b && (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || resultWidens(from, to) || funcWidens(from, to) || sequenceWidens(from, to) || TypeMapper.isBoxed(from) && b !is GoType.Pointer || userIterableWidens(from, to) ||
                 TypeMapper.isGoAny(to) && erasesOperand(from) || TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null)
         }
 
@@ -7470,6 +7532,7 @@ class IrToGo(
             return when {
                 a == b -> g
                 TypeMapper.isTuple(from) && TypeMapper.isTuple(to) -> tupleConv(g, from, to, at)
+                resultWidens(from, to) -> resultWiden(g, from, to, at) // P-744
                 funcWidens(from, to) -> funcAdapter(from, to, at, simple = false) { g }
                 sequenceWidens(from, to) -> sequenceAdapter(from, to, at, simple = false) { g }
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) // P-208
@@ -8157,7 +8220,7 @@ class IrToGo(
         private fun uncopied(g: GoExpr): GoExpr {
             val widen = g as? Call ?: return g
             val fn = widen.fn as? Selector ?: return g
-            if (fn.sel !in setOf("WidenList", "WidenNilList", "WidenStructList", "PtrList") || (fn.x as? Ident)?.name != imports.use(Templates.RT) || widen.args.size != 1 || widen.ellipsis) return g
+            if (fn.sel !in setOf("WidenList", "WidenNilList", "WidenStructList", "WidenResultList", "PtrList") || (fn.x as? Ident)?.name != imports.use(Templates.RT) || widen.args.size != 1 || widen.ellipsis) return g
             val copy = widen.args[0] as? Call ?: return g
             if ((copy.fn as? Ident)?.name != "append" || !copy.ellipsis || copy.args.size != 2) return g
             val lit = copy.args[0] as? CompositeLit ?: return g
@@ -8186,6 +8249,7 @@ class IrToGo(
             return when {
                 !a.isMarkedNullable() && elem.isMarkedNullable() && a == elem.makeNotNull() && gb is GoType.Pointer && ga !is GoType.Pointer -> Call(rtq("PtrList"), listOf(g), pos = p) to true
                 bounded -> Call(rtq("WidenList"), listOf(g), targs = listOf(gb), pos = p) to true
+                resultWidens(a, elem) -> resultList(g, a, elem, e)?.let { it to true } // P-744
                 !iface -> g to false
                 TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem) ->
                     Call(rtq(if (structElements(a, elem)) "WidenStructList" else widenListFn(a, elem)), listOf(g), targs = listOf(gb), pos = p) to true
