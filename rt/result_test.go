@@ -66,3 +66,17 @@ func TestResultEquals(t *testing.T) {
 		}
 	}
 }
+
+// A nil slice as the value of a `Result<List<Int>?>` is null and not the empty list (P-731).
+func TestResultNullCollection(t *testing.T) {
+	null, empty := ResultSuccess[[]int](nil), ResultSuccess([]int{})
+	if null.Equals(empty) || empty.Equals(null) || !null.Equals(ResultSuccess[[]int](nil)) {
+		t.Error("Result of a nil list equals the one of an empty list")
+	}
+	if got := null.String(); got != "Success(null)" {
+		t.Errorf("String = %q", got)
+	}
+	if got := null.HashCode(); got != 0 {
+		t.Errorf("HashCode = %d", got)
+	}
+}

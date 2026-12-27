@@ -21,7 +21,7 @@ The message says in Kotlin's terms what cannot be tested, why, and what to write
 ## Acceptance criteria
 - [x] One golden `.err` case per kind of target; no ticket or question number and no IR name in these messages
 - [x] Each way out named in a message compiles (checked with a small program)
-- [ ] `docs/dialect.md` and the docs site quote the new text
+- [x] `docs/dialect.md` quotes the new text (the docs site: P-753)
 - [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note

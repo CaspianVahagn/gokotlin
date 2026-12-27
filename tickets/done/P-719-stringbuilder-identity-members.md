@@ -27,5 +27,12 @@ println(x is StringBuilder); println(x as? StringBuilder) // diagnostics
 - out: —
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-27
+- Summary: `equals` / `hashCode` of a `StringBuilder`, `ByteBuilder`, `Regex` and `Random` are `rt.Equals` / `rt.HashCode` of the pointer; `TypeMapper.identityKey` makes them Go map keys; `is` / `as` / `as?` / `when` assert on the pointer type (`switchOperand` wraps a concrete subject in `any`).
+- Deviations: none.
+- Findings: P-737 (`x is F` of an operand `F?`, classes of the program too).
+- Verification: golden `string_builder_identity` (new; all of its output but `byteBuilders()` is that of the JVM), JVM comparison normal and `--prod`.

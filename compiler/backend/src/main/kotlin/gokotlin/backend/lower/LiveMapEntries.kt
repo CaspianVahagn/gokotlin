@@ -308,7 +308,8 @@ class LiveMapEntries : GoktLowering {
             val removes = writes.mayRemove(rest)
             fun now(at: IrElement, fallback: IrExpression?) = get.read(source.deepCopyWithSymbols(), kit.read(k, at), fallback, types)
             var step = v
-            val last = writes.beforeRemovals(owner, kit, rest, kit.read(v, v)) { now(v, it) }
+            // P-732: [v] is a variable of the stdlib's own loop, with the offsets of its file; the temporary is a statement of the body, so it is where the body starts
+            val last = writes.beforeRemovals(owner, kit, rest, kit.read(v, rest.firstOrNull { it.startOffset >= 0 } ?: v)) { now(v, it) }
             if (last != null) step = last
             rewrite(rest, stale, v.symbol, { at -> kit.read(k, at) }) { at -> now(at, if (removes) kit.read(step, at) else null) }
             last?.let { rest.add(0, it) }
@@ -365,7 +366,9 @@ class LiveMapEntries : GoktLowering {
                     val declaration = expression.statements.firstOrNull { it is IrVariable && it.symbol in variables } as? IrVariable
                     val entry = declaration?.symbol
                     val saved = last
-                    val kept = entry?.let { e -> writes.beforeRemovals(owner, kit, expression.statements, part(e, 1, expression)) { now(e, expression, it) } }
+                    // P-732: the offsets of the block of a lambda that the stdlib calls are those of the call in the stdlib: the temporary is where the body starts
+                    val start = expression.statements.firstOrNull { it !== declaration && it.startOffset >= 0 } ?: expression
+                    val kept = entry?.let { e -> writes.beforeRemovals(owner, kit, expression.statements, part(e, 1, start)) { now(e, expression, it) } }
                     last = kept
                     super.visitContainerExpression(expression)
                     last = saved

@@ -1350,6 +1350,15 @@ object TypeMapper {
     /** True for a nullable [NIL_POINTER_STDLIB] class, whose Go type is nil-able ([isNilable]). */
     fun isNilablePointerStdlib(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && fqName(type.makeNotNull()) in NIL_POINTER_STDLIB
 
+    /**
+     * P-719: the classes of the stdlib that have no `equals` in Kotlin and are one Go pointer: `equals`, `hashCode`, a set element or map key and a type test
+     * of them go by identity, as for a plain class of the program.
+     */
+    private val IDENTITY_STDLIB: Set<String> = linkedSetOf("kotlin.text.StringBuilder", "kotlin.text.ByteBuilder", "kotlin.text.Regex", "kotlin.random.Random")
+
+    /** True for a non-null [IDENTITY_STDLIB] class. */
+    fun isIdentityStdlib(type: IrType): Boolean = !type.isMarkedNullable() && fqName(type) in IDENTITY_STDLIB
+
     /** True for a `StringBuilder`, nullable or not: the `*strings.Builder` (P-718). */
     fun isStringBuilder(type: IrType): Boolean = fqName(if (type.isMarkedNullable()) type.makeNotNull() else type) == "kotlin.text.StringBuilder"
 
@@ -1474,6 +1483,7 @@ object TypeMapper {
      */
     private fun identityKey(key: IrType): Boolean {
         if (key.isMarkedNullable()) return false
+        if (isIdentityStdlib(key)) return true // P-719
         val c = userClass(key) ?: return false
         if (c.isData || c.isValue || c.isInner || c.modality != Modality.FINAL || (c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT)) return false
         var cur: IrClass? = c

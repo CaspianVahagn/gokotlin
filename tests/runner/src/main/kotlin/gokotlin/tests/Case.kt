@@ -59,6 +59,8 @@ enum class FailKind(val label: String) {
     DIAG_DIFF("diag diff"),
     GOFMT("gofmt"),
     VET("vet"),
+    /** Not in the flowchart: a `//line` that points past the end of its source ([LineDirectives], P-732). */
+    LINE("line directive"),
     GOLDEN_DIFF("golden diff"),
     RUNTIME("runtime"),
     TRACE("trace"),

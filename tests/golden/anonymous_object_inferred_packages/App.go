@@ -166,81 +166,83 @@ func (h *hereObj1) Next() string {
 //line App.kt:10:58
 func (h *hereObj1) IsP_() {}
 
-//line App.kt:16:54
+//line App.kt:15:13
 type mainObj1 struct {
 	it int
 	k  *int
 }
 
-//line App.kt:16:54
+//line App.kt:15:13
 func newMainObj1(it int, k *int) *mainObj1 {
-//line App.kt:16:54
+//line App.kt:15:13
 	return &mainObj1{it: it, k: k}
 }
 
-//line App.kt:16:81
+//line App.kt:15:13
 func (m *mainObj1) Next() int {
+//line App.kt:15:13
 	return m.it * *m.k
 }
 
-//line App.kt:16:54
+//line App.kt:15:13
 func (m *mainObj1) IsP_() {}
 
-//line App.kt:16:54
+//line App.kt:16:43
 type mainObj2 struct {
 	it string
 }
 
-//line App.kt:16:54
+//line App.kt:16:43
 func newMainObj2(it string) *mainObj2 {
-//line App.kt:16:54
+//line App.kt:16:43
 	return &mainObj2{it: it}
 }
 
-//line App.kt:16:81
+//line App.kt:16:43
 func (m *mainObj2) Next() int {
+//line App.kt:16:43
 	return len(m.it)
 }
 
-//line App.kt:16:54
+//line App.kt:16:43
 func (m *mainObj2) IsP_() {}
 
-//line App.kt:17:81
+//line App.kt:17:13
 type mainObj3 struct {
 	it any
 }
 
-//line App.kt:17:81
+//line App.kt:17:13
 func newMainObj3(it any) *mainObj3 {
-//line App.kt:17:81
+//line App.kt:17:13
 	return &mainObj3{it: it}
 }
 
-//line App.kt:17:112
+//line App.kt:17:13
 func (m *mainObj3) Next() bool {
-//line App.kt:17:141
+//line App.kt:17:13
 	return rt.Is[string](m.it)
 }
 
-//line App.kt:17:81
+//line App.kt:17:13
 func (m *mainObj3) IsP_() {}
 
-//line App.kt:17:81
+//line App.kt:17:69
 type mainObj4 struct {
 	it any
 }
 
-//line App.kt:17:81
+//line App.kt:17:69
 func newMainObj4(it any) *mainObj4 {
-//line App.kt:17:81
+//line App.kt:17:69
 	return &mainObj4{it: it}
 }
 
-//line App.kt:17:112
+//line App.kt:17:69
 func (m *mainObj4) Next() bool {
-//line App.kt:17:141
+//line App.kt:17:69
 	return rt.Is[int](m.it)
 }
 
-//line App.kt:17:81
+//line App.kt:17:69
 func (m *mainObj4) IsP_() {}

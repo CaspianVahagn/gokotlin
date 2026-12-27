@@ -15,6 +15,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-729: `===` / `!==` with a stdlib exception type (`e === Err` in a `catch`), and sets and map keys of such a type (`setOf<Throwable>(..)`), were refused.
 - P-735: `toString()`, `hashCode()` or `equals()` of the result type `Nothing` was Go that did not compile; it is a diagnostic now.
 - P-743: the message for a type test or cast that is not supported says in Kotlin's terms what cannot be tested and what to write instead (was `instanceof from ... (...; S3-08)`).
+- P-731 (**silently wrong**): a `Result<List<E>?>` or `Result<Map<K, V>?>` of `null` was equal to one of the empty list or map, had its hash and printed as `Success([])`.
+- P-719: `equals`, `hashCode`, sets, map keys, data classes and `is` / `as` / `as?` of a `StringBuilder`, `ByteBuilder`, `Regex` or `Random` were refused; they are by identity, as on the JVM.
+- P-730: `hashCode()` of an exception typed as a class of the standard library was refused.
+- P-732: `//line` of an anonymous object of an inline function of a library (or of the stdlib), and of a temporary of a loop over a map, named a place that does not belong to it, also one past the end of the file.
 - P-728 (**silently wrong**): two instances of a final class without fields were one object in Go (`E() == E()` was true, a set of two had one element). The struct of such a class now has one field, `_ byte`.
 - P-727: `object X : Exception(..)` (also `data object`, any stdlib exception) was refused.
 - P-715 (**silently wrong**): `Result.success(1) == Result.success(1)` was false. `equals` and `hashCode` of a `Result` are those of its value or exception, in `==`, collections, sets, map keys and data classes.
@@ -765,6 +769,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | P-707 | The text of an exception names its class without the outer class (`Deep: d`, on the JVM `Outer$Deep: d`): gokotlin prints simple class names everywhere, without package and outer class, as `ClassName@hash` and `simpleName` do | 2026-12-27 (documented difference) | `docs/dialect.md` (exceptions) |
 | P-734 | A type test through `Any` (`is`, `as`, `as?`, `when`) does not see the class of an object that was given as an `Iterable`, `Iterator` or `Comparator` of a wider type before (`fun f(v: Iterator<Number>) { val a: Any = v; println(a is MyIntIterator) }`: false, JVM true). A fix would add work to type tests of programs that are right today; test the value before it becomes an `Any` | owner 2026-12-27 | `docs/dialect.md` (views of `Iterable` and `Iterator`) |
 | P-740 | Two instances of a generic class whose only fields hold `Unit` may be one object (`class Box<T>(val t: T)`: `setOf(Box(Unit), Box(Unit)).size` is 1, JVM 2): Go gives values of size zero one address. A fix would make every other `Box<T>` larger | owner 2026-12-27 | `docs/dialect.md` (a class without fields) |
+| Q1440 | `xs.max()` and `xs.min()` of a list compare the first element with itself, one `compareTo` more than Kotlin/JVM. The result is the same; only a `compareTo` that counts or prints its calls shows it. One loop over all elements is the simplest Go | owner 2026-12-27 | `docs/dialect.md` (collection functions) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |

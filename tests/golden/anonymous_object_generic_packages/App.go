@@ -32,49 +32,49 @@ func main() {
 	fmt.Println(strconv.FormatBool(add("a")) + " " + strconv.FormatBool(add("a")))
 }
 
-//line App.kt:20:38
+//line App.kt:10:40
 type firstOfObj1[T any] struct {
 	p lib.P[[]T]
 }
 
-//line App.kt:20:38
+//line App.kt:10:40
 func newFirstOfObj1[T any](p lib.P[[]T]) *firstOfObj1[T] {
-//line App.kt:20:38
+//line App.kt:10:40
 	return &firstOfObj1[T]{p: p}
 }
 
-//line App.kt:22:22
+//line App.kt:10:40
 func (f *firstOfObj1[T]) Next() T {
-//line App.kt:22:38
+//line App.kt:10:40
 	_t1 := f.p.Next()
-//line App.kt:22:38
+//line App.kt:10:52
 	if len(_t1) == 0 {
-//line App.kt:22:38
+//line App.kt:10:52
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
-//line App.kt:22:49
+//line App.kt:10:40
 	return _t1[0]
 }
 
-//line App.kt:20:38
+//line App.kt:10:40
 func (f *firstOfObj1[T]) IsP_() {}
 
-//line App.kt:20:38
+//line App.kt:17:13
 type mainObj1 struct {
 	p lib.P[int]
 }
 
-//line App.kt:20:38
+//line App.kt:17:13
 func newMainObj1(p lib.P[int]) *mainObj1 {
-//line App.kt:20:38
+//line App.kt:17:13
 	return &mainObj1{p: p}
 }
 
-//line App.kt:22:22
+//line App.kt:17:13
 func (m *mainObj1) Next() int {
-//line App.kt:22:49
+//line App.kt:17:13
 	return m.p.Next() * 10
 }
 
-//line App.kt:20:38
+//line App.kt:17:13
 func (m *mainObj1) IsP_() {}

@@ -20,3 +20,6 @@ Found by P-743. `fun g(x: Any) = when (x) { is Comparable<*> -> "c"; else -> "?"
 ## Acceptance criteria
 - [ ] Golden `.err`
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Notes
+- An `is Color` branch of an enum in a `when (x)` works, `x is Color` is refused (P-743): either support it with the same type assertion, or name the `when` in the message as a way out (sentinel, 2026-12-27).
