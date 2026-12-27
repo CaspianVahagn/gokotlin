@@ -819,7 +819,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-759 | Every commit and every new file empties the binding cache of a development tree (a flaky `CliTest`, slower test runs; 0.21.0-alpha) | — | drone |
 | [x] | P-761 | **Silently wrong.** `./gradlew goktRun goktTest` in one call: the tests may not run, and the build is green (0.21.0-alpha) | — | scout |
 | [x] | P-764 | A `MutableMap<K, MutableList<V>>` returned as `Map<K, List<V>>`: internal error in a generic function (0.21.0-alpha) | - | scout |
-| [ ] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
+| [x] | P-753 | Docs site: the rest for 0.21.0-alpha (texts of the last tickets, untested rows of the agent reference page) | P-729, P-733, P-735, P-737, P-743, P-746 to P-749 | scout |
 | [ ] | P-754 | Checks before the release of 0.21.0-alpha (showcases, bench, full gate, release notes, open owner decisions) | all others except P-514 | sentinel |
 | [x] | P-756 | **Silently wrong.** A generic key of a `MutableList` compares pointers; of a `Set`, `Map`, array or function it is Go that does not type-check (found by P-755; 0.21.0-alpha) | — | scout |
 | [x] | P-757 | **Silently wrong.** Two arrays in an `Any` with the same content are one set element (found by P-755; 0.21.0-alpha); accepted limit (owner, 2026-12-24, P-486, CHANGELOG) | — | scout |
