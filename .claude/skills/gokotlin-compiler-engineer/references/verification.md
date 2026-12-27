@@ -29,6 +29,8 @@ mise exec -- ./gradlew goldenProdTest -Pcase=<name>
 - `-PupdateGolden` writes `.go` only. It accepts wrong code without a word: the diff is the review.
 - Also run the existing cases near your change: `grep -l` over `tests/golden/*/*.kt` for the construct. For many cases start the runner once: its directories may be given with `--golden`, so link the cases into a temporary directory (`main` of `gokotlin.tests.GoldenRunnerKt`, arguments as in the root `build.gradle.kts`).
 - The full suites are run by the sentinel after a batch, not by you.
+- For a matrix (type pairs times uses) generate small functions and compare them with the JVM in one program. In P-778 this found function values, sequences and `q.sumOf { }`, which hand-written examples had missed.
+- `pgrep -f` in a wait loop matches the loop itself.
 
 ## Unit and Go tests
 

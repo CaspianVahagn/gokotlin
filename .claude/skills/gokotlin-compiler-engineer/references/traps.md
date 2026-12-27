@@ -18,6 +18,18 @@ Each of these produced a real bug here, most of them silently wrong. The ids lea
 - `is` / `as` in a `when` uses a different path (a Go type switch) from `x is T` alone. Fix and probe both, with and without a `null ->` branch (P-742, P-743).
 - `case any:` is true for everything: a type test whose target maps to `any` must be refused (P-742).
 
+## Conversions and smart casts (from P-777, P-778)
+
+- Whether two types need a conversion is a question about Go: `TypeMapper.map(a) == TypeMapper.map(b)`, not `a == b`. Inside a lowering wrap it in `TypeMapper.withIdentityNames { }`; without it classes of the program map to null.
+- `exprAs` and `convertGo` in `IrToGo.kt` are ordered `when` chains: an earlier general branch (box, nil interface) wins over your later special one. A new conversion usually needs a guard there, and changes in `elementWidenProblem`, `ownConversion` and `widenPart`.
+- `rt.Widen` panics on `*int` to `int`, but asserts `Shape` to `*Sq`. Ask `elementWidenProblem` before you emit it.
+- An `Iterable` value is a view (`SliceIterable`, `PtrIterable`, `SetIterable`, `WidenIterable`): a type assertion must see through it (`unviews` in `IrToGo.kt`, `listOf` in `rt/cast.go`).
+- `ReturnableBlocks.StripCasts` removes an `IMPLICIT_CAST` within one class (`List<Shape>` to `List<Sq>`); a cast that matters is kept in `narrowedVariable`.
+- An inlined parameter is an alias of its argument, with the argument's type; `narrowedElsewhere` and `keepsType` decide which parameters stay variables.
+- After `ReturnableBlocks` an inlined call is `BLOCK { VAR result; writes; GET result }`; before it, a returnable block with `tmp0` temporaries. Choose the one you need, then the place in `Phases.kt`.
+- Changing the type of a variable is not enough: every `IrGetValue` has a type of its own, and `intrinsicArg` converts by the receiver's type arguments. Retype the reads too.
+- `smart cast to X` in a message is an `IMPLICIT_CAST` of fir2ir, which also puts it into the temporaries of `?.` and of destructuring.
+
 ## Evaluation order
 
 - Kotlin evaluates operands left to right; Go leaves the order of variable reads and calls open. `f(e(a), a.x, g(a))` needs temporaries (P-476).
