@@ -52,7 +52,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
-        System.setProperty(TrustedProjects.TRUST_HEADLESS_DISABLED_PROPERTY, "false")
+        System.setProperty(TRUST_DISABLED, "false")
         GoktDirectoryChoices.getInstance().loadState(GoktDirectoryChoices.State())
         GoktWorkDirectory.parent().toFile().deleteRecursively()
         GoktSyncMemory.availableNow = { null }
@@ -66,7 +66,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
 
     override fun tearDown() {
         try {
-            System.clearProperty(TrustedProjects.TRUST_HEADLESS_DISABLED_PROPERTY)
+            System.clearProperty(TRUST_DISABLED)
             GoktSettings.getInstance().run { goktPath = ""; goPath = ""; runSyncAfterImport = true; runSyncOnChange = true }
             GoktSyncMemory.availableNow = GoktSyncMemory::available
             GoktDirectoryChoices.getInstance().loadState(GoktDirectoryChoices.State())
@@ -594,3 +594,6 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         """.trimIndent()
     }
 }
+
+/** `TrustedProjects.TRUST_HEADLESS_DISABLED_PROPERTY`, a constant that IntelliJ 2026.2 does not have. */
+private const val TRUST_DISABLED = "idea.trust.headless.disabled"
