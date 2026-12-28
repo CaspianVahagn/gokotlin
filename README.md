@@ -116,6 +116,22 @@ func main() {
 
 Collection operations are inlined into loops, and Go packages are called directly.
 
+## Showcase
+
+[gokotlin-showcase](https://github.com/CaspianVahagn/gokotlin-showcase) has nine programs written in gokotlin, together with the Go that comes out of them. Five are ports of Go programs and are compared with the original, also with the same acceptance data:
+
+| Port | Original | Kotlin lines, of the original | Speed, of the original |
+|---|---|---:|---:|
+| [goktmark](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/goktmark), Markdown | [goldmark](https://github.com/yuin/goldmark) | 78 % | 0.80 to 0.91 |
+| [gokt-1brc](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/gokt-1brc), One Billion Row Challenge | [go-1brc](https://github.com/benhoyt/go-1brc) | 70 % | 0.59 to 1.26 |
+| [gokt-realworld](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/gokt-realworld), JSON web service | [realworld.go](https://github.com/raeperd/realworld.go) | 52 % | 0.88 to 1.36 |
+| [gokt-mqqt](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/gokt-mqqt), MQTT broker | [mochi-mqtt](https://github.com/mochi-mqtt/server) | about 49 % | 0.53 to 1.66 |
+| [nats-gokt](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/nats-gokt), NATS server, core protocol | [nats-server](https://github.com/nats-io/nats-server) | about 45 % for the shared features | 0.78 to 2.55 |
+
+Speed 1.0 is as fast as the original; the ranges cover all measured workloads, with typical machine noise. mochi-mqtt and nats-server do more than the ports, which explains a part of the differences. The others have no original: [eva-absolute-monitor](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/eva-absolute-monitor) (system monitor and disk explorer), [gokt-physics](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/gokt-physics) (2D physics engine and a game), [3d-transform](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/3d-transform) and [ray-trace](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/ray-trace).
+
+Known tradeoffs: a class is a pointer in Go, so values in maps and lists can cost an allocation each; a list in a field is one more pointer step; hand-tuned loops stay faster by hand; the generated Go is usually a little longer than hand-written Go. All numbers are in the [README of the showcase](https://github.com/CaspianVahagn/gokotlin-showcase#readme).
+
 ## The dialect at a glance
 
 Kotlin syntax, Go semantics where the two differ. The most visible rules:
@@ -156,7 +172,7 @@ Full reference with the Go each construct produces: [docs/dialect.md](docs/diale
 
 ## Status
 
-Alpha (`v0.4.0-alpha`): the language, the Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work, and are covered by tests. Expect breaking changes before 1.0. Known limits are listed in [docs/dialect.md](docs/dialect.md). Bugs and ideas: [GitHub issues](https://github.com/CaspianVahagn/gokotlin/issues).
+Alpha: the language, the Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work, and are covered by tests. Expect breaking changes before 1.0. Known limits are listed in [docs/dialect.md](docs/dialect.md). Bugs and ideas: [GitHub issues](https://github.com/CaspianVahagn/gokotlin/issues).
 
 ## Documentation
 
