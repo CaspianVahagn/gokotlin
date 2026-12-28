@@ -855,6 +855,12 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-798 | Docs: `"Grüße".uppercase()` is `GRÜßE`, and other letters whose case differs from Kotlin's (viability review; after 0.21.0-alpha) | — | drone |
 | [ ] | P-799 | Go interop: a named Go slice type with methods (`net.Buffers`) cannot be made from a list (NG-021; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-800 | Docs: one page with all silent differences for code that comes from JVM Kotlin, and what is slow (viability review; after 0.21.0-alpha) | P-794, P-798 | drone |
+| [ ] | P-801 | **Internal error.** `context(l: Log) fun` is Go that does not type-check, the dialect says it is reported (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
+| [ ] | P-802 | Kotlin 2.5 value classes: `value object`, `sealed` / `abstract value class` (spike of P-514; after 0.21.0-alpha) | P-514 | major |
+| [ ] | P-803 | Kotlin 2.5 stdlib: the missing part of `kotlin.text.unicode`, `ifOrNull`, `onTrue`, `TAU` and others (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
+| [ ] | P-804 | Kotlin 2.5: switch the new constant evaluation on without wrong values for unsigned numbers and text (spike of P-514; after 0.21.0-alpha) | P-514 | major |
+| [ ] | P-805 | Diagnostics that recommend `-X` flags gokt does not have (spike of P-514; after 0.21.0-alpha) | P-514 | drone |
+| [ ] | P-806 | **Silently wrong.** `hashCode()` of a data class is not cut to 32 bits: `D(1.0, 2.0).hashCode()` is 34327232512, Kotlin's is -32505856 (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
