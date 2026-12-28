@@ -67,6 +67,7 @@ import gokotlin.backend.lower.UnitElvisLowering
 import gokotlin.backend.lower.UnitLocalsLowering
 import gokotlin.backend.lower.ValueClassTemporaries
 import gokotlin.backend.lower.WhenLowering
+import gokotlin.backend.lower.InterfaceUses
 import gokotlin.backend.lower.WiderClassArguments
 import org.jetbrains.kotlin.ir.IrBuiltIns
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -106,6 +107,18 @@ class GoktContext(
     var memberEffects: gokotlin.backend.lower.MemberEffects = gokotlin.backend.lower.MemberEffects.NONE
         internal set
 
+    /** P-784: the files whose interfaces [gokotlin.backend.lower.InterfaceUses] decides about: those of a program with a `main` that is no export, without its libraries. Empty: every interface is used. */
+    var programFiles: Set<String> = emptySet()
+
+    /** P-784: the generic interfaces of the program that are never used as a type. Lookups only. */
+    val unusedInterfaces: MutableSet<org.jetbrains.kotlin.ir.declarations.IrClass> = HashSet()
+
+    /** P-784: the names of the interfaces that are, for the other selections of the program. */
+    val usedInterfaces: MutableSet<String> = java.util.TreeSet()
+
+    /** P-784: the place of the first use of a class as a type, `Main.kt:7`, for a message. Lookups only. */
+    val interfaceUses: MutableMap<org.jetbrains.kotlin.ir.declarations.IrClass, String> = HashMap()
+
     /** P-453: there is an external test package and `internal` is not exported ([ExternalTests.apply]). */
     var internalUnexported = false
 
@@ -126,13 +139,14 @@ fun interface GoktLowering {
  * "Lowering order" diagram (inline S2-01, default args S1-06, local functions S1-07,
  * templates S1-05, classes S3, try/catch S4). Naming (S1-10) is no lowering: `codegen.GoNaming` computes every Go name from the lowered IR just before code generation. Reordering is allowed and must be recorded here.
  *
- * Go package qualifiers (P-295, ADR-0051): [GoPackageQualifierLowering] runs first; `sha256.new()` on the stub's `package` object is the call of the top-level `new` from then on.
+ * Interfaces that are never used as a type (P-784): [InterfaceUses] is the very first pass, it changes nothing and reads the program as it is written.
+ * Go package qualifiers (P-295, ADR-0051): [GoPackageQualifierLowering] runs before what looks at calls; `sha256.new()` on the stub's `package` object is the call of the top-level `new` from then on.
  * Delegated members (P-584): [DelegatedMemberLowering] next, before anything asks for the Go name of a member.
  * Callable references (P-422, P-644, P-661): [PropertyReferenceLowering] and [BoundReferenceLowering], before every inliner: a reference that is no Go function or method value is the lambda it stands for.
  * `+` of a `String?` (P-725): [NullablePlusLowering] after them turns the call into a string template, before any inliner.
  * Covariant `Result` (P-733): [ResultTypeArguments] after it gives a `Result.success` the type argument of the place it goes to.
  * Arrays under a wider type (P-784): [ArrayVariables] gives a local `val a: Array<out Shape> = squares` the type of the array it is another name of, before [WiderClassArguments] asks what goes where, and
- * once more after [ReturnableBlocks] for the parameters of the inlined functions and the lists that their bodies make of the array, and for the arrays of functions with the result `Unit` ([gokotlin.backend.codegen.UnitMembers]). Not after the first [InlinePhase] already: a stdlib call that is still to be inlined would lose the type of its result.
+ * once more after [ReturnableBlocks] for the parameters of the inlined functions and the lists that their bodies make of the array. Not after the first [InlinePhase] already: a stdlib call that is still to be inlined would lose the type of its result. Both runs give the arrays of functions with the result `Unit` their Go type ([gokotlin.backend.codegen.UnitMembers]): the first so that an `arrayOf({ .. })` for them is made as one.
  * Covariant classes of the program (P-781) and arrays (P-784): [WiderClassArguments] after it makes a `Box(Sq(2))` that goes where a `Box<Shape>` is expected a `Box<Shape>(Sq(2))`, an `arrayOf(Sq(2))` for an `Array<out Shape>` an `arrayOf<Shape>(Sq(2))`.
  * Local classes (P-317): [LocalClassLowering] lifts a class declared in a function that captures nothing to its file, before any inliner, so a class in a lambda of an inline function stays one class (no copy per inlined body) and the types that name it stay valid.
  * [InlinedObjectLowering] (P-580) after it: an anonymous object in a lambda of an inline call whose type is inferred into the types around the lambda is one class of the file too.
@@ -186,7 +200,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), ResultTypeArguments(), ArrayVariables(), WiderClassArguments(), LocalClassLowering(), InlinedObjectLowering(), SmartCastReads(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RangeCastLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), CollectionBounds(), EqualsOrderLowering(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), ArrayVariables(inlined = true), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), FreshCollectionTypes(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
+        InterfaceUses(), NothingOverrideLowering(), CovariantIteratorLowering(), NullEqualsLowering(), RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), NullablePlusLowering(), ResultTypeArguments(), ArrayVariables(), WiderClassArguments(), LocalClassLowering(), InlinedObjectLowering(), SmartCastReads(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RangeCastLowering(), NullableRangeLowering(), RegexLowering(), MixedRangeLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), CollectionBounds(), EqualsOrderLowering(), SequenceScopeLowering(), CheckedEmitLowering(), SelectValueLowering(), NotNullTypes(), NarrowedThrowableLowering(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), ArrayVariables(inlined = true), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), FreshCollectionTypes(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), LogicalStatements(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(), BoundArguments(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

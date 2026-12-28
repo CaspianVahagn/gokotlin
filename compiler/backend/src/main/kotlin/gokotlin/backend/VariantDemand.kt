@@ -33,7 +33,10 @@ class VariantDemand {
     /** P-710: the functions that catch an exception of an `emit` that they run ([gokotlin.backend.lower.CheckedEmitLowering]). */
     val catchingFunctions: MutableSet<String> = java.util.TreeSet()
 
-    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty() && memberEffects.isEmpty() && nullEquals.isEmpty() && catchingFunctions.isEmpty()
+    /** P-784: the interfaces that are used as a type ([gokotlin.backend.lower.InterfaceUses]): the signature of an override in a file that every selection has depends on it. */
+    val usedInterfaces: MutableSet<String> = java.util.TreeSet()
+
+    val isEmpty: Boolean get() = usedInterfaces.isEmpty() && keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty() && memberEffects.isEmpty() && nullEquals.isEmpty() && catchingFunctions.isEmpty()
 
     companion object {
         fun name(c: IrClass): String = c.kotlinFqName.asString()

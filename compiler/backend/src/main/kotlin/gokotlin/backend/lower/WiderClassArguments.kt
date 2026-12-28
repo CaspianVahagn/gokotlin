@@ -99,6 +99,9 @@ class WiderClassArguments : GoktLowering {
     })
 
     companion object {
+        /** Makes [e], a value that is new in the program after this pass, as the [type] of its place. */
+        fun make(e: IrExpression, type: IrType, ctx: GoktContext) = TypeMapper.withIdentityNames { Places(Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))).make(e, type) }
+
         /** The diagnostic of the smart cast of a [from] to the narrower [to] that an assignment gives a variable. */
         fun smartCastProblem(from: IrType, to: IrType): String {
             val (wide, narrow) = TypeMapper.typeText(from) to TypeMapper.typeText(to)
@@ -174,17 +177,17 @@ class WiderClassArguments : GoktLowering {
             val all = old + new
             for ((p, t) in new) {
                 if (p.owner.isReified) return false
-                if (p.owner.superTypes.any { !t.isSubtypeOf(it.substitute(all), typeSystem) }) return false
+                if (p.owner.superTypes.any { !isSubtype(t, it.substitute(all)) }) return false
             }
             val library = isLibrary(f)
             return f.parameters.withIndex().all { (i, p) ->
                 val a = call.arguments.getOrNull(i) ?: return@all true
                 if (a is IrVararg) {
                     val element = p.varargElementType?.substitute(all) ?: return@all false
-                    return@all a.elements.all { e -> if (e is IrExpression) e.type.isSubtypeOf(element, typeSystem) else e is IrSpreadElement && e.expression.type.isSubtypeOf(p.type.substitute(all), typeSystem) }
+                    return@all a.elements.all { e -> if (e is IrExpression) isSubtype(e.type, element) else e is IrSpreadElement && isSubtype(e.expression.type, p.type.substitute(all)) }
                 }
                 val type = p.type.substitute(all)
-                a.type.isSubtypeOf(type, typeSystem) &&
+                isSubtype(a.type, type) &&
                     // `xs.first()` of a list that exists: its result is not made by the call, so the place says what does not fit
                     !(library && p.kind != IrParameterKind.Regular && differ(a.type, type) && !made(a, type))
             }
@@ -195,7 +198,7 @@ class WiderClassArguments : GoktLowering {
             val all = substitution(call) ?: return false
             return call.symbol.owner.parameters.withIndex().all { (i, p) ->
                 val a = call.arguments.getOrNull(i)
-                a == null || a is IrVararg || p.kind == IrParameterKind.DispatchReceiver || a.type.isSubtypeOf(p.type.substitute(all), typeSystem)
+                a == null || a is IrVararg || p.kind == IrParameterKind.DispatchReceiver || isSubtype(a.type, p.type.substitute(all))
             }
         }
 
@@ -238,7 +241,19 @@ class WiderClassArguments : GoktLowering {
             })
         }
 
-        fun isSubtype(a: IrType, b: IrType): Boolean = a.isSubtypeOf(b, typeSystem)
+        /** True when Kotlin takes an [a] as a [b]: a function with the result `struct{}` ([TypeMapper.unitResult]) is a `() -> Unit` for it, and IrToGo converts the one to the other. */
+        fun isSubtype(a: IrType, b: IrType): Boolean = kotlinType(a).isSubtypeOf(kotlinType(b), typeSystem)
+
+        /** [t] with `Unit` for each [TypeMapper.unitResult]. */
+        private fun kotlinType(t: IrType): IrType {
+            if (!TypeMapper.hasUnitResult(t)) return t
+            val s = t as IrSimpleType
+            val result = if (TypeMapper.givesUnitValue(s)) s.arguments.lastIndex else -1
+            return IrSimpleTypeImpl(s.classifier, s.nullability, s.arguments.mapIndexed { i, a ->
+                val p = a as? IrTypeProjection ?: return@mapIndexed a
+                makeTypeProjection(if (i == result) typeSystem.irBuiltIns.unitType else kotlinType(p.type), p.variance)
+            }, s.annotations)
+        }
 
         fun isLibrary(f: IrFunction): Boolean {
             var d: Any? = f
@@ -267,6 +282,11 @@ class WiderClassArguments : GoktLowering {
 
     /** The places that expect a type. */
     private class Places(private val calls: Calls) : IrVisitorVoid() {
+        fun make(e: IrExpression, type: IrType) {
+            expect(e, type)
+            e.acceptVoid(this)
+        }
+
         override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
 
         override fun visitVariable(declaration: IrVariable) {
@@ -363,8 +383,8 @@ class WiderClassArguments : GoktLowering {
             f.parameters.forEachIndexed { i, p ->
                 val a = expression.arguments.getOrNull(i) ?: return@forEachIndexed
                 if (map == null && p.type.let { it.classifierOrNull is IrTypeParameterSymbol || (it as? IrSimpleType)?.arguments?.isNotEmpty() == true }) return@forEachIndexed
-                val type = if (map == null) p.type else p.type.substitute(map)
-                if (a is IrVararg) a.elements.forEach { e -> if (e is IrExpression) expect(e, a.varargElementType) else if (e is IrSpreadElement) spread(e.expression, type) } else expect(a, type)
+                val type = if (map == null) p.type else placeType(p.type, map)
+                if (a is IrVararg) a.elements.forEach { e -> if (e is IrExpression) expect(e, p.varargElementType?.takeIf { map != null }?.let { placeType(it, map!!) } ?: a.varargElementType) else if (e is IrSpreadElement) spread(e.expression, type) } else expect(a, type)
             }
             super.visitFunctionAccess(expression)
         }
@@ -391,9 +411,14 @@ class WiderClassArguments : GoktLowering {
             if (new.isNotEmpty() && calls.admits(call, old, new)) calls.apply(call, new)
         }
 
-        /** The spread `*arr` of an array into a `vararg` copies it (IrToGo converts the elements): only a class of the program in its elements has to be made at the type of the place. */
+        /** The type of a parameter that is declared as [declared]: an `Array<() -> T>` with `T = Unit` takes functions with the result `struct{}` ([TypeMapper.instantiate]). */
+        private fun placeType(declared: IrType, arguments: Map<IrTypeParameterSymbol, IrType>): IrType =
+            if (ProgramGenerics.arrayElement(declared) != null) TypeMapper.instantiate(declared, arguments) else declared.substitute(arguments)
+
+        /** The spread `*arr` of an array into a `vararg` copies it (IrToGo converts the elements): only a class of the program in its elements, or a function with the result `struct{}`, has to be made at the type of the place. */
         private fun spread(e: IrExpression, type: IrType) {
-            if (differ(argument(e.type, 0) ?: return, argument(type, 0) ?: return)) expect(e, type)
+            val element = argument(type, 0) ?: return
+            if (TypeMapper.givesUnitValue(element) || differ(argument(e.type, 0) ?: return, element)) expect(e, type)
         }
 
         /** [e] goes where a value of [type] is expected. */

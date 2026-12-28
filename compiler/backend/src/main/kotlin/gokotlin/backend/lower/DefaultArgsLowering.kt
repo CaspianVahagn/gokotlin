@@ -8,6 +8,8 @@ import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.ProgramGenerics
+import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
@@ -200,6 +202,8 @@ class DefaultArgsLowering : GoktLowering {
                     report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default needs the type argument `${open.name}` of ${owner(open)}, which is not known at the call: pass the argument")
                     return call
                 }
+                // P-784: `fs: Array<() -> T> = arrayOf(f)` with `T = Unit`
+                TypeMapper.instantiate(decl.parameters[i].type, typeArguments(call, decl)).takeIf { ProgramGenerics.arrayElement(it) != null && TypeMapper.hasUnitResult(it) }?.let { WiderClassArguments.make(copy, it, ctx) }
                 copies[i] = copy
             }
             val impure = copies.values.any { hasCall(it) }

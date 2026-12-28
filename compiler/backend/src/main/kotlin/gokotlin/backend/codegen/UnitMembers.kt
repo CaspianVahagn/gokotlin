@@ -1,6 +1,7 @@
 package gokotlin.backend.codegen
 
 import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
@@ -27,11 +28,13 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * ([results]); calls of them stay the same, Go drops a result that nobody reads. A function type with a type parameter as its result gets
  * [TypeMapper.unitResult] in the types of the overrides, which is rewritten in the IR here, so it has to run before any signature is made. The arrays of
  * such functions (P-784) have their types from the lowerings on, where the types of what is read from them follow.
+ *
+ * An override whose interface is never used as a type ([gokotlin.backend.lower.InterfaceUses]) keeps Kotlin's types for the functions in an array, a list or another type: `[]func()`.
  */
 class UnitMembers private constructor(val results: List<IrSimpleFunction>, /** The parameters whose type is rewritten. */ val parameters: List<IrValueParameter>) {
     companion object {
         /** Rewrites the types that are [wanted]: all of them before code generation, the arrays alone for [gokotlin.backend.lower.ArrayVariables]. A type that has its result already stays. */
-        fun apply(files: Collection<IrFile>, wanted: (IrType) -> Boolean = { true }): UnitMembers {
+        fun apply(files: Collection<IrFile>, /** The interfaces that are never used as a type. */ unused: Set<IrClass>, wanted: (IrType) -> Boolean = { true }): UnitMembers {
             val members = ArrayList<IrSimpleFunction>()
             for (file in files) file.acceptVoid(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
@@ -71,15 +74,15 @@ class UnitMembers private constructor(val results: List<IrSimpleFunction>, /** T
                 val declared = overridden(m)
                 if (declared.isEmpty()) continue
                 for ((i, p) in m.parameters.withIndex()) {
-                    val type = declared.fold(p.type) { t, d -> d.parameters.getOrNull(i)?.type?.let { marked(it, t) } ?: t }
+                    val type = declared.fold(p.type) { t, d -> d.parameters.getOrNull(i)?.type?.let { marked(it, t, inside(m, d, unused)) } ?: t }
                     if (type === p.type || !wanted(type)) continue
                     parameters += p
                     changes += { p.type = type }
                     val element = p.varargElementType ?: continue
-                    val of = declared.fold(element) { t, d -> d.parameters.getOrNull(i)?.varargElementType?.let { marked(it, t) } ?: t }
+                    val of = declared.fold(element) { t, d -> d.parameters.getOrNull(i)?.varargElementType?.takeIf { inside(m, d, unused) }?.let { marked(it, t, true) } ?: t }
                     if (of !== element) changes += { p.varargElementType = of }
                 }
-                val result = declared.fold(m.returnType) { t, d -> marked(d.returnType, t) }
+                val result = declared.fold(m.returnType) { t, d -> marked(d.returnType, t, inside(m, d, unused)) }
                 if (result !== m.returnType && wanted(result)) {
                     changes += { m.returnType = result }
                     // the field of `override val f: () -> Unit` is what its getter returns
@@ -94,6 +97,9 @@ class UnitMembers private constructor(val results: List<IrSimpleFunction>, /** T
             return UnitMembers(results, parameters)
         }
 
+        /** True when the functions inside the types of [m] have the result that [d], which it overrides, asks for. Between interfaces they always have: Go's `interface` holds the members of both. */
+        private fun inside(m: IrSimpleFunction, d: IrSimpleFunction, unused: Set<IrClass>): Boolean = d.parent !in unused || (m.parent as? IrClass)?.kind == ClassKind.INTERFACE
+
         private fun overridden(f: IrSimpleFunction): List<IrSimpleFunction> {
             val seen = LinkedHashSet<IrSimpleFunction>()
             fun walk(g: IrSimpleFunction) { for (o in g.overriddenSymbols) if (seen.add(o.owner)) walk(o.owner) }
@@ -103,8 +109,8 @@ class UnitMembers private constructor(val results: List<IrSimpleFunction>, /** T
 
         private fun isResultParameter(type: IrType): Boolean = TypeMapper.isTypeParam(type) && !type.isMarkedNullable()
 
-        /** [actual] with [TypeMapper.unitResult] for each `Unit` result of a function type where [declared] has a type parameter; [actual] itself when there is none. */
-        private fun marked(declared: IrType, actual: IrType): IrType {
+        /** [actual] with [TypeMapper.unitResult] for each `Unit` result of a function type where [declared] has a type parameter; [actual] itself when there is none. Not [inside]: only of a function type itself. */
+        private fun marked(declared: IrType, actual: IrType, inside: Boolean): IrType {
             val d = declared as? IrSimpleType ?: return actual
             val a = actual as? IrSimpleType ?: return actual
             if (d.arguments.size != a.arguments.size || a.arguments.isEmpty()) return actual
@@ -113,7 +119,7 @@ class UnitMembers private constructor(val results: List<IrSimpleFunction>, /** T
             val args = a.arguments.mapIndexed { i, x ->
                 val at = (x as? IrTypeProjection)?.type ?: return@mapIndexed x
                 val dt = (d.arguments[i] as? IrTypeProjection)?.type ?: return@mapIndexed x
-                val t = if (i == result && at.isUnit() && isResultParameter(dt)) TypeMapper.unitResult else marked(dt, at)
+                val t = if (i == result && at.isUnit() && isResultParameter(dt)) TypeMapper.unitResult else if (inside) marked(dt, at, true) else at
                 if (t === at) x else makeTypeProjection(t, x.variance).also { changed = true }
             }
             return if (changed) IrSimpleTypeImpl(a.classifier, a.nullability, args, a.annotations) else actual

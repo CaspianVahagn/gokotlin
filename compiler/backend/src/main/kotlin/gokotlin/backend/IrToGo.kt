@@ -131,6 +131,7 @@ import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
 
 /**
@@ -150,6 +151,10 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  */
 /** A `@GoEmbed` property (P-117): where it is, its [patterns] as written, and whether the value is a `string`, `bytes` or an `fs`. */
 class EmbedUse(val kotlinPackage: String, val file: String, val line: Int, val col: Int, val patterns: List<String>, val kind: String)
+
+/** True for a file, not one of [testFiles], with a top-level `fun main`: the project is a program. */
+fun hasMain(file: IrFile, testFiles: Set<String>): Boolean =
+    file.fileEntry.name !in testFiles && file.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null }
 
 /** The annotation of the embedded files (`stdlib/src/gokotlin/GoEmbed.kt`). */
 const val EMBED_ANNOTATION = "gokotlin.GoEmbed"
@@ -176,6 +181,10 @@ class IrToGo(
     private val variantDemand: VariantDemand? = null,
     /** P-704: [GoktContext.nullEquals]. */
     private val nullEquals: Set<IrClass> = emptySet(),
+    /** P-784: [GoktContext.unusedInterfaces]. */
+    private val unusedInterfaces: Set<IrClass> = emptySet(),
+    /** P-784: [GoktContext.interfaceUses]. */
+    private val interfaceUses: Map<IrClass, String> = emptyMap(),
 ) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
@@ -217,7 +226,7 @@ class IrToGo(
         file.fileEntry.name in testFiles || file.declarations.any { it.origin == GoktOrigins.TEST_ENTRY || it.origin == GoktOrigins.TEST_IGNORED }
 
     /** True for a file, not of the tests, with a top-level `fun main`. */
-    private fun hasMain(file: IrFile): Boolean = !isTestFile(file) && file.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null }
+    private fun hasMain(file: IrFile): Boolean = !isTestFile(file) && hasMain(file, testFiles)
 
     /** The `@GoEmbed` declarations of the program in file order (P-117, ADR-0041), known after [generate]: the driver resolves the patterns against the resources directory and copies the files next to the Go file. */
     val embeds: List<EmbedUse> get() = embedUses
@@ -368,7 +377,7 @@ class IrToGo(
             unmadeObjects = AnonymousObjects.unmade(userFiles, referenced)
             orderedTables = userFiles.any(::hasOrderedTable) || header?.declarations.orEmpty().any(::hasOrderedTable)
             // P-696: before any signature is made
-            val unitMembers = UnitMembers.apply(reachable)
+            val unitMembers = UnitMembers.apply(reachable, unusedInterfaces)
             val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads, varargs).also { it.unitResults += unitMembers.results } } }
             if (header != null && headerStarts.isNotEmpty()) {
                 val byPackage = java.util.TreeMap(demand!!)
@@ -1125,6 +1134,8 @@ class IrToGo(
             }
             return Signature(params, out, variadic)
         }
+
+        override val unusedInterfaces: Set<IrClass> get() = this@IrToGo.unusedInterfaces
 
         override fun givesUnit(f: IrFunction): Boolean = f in unitResults
 
@@ -6696,7 +6707,20 @@ class IrToGo(
                 contravariant -> "declare the place as an `${typeText(from.makeNotNull())}`"
                 else -> partsMadeWider(ProgramGenerics.arrayElement(from)!!, b) ?: "${if (unit) "" else "$made, or "}${if (function) "convert it in a lambda with" else "give a copy,"} `${valueCopyText(from, to, name)}`"
             }
-            unsupported(at, "${asText(from, to)}${if (function) " in a function type" else ""} (the Go types differ, and a copy would not see a later write to the array; $way)")
+            unsupported(at, "${asText(from, to)}${if (function) " in a function type" else ""} (the Go types differ, and a copy would not see a later write to the array; $way)${unitUse(at, from, to)}")
+        }
+
+        /** P-784: why an override takes functions with the result `struct{}`, for a message at [at]: its interface is used as a type. Empty where that is not known. */
+        private fun unitUse(at: IrElement, from: IrType, to: IrType): String {
+            if (TypeMapper.hasUnitResult(from) == TypeMapper.hasUnitResult(to)) return ""
+            var f = ((at as? IrGetValue)?.symbol?.owner as? IrValueParameter)?.parent as? IrSimpleFunction
+            if (f?.overriddenSymbols.isNullOrEmpty()) file.acceptChildrenVoid(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+                override fun visitCall(expression: IrCall) { if (expression.arguments.any { it === at }) f = expression.symbol.owner else super.visitCall(expression) }
+            })
+            fun used(m: IrSimpleFunction): Pair<IrClass, String>? = m.overriddenSymbols.firstNotNullOfOrNull { o -> (o.owner.parent as? IrClass)?.let { c -> interfaceUses[c]?.let { c to it } } ?: used(o.owner) }
+            val (c, place) = f?.let(::used) ?: return ""
+            return ". The Go types differ because `${c.name}` is used as a type ($place)"
         }
 
         /** The name of the variable of the program that [at], a value of the type [from], reads; null for any other expression and for a function type. */
@@ -7862,7 +7886,7 @@ class IrToGo(
                 return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; build the map with the target type)"
             partsMadeWider(from, to)?.let { return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; $it)" } // P-781
             val copy = copyText(from, to, name) ?: mapText(a!!, b!!, name)
-            return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; ${if (function) "convert it in a lambda" else "copy it"} with `$copy`)"
+            return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; ${if (function) "convert it in a lambda" else "copy it"} with `$copy`)" + unitUse(at, from, to)
         }
 
         /** `xs.map<A, B> { it }`, the copy of the list or set [xs] with the elements converted. */
@@ -10007,7 +10031,7 @@ private const val LINKED_JSON = "github.com/CaspianVahagn/gokotlin/rt/linkedjson
 private const val NULL_EQUALS = "github.com/CaspianVahagn/gokotlin/rt/nullequals"
 
 /** P-784: the way out for an array of `() -> Unit` where the declaration has a `() -> T`. */
-private const val UNIT_FUNCTIONS = "make it in a function with that type parameter, `fun <T> functions(f: () -> T): Array<() -> T> = arrayOf(f)`"
+private const val UNIT_FUNCTIONS = "make it where it goes, `arrayOf({ .. })`, or in a function with that type parameter, `fun <T> functions(f: () -> T): Array<() -> T> = arrayOf(f)`"
 
 /** The fields of `rt.Pair` / `rt.Triple` in the order of the components (rt/tuples.go). */
 private val TUPLE_FIELDS = listOf("First", "Second", "Third")

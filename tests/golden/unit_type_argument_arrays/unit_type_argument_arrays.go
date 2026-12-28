@@ -11,7 +11,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line unit_type_argument_arrays.kt:2:1
+//line unit_type_argument_arrays.kt:3:1
 type Def[T any] interface {
 	IsDef_()
 	All(fs ...func() T)
@@ -20,763 +20,1128 @@ type Def[T any] interface {
 	Num(fs ...func(int) T)
 }
 
-//line unit_type_argument_arrays.kt:3:1
+//line unit_type_argument_arrays.kt:4:1
 func Functions[T any](f func() T) []func() T {
-//line unit_type_argument_arrays.kt:3:59
+//line unit_type_argument_arrays.kt:4:59
 	return []func() T{f}
 }
 
-//line unit_type_argument_arrays.kt:4:1
+//line unit_type_argument_arrays.kt:5:1
 func First[T any](xs []T) T {
-//line unit_type_argument_arrays.kt:4:43
+//line unit_type_argument_arrays.kt:5:43
 	return xs[0]
 }
 
-//line unit_type_argument_arrays.kt:5:1
+//line unit_type_argument_arrays.kt:6:1
 func Calls[T any](fs ...func() T) int {
-//line unit_type_argument_arrays.kt:5:42
+//line unit_type_argument_arrays.kt:6:42
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:5:56
+//line unit_type_argument_arrays.kt:6:56
 		f()
 	}
-//line unit_type_argument_arrays.kt:5:61
+//line unit_type_argument_arrays.kt:6:61
 	return len(fs)
 }
 
-//line unit_type_argument_arrays.kt:6:1
+//line unit_type_argument_arrays.kt:7:1
 func RunIt(f func()) {
-//line unit_type_argument_arrays.kt:6:28
+//line unit_type_argument_arrays.kt:7:28
 	f()
 }
 
-//line unit_type_argument_arrays.kt:7:1
+//line unit_type_argument_arrays.kt:8:1
 func RunOpt(f func()) {
-//line unit_type_argument_arrays.kt:7:36
+//line unit_type_argument_arrays.kt:8:36
 	if f == nil {
-//line unit_type_argument_arrays.kt:7:47
+//line unit_type_argument_arrays.kt:8:47
 		fmt.Println("none")
 	} else {
-//line unit_type_argument_arrays.kt:7:68
+//line unit_type_argument_arrays.kt:8:68
 		f()
 	}
-}
-
-//line unit_type_argument_arrays.kt:8:1
-func RunNum(f func(int)) {
-//line unit_type_argument_arrays.kt:8:32
-	f(8)
 }
 
 //line unit_type_argument_arrays.kt:9:1
-func RunAll(fs ...func()) {
-//line unit_type_argument_arrays.kt:9:37
-	for _, f := range fs {
-//line unit_type_argument_arrays.kt:9:51
-		f()
-	}
+func RunNum(f func(int)) {
+//line unit_type_argument_arrays.kt:9:32
+	f(8)
 }
 
 //line unit_type_argument_arrays.kt:10:1
-func RunArray(fs []func()) {
-//line unit_type_argument_arrays.kt:10:43
+func RunAll(fs ...func()) {
+//line unit_type_argument_arrays.kt:10:37
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:10:57
+//line unit_type_argument_arrays.kt:10:51
 		f()
 	}
 }
 
-//line unit_type_argument_arrays.kt:12:1
+//line unit_type_argument_arrays.kt:11:1
+func RunArray(fs []func()) {
+//line unit_type_argument_arrays.kt:11:43
+	for _, f := range fs {
+//line unit_type_argument_arrays.kt:11:57
+		f()
+	}
+}
+
+//line unit_type_argument_arrays.kt:13:1
 type Reads struct {
 	// Gives every instance an address of its own.
 	_ byte
 }
 
-//line unit_type_argument_arrays.kt:12:1
+//line unit_type_argument_arrays.kt:13:1
 func NewReads() *Reads {
-//line unit_type_argument_arrays.kt:12:1
+//line unit_type_argument_arrays.kt:13:1
 	return &Reads{}
 }
 
-//line unit_type_argument_arrays.kt:13:14
+//line unit_type_argument_arrays.kt:14:14
 func (r *Reads) All(fs ...func() struct{}) {
-//line unit_type_argument_arrays.kt:13:22
+//line unit_type_argument_arrays.kt:14:22
 	if fs == nil {
-//line unit_type_argument_arrays.kt:13:22
+//line unit_type_argument_arrays.kt:14:22
 		fs = []func() struct{}{}
 	}
-//line unit_type_argument_arrays.kt:14:9
+//line unit_type_argument_arrays.kt:15:9
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:14:23
+//line unit_type_argument_arrays.kt:15:23
 		f()
 	}
-//line unit_type_argument_arrays.kt:15:12
+//line unit_type_argument_arrays.kt:16:12
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:15:22
+//line unit_type_argument_arrays.kt:16:22
 		it()
 	}
-//line unit_type_argument_arrays.kt:16:34
+//line unit_type_argument_arrays.kt:17:34
 	_t1 := len(fs) - 1
-//line unit_type_argument_arrays.kt:16:66
+//line unit_type_argument_arrays.kt:17:66
 	total := 0
-//line unit_type_argument_arrays.kt:16:66
+//line unit_type_argument_arrays.kt:17:66
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:16:74
+//line unit_type_argument_arrays.kt:17:74
 		it()
-//line unit_type_argument_arrays.kt:16:66
+//line unit_type_argument_arrays.kt:17:66
 		{
-//line unit_type_argument_arrays.kt:16:66
+//line unit_type_argument_arrays.kt:17:66
 			total++
 		}
 	}
-//line unit_type_argument_arrays.kt:16:9
+//line unit_type_argument_arrays.kt:17:9
 	fmt.Println(strconv.Itoa(len(fs)) + " " + strconv.Itoa(_t1) + " " + strconv.FormatBool(len(fs) == 0) + " " + strconv.Itoa(total))
 	if len(fs) == 0 {
-//line unit_type_argument_arrays.kt:17:12
+//line unit_type_argument_arrays.kt:18:12
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
-//line unit_type_argument_arrays.kt:17:9
+//line unit_type_argument_arrays.kt:18:9
 	fs[0]()
 	fs[len(fs)-1]()
 	a := fs
 	for i, f := range a {
-//line unit_type_argument_arrays.kt:20:41
+//line unit_type_argument_arrays.kt:21:41
 		fmt.Println(i)
-//line unit_type_argument_arrays.kt:20:53
+//line unit_type_argument_arrays.kt:21:53
 		f()
 	}
-//line unit_type_argument_arrays.kt:21:9
+//line unit_type_argument_arrays.kt:22:9
 	fmt.Println(rt.SameArray(a, fs))
 	f := fs[0]
 	f()
 	result := make([]struct{}, 0, len(fs))
-//line unit_type_argument_arrays.kt:24:20
+//line unit_type_argument_arrays.kt:25:20
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:24:26
+//line unit_type_argument_arrays.kt:25:26
 		it()
-//line unit_type_argument_arrays.kt:24:20
+//line unit_type_argument_arrays.kt:25:20
 		result = append(result, struct{}{})
 	}
-//line unit_type_argument_arrays.kt:24:9
+//line unit_type_argument_arrays.kt:25:9
 	fmt.Println(len(result))
 	for it := range func(s iter.Seq[func() struct{}]) iter.Seq[func()] {
-//line unit_type_argument_arrays.kt:25:12
+//line unit_type_argument_arrays.kt:26:12
 		return func(yield func(func()) bool) {
-//line unit_type_argument_arrays.kt:25:12
+//line unit_type_argument_arrays.kt:26:12
 			s(func(x func() struct{}) bool {
-//line unit_type_argument_arrays.kt:25:12
+//line unit_type_argument_arrays.kt:26:12
 				return yield(func() {
-//line unit_type_argument_arrays.kt:25:12
+//line unit_type_argument_arrays.kt:26:12
 					x()
 				})
 			})
 		}
-//line unit_type_argument_arrays.kt:25:12
+//line unit_type_argument_arrays.kt:26:12
 	}(slices.Values(fs)) {
-//line unit_type_argument_arrays.kt:25:35
+//line unit_type_argument_arrays.kt:26:35
 		it()
 	}
-//line unit_type_argument_arrays.kt:26:9
+//line unit_type_argument_arrays.kt:27:9
 	fmt.Println(Calls[struct{}](slices.Clone(fs)...))
 	First(fs)()
 	n := fs
 	if n != nil {
-//line unit_type_argument_arrays.kt:29:24
+//line unit_type_argument_arrays.kt:30:24
 		fmt.Println(len(n))
 	}
 }
 
-//line unit_type_argument_arrays.kt:31:14
+//line unit_type_argument_arrays.kt:32:14
 func (r *Reads) Arr(fs []func() struct{}) {
-//line unit_type_argument_arrays.kt:31:47
+//line unit_type_argument_arrays.kt:32:47
 	fs[0] = func() struct{} {
-//line unit_type_argument_arrays.kt:31:57
+//line unit_type_argument_arrays.kt:32:57
 		fmt.Println("new")
-//line unit_type_argument_arrays.kt:31:55
+//line unit_type_argument_arrays.kt:32:55
 		return struct{}{}
 	}
-//line unit_type_argument_arrays.kt:31:75
+//line unit_type_argument_arrays.kt:32:75
 	t := fs[0]
-//line unit_type_argument_arrays.kt:31:90
+//line unit_type_argument_arrays.kt:32:90
 	t()
-//line unit_type_argument_arrays.kt:31:95
+//line unit_type_argument_arrays.kt:32:95
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:31:109
+//line unit_type_argument_arrays.kt:32:109
 		f()
 	}
 }
 
-//line unit_type_argument_arrays.kt:32:14
+//line unit_type_argument_arrays.kt:33:14
 func (r *Reads) Opt(fs ...func() struct{}) {
-//line unit_type_argument_arrays.kt:32:50
+//line unit_type_argument_arrays.kt:33:50
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:32:67
+//line unit_type_argument_arrays.kt:33:67
 		if f != nil {
-//line unit_type_argument_arrays.kt:32:67
+//line unit_type_argument_arrays.kt:33:67
 			f()
 		}
 	}
-//line unit_type_argument_arrays.kt:32:80
+//line unit_type_argument_arrays.kt:33:80
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:32:90
+//line unit_type_argument_arrays.kt:33:90
 		fmt.Println(it == nil)
 	}
-//line unit_type_argument_arrays.kt:32:124
+//line unit_type_argument_arrays.kt:33:124
 	result := []func(){}
-//line unit_type_argument_arrays.kt:32:124
+//line unit_type_argument_arrays.kt:33:124
 	for _, element := range fs {
-//line unit_type_argument_arrays.kt:32:124
+//line unit_type_argument_arrays.kt:33:124
 		if element != nil {
-//line unit_type_argument_arrays.kt:32:124
+//line unit_type_argument_arrays.kt:33:124
 			result = append(result, func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:32:124
+//line unit_type_argument_arrays.kt:33:124
 				return func() {
-//line unit_type_argument_arrays.kt:32:124
+//line unit_type_argument_arrays.kt:33:124
 					f()
 				}
-//line unit_type_argument_arrays.kt:32:124
+//line unit_type_argument_arrays.kt:33:124
 			}(element))
 		}
 	}
-//line unit_type_argument_arrays.kt:32:113
+//line unit_type_argument_arrays.kt:33:113
 	fmt.Println(len(result))
 }
 
-//line unit_type_argument_arrays.kt:33:14
+//line unit_type_argument_arrays.kt:34:14
 func (r *Reads) Num(fs ...func(int) struct{}) {
-//line unit_type_argument_arrays.kt:33:50
+//line unit_type_argument_arrays.kt:34:50
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:33:64
+//line unit_type_argument_arrays.kt:34:64
 		f(1)
 	}
-//line unit_type_argument_arrays.kt:33:73
+//line unit_type_argument_arrays.kt:34:73
 	if len(fs) == 0 {
-//line unit_type_argument_arrays.kt:33:73
+//line unit_type_argument_arrays.kt:34:73
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
-//line unit_type_argument_arrays.kt:33:70
+//line unit_type_argument_arrays.kt:34:70
 	fs[0](2)
 }
 
-//line unit_type_argument_arrays.kt:12:1
+//line unit_type_argument_arrays.kt:13:1
 func (r *Reads) IsDef_() {}
 
-//line unit_type_argument_arrays.kt:36:1
+//line unit_type_argument_arrays.kt:37:1
 type Passes struct {
 	// Gives every instance an address of its own.
 	_ byte
 }
 
-//line unit_type_argument_arrays.kt:36:1
+//line unit_type_argument_arrays.kt:37:1
 func NewPasses() *Passes {
-//line unit_type_argument_arrays.kt:36:1
+//line unit_type_argument_arrays.kt:37:1
 	return &Passes{}
 }
 
-//line unit_type_argument_arrays.kt:37:14
+//line unit_type_argument_arrays.kt:38:14
 func (p *Passes) All(fs ...func() struct{}) {
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:38:23
+//line unit_type_argument_arrays.kt:39:23
 		RunIt(func() {
-//line unit_type_argument_arrays.kt:38:29
+//line unit_type_argument_arrays.kt:39:29
 			f()
 		})
 	}
-//line unit_type_argument_arrays.kt:39:12
+//line unit_type_argument_arrays.kt:40:12
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:39:22
+//line unit_type_argument_arrays.kt:40:22
 		RunIt(func() {
-//line unit_type_argument_arrays.kt:39:28
+//line unit_type_argument_arrays.kt:40:28
 			it()
 		})
 	}
-//line unit_type_argument_arrays.kt:40:9
+//line unit_type_argument_arrays.kt:41:9
 	RunIt(func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:40:15
+//line unit_type_argument_arrays.kt:41:15
 		return func() {
-//line unit_type_argument_arrays.kt:40:15
+//line unit_type_argument_arrays.kt:41:15
 			f()
 		}
-//line unit_type_argument_arrays.kt:40:15
+//line unit_type_argument_arrays.kt:41:15
 	}(fs[0]))
 	f := fs[0]
 	f()
 	RunIt(func() {
-//line unit_type_argument_arrays.kt:43:15
+//line unit_type_argument_arrays.kt:44:15
 		f()
 	})
-//line unit_type_argument_arrays.kt:44:15
+//line unit_type_argument_arrays.kt:45:15
 	var _t1 func()
-//line unit_type_argument_arrays.kt:44:19
+//line unit_type_argument_arrays.kt:45:19
 	if len(fs) > 1 {
-//line unit_type_argument_arrays.kt:44:32
+//line unit_type_argument_arrays.kt:45:32
 		_t1 = func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:44:32
+//line unit_type_argument_arrays.kt:45:32
 			return func() {
-//line unit_type_argument_arrays.kt:44:32
+//line unit_type_argument_arrays.kt:45:32
 				f()
 			}
-//line unit_type_argument_arrays.kt:44:32
+//line unit_type_argument_arrays.kt:45:32
 		}(fs[1])
 	} else {
-//line unit_type_argument_arrays.kt:44:45
+//line unit_type_argument_arrays.kt:45:45
 		_t1 = func() {
-//line unit_type_argument_arrays.kt:44:47
+//line unit_type_argument_arrays.kt:45:47
 			fmt.Println("one")
 		}
 	}
-//line unit_type_argument_arrays.kt:44:9
+//line unit_type_argument_arrays.kt:45:9
 	RunIt(_t1)
 	var g func() struct{}
-//line unit_type_argument_arrays.kt:45:17
+//line unit_type_argument_arrays.kt:46:17
 	switch len(fs) {
 	case 0:
 	case 1:
-//line unit_type_argument_arrays.kt:45:50
+//line unit_type_argument_arrays.kt:46:50
 		g = fs[0]
 	default:
-//line unit_type_argument_arrays.kt:45:65
+//line unit_type_argument_arrays.kt:46:65
 		g = fs[1]
 	}
-//line unit_type_argument_arrays.kt:46:13
+//line unit_type_argument_arrays.kt:47:13
 	if g != nil {
-//line unit_type_argument_arrays.kt:46:24
+//line unit_type_argument_arrays.kt:47:24
 		RunIt(func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:46:30
+//line unit_type_argument_arrays.kt:47:30
 			return func() {
-//line unit_type_argument_arrays.kt:46:30
+//line unit_type_argument_arrays.kt:47:30
 				f()
 			}
-//line unit_type_argument_arrays.kt:46:30
+//line unit_type_argument_arrays.kt:47:30
 		}(g))
 	}
-//line unit_type_argument_arrays.kt:47:9
+//line unit_type_argument_arrays.kt:48:9
 	l := []func(){func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:47:31
+//line unit_type_argument_arrays.kt:48:31
 		return func() {
-//line unit_type_argument_arrays.kt:47:31
+//line unit_type_argument_arrays.kt:48:31
 			f()
 		}
-//line unit_type_argument_arrays.kt:47:31
+//line unit_type_argument_arrays.kt:48:31
 	}(fs[0])}
 	for _, x := range fs {
-//line unit_type_argument_arrays.kt:48:25
+//line unit_type_argument_arrays.kt:49:25
 		l = append(l, func() {
-//line unit_type_argument_arrays.kt:48:29
+//line unit_type_argument_arrays.kt:49:29
 			x()
 		})
 	}
-//line unit_type_argument_arrays.kt:49:11
+//line unit_type_argument_arrays.kt:50:11
+	for _, x_1 := range fs {
+//line unit_type_argument_arrays.kt:50:11
+		l = append(l, func() {
+//line unit_type_argument_arrays.kt:50:11
+			x_1()
+		})
+	}
+//line unit_type_argument_arrays.kt:51:11
 	for _, it := range l {
-//line unit_type_argument_arrays.kt:49:21
+//line unit_type_argument_arrays.kt:51:21
 		it()
 	}
-//line unit_type_argument_arrays.kt:50:12
+//line unit_type_argument_arrays.kt:52:12
 	result := []func(){}
-//line unit_type_argument_arrays.kt:50:12
+//line unit_type_argument_arrays.kt:52:12
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:50:12
+//line unit_type_argument_arrays.kt:52:12
 		{
-//line unit_type_argument_arrays.kt:50:12
+//line unit_type_argument_arrays.kt:52:12
 			result = append(result, func() {
-//line unit_type_argument_arrays.kt:50:12
+//line unit_type_argument_arrays.kt:52:12
 				it()
 			})
 		}
 	}
-//line unit_type_argument_arrays.kt:50:28
+//line unit_type_argument_arrays.kt:52:28
 	for _, it := range result {
-//line unit_type_argument_arrays.kt:50:38
+//line unit_type_argument_arrays.kt:52:38
 		it()
 	}
-//line unit_type_argument_arrays.kt:51:9
+//line unit_type_argument_arrays.kt:53:9
 	for _, x := range append([]func() struct{}{}, fs...) {
-//line unit_type_argument_arrays.kt:51:32
+//line unit_type_argument_arrays.kt:53:32
 		RunIt(func() {
-//line unit_type_argument_arrays.kt:51:38
+//line unit_type_argument_arrays.kt:53:38
 			x()
 		})
 	}
-//line unit_type_argument_arrays.kt:52:20
+//line unit_type_argument_arrays.kt:54:20
 	result_1 := make([]func(), 0, len(fs))
-//line unit_type_argument_arrays.kt:52:20
+//line unit_type_argument_arrays.kt:54:20
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:52:20
+//line unit_type_argument_arrays.kt:54:20
 		result_1 = append(result_1, func() {
-//line unit_type_argument_arrays.kt:52:50
+//line unit_type_argument_arrays.kt:54:50
 			it()
 		})
 	}
-//line unit_type_argument_arrays.kt:52:9
+//line unit_type_argument_arrays.kt:54:9
 	RunAll(append([]func(){}, result_1...)...)
 	result_2 := make([]func(), 0, len(fs))
-//line unit_type_argument_arrays.kt:53:21
+//line unit_type_argument_arrays.kt:55:21
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:53:21
+//line unit_type_argument_arrays.kt:55:21
 		result_2 = append(result_2, func() {
-//line unit_type_argument_arrays.kt:53:51
+//line unit_type_argument_arrays.kt:55:51
 			it()
 		})
 	}
-//line unit_type_argument_arrays.kt:53:9
+//line unit_type_argument_arrays.kt:55:9
 	RunArray(append([]func(){}, result_2...))
 	NewReads().Num(func(it int) struct{} {
-//line unit_type_argument_arrays.kt:54:23
+//line unit_type_argument_arrays.kt:56:23
 		fmt.Println("num " + strconv.Itoa(it))
-//line unit_type_argument_arrays.kt:54:21
+//line unit_type_argument_arrays.kt:56:21
 		return struct{}{}
 	})
 }
 
-//line unit_type_argument_arrays.kt:56:14
+//line unit_type_argument_arrays.kt:58:14
 func (p *Passes) Arr(fs []func() struct{}) {
-//line unit_type_argument_arrays.kt:56:47
+//line unit_type_argument_arrays.kt:58:47
 	h := func() {
-//line unit_type_argument_arrays.kt:56:57
+//line unit_type_argument_arrays.kt:58:57
 		fmt.Println("h")
 	}
-//line unit_type_argument_arrays.kt:56:73
+//line unit_type_argument_arrays.kt:58:73
 	fs[0] = func() struct{} {
-//line unit_type_argument_arrays.kt:56:81
+//line unit_type_argument_arrays.kt:58:81
 		h()
-//line unit_type_argument_arrays.kt:56:81
+//line unit_type_argument_arrays.kt:58:81
 		return struct{}{}
 	}
-//line unit_type_argument_arrays.kt:56:84
+//line unit_type_argument_arrays.kt:58:84
 	RunIt(func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:56:90
+//line unit_type_argument_arrays.kt:58:90
 		return func() {
-//line unit_type_argument_arrays.kt:56:90
+//line unit_type_argument_arrays.kt:58:90
 			f()
 		}
-//line unit_type_argument_arrays.kt:56:90
+//line unit_type_argument_arrays.kt:58:90
 	}(fs[0]))
 }
 
-//line unit_type_argument_arrays.kt:57:14
+//line unit_type_argument_arrays.kt:59:14
 func (p *Passes) Opt(fs ...func() struct{}) {
-//line unit_type_argument_arrays.kt:57:50
+//line unit_type_argument_arrays.kt:59:50
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:57:68
+//line unit_type_argument_arrays.kt:59:68
 		if f != nil {
-//line unit_type_argument_arrays.kt:57:79
+//line unit_type_argument_arrays.kt:59:79
 			RunIt(func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:57:85
+//line unit_type_argument_arrays.kt:59:85
 				return func() {
-//line unit_type_argument_arrays.kt:57:85
+//line unit_type_argument_arrays.kt:59:85
 					f()
 				}
-//line unit_type_argument_arrays.kt:57:85
+//line unit_type_argument_arrays.kt:59:85
 			}(f))
 		}
 	}
-//line unit_type_argument_arrays.kt:57:92
+//line unit_type_argument_arrays.kt:59:92
 	for _, it := range fs {
-//line unit_type_argument_arrays.kt:57:102
+//line unit_type_argument_arrays.kt:59:102
 		RunOpt(func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:57:109
+//line unit_type_argument_arrays.kt:59:109
 			if f == nil {
-//line unit_type_argument_arrays.kt:57:109
+//line unit_type_argument_arrays.kt:59:109
 				return nil
 			}
-//line unit_type_argument_arrays.kt:57:109
+//line unit_type_argument_arrays.kt:59:109
 			return func() {
-//line unit_type_argument_arrays.kt:57:109
+//line unit_type_argument_arrays.kt:59:109
 				f()
 			}
-//line unit_type_argument_arrays.kt:57:109
+//line unit_type_argument_arrays.kt:59:109
 		}(it))
 	}
-//line unit_type_argument_arrays.kt:57:116
+//line unit_type_argument_arrays.kt:59:116
 	RunOpt(func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:57:123
+//line unit_type_argument_arrays.kt:59:123
 		if f == nil {
-//line unit_type_argument_arrays.kt:57:123
+//line unit_type_argument_arrays.kt:59:123
 			return nil
 		}
-//line unit_type_argument_arrays.kt:57:123
+//line unit_type_argument_arrays.kt:59:123
 		return func() {
-//line unit_type_argument_arrays.kt:57:123
+//line unit_type_argument_arrays.kt:59:123
 			f()
 		}
-//line unit_type_argument_arrays.kt:57:123
+//line unit_type_argument_arrays.kt:59:123
 	}(fs[1]))
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 	var _t1 func()
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 	if len(fs) != 0 {
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 		_t1 = func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 			if f == nil {
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 				return nil
 			}
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 			return func() {
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 				f()
 			}
-//line unit_type_argument_arrays.kt:57:141
+//line unit_type_argument_arrays.kt:59:141
 		}(fs[len(fs)-1])
 	}
-//line unit_type_argument_arrays.kt:57:131
+//line unit_type_argument_arrays.kt:59:131
 	RunOpt(_t1)
-//line unit_type_argument_arrays.kt:57:156
+//line unit_type_argument_arrays.kt:59:156
 	o := fs[1]
-//line unit_type_argument_arrays.kt:57:171
+//line unit_type_argument_arrays.kt:59:171
 	RunOpt(func(f func() struct{}) func() {
-//line unit_type_argument_arrays.kt:57:178
+//line unit_type_argument_arrays.kt:59:178
 		if f == nil {
-//line unit_type_argument_arrays.kt:57:178
+//line unit_type_argument_arrays.kt:59:178
 			return nil
 		}
-//line unit_type_argument_arrays.kt:57:178
+//line unit_type_argument_arrays.kt:59:178
 		return func() {
-//line unit_type_argument_arrays.kt:57:178
+//line unit_type_argument_arrays.kt:59:178
 			f()
 		}
-//line unit_type_argument_arrays.kt:57:178
+//line unit_type_argument_arrays.kt:59:178
 	}(o))
 }
 
-//line unit_type_argument_arrays.kt:58:14
+//line unit_type_argument_arrays.kt:60:14
 func (p *Passes) Num(fs ...func(int) struct{}) {
-//line unit_type_argument_arrays.kt:58:50
+//line unit_type_argument_arrays.kt:60:50
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:58:64
+//line unit_type_argument_arrays.kt:60:64
 		RunNum(func(p0 int) {
-//line unit_type_argument_arrays.kt:58:71
+//line unit_type_argument_arrays.kt:60:71
 			f(p0)
 		})
 	}
 }
 
-//line unit_type_argument_arrays.kt:36:1
+//line unit_type_argument_arrays.kt:37:1
 func (p *Passes) IsDef_() {}
 
-//line unit_type_argument_arrays.kt:61:1
-type Box[T any] struct {
-	Fs []func() T
-	G  []func() T
+//line unit_type_argument_arrays.kt:63:1
+type Box[T any] interface {
+	isBox()
+	Fs() []func() T
+	G() []func() T
+	SetG(v []func() T)
 }
 
-//line unit_type_argument_arrays.kt:61:13
-func NewBox[T any](fs []func() T, g []func() T) *Box[T] {
-//line unit_type_argument_arrays.kt:61:13
-	return &Box[T]{Fs: fs, G: g}
+//line unit_type_argument_arrays.kt:63:1
+type BoxBase[T any] struct {
+	self Box[T]
+	fs   []func() T
+	g    []func() T
 }
 
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:63:18
+func initBox[T any](b *BoxBase[T], fs []func() T, g []func() T) {
+//line unit_type_argument_arrays.kt:63:19
+	b.fs = fs
+//line unit_type_argument_arrays.kt:63:43
+	b.g = g
+}
+
+//line unit_type_argument_arrays.kt:63:18
+func NewBox[T any](fs []func() T, g []func() T) Box[T] {
+//line unit_type_argument_arrays.kt:63:18
+	b := &BoxBase[T]{}
+//line unit_type_argument_arrays.kt:63:18
+	b.self = b
+//line unit_type_argument_arrays.kt:63:18
+	initBox(b, fs, g)
+//line unit_type_argument_arrays.kt:63:18
+	return b
+}
+
+//line unit_type_argument_arrays.kt:63:1
+func (b *BoxBase[T]) isBox() {}
+
+//line unit_type_argument_arrays.kt:63:19
+func (b *BoxBase[T]) Fs() []func() T {
+//line unit_type_argument_arrays.kt:63:19
+	return b.fs
+}
+
+//line unit_type_argument_arrays.kt:63:43
+func (b *BoxBase[T]) G() []func() T {
+//line unit_type_argument_arrays.kt:63:43
+	return b.g
+}
+
+//line unit_type_argument_arrays.kt:63:43
+func (b *BoxBase[T]) SetG(v []func() T) {
+//line unit_type_argument_arrays.kt:63:43
+	b.g = v
+}
+
+//line unit_type_argument_arrays.kt:64:1
 type Data[T any] struct {
 	Fs []func() T
 	N  int
 }
 
-//line unit_type_argument_arrays.kt:62:19
+//line unit_type_argument_arrays.kt:64:19
 func NewData[T any](fs []func() T, n int) *Data[T] {
-//line unit_type_argument_arrays.kt:62:19
+//line unit_type_argument_arrays.kt:64:19
 	return &Data[T]{Fs: fs, N: n}
 }
 
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 func (d *Data[T]) Copy(fs []func() T, n int) *Data[T] {
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	return NewData(fs, n)
 }
 
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 func (d *Data[T]) String() string {
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	return "Data(fs=" + rt.ToString(d.Fs) + ", n=" + strconv.Itoa(d.N) + ")"
 }
 
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 func (d *Data[T]) HashCode() int {
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	result := rt.HashCode(d.Fs)
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	result = result*31 + rt.HashInt(d.N)
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	return result
 }
 
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 func (d *Data[T]) Equals(other any) bool {
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	o, ok := other.(*Data[T])
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	if !ok {
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 		o, ok := other.(interface{ partsOfData() []any })
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 		return ok && rt.Equals(d.partsOfData(), o.partsOfData())
 	}
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	return d == o || rt.SameArray(d.Fs, o.Fs) && d.N == o.N
 }
 
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 func (d *Data[T]) partsOfData() []any {
-//line unit_type_argument_arrays.kt:62:1
+//line unit_type_argument_arrays.kt:64:1
 	return []any{d.Fs, d.N}
 }
 
-//line unit_type_argument_arrays.kt:63:1
+//line unit_type_argument_arrays.kt:65:1
 type Base[T any] interface {
 	isBase()
 	All(fs ...func() T)
 	Def[T]
 }
 
-//line unit_type_argument_arrays.kt:63:1
+//line unit_type_argument_arrays.kt:65:1
 type BaseBase[T any] struct {
 	self Base[T]
 }
 
-//line unit_type_argument_arrays.kt:63:1
+//line unit_type_argument_arrays.kt:65:1
 func initBase[T any](b *BaseBase[T]) {}
 
-//line unit_type_argument_arrays.kt:63:1
+//line unit_type_argument_arrays.kt:65:1
 func (b *BaseBase[T]) isBase() {}
 
-//line unit_type_argument_arrays.kt:63:44
+//line unit_type_argument_arrays.kt:65:44
 func (b *BaseBase[T]) All(fs ...func() T) {
-//line unit_type_argument_arrays.kt:63:74
+//line unit_type_argument_arrays.kt:65:74
 	fmt.Println("base " + strconv.Itoa(len(fs)))
-//line unit_type_argument_arrays.kt:63:102
+//line unit_type_argument_arrays.kt:65:102
 	for _, f := range fs {
-//line unit_type_argument_arrays.kt:63:116
+//line unit_type_argument_arrays.kt:65:116
 		f()
 	}
 }
 
-//line unit_type_argument_arrays.kt:63:1
+//line unit_type_argument_arrays.kt:65:1
 func (b *BaseBase[T]) IsDef_() {}
 
-//line unit_type_argument_arrays.kt:64:1
+//line unit_type_argument_arrays.kt:66:1
 type Derived struct {
 	BaseBase[struct{}]
 }
 
-//line unit_type_argument_arrays.kt:64:1
+//line unit_type_argument_arrays.kt:66:1
 func NewDerived() *Derived {
-//line unit_type_argument_arrays.kt:64:1
+//line unit_type_argument_arrays.kt:66:1
 	d := &Derived{}
-//line unit_type_argument_arrays.kt:64:1
+//line unit_type_argument_arrays.kt:66:1
 	d.BaseBase.self = d
-//line unit_type_argument_arrays.kt:64:1
+//line unit_type_argument_arrays.kt:66:1
 	initBase(&d.BaseBase)
-//line unit_type_argument_arrays.kt:64:1
+//line unit_type_argument_arrays.kt:66:1
 	return d
 }
 
-//line unit_type_argument_arrays.kt:65:14
+//line unit_type_argument_arrays.kt:67:14
 func (d *Derived) All(fs ...func() struct{}) {
-//line unit_type_argument_arrays.kt:65:53
+//line unit_type_argument_arrays.kt:67:53
 	d.BaseBase.All(fs...)
-//line unit_type_argument_arrays.kt:65:69
+//line unit_type_argument_arrays.kt:67:69
 	d.BaseBase.All(append([]func() struct{}{func() struct{} {
-//line unit_type_argument_arrays.kt:65:75
+//line unit_type_argument_arrays.kt:67:75
 		fmt.Println("mixed")
-//line unit_type_argument_arrays.kt:65:73
+//line unit_type_argument_arrays.kt:67:73
 		return struct{}{}
 	}}, fs...)...)
 }
 
-//line unit_type_argument_arrays.kt:66:14
+//line unit_type_argument_arrays.kt:68:14
 func (d *Derived) Arr(fs []func() struct{}) {
-//line unit_type_argument_arrays.kt:66:47
+//line unit_type_argument_arrays.kt:68:47
 	d.All(slices.Clone(fs)...)
 }
 
-//line unit_type_argument_arrays.kt:67:14
+//line unit_type_argument_arrays.kt:69:14
 func (d *Derived) Opt(fs ...func() struct{}) {}
 
-//line unit_type_argument_arrays.kt:68:14
+//line unit_type_argument_arrays.kt:70:14
 func (d *Derived) Num(fs ...func(int) struct{}) {
-//line unit_type_argument_arrays.kt:68:50
+//line unit_type_argument_arrays.kt:70:50
 	fmt.Println(len(fs))
 }
 
-//line unit_type_argument_arrays.kt:71:1
+type Hooks[T any] interface {
+	IsHooks_()
+	Named(fs []func(string) T)
+	Make(n int) []func() T
+	Nulls(fs []func() T)
+	Field() []func() T
+}
+
+//line unit_type_argument_arrays.kt:74:1
+type Log struct {
+	field []func() struct{}
+}
+
+//line unit_type_argument_arrays.kt:74:1
+func NewLog() *Log {
+//line unit_type_argument_arrays.kt:74:1
+	l := &Log{}
+//line unit_type_argument_arrays.kt:78:14
+	l.field = []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:78:55
+		fmt.Println("field")
+//line unit_type_argument_arrays.kt:78:53
+		return struct{}{}
+	}}
+//line unit_type_argument_arrays.kt:74:1
+	return l
+}
+
+//line unit_type_argument_arrays.kt:75:14
+func (l *Log) Named(fs []func(string) struct{}) {
+//line unit_type_argument_arrays.kt:75:58
+	for _, it := range fs {
+//line unit_type_argument_arrays.kt:75:68
+		it("n")
+	}
+//line unit_type_argument_arrays.kt:75:79
+	fs[0] = func(s string) struct{} {
+//line unit_type_argument_arrays.kt:75:94
+		fmt.Println("new " + s)
+//line unit_type_argument_arrays.kt:75:87
+		return struct{}{}
+	}
+//line unit_type_argument_arrays.kt:75:115
+	fs[0]("x")
+}
+
+//line unit_type_argument_arrays.kt:76:14
+func (l *Log) Make(n int) []func() struct{} {
+//line unit_type_argument_arrays.kt:76:56
+	if n == 1 {
+//line unit_type_argument_arrays.kt:76:64
+		return []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:76:74
+			fmt.Println("made")
+//line unit_type_argument_arrays.kt:76:72
+			return struct{}{}
+		}}
+	}
+//line unit_type_argument_arrays.kt:76:98
+	result := make([]func() struct{}, n)
+//line unit_type_argument_arrays.kt:76:98
+	for i := 0; i < n; i++ {
+//line unit_type_argument_arrays.kt:76:98
+		result[i] = func() struct{} {
+//line unit_type_argument_arrays.kt:76:116
+			fmt.Println("made " + strconv.Itoa(i))
+//line unit_type_argument_arrays.kt:76:114
+			return struct{}{}
+		}
+	}
+//line unit_type_argument_arrays.kt:76:98
+	return result
+}
+
+//line unit_type_argument_arrays.kt:77:14
+func (l *Log) Nulls(fs []func() struct{}) {
+//line unit_type_argument_arrays.kt:77:52
+	for _, f := range fs {
+//line unit_type_argument_arrays.kt:77:70
+		if f == nil {
+//line unit_type_argument_arrays.kt:77:81
+			fmt.Println("null")
+		} else {
+//line unit_type_argument_arrays.kt:77:102
+			f()
+		}
+	}
+}
+
+//line unit_type_argument_arrays.kt:78:14
+func (l *Log) Field() []func() struct{} {
+//line unit_type_argument_arrays.kt:78:14
+	return l.field
+}
+
+//line unit_type_argument_arrays.kt:74:1
+func (l *Log) IsHooks_() {}
+
+//line unit_type_argument_arrays.kt:80:1
+type Fixed struct {
+	BoxBase[struct{}]
+}
+
+//line unit_type_argument_arrays.kt:80:1
+func NewFixed() *Fixed {
+//line unit_type_argument_arrays.kt:80:1
+	f := &Fixed{}
+//line unit_type_argument_arrays.kt:80:1
+	f.BoxBase.self = f
+//line unit_type_argument_arrays.kt:80:1
+	initBox(&f.BoxBase, []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:80:35
+		fmt.Println("super")
+//line unit_type_argument_arrays.kt:80:33
+		return struct{}{}
+	}}, []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:80:66
+		fmt.Println("super g")
+//line unit_type_argument_arrays.kt:80:64
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:80:1
+	return f
+}
+
+//line unit_type_argument_arrays.kt:81:1
+func Each[T any](fs []func() T) {
+//line unit_type_argument_arrays.kt:81:36
+	for _, f := range fs {
+//line unit_type_argument_arrays.kt:81:50
+		f()
+	}
+}
+
+//line unit_type_argument_arrays.kt:82:1
+func EachOr[T any](f func() T, fs []func() T) {
+//line unit_type_argument_arrays.kt:82:63
+	Each(fs)
+}
+
+//line unit_type_argument_arrays.kt:83:1
+func Top() {
+//line unit_type_argument_arrays.kt:83:13
+	fmt.Println("top")
+}
+
+//line unit_type_argument_arrays.kt:84:1
+
+// Arrays that are made where they are given to a declaration with a `() -> T`.
+func Made(n int) {
+	h := func() {
+//line unit_type_argument_arrays.kt:87:15
+		fmt.Println("held")
+	}
+//line unit_type_argument_arrays.kt:88:11
+	NewLog().Named([]func(string) struct{}{func(s string) struct{} {
+//line unit_type_argument_arrays.kt:88:32
+		fmt.Println("p " + s)
+//line unit_type_argument_arrays.kt:88:25
+		return struct{}{}
+	}, func(s string) struct{} {
+//line unit_type_argument_arrays.kt:88:58
+		fmt.Println("q " + s)
+//line unit_type_argument_arrays.kt:88:51
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:89:5
+	var i Hooks[struct{}] = NewLog()
+	i.Named([]func(string) struct{}{func(s string) struct{} {
+//line unit_type_argument_arrays.kt:90:28
+		fmt.Println("i " + s)
+//line unit_type_argument_arrays.kt:90:21
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:91:5
+	for _, f := range NewLog().Make(1) {
+//line unit_type_argument_arrays.kt:91:30
+		f()
+	}
+//line unit_type_argument_arrays.kt:92:15
+	for _, it := range i.Make(2) {
+//line unit_type_argument_arrays.kt:92:25
+		it()
+	}
+//line unit_type_argument_arrays.kt:93:11
+	NewLog().Nulls([]func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:93:27
+		fmt.Println("one")
+//line unit_type_argument_arrays.kt:93:25
+		return struct{}{}
+	}, nil})
+//line unit_type_argument_arrays.kt:94:11
+	NewLog().Nulls(make([]func() struct{}, 2))
+	NewLog().Field()[0]()
+	Each[struct{}]([]func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:96:20
+		fmt.Println("each")
+//line unit_type_argument_arrays.kt:96:18
+		return struct{}{}
+	}, func() struct{} {
+//line unit_type_argument_arrays.kt:96:39
+		h()
+//line unit_type_argument_arrays.kt:96:39
+		return struct{}{}
+	}, func() struct{} {
+//line unit_type_argument_arrays.kt:96:42
+		Top()
+//line unit_type_argument_arrays.kt:96:42
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:97:10
+	result := make([]func() struct{}, 2)
+//line unit_type_argument_arrays.kt:97:10
+	for k := 0; k < 2; k++ {
+//line unit_type_argument_arrays.kt:97:10
+		result[k] = func() struct{} {
+//line unit_type_argument_arrays.kt:97:28
+			fmt.Println("k" + strconv.Itoa(k))
+//line unit_type_argument_arrays.kt:97:26
+			return struct{}{}
+		}
+	}
+//line unit_type_argument_arrays.kt:97:5
+	Each[struct{}](result)
+	var _t1 []func() struct{}
+//line unit_type_argument_arrays.kt:98:14
+	if n > 1 {
+//line unit_type_argument_arrays.kt:98:21
+		_t1 = []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:98:31
+			fmt.Println("many")
+//line unit_type_argument_arrays.kt:98:29
+			return struct{}{}
+		}}
+	} else {
+//line unit_type_argument_arrays.kt:98:55
+		_t1 = []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:98:63
+			h()
+//line unit_type_argument_arrays.kt:98:63
+			return struct{}{}
+		}}
+	}
+//line unit_type_argument_arrays.kt:98:5
+	Each[struct{}](_t1)
+	EachOr[struct{}](func() struct{} {
+//line unit_type_argument_arrays.kt:99:12
+		h()
+//line unit_type_argument_arrays.kt:99:12
+		return struct{}{}
+	}, []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:99:12
+		h()
+//line unit_type_argument_arrays.kt:99:12
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:100:5
+	EachOr[struct{}](func() struct{} {
+//line unit_type_argument_arrays.kt:100:12
+		h()
+//line unit_type_argument_arrays.kt:100:12
+		return struct{}{}
+	}, []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:100:25
+		fmt.Println("given")
+//line unit_type_argument_arrays.kt:100:23
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:101:5
+	fmt.Println(Calls[struct{}](append([]func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:101:30
+		fmt.Println("spread")
+//line unit_type_argument_arrays.kt:101:28
+		return struct{}{}
+	}}, func() struct{} {
+//line unit_type_argument_arrays.kt:101:54
+		fmt.Println("last")
+//line unit_type_argument_arrays.kt:101:52
+		return struct{}{}
+	})...))
+//line unit_type_argument_arrays.kt:102:5
+	b := NewBox[struct{}]([]func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:102:27
+		fmt.Println("fs")
+//line unit_type_argument_arrays.kt:102:25
+		return struct{}{}
+	}}, []func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:102:53
+		h()
+//line unit_type_argument_arrays.kt:102:53
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:103:5
+	b.Fs()[0] = func() struct{} {
+//line unit_type_argument_arrays.kt:103:17
+		fmt.Println("set")
+//line unit_type_argument_arrays.kt:103:15
+		return struct{}{}
+	}
+//line unit_type_argument_arrays.kt:104:7
+	b.SetG([]func() struct{}{func() struct{} {
+//line unit_type_argument_arrays.kt:104:21
+		fmt.Println("g")
+//line unit_type_argument_arrays.kt:104:19
+		return struct{}{}
+	}})
+//line unit_type_argument_arrays.kt:105:5
+	Each[struct{}](b.Fs())
+	Each[struct{}](b.G())
+	Each[struct{}](NewFixed().Fs())
+}
+
+//line unit_type_argument_arrays.kt:110:1
 func main() {
-//line unit_type_argument_arrays.kt:71:1
+//line unit_type_argument_arrays.kt:110:1
 	defer rt.Uncaught()
 	d := []Def[struct{}]{NewReads(), NewPasses(), NewDerived()}
 	for _, x := range d {
 		fmt.Println("--")
 		x.All(func() struct{} {
-//line unit_type_argument_arrays.kt:75:17
+//line unit_type_argument_arrays.kt:114:17
 			fmt.Println("a")
-//line unit_type_argument_arrays.kt:75:15
+//line unit_type_argument_arrays.kt:114:15
 			return struct{}{}
 		}, func() struct{} {
-//line unit_type_argument_arrays.kt:75:35
+//line unit_type_argument_arrays.kt:114:35
 			fmt.Println("b")
-//line unit_type_argument_arrays.kt:75:33
+//line unit_type_argument_arrays.kt:114:33
 			return struct{}{}
 		})
-//line unit_type_argument_arrays.kt:76:11
+//line unit_type_argument_arrays.kt:115:11
 		x.Arr(Functions[struct{}](func() struct{} {
-//line unit_type_argument_arrays.kt:76:27
+//line unit_type_argument_arrays.kt:115:27
 			fmt.Println("c")
-//line unit_type_argument_arrays.kt:76:25
+//line unit_type_argument_arrays.kt:115:25
 			return struct{}{}
 		}))
-//line unit_type_argument_arrays.kt:77:11
+//line unit_type_argument_arrays.kt:116:11
 		x.Opt(func() struct{} {
-//line unit_type_argument_arrays.kt:77:17
+//line unit_type_argument_arrays.kt:116:17
 			fmt.Println("d")
-//line unit_type_argument_arrays.kt:77:15
+//line unit_type_argument_arrays.kt:116:15
 			return struct{}{}
 		}, nil)
-//line unit_type_argument_arrays.kt:78:11
+//line unit_type_argument_arrays.kt:117:11
 		x.Num(func(it int) struct{} {
-//line unit_type_argument_arrays.kt:78:17
+//line unit_type_argument_arrays.kt:117:17
 			fmt.Println("e " + strconv.Itoa(it))
-//line unit_type_argument_arrays.kt:78:15
+//line unit_type_argument_arrays.kt:117:15
 			return struct{}{}
 		}, func(it int) struct{} {
-//line unit_type_argument_arrays.kt:78:39
+//line unit_type_argument_arrays.kt:117:39
 			fmt.Println("f " + strconv.Itoa(it))
-//line unit_type_argument_arrays.kt:78:37
+//line unit_type_argument_arrays.kt:117:37
 			return struct{}{}
 		})
 	}
-//line unit_type_argument_arrays.kt:80:5
+//line unit_type_argument_arrays.kt:119:5
 	b := NewBox[struct{}](Functions[struct{}](func() struct{} {
-//line unit_type_argument_arrays.kt:80:29
+//line unit_type_argument_arrays.kt:119:29
 		fmt.Println("box")
-//line unit_type_argument_arrays.kt:80:27
+//line unit_type_argument_arrays.kt:119:27
 		return struct{}{}
 	}), Functions[struct{}](func() struct{} {
-//line unit_type_argument_arrays.kt:80:59
+//line unit_type_argument_arrays.kt:119:59
 		fmt.Println("var")
-//line unit_type_argument_arrays.kt:80:57
+//line unit_type_argument_arrays.kt:119:57
 		return struct{}{}
 	}))
-//line unit_type_argument_arrays.kt:81:5
-	for _, f := range b.Fs {
-//line unit_type_argument_arrays.kt:81:21
+//line unit_type_argument_arrays.kt:120:5
+	for _, f := range b.Fs() {
+//line unit_type_argument_arrays.kt:120:21
 		f()
 	}
-//line unit_type_argument_arrays.kt:82:10
-	for _, it := range b.Fs {
-//line unit_type_argument_arrays.kt:82:20
+//line unit_type_argument_arrays.kt:121:10
+	for _, it := range b.Fs() {
+//line unit_type_argument_arrays.kt:121:20
 		RunIt(func() {
-//line unit_type_argument_arrays.kt:82:26
+//line unit_type_argument_arrays.kt:121:26
 			it()
 		})
 	}
-//line unit_type_argument_arrays.kt:83:5
-	b.G[0]()
-	b.G = b.Fs
-	b.G[0]()
-	_t1 := NewData[struct{}](b.Fs, 3)
-//line unit_type_argument_arrays.kt:86:10
+//line unit_type_argument_arrays.kt:122:5
+	b.G()[0]()
+	b.SetG(b.Fs())
+	b.G()[0]()
+	_t1 := NewData[struct{}](b.Fs(), 3)
+//line unit_type_argument_arrays.kt:125:10
 	fs := _t1.Fs
-//line unit_type_argument_arrays.kt:86:14
+//line unit_type_argument_arrays.kt:125:14
 	n := _t1.N
 	fs[0]()
 	fmt.Println(n)
+	Made(2)
 }

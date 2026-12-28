@@ -137,8 +137,8 @@ object TypeMapper {
     fun hasUnitResult(type: IrType): Boolean =
         givesUnitValue(type) || (type as? IrSimpleType)?.arguments?.any { a -> (a as? IrTypeProjection)?.type?.let(::hasUnitResult) == true } == true
 
-    /** The declared type [declared] with [subst] for its type parameters; a `() -> T` in it with `T = Unit` (or `Nothing`, which has no Go result either) is a `() -> [unitResult]`. */
-    fun instantiate(declared: IrType, subst: Map<IrTypeParameterSymbol, IrType>): IrType {
+    /** The declared type [declared] with [subst] for its type parameters; a `() -> T` in it with `T = Unit` (or `Nothing`, which has no Go result either) is a `() -> [unitResult]`. Not [inside]: only [declared] itself, not a function in it ([gokotlin.backend.codegen.UnitMembers]). */
+    fun instantiate(declared: IrType, subst: Map<IrTypeParameterSymbol, IrType>, inside: Boolean = true): IrType {
         if (subst.isEmpty()) return declared
         if (subst.values.none(::isNoResult) || !hasFunctionOfTypeParam(declared)) return declared.substitute(subst)
         fun walk(t: IrType): IrType {
@@ -147,7 +147,7 @@ object TypeMapper {
             val args = t.arguments.mapIndexed { i, a ->
                 val p = a as? IrTypeProjection ?: return@mapIndexed a
                 val unit = i == result && !p.type.isMarkedNullable() && subst[(p.type as? IrSimpleType)?.classifier]?.let(::isNoResult) == true
-                makeTypeProjection(if (unit) unitResult else walk(p.type), p.variance)
+                makeTypeProjection(if (unit) unitResult else if (inside) walk(p.type) else p.type.substitute(subst), p.variance)
             }
             return IrSimpleTypeImpl(t.classifier, t.nullability, args, t.annotations)
         }

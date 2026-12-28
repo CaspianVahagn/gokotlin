@@ -292,13 +292,15 @@ object Driver {
         gokotlin.backend.SingleStatementTransactions.check(fe.userFiles, diagnostics)
         // P-418: `!!` of a flag pointer before flag.parse() is a warning, at the `!!`
         gokotlin.backend.FlagDerefBeforeParse.check(fe.userFiles, diagnostics)
+        // P-784: a library, an export and a module without a `main` have users that are not here
+        if (library == null && !exportCheck && fe.userFiles.any { gokotlin.backend.hasMain(it, testNames) }) ctx.programFiles = fe.userFiles.map { it.fileEntry.name }.toSet() - libraryFiles.keys.map { it.toString() }.toSet()
         Phases.run(fe.irModule, ctx)
         // P-401 (ADR-0057): the closed world of a `--prod` compile, from the lowered IR of this compile's files; never in library mode or an export build (rules 3, 4),
         // and the types of the libraries compiled with the program are never closed (rule 6; a library compiled against by header is no file of this compile)
         val world = if (closedWorld && library == null && !exportCheck && !diagnostics.hasErrors) {
             gokotlin.backend.ClosedWorld.compute(fe.userFiles, libraryFiles.keys.map { it.toString() }.toSet(), testNames, fixtureSources.map { it.toString() }.toSet(), constrained, selection)
         } else null
-        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants, ctx.nullEquals)
+        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants, ctx.nullEquals, ctx.unusedInterfaces, ctx.interfaceUses)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)
         // P-483: the dry compile of a later selection ends here; its problems are reported by the compile that writes its files
         if (collect != null) {
@@ -308,6 +310,7 @@ object Driver {
             collect.varargWrites += toGo.neededVarargWrites()
             collect.companionStarts += toGo.needed.companionStarts
             collect.memberEffects += ctx.memberEffects.records()
+            collect.usedInterfaces += ctx.usedInterfaces
             collect.nullEquals += gokotlin.backend.lower.NullEqualsLowering.names(ctx)
             collect.catchingFunctions += ctx.catchingFunctions.values.flatten()
             return CompileResult(0, emptyList(), emptyList())

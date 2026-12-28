@@ -1,0 +1,1 @@
+Main.kt:3:17: error: unsupported: an Array<() -> Unit> as Array<() -> T> with T = Unit (the Go types differ, and a copy would not see a later write to the array; make it where it goes, `arrayOf({ .. })`, or in a function with that type parameter, `fun <T> functions(f: () -> T): Array<() -> T> = arrayOf(f)`). The Go types differ because `Hooks` is used as a type (Use.kt:1)

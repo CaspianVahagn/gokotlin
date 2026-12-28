@@ -190,4 +190,57 @@ class HeaderLibraryRoundTripTest {
         assertEquals(0, p.waitFor(), text)
         assertEquals("101\n", text)
     }
+    /** P-784: a program knows whether its own interface is ever used as a type, but a library does not: the library's overrides have one signature, compiled alone, with the program, and read from its header. */
+    @Test
+    fun `an override of a library's interface has the same Go signature in every compile, one of an interface that the program never uses as a type keeps Kotlin's`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", """
+            package lib
+
+            // P-784: a library does not know who uses `Hooks` as a type, so its overrides take `func() struct{}`; the program's own interface that is never a type leaves Kotlin's types
+            interface Hooks<T> { fun named(fs: Array<() -> T>) }
+            class Log : Hooks<Unit> { override fun named(fs: Array<() -> Unit>) { for (f in fs) f() } }
+        """.trimIndent() + "\n")
+        val appSrc = write(dir, "app/App.kt", """
+            package app
+
+            import lib.Hooks
+            import lib.Log
+
+            interface Own<T> { fun named(fs: Array<() -> T>) }
+            class OwnLog : Own<Unit> { override fun named(fs: Array<() -> Unit>) { for (f in fs) f() } }
+            class AppLog : Hooks<Unit> { override fun named(fs: Array<() -> Unit>) { println(fs.size) } }
+
+            fun main() {
+                val a = arrayOf({ println("own") })
+                OwnLog().named(a)
+                Log().named(arrayOf({ println("library") }))
+                AppLog().named(arrayOf({ println("app") }))
+            }
+        """.trimIndent() + "\n")
+        fun targets(out: Path): (String) -> PackageTarget = { k -> if (k == "app") PackageTarget("$prefix/app", "main", out.resolve("app")) else PackageTarget("$prefix/$k", k, out.resolve(k)) }
+        fun signatures(file: Path) = Files.readAllLines(file).filter { "Named(fs" in it && it.startsWith("func") }
+        val marked = listOf("func (l *Log) Named(fs []func() struct{}) {")
+        val program = listOf("func (o *OwnLog) Named(fs []func()) {", "func (a *AppLog) Named(fs []func() struct{}) {")
+        for (prod in listOf(false, true)) {
+            val out = dir.resolve("together-$prod")
+            val a = Driver.compile(listOf(appSrc, libSrc), out, dir, linePaths = LinePaths.NONE, packages = targets(out), libraryFiles = mapOf(libSrc to "lib"), closedWorld = prod)
+            assertEquals(0, a.exitCode, a.diagnostics.joinToString("\n"))
+            assertEquals(marked, signatures(out.resolve("lib/Lib.go")))
+            assertEquals(program, signatures(out.resolve("app/App.go")))
+        }
+        val out = dir.resolve("b")
+        val library = Driver.compileLibrary(listOf(libSrc), out, dir, headerDir = dir.resolve("header"), linePaths = LinePaths.NONE)
+        assertEquals(0, library.exitCode, library.diagnostics.joinToString("\n"))
+        assertEquals(marked, signatures(out.resolve("lib/Lib.go")))
+        val b = Driver.compile(listOf(appSrc), out, dir, linePaths = LinePaths.NONE, packages = targets(out), libraryHeaders = mapOf(dir.resolve("header/lib/Lib.kt") to "lib"))
+        assertEquals(0, b.exitCode, b.diagnostics.joinToString("\n"))
+        assertEquals(program, signatures(out.resolve("app/App.go")))
+        Files.writeString(out.resolve("go.mod"), "module $prefix\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        val pb = ProcessBuilder("go", "run", "./app").directory(out.toFile()).redirectErrorStream(true)
+        pb.environment()["GOWORK"] = "off"; pb.environment()["GOFLAGS"] = "-mod=mod"
+        val p = pb.start()
+        val text = p.inputStream.readBytes().toString(Charsets.UTF_8)
+        assertEquals(0, p.waitFor(), text)
+        assertEquals("own\nlibrary\n1\n", text)
+    }
 }

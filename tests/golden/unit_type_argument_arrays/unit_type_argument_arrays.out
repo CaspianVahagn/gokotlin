@@ -54,6 +54,8 @@ a
 b
 a
 b
+a
+b
 num 1
 num 2
 h
@@ -85,3 +87,30 @@ var
 box
 box
 3
+p n
+q n
+new x
+i n
+new x
+made
+made 0
+made 1
+one
+null
+null
+null
+field
+each
+held
+top
+k0
+k1
+many
+held
+given
+spread
+last
+2
+set
+g
+super

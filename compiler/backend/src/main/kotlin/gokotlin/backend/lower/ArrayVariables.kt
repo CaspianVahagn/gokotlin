@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
@@ -48,18 +49,18 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  *
  * It runs again after [ReturnableBlocks] ([inlined]), for the parameters of the inlined functions (`inline fun total(a: Array<out Shape>)` called with an `Array<Sq>`).
  *
- * That run also gives an `Array<() -> Unit>` that is a Go `[]func() struct{}` ([TypeMapper.unitResult], ADR-0003) its type: the parameter and result of an override of `fun all(vararg fs: () -> T)`
- * ([UnitMembers]), and what a declaration of an `Array<() -> T>` gives where `T` is `Unit` (`b.fs` of a `Box<Unit>`). What is read from it is then converted where a `func()` is needed.
+ * Both runs give an `Array<() -> Unit>` that is a Go `[]func() struct{}` ([TypeMapper.unitResult], ADR-0003) its type: the parameter and result of an override of `fun all(vararg fs: () -> T)`
+ * ([UnitMembers]), and what a declaration of an `Array<() -> T>` gives where `T` is `Unit` (`b.fs` of a `Box<Unit>`). What is read from it is then converted where a `func()` is needed, and [WiderClassArguments] makes the arrays that go there with such functions.
  *
  * The same for a top-level `val` or `var` with default accessors, a Go variable without a declared type, but not one of a library ([library]) that its users see, whose header says the type of the source.
  */
 class ArrayVariables(/** The run after [ReturnableBlocks]. */ private val inlined: Boolean = false) : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) =
-        TypeMapper.withIdentityNames { ArrayVariableTypes(WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns)), ctx.library != null, inlined).lower(module.files) }
+        TypeMapper.withIdentityNames { ArrayVariableTypes(WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns)), ctx.library != null, inlined, ctx.unusedInterfaces).lower(module.files) }
 }
 
 /** The types of [ArrayVariables]. */
-private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, private val library: Boolean, private val inlined: Boolean) : IrElementTransformerVoid() {
+private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, private val library: Boolean, private val inlined: Boolean, private val unused: Set<IrClass>) : IrElementTransformerVoid() {
     /** The locals for an array with the values that they get: the initializer and what is assigned. Lookups only. */
     private val values = HashMap<IrValueSymbol, MutableList<IrExpression>>()
 
@@ -75,7 +76,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
 
     fun lower(files: List<IrFile>) {
         var widened = false // no program without such a variable is walked twice
-        if (inlined) UnitMembers.apply(files) { arrayElement(it) != null }.parameters.forEach {
+        UnitMembers.apply(files, unused) { arrayElement(it) != null }.parameters.forEach {
             it.type = ofElements(it.type)
             retyped += it.symbol
             widened = true
@@ -144,7 +145,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
     /** The type of a `val f = fs[0]` of an array of `func() struct{}`: the variable holds one, and it is converted where a `func()` is needed. */
     private fun heldFunction(v: IrVariable): IrType? {
         val init = v.initializer
-        if (!inlined || v.isVar || init == null || !FuncTypes.isFunctionType(v.type)) return null
+        if (v.isVar || init == null || !FuncTypes.isFunctionType(v.type)) return null
         val leaves = leaves(init).filter { !it.type.isNothing() && !(it is IrConst && it.value == null) }
         val held = leaves.firstOrNull()?.type?.makeNotNull()?.takeIf(TypeMapper::givesUnitValue) ?: return null
         if (leaves.any { it.type.makeNotNull() != held }) return null
@@ -234,7 +235,8 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
     }
 
     override fun visitGetValue(expression: IrGetValue): IrExpression {
-        if (expression.symbol in retyped) expression.type = expression.symbol.owner.type
+        val v = expression.symbol.owner
+        if (expression.symbol in retyped || v is IrValueParameter && arrayElement(v.type) != null && TypeMapper.hasUnitResult(v.type)) expression.type = v.type
         return expression
     }
 
@@ -249,7 +251,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
         super.visitTypeOperator(expression)
         val from = expression.argument.type
-        if (inlined && expression.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.givesUnitValue(from) && FuncTypes.isFunctionType(expression.typeOperand)) {
+        if (expression.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.givesUnitValue(from) && FuncTypes.isFunctionType(expression.typeOperand)) {
             expression.typeOperand = if (expression.typeOperand.isMarkedNullable()) from else from.makeNotNull()
             expression.type = expression.typeOperand
             return expression
@@ -281,7 +283,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
         }
         unitArray(expression)?.let { expression.type = it }
         // `f!!` of an element
-        if (inlined && f.kotlinFqName.asString() == "kotlin.internal.ir.CHECK_NOT_NULL") expression.arguments[0]?.type?.makeNotNull()?.takeIf(TypeMapper::givesUnitValue)?.let {
+        if (f.kotlinFqName.asString() == "kotlin.internal.ir.CHECK_NOT_NULL") expression.arguments[0]?.type?.makeNotNull()?.takeIf(TypeMapper::givesUnitValue)?.let {
             expression.typeArguments[0] = it
             expression.type = it
         }
@@ -297,7 +299,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
 
     /** The same for a member of the class [parent] with the type [declared], read from [receiver]. */
     private fun unitArray(declared: IrType, parent: IrDeclarationParent, receiver: IrExpression?, own: List<Pair<IrTypeParameterSymbol, IrType>> = emptyList()): IrType? {
-        if (!inlined || arrayElement(declared) == null) return null
+        if (arrayElement(declared) == null) return null
         if (TypeMapper.hasUnitResult(declared)) return ofElements(declared)
         if (!TypeMapper.hasFunctionOfTypeParam(declared)) return null
         val arguments = own.toMap(LinkedHashMap())
