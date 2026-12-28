@@ -60,6 +60,13 @@ Each of these produced a real bug here, most of them silently wrong. The ids lea
 - `TypeMapper.fqName` is null for a nullable type.
 - A class that fixes the type argument of its supertype (`IntCell : Cell<Int>`) is no `Cell[any]`: Go refuses the assertion on the value and takes it on `any(c)` (`fixesArgument`, `vetOperand`).
 
+## `() -> T` with `T` = `Unit` (P-784, P-789)
+
+- `func()` and `func() struct{}` are one Kotlin type. The IR says which one a value is with `TypeMapper.unitResult`; mark a type before the loops are lowered (`ArrayVariables`), or what is read from it keeps Kotlin's type.
+- A signature rule has two readers: the pass that sets the type (`UnitMembers`) and the override check (`ClassCodegen.agrees`). A `vararg` element needs a case of its own in both.
+- A call on `h: H` with `H : B<Unit>` has no class in `supertypeAs`: ask `receiverAs`, which looks at the bounds.
+- A lambda of a stdlib function that stays a Go call (`sortStableInPlace { a, b -> .. }`) has parameters of its own type: when the element type of the receiver changes, change them and their reads too (`ArrayVariables.narrowed`).
+
 ## Evaluation order
 
 - Kotlin evaluates operands left to right; Go leaves the order of variable reads and calls open. `f(e(a), a.x, g(a))` needs temporaries (P-476).

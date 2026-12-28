@@ -8,8 +8,6 @@ class D : Def<Unit> {
         runAll(*fs)
         runAll({ }, *fs)
         runArray(fs)
-        val k: List<() -> Unit> = fs.toList()
-        println(k.size)
         val it = fs.iterator()
         while (it.hasNext()) it.next()()
     }

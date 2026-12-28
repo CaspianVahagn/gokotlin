@@ -87,7 +87,7 @@ func equalsMissing(v any) bool { return !isNilValue(v) && callEqualsNil(v) }
 // strings, enums and value classes, also in the box of a nullable one, are the same when they are equal. Null is the same only as null. A Go error is wrapped each time it is read, so
 // two GoErrors are the same when they are the same Go error.
 func Same(a, b any) bool {
-	a, b = unOpt(a), unOpt(b)
+	a, b = objectOf(a), objectOf(b)
 	if isNilValue(a) || isNilValue(b) {
 		return isNilValue(a) && isNilValue(b)
 	}
@@ -119,6 +119,26 @@ func Same(a, b any) bool {
 	}
 	return Equals(a, b)
 }
+
+// objectOf is the object behind v for Same: as unOpt, but an ArrayDeque is an object of its own (P-790), only its equals, hashCode and toString are those of the list of its elements.
+func objectOf(v any) any {
+	if o, ok := v.(optValue); ok {
+		return o.optAny()
+	}
+	for {
+		if _, ok := v.(ownObject); ok {
+			return v
+		}
+		w, ok := v.(viewOf)
+		if !ok {
+			return v
+		}
+		v = w.viewSource()
+	}
+}
+
+// ownObject is a viewOf that is an object of its own and no view of another one.
+type ownObject interface{ ownObject() }
 
 // funcValue is the closure that the function value f points to, nil for a nil func: two reads of one function value have the same, two closures of one func
 // literal that captured their own variables do not (reflect's Pointer is their common code). f must hold a func: it is the data word of the interface.

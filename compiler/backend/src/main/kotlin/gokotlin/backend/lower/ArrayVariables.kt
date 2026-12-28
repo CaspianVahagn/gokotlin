@@ -9,6 +9,7 @@ import gokotlin.backend.ProgramGenerics.differ
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.UnitMembers
+import gokotlin.backend.codegen.receiverAs
 import gokotlin.backend.codegen.supertypeAs
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrElement
@@ -27,9 +28,14 @@ import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.ir.types.impl.IrSimpleTypeImpl
+import org.jetbrains.kotlin.ir.types.impl.makeTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
@@ -41,6 +47,7 @@ import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.types.Variance
 
 /**
  * P-784: `val a: Array<out Shape> = squares` gives an array that exists a second name. The Go variable is `a := squares`, a `[]*Sq`, and a write through the one name is seen through the other, so
@@ -51,6 +58,9 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  *
  * Both runs give an `Array<() -> Unit>` that is a Go `[]func() struct{}` ([TypeMapper.unitResult], ADR-0003) its type: the parameter and result of an override of `fun all(vararg fs: () -> T)`
  * ([UnitMembers]), and what a declaration of an `Array<() -> T>` gives where `T` is `Unit` (`b.fs` of a `Box<Unit>`). What is read from it is then converted where a `func()` is needed, and [WiderClassArguments] makes the arrays that go there with such functions.
+ *
+ * P-789: the same for a list, a map, a `Lazy` and any other value that holds such functions ([ArrayVariableTypes.holdsUnits]): each member read from it has the type that its declaration says for
+ * the type arguments of the receiver.
  *
  * The same for a top-level `val` or `var` with default accessors, a Go variable without a declared type, but not one of a library ([library]) that its users see, whose header says the type of the source.
  */
@@ -76,7 +86,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
 
     fun lower(files: List<IrFile>) {
         var widened = false // no program without such a variable is walked twice
-        UnitMembers.apply(files, unused) { arrayElement(it) != null }.parameters.forEach {
+        UnitMembers.apply(files, unused, ::holdsUnits).parameters.forEach {
             it.type = ofElements(it.type)
             retyped += it.symbol
             widened = true
@@ -84,8 +94,8 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
         for (f in files) f.acceptChildrenVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitVariable(declaration: IrVariable) {
-                if (arrayElement(declaration.type) != null) {
-                    widened = true
+                if (arrayElement(declaration.type) != null || holdsFunction(declaration.type)) {
+                    if (arrayElement(declaration.type) != null) widened = true
                     declaration.initializer?.let { put(declaration, it) }
                 }
                 super.visitVariable(declaration)
@@ -99,7 +109,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
                 super.visitProperty(declaration)
             }
             override fun visitSetValue(expression: IrSetValue) {
-                (expression.symbol.owner as? IrVariable)?.takeIf { arrayElement(it.type) != null }?.let { put(it, expression.value) }
+                (expression.symbol.owner as? IrVariable)?.takeIf { arrayElement(it.type) != null || holdsFunction(it.type) }?.let { put(it, expression.value) }
                 super.visitSetValue(expression)
             }
             override fun visitCall(expression: IrCall) {
@@ -128,15 +138,16 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
         super.visitVariable(declaration)
         val init = declaration.initializer
         if (declaration.origin == IrDeclarationOrigin.FOR_LOOP_ITERATOR) {
-            val element = (init as? IrCall)?.dispatchReceiver?.type?.let(::elementOf)
-            if (element != null && argument(declaration.type, 0)?.let { argumentsDiffer(it, element) } == true) {
-                retypeIterator(declaration, init, element)
+            val source = init as? IrCall
+            val element = source?.dispatchReceiver?.type?.let(::elementOf) ?: source?.type?.takeIf(::holdsUnits)?.let { argument(it, 0) }
+            if (source != null && element != null && argument(declaration.type, 0)?.let { argumentsDiffer(it, element) } == true) {
+                retypeIterator(declaration, source, element)
                 retyped += declaration.symbol
             }
             return declaration
         }
         if (declaration.symbol in retyped) return declaration
-        declaration.type = (if (inlined) listOfArray(declaration) else null) ?: heldType(declaration.type, values[declaration.symbol].orEmpty()) ?: heldTogether(declaration) ?: heldFunction(declaration) ?: return declaration
+        declaration.type = (if (inlined) listOfArray(declaration) else null) ?: heldType(declaration.type, values[declaration.symbol].orEmpty()) ?: heldTogether(declaration) ?: heldFunction(declaration) ?: heldUnits(declaration.type, values[declaration.symbol].orEmpty()) ?: return declaration
         retyped += declaration.symbol
         changed = true
         return declaration
@@ -150,6 +161,36 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
         val held = leaves.firstOrNull()?.type?.makeNotNull()?.takeIf(TypeMapper::givesUnitValue) ?: return null
         if (leaves.any { it.type.makeNotNull() != held }) return null
         return (if (v.type.isMarkedNullable()) held.makeNullable() else held).also { retype(init, it) }
+    }
+
+    /** True for a list, a map, a `Lazy` or another value that holds functions with the result `struct{}`: what is read from it is one. A function type and a sequence are converted where they are used. */
+    private fun holdsUnits(t: IrType): Boolean = TypeMapper.hasUnitResult(t) && !FuncTypes.isFunctionType(t) && t.fq() != "kotlin.sequences.Sequence"
+
+    /** True when [t] has a function type inside. */
+    private fun holdsFunction(t: IrType): Boolean = (t as? IrSimpleType)?.arguments?.any { a -> (a as? IrTypeProjection)?.type?.let { FuncTypes.isFunctionType(it) || holdsFunction(it) } == true } == true
+
+    /** P-789: the type of a list, a map or another value of the type [declared] that [holdsUnits], when each of its [values] has that type or is made with it; null when it keeps its type. */
+    private fun heldUnits(declared: IrType, values: List<IrExpression>): IrType? {
+        if (!holdsFunction(declared) || TypeMapper.hasUnitResult(declared) || arrayElement(declared) != null) return null
+        val leaves = values.flatMap(::leaves).filter { !it.type.isNothing() && !(it is IrConst && it.value == null) }
+        val c = declared.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+        val held = leaves.mapNotNull { e -> supertypeAs(e.type.makeNotNull(), c)?.takeIf(::holdsUnits) }.distinct().singleOrNull() ?: return null
+        // [WiderClassArguments] makes the others after the first run
+        if (leaves.any { e -> !holdsUnits(e.type) && (inlined || !calls.makes(e, held)) }) return null
+        return (if (declared.isMarkedNullable()) held.makeNullable() else held).also { t -> values.forEach { retype(it, t) } }
+    }
+
+    /** `for (f in fs ?: return)`: the value of the branches. */
+    override fun visitWhen(expression: IrWhen): IrExpression {
+        super.visitWhen(expression)
+        heldUnits(expression.type, listOf(expression))
+        return expression
+    }
+
+    override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+        super.visitContainerExpression(expression)
+        heldUnits(expression.type, listOf(expression))
+        return expression
     }
 
     /** The type of the call `a.asList()` with the elements that the array has ([narrowed]), with which a body of the stdlib begins (`a.map { }` is `asList().map { }`), for its variable [v]. */
@@ -236,7 +277,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
 
     override fun visitGetValue(expression: IrGetValue): IrExpression {
         val v = expression.symbol.owner
-        if (expression.symbol in retyped || v is IrValueParameter && arrayElement(v.type) != null && TypeMapper.hasUnitResult(v.type)) expression.type = v.type
+        if (expression.symbol in retyped || v is IrValueParameter && holdsUnits(v.type)) expression.type = v.type
         return expression
     }
 
@@ -253,6 +294,12 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
         val from = expression.argument.type
         if (expression.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.givesUnitValue(from) && FuncTypes.isFunctionType(expression.typeOperand)) {
             expression.typeOperand = if (expression.typeOperand.isMarkedNullable()) from else from.makeNotNull()
+            expression.type = expression.typeOperand
+            return expression
+        }
+        // P-789: `if (fs != null)` of a list of them
+        if (expression.operator == IrTypeOperator.IMPLICIT_CAST && arrayElement(from) == null && holdsUnits(from)) expression.typeOperand.classOrNull?.takeIf { it.isBound }?.let { supertypeAs(from.makeNotNull(), it.owner) }?.let {
+            expression.typeOperand = if (expression.typeOperand.isMarkedNullable()) it.makeNullable() else it
             expression.type = expression.typeOperand
             return expression
         }
@@ -274,7 +321,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
             expression.origin == IrStatementOrigin.FOR_LOOP_NEXT -> if ((receiver as? IrGetValue)?.symbol in retyped) argument(receiver.type, 0)?.let { expression.type = it }
             f.name.asString() == "get" -> elementOf(receiver.type)?.let { if (argumentsDiffer(expression.type, it)) expression.type = it }
             // an iterator of a program: one of the elements of the array, converted to those of the call
-            f.name.asString() == "iterator" && expression.origin != IrStatementOrigin.FOR_LOOP_ITERATOR -> {
+            f.name.asString() == "iterator" && arrayElement(receiver.type) != null && expression.origin != IrStatementOrigin.FOR_LOOP_ITERATOR -> {
                 val element = arrayElement(receiver.type)?.takeIf { argumentsDiffer(argument(expression.type, 0) ?: return expression, it) } ?: return expression
                 val wide = expression.type
                 expression.type = wide.classOrNull!!.typeWith(element)
@@ -299,11 +346,11 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
 
     /** The same for a member of the class [parent] with the type [declared], read from [receiver]. */
     private fun unitArray(declared: IrType, parent: IrDeclarationParent, receiver: IrExpression?, own: List<Pair<IrTypeParameterSymbol, IrType>> = emptyList()): IrType? {
-        if (arrayElement(declared) == null) return null
-        if (TypeMapper.hasUnitResult(declared)) return ofElements(declared)
-        if (!TypeMapper.hasFunctionOfTypeParam(declared)) return null
+        if (holdsUnits(declared)) return ofElements(declared)
+        val held = receiver != null && holdsUnits(receiver.type) || own.any { TypeMapper.hasUnitResult(it.second) }
+        if (!held && (FuncTypes.isFunctionType(declared) || !TypeMapper.hasFunctionOfTypeParam(declared))) return null
         val arguments = own.toMap(LinkedHashMap())
-        val given = (parent as? IrClass)?.let { c -> receiver?.type?.let { supertypeAs(it.makeNotNull(), c) } }
+        val given = (parent as? IrClass)?.let { c -> receiver?.type?.let { receiverAs(it, c) } }
         if (given != null) parent.typeParameters.forEachIndexed { i, p -> argument(given, i)?.let { arguments[p.symbol] = it } }
         return TypeMapper.instantiate(declared, arguments).takeIf(TypeMapper::hasUnitResult)?.let(::ofElements)
     }
@@ -322,15 +369,27 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
         val found = LinkedHashMap<IrTypeParameterSymbol, IrType>()
         for ((i, p) in f.parameters.withIndex()) {
             val a = call.arguments.getOrNull(i) ?: continue
-            if (p.kind == IrParameterKind.DispatchReceiver || arrayElement(a.type) == null || !otherElements(a.type, p.type.substitute(old))) continue
+            if (p.kind == IrParameterKind.DispatchReceiver || !(holdsUnits(a.type) && !TypeMapper.hasUnitResult(p.type.substitute(old))) && (arrayElement(a.type) == null || !otherElements(a.type, p.type.substitute(old)))) continue
             // the array as the supertype of all arrays that a function of the stdlib takes
             val given = p.type.classOrNull?.takeIf { it.isBound }?.owner?.let { supertypeAs(a.type.makeNotNull(), it) } ?: a.type
             if (!calls.unify(p.type, given, own, found)) return call
         }
         found.entries.removeAll { (p, t) -> !argumentsDiffer(old.getValue(p), t) }
+        // the lambda of a function in Go (`sortStableInPlace { a, b -> .. }`) takes the elements of the list; for any other function value the receiver is reported
+        val lambdas = ArrayList<Pair<IrFunctionExpression, List<IrType?>>>()
+        for ((i, p) in f.parameters.withIndex()) {
+            val takes = (p.type as? IrSimpleType)?.takeIf(FuncTypes::isFunctionType)?.arguments?.dropLast(1)?.map { a -> found[(a as? IrTypeProjection)?.type?.classifierOrNull]?.takeIf(TypeMapper::givesUnitValue) } ?: continue
+            if (takes.any { it != null }) lambdas += (call.arguments[i] as? IrFunctionExpression ?: if (calls.isLibrary(f)) return call else continue) to takes
+        }
         if (found.isEmpty() || !calls.admits(call, old, found)) return call
         val wide = call.type
         calls.apply(call, found)
+        for ((e, takes) in lambdas) {
+            e.function.parameters.zip(takes).forEach { (p, t) -> if (t != null) { p.type = t; retyped += p.symbol } }
+            val own = e.type as IrSimpleType
+            e.type = IrSimpleTypeImpl(own.classifier, own.nullability, own.arguments.mapIndexed { i, a -> takes.getOrNull(i)?.let { makeTypeProjection(it, Variance.INVARIANT) } ?: a }, own.annotations)
+            changed = true
+        }
         return if (wide.fq() == "kotlin.sequences.Sequence") converted(call, wide) else call
     }
 

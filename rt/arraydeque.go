@@ -197,6 +197,9 @@ func (d *ArrayDeque[E]) Slice() []E {
 // String is the toString of the list, also for fmt.
 func (d *ArrayDeque[E]) String() string { return ToString(d.viewSource()) }
 
+// ownObject says that Same compares the deque itself.
+func (d *ArrayDeque[E]) ownObject() {}
+
 // viewSource is the list of the elements, or nil for a null deque.
 func (d *ArrayDeque[E]) viewSource() any {
 	if d == nil {

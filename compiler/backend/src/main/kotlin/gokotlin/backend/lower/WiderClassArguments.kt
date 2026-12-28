@@ -9,6 +9,7 @@ import gokotlin.backend.ProgramGenerics.differ
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.GoStub
+import gokotlin.backend.codegen.receiverAs
 import gokotlin.backend.codegen.supertypeAs
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
@@ -124,7 +125,7 @@ class WiderClassArguments : GoktLowering {
             val map = LinkedHashMap<IrTypeParameterSymbol, IrType>()
             val cls = f.parent as? IrClass
             if (f !is IrConstructor && cls != null && cls.typeParameters.isNotEmpty()) {
-                val receiver = call.dispatchReceiver?.type?.let { supertypeAs(it.makeNotNull(), cls) } ?: return null
+                val receiver = call.dispatchReceiver?.type?.let { receiverAs(it, cls) } ?: return null
                 cls.typeParameters.forEachIndexed { i, p -> map[p.symbol] = argument(receiver, i) ?: return null }
             }
             parameters(call).forEachIndexed { i, p -> map[p.symbol] = call.typeArguments.getOrNull(i) ?: return null }
@@ -411,9 +412,9 @@ class WiderClassArguments : GoktLowering {
             if (new.isNotEmpty() && calls.admits(call, old, new)) calls.apply(call, new)
         }
 
-        /** The type of a parameter that is declared as [declared]: an `Array<() -> T>` with `T = Unit` takes functions with the result `struct{}` ([TypeMapper.instantiate]). */
+        /** The type of a parameter that is declared as [declared]: an `Array<() -> T>` or a `List<() -> T>` with `T = Unit` takes functions with the result `struct{}` ([TypeMapper.instantiate]). */
         private fun placeType(declared: IrType, arguments: Map<IrTypeParameterSymbol, IrType>): IrType =
-            if (ProgramGenerics.arrayElement(declared) != null) TypeMapper.instantiate(declared, arguments) else declared.substitute(arguments)
+            if (FuncTypes.isFunctionType(declared)) declared.substitute(arguments) else TypeMapper.instantiate(declared, arguments)
 
         /** The spread `*arr` of an array into a `vararg` copies it (IrToGo converts the elements): only a class of the program in its elements, or a function with the result `struct{}`, has to be made at the type of the place. */
         private fun spread(e: IrExpression, type: IrType) {

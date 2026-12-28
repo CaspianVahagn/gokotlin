@@ -12,6 +12,8 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.util.substitute
 
@@ -107,3 +109,7 @@ internal fun supertypeAs(t: IrType, target: IrClass): IrType? {
     for (s in c.superTypes) supertypeAs(s.substitute(map), target)?.let { return it }
     return null
 }
+
+/** The type [t] of a receiver as the class [c] that declares the member (P-789): a value of a type parameter `H : B<Unit>` is one of its bound. */
+internal fun receiverAs(t: IrType, c: IrClass): IrType? =
+    supertypeAs(t.makeNotNull(), c) ?: (t.classifierOrNull?.owner as? IrTypeParameter)?.superTypes?.firstNotNullOfOrNull { receiverAs(it, c) }

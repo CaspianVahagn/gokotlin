@@ -36,7 +36,10 @@ mise exec -- ./gradlew goldenProdTest -Pcase=<name>
   The 412 cases of P-784 were picked by words in the case name (`array`, `vararg`, `generic`, `nullable`, `map`), which left out 49 of the 130 with `arrayOf` and 46 of the 96 with `vararg`; both regressions were in those.
 - An error of a lowering stops the pipeline before code generation reports its own: do not mix both kinds in one `_unsupported` case.
 - Checks that prove nothing: old XML in `build/test-results` after a Gradle start that failed; a sample project compared against its committed `gen/` without deleting it first; "worked before" that was not run on the unchanged compiler.
-- A `.header` case compiles all sources as one program; only a `.library` case runs in library mode.
+- A `.header` case compiles all sources as one program; only a `.library` case runs in library mode. A rule that treats libraries differently fails there with a `go vet` error that no build has: test it in `HeaderLibraryRoundTripTest`.
+- `--update-golden` writes `.go`, `.header` and `.demand`, never `.err`: copy the messages of a run and read them.
+- Generated probes share a prelude, and one line of it can decide the result: `class E : D<Unit> by DU()` hid 14 programs (P-784). Leave out what a probe does not need.
+- Compare many small programs with the JVM in one compile: each in a package of its own, one `K2JVMCompiler` call, `main` by reflection. A JVM for each program takes the machine from the other lanes.
 - For regressions in refusals compare the sets of refused functions of the old and the new compiler; a Go type check stops after 10 errors.
 - Save the generated Go of a probe before the first edit and diff it afterwards: the output can be the same while the Go of working programs changed.
 - The full suites are run by the sentinel after a batch, not by you.

@@ -26,14 +26,14 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * Go has one method of a name per type, so all declarations that override one another are one group (also through a fake override: a member that `C : B(), Cmd<Unit>`
  * inherits from `B` implements `Cmd`). A group with a result that is a type parameter in one declaration and `Unit` in another gives each `Unit` one the result `struct{}`
  * ([results]); calls of them stay the same, Go drops a result that nobody reads. A function type with a type parameter as its result gets
- * [TypeMapper.unitResult] in the types of the overrides, which is rewritten in the IR here, so it has to run before any signature is made. The arrays of
- * such functions (P-784) have their types from the lowerings on, where the types of what is read from them follow.
+ * [TypeMapper.unitResult] in the types of the overrides, which is rewritten in the IR here, so it has to run before any signature is made. The arrays, lists
+ * and other values with such functions (P-784, P-789) have their types from the lowerings on, where the types of what is read from them follow.
  *
  * An override whose interface is never used as a type ([gokotlin.backend.lower.InterfaceUses]) keeps Kotlin's types for the functions in an array, a list or another type: `[]func()`.
  */
 class UnitMembers private constructor(val results: List<IrSimpleFunction>, /** The parameters whose type is rewritten. */ val parameters: List<IrValueParameter>) {
     companion object {
-        /** Rewrites the types that are [wanted]: all of them before code generation, the arrays alone for [gokotlin.backend.lower.ArrayVariables]. A type that has its result already stays. */
+        /** Rewrites the types that are [wanted]: all of them before code generation, those that hold functions for [gokotlin.backend.lower.ArrayVariables]. A type that has its result already stays. */
         fun apply(files: Collection<IrFile>, /** The interfaces that are never used as a type. */ unused: Set<IrClass>, wanted: (IrType) -> Boolean = { true }): UnitMembers {
             val members = ArrayList<IrSimpleFunction>()
             for (file in files) file.acceptVoid(object : IrVisitorVoid() {

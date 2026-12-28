@@ -22,6 +22,7 @@ import gokotlin.backend.codegen.isGeneratedMember
 import gokotlin.backend.codegen.GoMethodSets
 import gokotlin.backend.codegen.TestedClasses
 import gokotlin.backend.codegen.WidenedClasses
+import gokotlin.backend.codegen.receiverAs
 import gokotlin.backend.codegen.supertypeAs
 import gokotlin.backend.codegen.InterfaceSites
 import gokotlin.backend.codegen.ErasedClasses
@@ -6675,6 +6676,8 @@ class IrToGo(
 
         /** P-781: the diagnostic of [classWidens], with what the program can write instead. */
         private fun classProblem(at: IrElement, from: IrType, to: IrType) {
+            if (TypeMapper.hasUnitResult(from) != TypeMapper.hasUnitResult(to))
+                return unsupported(at, "${asText(from, to)} (the Go types differ; make a new one of its parts where it goes${remade(from, to, readName(at, from) ?: "x")?.let { ", `$it`" }.orEmpty()})${unitUse(at, from, to)}")
             if (!isUpcast(from.makeNotNull(), to.makeNotNull()) && isUpcast(to.makeNotNull(), from.makeNotNull())) return unsupported(at, WiderClassArguments.smartCastProblem(from, to))
             val hidden = ProgramGenerics.differingArguments(from, to).firstNotNullOfOrNull { i -> if (widened.inSignatures(ProgramGenerics.instantiated(to)!!, i)) null else widened.hidden(from, to, i) }
             val why = if (hidden == null) "Go has no variance, they are two types"
@@ -6866,6 +6869,11 @@ class IrToGo(
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-784: `l.addAll(fs)` of an array of `func() struct{}` where the list holds a `func()`
             param != null && param.kind == IrParameterKind.Regular && at is IrFunctionAccessExpression && TypeMapper.hasUnitResult(a.type) && ProgramGenerics.arrayElement(param.type) != null -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-789: `fs.removeAll(p)` of a list of `func() struct{}` with a `p` that takes a `func()`
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isMutableList(param.type) && TypeMapper.hasUnitResult(a.type) &&
+                param.type.substitute(substitution(at, callee)).let { !TypeMapper.hasUnitResult(it) } ->
+                if (callee.parameters.none { FuncTypes.isFunctionType(it.type) }) exprAs(a, param.type.substitute(substitution(at, callee)))
+                else { unsupported(at, "a function value for ${article(typeText(a.type, param.type.substitute(substitution(at, callee))))} (the Go function types differ; write a lambda that calls it, `{ p(it) }`)"); null }
             // P-197: a `List<Square>` given to a `List<T>` receiver or parameter whose `T` is a wider type at this call (`squares.toList<Shape>()`, `ArrayList<Shape>(squares)`):
             // the template uses it as the `[]Shape` of `$T0`, and a Go slice is invariant, so the list is widened first (Q88, ADR-0021)
             param != null && at is IrFunctionAccessExpression && TypeMapper.isSliceView(param.type) && mentionsTypeParam(param.type) &&
@@ -7004,6 +7012,7 @@ class IrToGo(
             // P-201: a `Set<Sq>` where a `Set<Shape>` is expected: the Go set types differ (`map[*Sq]struct{}`, `*rt.HashSet[Shape]`) and a set is not copied implicitly either
             else if (expected != null && setWidens(e.type, expected)) { setWidenProblem(e, e.type, expected); null }
             // P-480: a `MutableList<Int>` where a `MutableList<out Int?>` is expected (what Kotlin infers for the `T` of `same(ints, nullableInts)`): two Go types
+            else if (expected != null && mutableListWidens(e.type, expected) && TypeMapper.hasUnitResult(e.type)) { unitHolderProblem(e, e.type, expected); null }
             else if (expected != null && mutableListWidens(e.type, expected)) { unsupported(e, noResults(expected) ?: "${article(typeText(e.type))} as ${typeText(expected)} (the Go element types differ; pass a read-only copy, `toList()`)"); null }
             // a list where an `Iterable<T>` value is expected: the slice wrapped in `rt.SliceIterable` (Q124, ADR-0021)
             else if (expected != null && TypeMapper.isIterable(expected) && (TypeMapper.isSliceViewOrNullable(e.type) || TypeMapper.isMutableListOrNullable(e.type))) iterableOf(e, expected)
@@ -7021,9 +7030,30 @@ class IrToGo(
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "${article(typeText(e.type))} as ${typeText(expected)} (a class of the program is no list in Go; declare the place with the class or as an Iterable)"); null }
             // P-137 (Q201): a value of the alias of a named Go map type (`gin.H`) that goes where an `Any` is expected keeps its Go type
             // P-343 (Q806): a null `List<T>?` / `Map<K, V>?` / `IntArray?` (a nil slice or map) is the nil interface there ([nilCollectionToAny])
+            // P-789: a `Lazy`, an `ArrayDeque` or another object of the library with functions that Go gives another result
+            else if (expected != null && TypeMapper.hasUnitResult(e.type) != TypeMapper.hasUnitResult(expected) && holdsOtherFunctions(e.type, expected)) { unitHolderProblem(e, e.type, expected); null }
             else if (expected != null && TypeMapper.isAny(expected)) expr(e)?.let { nilCollectionToAny(goCalls.aliasAsAny(it, e, expected, e), e.type, pos(e)) }
             else if (expected != null && TypeMapper.isGoAny(expected) && !TypeMapper.isTypeParam(expected)) expr(e)?.let { nilCollectionToAny(it, e.type, pos(e)) }
             else expr(e)
+
+        /** True when [from] and [to] are one generic Go type with other functions inside, `*rt.Lazy[func()]` and `*rt.Lazy[func() struct{}]`. */
+        private fun holdsOtherFunctions(from: IrType, to: IrType): Boolean {
+            fun named(t: IrType) = TypeMapper.map(t).let { g -> (if (g is GoType.Pointer) g.elem else g) as? GoType.Named }?.takeIf { it.targs.isNotEmpty() }
+            val (a, b) = (named(from) ?: return false) to (named(to) ?: return false)
+            return a.name == b.name && a != b
+        }
+
+        private fun unitHolderProblem(at: IrElement, from: IrType, to: IrType) {
+            val name = readName(at, from) ?: "x"
+            val element = ProgramGenerics.argument(to, 0)?.let(::typeText)
+            val way = when {
+                TypeMapper.isLazy(to) -> ", `lazy { $name.value }`"
+                TypeMapper.isMutableListOrNullable(to) -> ", `$name.map<$element, $element> { it }.toMutableList()`"
+                TypeMapper.fqName(to) == "kotlin.collections.ArrayDeque" -> ", `ArrayDeque($name.${if (TypeMapper.hasUnitResult(to)) "map" else "map<$element, $element>"} { it })`"
+                else -> ""
+            }
+            unsupported(at, "${asText(from, to)} (the Go types differ; make a new one where it goes$way)${unitUse(at, from, to)}")
+        }
 
         /** The `T` of the `Comparator<T>` that a value of the type [t] is (the type itself, or a class of the program that implements it), for the `Comparator` of [comparator]. */
         private fun comparedType(t: IrType, comparator: IrClass): IrType? = typeArgOf(if (TypeMapper.isComparator(t)) t else generics.supertypeOf(t, comparator) ?: return null, 0)
@@ -8534,7 +8564,7 @@ class IrToGo(
             for ((i, tp) in tps.withIndex()) c.typeArguments.getOrNull(i)?.let { map[tp.symbol] = it }
             val owner = callee.parent as? IrClass
             if (callee is IrSimpleFunction && owner != null && owner.typeParameters.isNotEmpty()) {
-                val sup = c.arguments.getOrNull(0)?.type?.let { generics.supertypeOf(it, owner) } as? IrSimpleType
+                val sup = c.arguments.getOrNull(0)?.type?.let { receiverAs(it, owner) } as? IrSimpleType
                 if (sup != null) for ((i, tp) in owner.typeParameters.withIndex()) (sup.arguments.getOrNull(i) as? IrTypeProjection)?.type?.let { map[tp.symbol] = it }
             }
             return map

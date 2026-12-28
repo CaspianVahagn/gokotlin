@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.supertypeAs
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -49,6 +50,8 @@ internal object ProgramGenerics {
         if (from == to || TypeMapper.isTypeParam(from) || TypeMapper.isTypeParam(to)) return false
         val target = to as? IrSimpleType ?: return false
         if (target.arguments.isEmpty()) return false
+        // P-789: a list, a map or a `Lazy` of `func()` where one of `func() struct{}` is expected
+        if (TypeMapper.hasUnitResult(to) && !FuncTypes.isFunctionType(to) && !TypeMapper.hasUnitResult(from)) return true
         if (TypeMapper.userClass(to) != null || arrayElement(to) != null) return differingArguments(from, to).isNotEmpty()
         val c = target.classOrNull?.takeIf { it.isBound }?.owner ?: return false
         val own = supertypeAs(from.makeNotNull(), c) ?: return false
