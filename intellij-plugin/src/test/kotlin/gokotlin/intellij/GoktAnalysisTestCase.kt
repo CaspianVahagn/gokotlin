@@ -56,7 +56,7 @@ abstract class GoktAnalysisTestCase : HeavyPlatformTestCase() {
         val editor = EditorFactory.getInstance().createEditor(doc, p)
         try {
             val infos = CodeInsightTestFixtureImpl.instantiateAndRun(psi, editor, IntArray(0), false)
-            return infos.filter { it.severity >= HighlightSeverity.ERROR }.sortedBy { it.startOffset }.map { it.description }
+            return infos.filter { it.severity >= HighlightSeverity.ERROR }.sortedBy { it.startOffset }.map { DIAGNOSTIC.find(it.description)?.value ?: it.description }
         } finally {
             EditorFactory.getInstance().releaseEditor(editor)
         }
@@ -69,3 +69,6 @@ abstract class GoktAnalysisTestCase : HeavyPlatformTestCase() {
             .map { ref -> ref.mainReference.resolve()?.containingFile?.virtualFile?.toNioPath() }.toSet()
     }
 }
+
+/** `[UNRESOLVED_REFERENCE]`: IntelliJ 2026.2 writes the message of the diagnostic after its name, 2026.3 does not. */
+private val DIAGNOSTIC = Regex("^\\[[A-Z0-9_]+]")

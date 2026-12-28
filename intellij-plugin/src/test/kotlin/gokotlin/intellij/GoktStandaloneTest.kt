@@ -375,12 +375,12 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         assertEquals("gokt-genki", ProjectFileIndex.getInstance(p).getModuleForFile(vf(outer.resolve(".genki/src/main/kotlin/Main.kt")))?.name)
     }
 
-    /** A real Gradle build around `.genki/` (Gradle of this build, offline: the `java` plugin needs no download). */
+    /** A real Gradle build around `.genki/` (Gradle of this build, offline: the `java` plugin needs no download). Groovy scripts: with a `.kts` script IntelliJ 2026.2 waits for ever in a modal sync, its own import of Kotlin scripts asks for a smart read there. */
     fun testARealGradleSyncAroundTheDirectory() {
         val gradle = System.getProperty("gokt.gradleHome") ?: return
         GoktSettings.getInstance().runSyncAfterImport = false // no goktSync for the directory once the build includes it
-        val script = write(outer.resolve("settings.gradle.kts"), "rootProject.name = \"outer\"\n")
-        write(outer.resolve("build.gradle.kts"), "plugins { java }\n")
+        val script = write(outer.resolve("settings.gradle"), "rootProject.name = 'outer'\n")
+        write(outer.resolve("build.gradle"), "plugins { id 'java' }\n")
         write(outer.resolve("gradle.properties"), "org.gradle.jvmargs=-Xmx512m\norg.gradle.daemon.idletimeout=10000\n")
         write(outer.resolve("src/main/java/A.java"), "class A {}\n")
         val p = open()
@@ -407,7 +407,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         assertEquals("a re-import keeps the module", sortedSetOf("gokt-genki", "outer", "outer.main", "outer.test"), modules())
         assertEquals("gokt-genki", ProjectFileIndex.getInstance(p).getModuleForFile(vf(outer.resolve(".genki/src/main/kotlin/Main.kt")))?.name)
         assertEquals("and runs nothing", runs, runs().size)
-        Files.writeString(script, "rootProject.name = \"outer\"\ninclude(\":genki\")\nproject(\":genki\").projectDir = file(\".genki\")\n")
+        Files.writeString(script, "rootProject.name = 'outer'\ninclude ':genki'\nproject(':genki').projectDir = file('.genki')\n")
         vf(script).refresh(false, false)
         sync()
         assertEquals("the build covers the directory now", sortedSetOf("outer", "outer.genki", "outer.main", "outer.test"), modules())

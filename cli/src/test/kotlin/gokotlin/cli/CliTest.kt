@@ -307,7 +307,7 @@ class CliTest {
 
     @Test
     fun `stubs bind the go imports of the tests too and a build without tests leaves them (P-173)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.26\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "fun main() {\n    println(\"hi\")\n}\n")
         val test = Files.createDirectories(dir.resolve("src/test/kotlin"))
@@ -333,7 +333,7 @@ class CliTest {
 
     @Test
     fun `a Go package of the tests that cannot be bound fails neither the build nor the stubs of the sources (P-173)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.26\n\nrequire example.com/broken v0.0.0\n\nreplace example.com/broken => ./broken\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.26\n\nrequire example.com/broken v0.0.0\n\nreplace example.com/broken => ./broken\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
         Files.createDirectories(dir.resolve("broken"))
         Files.writeString(dir.resolve("broken/go.mod"), "module example.com/broken\n\ngo 1.26\n")
         Files.writeString(dir.resolve("broken/b.go"), "package broken\n\nfunc F() int { return undefinedName }\n")
