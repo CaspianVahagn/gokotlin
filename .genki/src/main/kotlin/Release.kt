@@ -96,3 +96,15 @@ fun StageScope.requestGoModules() {
     }
     if (missing > 0) warn("the Go proxy does not serve all of ${goVersion()} yet, which is normal for up to 45 minutes. Check later: scripts/goproxy-prewarm.sh ${goVersion()}")
 }
+
+// The compiler that the tests run is the one of this release, not a published one.
+fun DockerScope.checkCompiler(expected: String) {
+    val found = execOutput("mise", "exec", "--", "cli/build/install/gokt/bin/gokt-jvm", "--version")
+    if (!found.contains("gokt $expected ")) error("the compiler under test says '$found', expected gokt $expected")
+}
+
+// The tests take rt and bind from the checkout. The module cache of a run starts empty: a gokotlin module in it was downloaded by a test, which then did not test this release.
+fun StageScope.warnOfPublishedModules() {
+    val found = workspace.glob("build/genki-cache/go/pkg/mod/cache/download/github.com/!caspian!vahagn/gokotlin/*/@v/*.zip")
+    for (file in found) warn("a test used a published gokotlin module instead of the checkout: $file")
+}

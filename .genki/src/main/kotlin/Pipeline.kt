@@ -32,6 +32,8 @@ fun main() = pipeline("gokotlin-release") {
             mise("../../../cli/build/install/gokt/bin/gokt-jvm", "export", "--out", "../consumer/lib", dir = "tests/interop/consumer_lib")
             // the library requires the new rt: without this the go command corrects the file after the release commit
             exec("go", "mod", "edit", "-require=$MODULE/rt@${goVersion()}", "tests/interop/consumer/go.mod")
+            // every test from here on runs the compiler built here
+            checkCompiler(goVersion())
         }
     }
 
@@ -104,6 +106,7 @@ fun main() = pipeline("gokotlin-release") {
             exec("git", "status", "--short")
             exec("git", "diff", "--exit-code", "--stat", "HEAD")
         }
+        warnOfPublishedModules()
     }
 
     // Built from the release commit before anything is public.

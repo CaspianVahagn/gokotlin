@@ -13,7 +13,8 @@ repositories {
     intellijPlatform { defaultRepositories() }
 }
 
-val localIde = providers.gradleProperty("platformPath").orNull?.takeIf { it.isNotBlank() }
+val platformPath = providers.gradleProperty("platformPath").orNull.orEmpty()
+val localIde = if (platformPath == "none") null else platformPath.takeIf { it.isNotBlank() }
     ?: file(System.getProperty("user.home") + "/.local/share/JetBrains/Toolbox/apps/intellij-idea").takeIf { it.resolve("product-info.json").isFile }?.path
 
 dependencies {

@@ -17,6 +17,9 @@ import java.nio.file.Path
 class WorkspaceBindCacheTest {
     private val bindDir: Path = Path.of(System.getProperty("gokt.bindDir"))
 
+    /** `rt` of the checkout: the version of a release that is not published yet cannot be downloaded. */
+    private val rt = "require github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${bindDir.resolveSibling("rt")}\n"
+
     private class Captured { val bytes = ByteArrayOutputStream(); val stream = PrintStream(bytes, true); override fun toString() = bytes.toString() }
 
     private fun write(file: Path, text: String): Path { Files.createDirectories(file.parent); Files.writeString(file, text); return file }
@@ -33,7 +36,7 @@ class WorkspaceBindCacheTest {
         write(ws.resolve("go.work"), "go 1.26\n\n// gokt:projects begin\nuse ./lib\nuse ./a1\nuse ./a2\n// gokt:projects end\n")
         write(ws.resolve("godep/go.mod"), "module example.com/godep\n\ngo 1.26\n")
         write(ws.resolve("godep/g/g.go"), "package g\n\n// Shout is the loud form of s.\nfunc Shout(s string) string { return s + \"!\" }\n")
-        val requireDep = "\nrequire example.com/godep v0.0.0\n\nreplace example.com/godep => ../godep\n"
+        val requireDep = "\nrequire example.com/godep v0.0.0\n\nreplace example.com/godep => ../godep\n\n$rt"
         write(ws.resolve("lib/go.mod"), "module example.com/lib\n\ngo 1.26\n$requireDep")
         write(ws.resolve("lib/src/main/kotlin/greet/Greet.kt"), "package greet\n\nimport go.strings.toUpper\nimport go.example.com.godep.g.shout\n\nfun hello(name: String): String = shout(toUpper(\"hello \") + name)\n")
         for (a in listOf("a1", "a2")) {
@@ -90,7 +93,7 @@ class WorkspaceBindCacheTest {
         // a2 replaces the module with another directory: other files, another API
         write(ws.resolve("godep2/go.mod"), "module example.com/godep\n\ngo 1.26\n")
         write(ws.resolve("godep2/g/g.go"), "package g\n\n// Shout is the loud form of s.\nfunc Shout(s string) string { return s + \"!!\" }\n\n// Whisper is new.\nfunc Whisper(s string) string { return s }\n")
-        write(ws.resolve("a2/go.mod"), "module example.com/a2\n\ngo 1.26\n\nrequire example.com/godep v0.0.0\n\nreplace example.com/godep => ../godep2\n")
+        write(ws.resolve("a2/go.mod"), "module example.com/a2\n\ngo 1.26\n\nrequire example.com/godep v0.0.0\n\nreplace example.com/godep => ../godep2\n\n$rt")
         val other = build(ws.resolve("a2"))
         assertTrue("miss example.com/godep/g" in cacheLines(other), other.toString())
         assertTrue("hit strings" in cacheLines(other), other.toString())
@@ -98,7 +101,7 @@ class WorkspaceBindCacheTest {
         assertFalse(tree(ws.resolve("a1/build/gokt/bindings")).values.any { it.contains("whisper") })
 
         // the same files at the first place again: a1's bindings, also from a2 (the replace is written as another path)
-        write(ws.resolve("a2/go.mod"), "module example.com/a2\n\ngo 1.26\n\nrequire example.com/godep v0.0.0\n\nreplace example.com/godep => ./../godep\n")
+        write(ws.resolve("a2/go.mod"), "module example.com/a2\n\ngo 1.26\n\nrequire example.com/godep v0.0.0\n\nreplace example.com/godep => ./../godep\n\n$rt")
         val back = build(ws.resolve("a2"))
         assertTrue(cacheLines(back).all { it.startsWith("hit ") }, back.toString())
 
