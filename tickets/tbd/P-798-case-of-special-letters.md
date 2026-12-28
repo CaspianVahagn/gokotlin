@@ -1,0 +1,29 @@
+# P-798 · `uppercase()` and `lowercase()` follow Go: `ß`, `İ`, the final sigma are not documented
+
+| Field | Value |
+|---|---|
+| Stage / WP | S9, after 0.21.0-alpha |
+| Depends on | — |
+| Route | drone |
+| Spec | ADR-0059, docs/dialect.md (strings) |
+
+## Goal
+The differences between `uppercase()` / `lowercase()` and Kotlin are written down where a developer looks.
+
+## Scope
+- in: `"Grüße".uppercase()` is `GRÜßE` (Kotlin: `GRÜSSE`), ligatures such as `ﬁ` stay, `"İ".lowercase()` is one letter, `"ΟΔΟΣ".lowercase()` ends in `σ` (Kotlin: `ς`); run each against JVM Kotlin and take its real output
+- in: ADR-0059 point 1 applies: the functions are Go's `strings.ToUpper` / `ToLower`, so Go wins and `docs/dialect.md` names the difference
+- in: guide `strings.mdx`, the agent reference; a golden that holds the present result
+- out: a change of the result; if a full mapping is wanted, that is an owner decision
+
+## Deliverables
+- `docs/dialect.md`, docs site, golden `case_of_special_letters`
+
+## Acceptance criteria
+- [ ] Every row of the new text is backed by the golden and a run on the JVM
+- [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Notes
+- Source: the viability review of 0.21.0-alpha (owner, 2026-12-28). Reproduced with 0.21.0-alpha.
+
+## Completion note
