@@ -41,6 +41,16 @@ Each of these produced a real bug here, most of them silently wrong. The ids lea
 - Mapping a type during code generation registers imports. A scan before the declarations changes the import aliases of the file.
 - A name in a message may come from an inlined body (`accumulator_1`): a read is the program's own only if its source length is the length of the name (`classWayOut`).
 
+## Arrays and loop variables (P-784, P-785)
+
+- A Kotlin variable's type is not always its Go type: `val a: Array<out Shape> = cs` is `a := cs`, a `[]*Sq`. A rule in `exprAs` that compares IR types misses it. `ArrayVariables` corrects the IR type; do that first.
+- `ForLoopsLowering` keeps the element as it is under a wider loop variable. With the wide IR type a nil pointer goes into an interface as a typed nil, silently (`ForLoopsLowering.narrowed`).
+- Do not narrow the type arguments of a stdlib call before it is inlined: its result type changes with it. Do it after `ReturnableBlocks`.
+- The body of a default setter is an `IrSetField` of its own parameter: a collector of assignments skips `DEFAULT_PROPERTY_ACCESSOR`.
+- Variables that swap their values need their type as a group; one at a time finds nothing.
+- `TypeMapper.fqName` is null for a nullable type.
+- A class that fixes the type argument of its supertype (`IntCell : Cell<Int>`) is no `Cell[any]`: Go refuses the assertion on the value and takes it on `any(c)` (`fixesArgument`, `vetOperand`).
+
 ## Evaluation order
 
 - Kotlin evaluates operands left to right; Go leaves the order of variable reads and calls open. `f(e(a), a.x, g(a))` needs temporaries (P-476).

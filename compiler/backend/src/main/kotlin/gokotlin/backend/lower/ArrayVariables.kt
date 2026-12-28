@@ -1,0 +1,290 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktLowering
+import gokotlin.backend.ProgramGenerics.argument
+import gokotlin.backend.ProgramGenerics.argumentsDiffer
+import gokotlin.backend.ProgramGenerics.arrayElement
+import gokotlin.backend.ProgramGenerics.differ
+import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.supertypeAs
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrProperty
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.util.substitute
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+
+/**
+ * P-784: `val a: Array<out Shape> = squares` gives an array that exists a second name. The Go variable is `a := squares`, a `[]*Sq`, and a write through the one name is seen through the other, so
+ * no copy may be made. Here the variable gets the type that it has in Go, an `Array<Sq>`, and what is read from it the type of the element; a place that needs a `[]Shape` then sees an `Array<Sq>`,
+ * which IrToGo reports. A variable whose values are all made where they are assigned keeps its type: [WiderClassArguments] makes the arrays for it.
+ *
+ * It runs again after [ReturnableBlocks] ([inlined]), for the parameters of the inlined functions (`inline fun total(a: Array<out Shape>)` called with an `Array<Sq>`).
+ *
+ * The same for a top-level `val` or `var` with default accessors, a Go variable without a declared type, but not one of a library ([library]) that its users see, whose header says the type of the source.
+ */
+class ArrayVariables(/** The run after [ReturnableBlocks]. */ private val inlined: Boolean = false) : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) =
+        TypeMapper.withIdentityNames { ArrayVariableTypes(WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns)), ctx.library != null, inlined).lower(module.files) }
+}
+
+/** The types of [ArrayVariables]. */
+private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, private val library: Boolean, private val inlined: Boolean) : IrElementTransformerVoid() {
+    /** The locals for an array with the values that they get: the initializer and what is assigned. Lookups only. */
+    private val values = HashMap<IrValueSymbol, MutableList<IrExpression>>()
+
+    /** The locals of [values] that get the value of the key: `b = a`. Lookups only. */
+    private val readers = HashMap<IrValueSymbol, MutableList<IrValueSymbol>>()
+
+    /** What is assigned to a top-level `var` ([topLevel]). Lookups only. */
+    private val assigned = HashMap<IrProperty, MutableList<IrExpression>>()
+
+    /** The locals that have a new type. Lookups only. */
+    private val retyped = HashSet<IrValueSymbol>()
+    private var changed = false
+
+    fun lower(files: List<IrFile>) {
+        var widened = false // no program without such a variable is walked twice
+        for (f in files) f.acceptChildrenVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+            override fun visitVariable(declaration: IrVariable) {
+                if (arrayElement(declaration.type) != null) {
+                    widened = true
+                    declaration.initializer?.let { put(declaration, it) }
+                }
+                super.visitVariable(declaration)
+            }
+            private fun put(v: IrVariable, value: IrExpression) {
+                values.getOrPut(v.symbol) { ArrayList() } += value
+                for (l in leaves(value)) if (l is IrGetValue) readers.getOrPut(l.symbol) { ArrayList() } += v.symbol
+            }
+            override fun visitProperty(declaration: IrProperty) {
+                if (topLevel(declaration)) widened = true
+                super.visitProperty(declaration)
+            }
+            override fun visitSetValue(expression: IrSetValue) {
+                (expression.symbol.owner as? IrVariable)?.takeIf { arrayElement(it.type) != null }?.let { put(it, expression.value) }
+                super.visitSetValue(expression)
+            }
+            override fun visitCall(expression: IrCall) {
+                expression.symbol.owner.correspondingPropertySymbol?.owner?.takeIf { it.setter === expression.symbol.owner && topLevel(it) }?.let { p ->
+                    assigned.getOrPut(p) { ArrayList() } += expression.arguments.last() ?: return@let
+                }
+                super.visitCall(expression)
+            }
+            // the default setter assigns its parameter
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) { if (declaration.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) super.visitSimpleFunction(declaration) }
+            override fun visitSetField(expression: IrSetField) {
+                expression.symbol.owner.correspondingPropertySymbol?.owner?.takeIf(::topLevel)?.let { assigned.getOrPut(it) { ArrayList() } += expression.value }
+                super.visitSetField(expression)
+            }
+        })
+        if (!widened) return
+        // a variable gets a new type once, so this ends
+        do {
+            changed = false
+            for (f in files) f.transformChildrenVoid(this)
+        } while (changed)
+    }
+
+    override fun visitVariable(declaration: IrVariable): IrStatement {
+        super.visitVariable(declaration)
+        val init = declaration.initializer
+        if (declaration.origin == IrDeclarationOrigin.FOR_LOOP_ITERATOR) {
+            val element = (init as? IrCall)?.dispatchReceiver?.type?.let(::elementOf)
+            if (element != null && argument(declaration.type, 0)?.let { argumentsDiffer(it, element) } == true) {
+                retypeIterator(declaration, init, element)
+                retyped += declaration.symbol
+            }
+            return declaration
+        }
+        if (declaration.symbol in retyped) return declaration
+        declaration.type = (if (inlined) listOfArray(declaration) else null) ?: heldType(declaration.type, values[declaration.symbol].orEmpty()) ?: heldTogether(declaration) ?: return declaration
+        retyped += declaration.symbol
+        changed = true
+        return declaration
+    }
+
+    /** The type of the call `a.asList()` with the elements that the array has ([narrowed]), with which a body of the stdlib begins (`a.map { }` is `asList().map { }`), for its variable [v]. */
+    private fun listOfArray(v: IrVariable): IrType? {
+        val init = v.initializer as? IrCall ?: return null
+        if (v.isVar || init.symbol.owner.name.asString() != "asList" || !calls.isLibrary(init.symbol.owner)) return null
+        val (wide, element) = (IterableSources.elementType(v.type) ?: return null) to (IterableSources.elementType(init.type) ?: return null)
+        return init.type.takeIf { argumentsDiffer(wide, element) }
+    }
+
+    /** The element type of an array or a list. */
+    private fun elementOf(t: IrType): IrType? = arrayElement(t) ?: if (t.fq() == "kotlin.collections.List") IterableSources.elementType(t) else null
+
+    private fun topLevel(p: IrProperty): Boolean = p.parent is IrFile && !p.isLateinit && !p.isDelegated && !p.isConst && p.backingField?.let { arrayElement(it.type) } != null &&
+        listOf(p.getter, p.setter).all { it == null || it.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR } && (!library || DescriptorVisibilities.isPrivate(p.visibility))
+
+    override fun visitProperty(declaration: IrProperty): IrStatement {
+        super.visitProperty(declaration)
+        val field = declaration.backingField
+        val value = field?.initializer?.expression
+        if (value == null || !topLevel(declaration)) return declaration
+        val type = heldType(field.type, listOf(value) + assigned[declaration].orEmpty()) ?: return declaration
+        field.type = type
+        declaration.getter?.returnType = type
+        declaration.setter?.parameters?.last()?.type = type
+        changed = true
+        return declaration
+    }
+
+    /** The type of the array that a variable of the type [declared] is another name of, when its [values] are all arrays of that one Go type or are made as one; null when it keeps its type. */
+    private fun heldType(declared: IrType, values: List<IrExpression>): IrType? {
+        if (arrayElement(declared) == null) return null
+        val leaves = values.flatMap(::leaves).filter { !it.type.isNothing() && !(it is IrConst && it.value == null) }
+        val held = leaves.firstOrNull { !calls.makes(it, declared) }?.type?.makeNotNull() ?: return null
+        if (arrayElement(held) == null || sameInGo(held, declared) || leaves.any { e -> !(sameInGo(e.type, held) || calls.makes(e, held)) }) return null
+        val type = if (declared.isMarkedNullable()) held.makeNullable() else held
+        values.forEach { retype(it, type) }
+        return type
+    }
+
+    /** [heldType] of all the locals that [v] gets its value from or gives it to (`t = a; a = b; b = t`), when all their arrays are of one Go type or are made as one; else null. */
+    private fun heldTogether(v: IrVariable): IrType? {
+        val group = linkedSetOf<IrValueSymbol>(v.symbol)
+        val todo = ArrayDeque<IrValueSymbol>(group)
+        val made = ArrayList<Pair<IrExpression, IrType>>() // an array and the type of the variable
+        while (todo.isNotEmpty()) {
+            val s = todo.removeFirst()
+            val near = ArrayList<IrValueSymbol>(readers[s].orEmpty())
+            for (l in values[s].orEmpty().flatMap(::leaves)) if (l is IrGetValue && l.symbol in values) near += l.symbol else made += l to s.owner.type
+            for (n in near) if (group.add(n)) todo += n
+        }
+        if (group.size == 1) return null
+        made.removeAll { (e, _) -> e.type.isNothing() || e is IrConst && e.value == null }
+        val held = made.firstOrNull { (e, declared) -> !calls.makes(e, declared) }?.first?.type?.makeNotNull() ?: return null
+        if (arrayElement(held) == null || sameInGo(held, v.type) || made.any { (e, _) -> !(sameInGo(e.type, held) || calls.makes(e, held)) }) return null
+        val type = if (v.type.isMarkedNullable()) held.makeNullable() else held
+        values[v.symbol].orEmpty().forEach { retype(it, type) }
+        return type
+    }
+
+    private fun sameInGo(a: IrType, b: IrType): Boolean = !argumentsDiffer(arrayElement(a) ?: return false, arrayElement(b) ?: return false)
+
+    /** The expressions that can be the value of [e]. */
+    private fun leaves(e: IrExpression): List<IrExpression> = when (e) {
+        is IrWhen -> e.branches.flatMap { leaves(it.result) }
+        is IrTry -> leaves(e.tryResult) + e.catches.flatMap { leaves(it.result) }
+        is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::leaves) ?: listOf(e)
+        // the smart cast after an assignment: the array is what the variable holds
+        is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.IMPLICIT_CAST && arrayElement(e.argument.type) != null) leaves(e.argument) else listOf(e)
+        else -> listOf(e)
+    }
+
+    /** Gives the branches and blocks around the [leaves] of [e] the type of the variable. */
+    private fun retype(e: IrExpression, type: IrType) {
+        if (e.type.isNothing()) return
+        when (e) {
+            is IrWhen -> e.branches.forEach { retype(it.result, type) }
+            is IrTry -> { retype(e.tryResult, type); e.catches.forEach { retype(it.result, type) } }
+            is IrContainerExpression -> retype(e.statements.lastOrNull() as? IrExpression ?: return, type)
+            else -> return
+        }
+        e.type = if (e.type.isMarkedNullable()) type else type.makeNotNull()
+    }
+
+    override fun visitGetValue(expression: IrGetValue): IrExpression {
+        if (expression.symbol in retyped) expression.type = expression.symbol.owner.type
+        return expression
+    }
+
+    override fun visitGetField(expression: IrGetField): IrExpression {
+        super.visitGetField(expression)
+        if (expression.symbol.owner.correspondingPropertySymbol?.owner?.let(::topLevel) == true) expression.type = expression.symbol.owner.type
+        return expression
+    }
+
+    /** `if (a != null)` reads a nullable `a` as an `Array<out Shape>`. */
+    override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
+        super.visitTypeOperator(expression)
+        val from = expression.argument.type
+        if (expression.operator != IrTypeOperator.IMPLICIT_CAST || arrayElement(from) == null || arrayElement(expression.typeOperand) == null) return expression
+        // a cast that narrows the elements is one after an assignment
+        if (!differ(from, expression.typeOperand) || !calls.isSubtype(from.makeNotNull(), expression.typeOperand.makeNotNull())) return expression
+        expression.typeOperand = if (expression.typeOperand.isMarkedNullable()) from else from.makeNotNull()
+        expression.type = expression.typeOperand
+        return expression
+    }
+
+    override fun visitCall(expression: IrCall): IrExpression {
+        super.visitCall(expression)
+        val f = expression.symbol.owner
+        if (f.correspondingPropertySymbol?.owner?.let { it.getter === f && topLevel(it) } == true) return expression.also { it.type = f.returnType }
+        val receiver = expression.dispatchReceiver
+        when {
+            receiver == null -> {}
+            expression.origin == IrStatementOrigin.FOR_LOOP_NEXT -> if ((receiver as? IrGetValue)?.symbol in retyped) argument(receiver.type, 0)?.let { expression.type = it }
+            f.name.asString() == "get" -> elementOf(receiver.type)?.let { if (argumentsDiffer(expression.type, it)) expression.type = it }
+            // an iterator of a program: one of the elements of the array, converted to those of the call
+            f.name.asString() == "iterator" && expression.origin != IrStatementOrigin.FOR_LOOP_ITERATOR -> {
+                val element = arrayElement(receiver.type)?.takeIf { argumentsDiffer(argument(expression.type, 0) ?: return expression, it) } ?: return expression
+                val wide = expression.type
+                expression.type = wide.classOrNull!!.typeWith(element)
+                return converted(expression, wide)
+            }
+        }
+        return narrowed(expression, f)
+    }
+
+    /**
+     * `count(a)` of a `fun <T> count(xs: Array<out T>)`: Kotlin infers `T = Shape` from the type `Array<out Shape>` of the variable, Go `*Sq` from the slice. The call gets the type arguments of the
+     * array where all its arguments fit. An inline function takes any array: its parameter becomes the argument. A sequence of the array is one of its elements, converted lazily to those of [call].
+     */
+    private fun narrowed(call: IrCall, f: IrSimpleFunction): IrExpression {
+        if (f.typeParameters.isEmpty() || f.isInline) return call
+        val old = calls.substitution(call) ?: return call
+        val own = f.typeParameters.map { it.symbol }.toSet()
+        val found = LinkedHashMap<IrTypeParameterSymbol, IrType>()
+        for ((i, p) in f.parameters.withIndex()) {
+            val a = call.arguments.getOrNull(i) ?: continue
+            if (p.kind == IrParameterKind.DispatchReceiver || arrayElement(a.type) == null || !otherElements(a.type, p.type.substitute(old))) continue
+            // the array as the supertype of all arrays that a function of the stdlib takes
+            val given = p.type.classOrNull?.takeIf { it.isBound }?.owner?.let { supertypeAs(a.type.makeNotNull(), it) } ?: a.type
+            if (!calls.unify(p.type, given, own, found)) return call
+        }
+        found.entries.removeAll { (p, t) -> !argumentsDiffer(old.getValue(p), t) }
+        if (found.isEmpty() || !calls.admits(call, old, found)) return call
+        val wide = call.type
+        calls.apply(call, found)
+        return if (wide.fq() == "kotlin.sequences.Sequence") converted(call, wide) else call
+    }
+
+    private fun converted(e: IrExpression, to: IrType): IrExpression = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, to, IrTypeOperator.CAST, to, e)
+
+    /** True when the array type [from] has other elements in Go than [to], the type of a parameter: an array, or the supertype of all arrays of the stdlib. */
+    private fun otherElements(from: IrType, to: IrType): Boolean =
+        argumentsDiffer(arrayElement(from) ?: return false, (if (to.fq() == "kotlin.ArraySource") argument(to, 0) else arrayElement(to)) ?: return false)
+}
+
+/** The iterator variable [v] of a `for` over an array, made by the call [source], for the elements of the type [element]. */
+internal fun retypeIterator(v: IrVariable, source: IrCall, element: IrType) {
+    val type = v.type.classOrNull?.typeWith(element) ?: return
+    source.type = type
+    v.type = type
+}

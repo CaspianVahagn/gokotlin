@@ -2,7 +2,7 @@ type_parameter_bounded_container_errors.kt:8:57: error: unsupported: a Map<Strin
 type_parameter_bounded_container_errors.kt:9:67: error: unsupported: a Map<String, S>? as Map<String, T>? (the Go types differ; copy it with `mapValues<String, S, T> { it.value }`)
 type_parameter_bounded_container_errors.kt:10:84: error: unsupported: a LinkedHashMap<String, S> as LinkedHashMap<String, T> (the Go types differ; copy it with `mapValues<String, S, T> { it.value }`)
 type_parameter_bounded_container_errors.kt:11:41: error: unsupported: a Set<S> as Set<T> (the Go types differ; copy it with `map<S, T> { it }.toSet()`)
-type_parameter_bounded_container_errors.kt:12:51: error: unsupported: an Array<S> as Array<T> (the Go types differ; an array is changed through its other names, so none is copied here; a List of its elements is `map<S, T> { it }`)
+type_parameter_bounded_container_errors.kt:12:51: error: unsupported: an Array<S> as Array<out T> (the Go types differ; an array is changed through its other names, so none is copied here; a List of its elements is `map<S, T> { it }`)
 type_parameter_bounded_container_errors.kt:13:65: error: unsupported: a MutableList<S> as MutableList<T> (the Go types differ; copy it with `map<S, T> { it }.toMutableList()`)
 type_parameter_bounded_container_errors.kt:14:57: error: unsupported: a List<List<S>> as List<List<T>> (the Go types differ; copy it with `map<List<S>, List<T>> { it }`)
 type_parameter_bounded_container_errors.kt:15:70: error: unsupported: a List<Map<String, S>> as List<Map<String, T>> (the Go types differ; copy it with `map<Map<String, S>, Map<String, T>> { }`, copying each element)

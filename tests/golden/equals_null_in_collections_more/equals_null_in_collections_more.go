@@ -388,7 +388,7 @@ func main() {
 //line equals_null_in_collections_more.kt:31:5
 	T("wide array", func() any {
 //line equals_null_in_collections_more.kt:31:63
-		return rt.ListContains([]*string{rt.Ptr("a"), nil}, yn)
+		return rt.ListContains([]any{"a", nil}, yn)
 	})
 //line equals_null_in_collections_more.kt:32:5
 	T("wide seq", func() any {

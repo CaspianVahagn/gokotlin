@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -600,7 +601,8 @@ class ForLoopsLowering : GoktLowering {
             val elements = elementTypes(coll, origin)
             val widened = ArrayList<IrStatement>()
             val ranged = loopVars.mapIndexed { i, v ->
-                val type = elements.getOrNull(i)?.takeIf { v.name.asString() != "_" && convertsElement(it, v, userStmts) } ?: return@mapIndexed v
+                val type = elements.getOrNull(i)?.takeIf { v.name.asString() != "_" } ?: return@mapIndexed v
+                if (!convertsElement(type, v, userStmts)) { narrowed(v, type, userStmts); return@mapIndexed v }
                 val element = buildVariable(owner, v.startOffset, v.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), type, isVar = false)
                 v.origin = IrDeclarationOrigin.DEFINED
                 v.initializer = IrGetValueImpl(v.startOffset, v.endOffset, type, element.symbol)
@@ -884,6 +886,20 @@ class ForLoopsLowering : GoktLowering {
             }
             for (s in body) s.accept(visitor, null)
             return needed
+        }
+
+        /**
+         * P-784: the variable [v] of the `range` holds the element as it is: a `*Sq` where Kotlin declares a `Shape?` (`for (q: Shape? in squares)`, `squares.map<Shape?, R> { }`). [v] and its reads in
+         * [body] get the type [element], so that a place that needs a `Shape?` converts it: a nil `*Sq` is the nil interface there, and `--prod` asserts nothing on a value that is no interface.
+         */
+        private fun narrowed(v: IrVariable, element: IrType, body: List<IrStatement>) {
+            val from = v.type.classOrNull ?: return
+            if (!element.isSubtypeOfClass(from) || TypeMapper.withIdentityNames { TypeMapper.map(v.type).let { it == null || it == TypeMapper.map(element) } }) return
+            v.type = element
+            for (s in body) s.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == v.symbol) expression.type = v.type }
+            }, null)
         }
 
         /** P-587: true when [to] has a type parameter where [from] has another one (`S` and `T`, `Pair<String, S>` and `Pair<String, T>` with `S : T`): two Go types. */

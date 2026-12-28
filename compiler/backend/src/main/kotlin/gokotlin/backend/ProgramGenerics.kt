@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.makeNotNull
 
@@ -26,23 +27,29 @@ internal object ProgramGenerics {
     /** The class of the program that [t] instantiates with type arguments that its Go type has (no star projection, no use-site variance), or null. */
     fun instantiated(t: IrType): IrClass? = TypeMapper.userClass(t)?.takeIf { it.typeParameters.isNotEmpty() && !TypeMapper.isErased(t) }
 
-    /** The indexes of the type arguments of [to], an instantiated class of the program, whose Go type is another one in [from], a subtype of it. */
+    /** P-784: the element type of [t], an `Array<E>` (nullable or not, also `Array<out E>`); null for any other type and for `Array<*>`. */
+    fun arrayElement(t: IrType): IrType? = if ((t as? IrSimpleType)?.classFqName?.asString() == "kotlin.Array") argument(t, 0) else null
+
+    /** The class of [t] when each of its instantiations is a Go type of its own and a value is not copied from the one to the other: [instantiated], or `Array` (P-784), a Go slice of its element type. */
+    fun invariantInGo(t: IrType): IrClass? = instantiated(t) ?: if (arrayElement(t) != null) t.classOrNull?.takeIf { it.isBound }?.owner else null
+
+    /** The indexes of the type arguments of [to], an instantiated class of the program or an array, whose Go type is another one in [from], a subtype of it. */
     fun differingArguments(from: IrType, to: IrType): List<Int> {
-        val c = instantiated(to) ?: return emptyList()
+        val c = invariantInGo(to) ?: return emptyList()
         val own = supertypeAs(from.makeNotNull(), c) ?: return emptyList()
         if (TypeMapper.isErased(own)) return emptyList()
         return c.typeParameters.indices.filter { i -> argumentsDiffer(argument(own, i) ?: return@filter false, argument(to, i) ?: return@filter false) }
     }
 
     /**
-     * True when a value of the Kotlin type [from] is used as a [to] and a class of the program in it has another type argument there: `Box<Sq>` as `Box<Shape>`, `List<Box<Sq>>` as
-     * `Iterable<Box<Shape>>`, `Ok<Sq>` as `Res<Shape>`. Not for a [to] that is erased (`Box<*>`, `Any`).
+     * True when a value of the Kotlin type [from] is used as a [to] and a class of the program, or an array, in it has another type argument there: `Box<Sq>` as `Box<Shape>`, `List<Box<Sq>>` as
+     * `Iterable<Box<Shape>>`, `Ok<Sq>` as `Res<Shape>`, `Array<Sq>` as `Array<out Shape>`. Not for a [to] that is erased (`Box<*>`, `Any`).
      */
     fun differ(from: IrType, to: IrType): Boolean {
         if (from == to || TypeMapper.isTypeParam(from) || TypeMapper.isTypeParam(to)) return false
         val target = to as? IrSimpleType ?: return false
         if (target.arguments.isEmpty()) return false
-        if (TypeMapper.userClass(to) != null) return differingArguments(from, to).isNotEmpty()
+        if (TypeMapper.userClass(to) != null || arrayElement(to) != null) return differingArguments(from, to).isNotEmpty()
         val c = target.classOrNull?.takeIf { it.isBound }?.owner ?: return false
         val own = supertypeAs(from.makeNotNull(), c) ?: return false
         return target.arguments.indices.any { i -> differ(argument(own, i) ?: return@any false, argument(to, i) ?: return@any false) }

@@ -12,9 +12,11 @@ import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.supertypeAs
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrLocalDelegatedProperty
@@ -26,6 +28,7 @@ import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -37,6 +40,7 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.impl.IrSimpleTypeImpl
 import org.jetbrains.kotlin.ir.types.impl.makeTypeProjection
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeWith
@@ -49,6 +53,7 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.types.Variance
 
 /**
@@ -63,6 +68,9 @@ import org.jetbrains.kotlin.types.Variance
  *
  * So every value of the static type `Box<Shape>` is a Go `*Box[Shape]`. Kotlin narrows a variable after an assignment (`b = Box(Circle(1))` makes `b` a `Box<Circle>`): that smart cast
  * has the type arguments of the variable, and what is read from it has the smart cast (`(b.v as Circle)`), [SmartCasts].
+ *
+ * P-784: an array is the same: `arrayOf(Sq(2))` where an `Array<out Shape>` is expected is an `arrayOf<Shape>(Sq(2))`, a `[]Shape`; [ArrayVariables], the pass before, gives a local that is another name
+ * of an array with a narrower element type the type of that array.
  *
  * It runs before the inliners, so that their copies have the types.
  */
@@ -100,7 +108,7 @@ class WiderClassArguments : GoktLowering {
     }
 
     /** What the calls of generic declarations say about their type arguments. */
-    private class Calls(private val typeSystem: IrTypeSystemContextImpl) {
+    internal class Calls(private val typeSystem: IrTypeSystemContextImpl) {
         /** The type parameters that [call] has arguments for, in the order of its `typeArguments`. */
         fun parameters(call: IrFunctionAccessExpression): List<IrTypeParameter> {
             val f = call.symbol.owner
@@ -194,7 +202,45 @@ class WiderClassArguments : GoktLowering {
         /** True when [e] is a value that is made where it stands, as a [wide]. */
         private fun made(e: IrExpression, wide: IrType): Boolean = !differ(e.type, wide) || plan(e, wide) != null
 
-        private fun isLibrary(f: IrFunction): Boolean {
+        /**
+         * P-784: true when [e] gives a [wide] once each place in it has its type: a call that [plan] makes so with arguments that do as well, each branch, the result of a lambda. False for a value
+         * that exists with other type arguments (a variable, a property, the result of a function that says its type).
+         */
+        fun makes(e: IrExpression, wide: IrType): Boolean = when (e) {
+            is IrWhen -> e.branches.all { makes(it.result, wide) }
+            is IrTry -> makes(e.tryResult, wide) && e.catches.all { makes(it.result, wide) }
+            is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let { makes(it, wide) } ?: !differ(e.type, wide)
+            is IrFunctionExpression -> !differ(e.type, wide) && results(e.function).all { makes(it, e.function.returnType) } || FuncTypes.isFunctionType(wide) && result(wide).let { r -> r != null && results(e.function).all { makes(it, r) } }
+            else -> e.type.isNothing() || !differ(e.type, wide) || plan(e, wide)?.let { new ->
+                val all = substitution(e as IrFunctionAccessExpression).orEmpty() + new
+                e.symbol.owner.parameters.withIndex().all { (i, p) ->
+                    val a = e.arguments.getOrNull(i)
+                    when {
+                        a == null || p.kind == IrParameterKind.DispatchReceiver -> true
+                        // the spread of an array is a copy
+                        a is IrVararg -> p.varargElementType?.substitute(all).let { t -> t == null || a.elements.all { v -> v !is IrExpression || makes(v, t) } }
+                        else -> makes(a, p.type.substitute(all))
+                    }
+                }
+            } == true
+        }
+
+        private fun result(function: IrType): IrType? = (function as? IrSimpleType)?.arguments?.let { argument(function, it.lastIndex) }
+
+        /** The values that the function [f] of a lambda returns. */
+        private fun results(f: IrFunction): List<IrExpression> = ArrayList<IrExpression>().also { out ->
+            f.body?.acceptChildrenVoid(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+                override fun visitReturn(expression: IrReturn) {
+                    if (expression.returnTargetSymbol == f.symbol) out += expression.value
+                    super.visitReturn(expression)
+                }
+            })
+        }
+
+        fun isSubtype(a: IrType, b: IrType): Boolean = a.isSubtypeOf(b, typeSystem)
+
+        fun isLibrary(f: IrFunction): Boolean {
             var d: Any? = f
             while (d is org.jetbrains.kotlin.ir.declarations.IrDeclaration) d = d.parent
             return d !is IrFile || !UserCode.isUser(d)
@@ -318,7 +364,7 @@ class WiderClassArguments : GoktLowering {
                 val a = expression.arguments.getOrNull(i) ?: return@forEachIndexed
                 if (map == null && p.type.let { it.classifierOrNull is IrTypeParameterSymbol || (it as? IrSimpleType)?.arguments?.isNotEmpty() == true }) return@forEachIndexed
                 val type = if (map == null) p.type else p.type.substitute(map)
-                if (a is IrVararg) a.elements.forEach { e -> if (e is IrExpression) expect(e, a.varargElementType) else if (e is IrSpreadElement) expect(e.expression, type) } else expect(a, type)
+                if (a is IrVararg) a.elements.forEach { e -> if (e is IrExpression) expect(e, a.varargElementType) else if (e is IrSpreadElement) spread(e.expression, type) } else expect(a, type)
             }
             super.visitFunctionAccess(expression)
         }
@@ -343,6 +389,11 @@ class WiderClassArguments : GoktLowering {
                 if (differ(old[p] ?: continue, held)) new[p] = held
             }
             if (new.isNotEmpty() && calls.admits(call, old, new)) calls.apply(call, new)
+        }
+
+        /** The spread `*arr` of an array into a `vararg` copies it (IrToGo converts the elements): only a class of the program in its elements has to be made at the type of the place. */
+        private fun spread(e: IrExpression, type: IrType) {
+            if (differ(argument(e.type, 0) ?: return, argument(type, 0) ?: return)) expect(e, type)
         }
 
         /** [e] goes where a value of [type] is expected. */
@@ -408,9 +459,9 @@ class WiderClassArguments : GoktLowering {
             super.visitTypeOperator(expression)
             if (expression.operator != IrTypeOperator.IMPLICIT_CAST) return expression
             val from = expression.argument.type
-            val declared = ProgramGenerics.instantiated(from) ?: return expression
+            val declared = ProgramGenerics.invariantInGo(from) ?: return expression
             val narrow = expression.typeOperand
-            val c = ProgramGenerics.instantiated(narrow) ?: return expression
+            val c = ProgramGenerics.invariantInGo(narrow) ?: return expression
             val differing = ProgramGenerics.differingArguments(narrow, from).ifEmpty { return expression }
             // the type parameters of the narrower class that are the arguments of the declared one
             val own = supertypeAs(c.defaultType, declared) ?: return expression
@@ -425,6 +476,45 @@ class WiderClassArguments : GoktLowering {
             val result = if (c === declared && from.isMarkedNullable() == type.isMarkedNullable()) expression.argument else expression
             changed[result] = narrow
             return result
+        }
+
+        /**
+         * P-784: `for (x in a)` of an `Array<out Shape>` that Kotlin reads as the `Array<Sq>` it was given last: the loop walks the array as it is declared, and each element has the smart cast.
+         */
+        override fun visitBlock(expression: IrBlock): IrExpression {
+            val iterator = expression.statements.firstOrNull() as? IrVariable
+            val source = iterator?.initializer as? IrCall
+            val cast = source?.dispatchReceiver as? IrTypeOperatorCall
+            if (expression.origin == IrStatementOrigin.FOR_LOOP && cast?.operator == IrTypeOperator.IMPLICIT_CAST) {
+                val wide = ProgramGenerics.arrayElement(cast.argument.type)
+                val narrow = ProgramGenerics.arrayElement(cast.typeOperand)
+                if (wide != null && narrow != null && ProgramGenerics.argumentsDiffer(wide, narrow) && !cast.argument.type.isMarkedNullable()) {
+                    source.dispatchReceiver = cast.argument
+                    retypeIterator(iterator, source, wide)
+                    expression.transformChildrenVoid(object : IrElementTransformerVoid() {
+                        override fun visitGetValue(expression: IrGetValue): IrExpression = expression.also { if (it.symbol == iterator.symbol) it.type = iterator.type }
+                        override fun visitCall(expression: IrCall): IrExpression {
+                            super.visitCall(expression)
+                            if (expression.origin != IrStatementOrigin.FOR_LOOP_NEXT || (expression.dispatchReceiver as? IrGetValue)?.symbol != iterator.symbol) return expression
+                            expression.type = wide
+                            return expression
+                        }
+                        // the variable of the loop is the element of the array, the one of the program its smart cast; ForLoopsLowering makes a temporary of the name `destruct`
+                        override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+                            super.visitContainerExpression(expression)
+                            val at = expression.statements.indexOfFirst { s -> ((s as? IrVariable)?.initializer as? IrCall)?.let { it.origin == IrStatementOrigin.FOR_LOOP_NEXT && (it.dispatchReceiver as? IrGetValue)?.symbol == iterator.symbol } == true }
+                            if (at < 0) return expression
+                            val v = expression.statements[at] as IrVariable
+                            val element = buildVariable(v.parent, v.startOffset, v.endOffset, IrDeclarationOrigin.FOR_LOOP_VARIABLE, Name.identifier("destruct"), wide).also { it.initializer = v.initializer }
+                            v.origin = IrDeclarationOrigin.DEFINED
+                            v.initializer = cast(IrGetValueImpl(v.startOffset, v.endOffset, wide, element.symbol), narrow)
+                            expression.statements.add(at, element)
+                            return expression
+                        }
+                    })
+                }
+            }
+            return super.visitBlock(expression)
         }
 
         /**
@@ -464,7 +554,7 @@ class WiderClassArguments : GoktLowering {
             if (!calls.fits(expression)) return kept(expression)
             if (f is IrConstructor) return expression
             val type = f.returnType.substitute(calls.substitution(expression) ?: return expression)
-            if (ProgramGenerics.argumentsDiffer(type, narrow) && ProgramGenerics.instantiated(type) == null && (f.returnType.classifierOrNull !is IrTypeParameterSymbol || differ(narrow, type))) {
+            if (ProgramGenerics.argumentsDiffer(type, narrow) && ProgramGenerics.invariantInGo(type) == null && (f.returnType.classifierOrNull !is IrTypeParameterSymbol || differ(narrow, type))) {
                 if (found.isNotEmpty()) calls.apply(expression, old.filterKeys { it in found })
                 val alone = expression.arguments.withIndex().all { (i, a) -> a !in changed || f.parameters[i].kind == IrParameterKind.DispatchReceiver }
                 kept(expression)
@@ -479,7 +569,7 @@ class WiderClassArguments : GoktLowering {
         private fun typed(call: IrFunctionAccessExpression, type: IrType, narrow: IrType): IrExpression {
             if (!ProgramGenerics.argumentsDiffer(type, narrow)) return call
             call.type = type
-            return if (ProgramGenerics.instantiated(type) != null) call.also { changed[it] = narrow } else cast(call, narrow)
+            return if (ProgramGenerics.invariantInGo(type) != null) call.also { changed[it] = narrow } else cast(call, narrow)
         }
 
         /** [call] with the smart casts of its arguments as Kotlin has them. */

@@ -167,7 +167,7 @@ func Names(shapes ...Shape) string {
 
 //line readable_foreach_vararg.kt:35:1
 func Circles() string {
-	cs := []*Circle{NewCircle("c1"), NewCircle("c2")}
+	cs := []Shape{NewCircle("c1"), NewCircle("c2")}
 	all := ""
 	for _, it := range cs {
 //line readable_foreach_vararg.kt:38:18

@@ -31,5 +31,13 @@ The same for `this is Err` in a `sealed class Res<out T> { abstract fun get(): T
 - Way out that was run (golden covariant_class_way_out): a type parameter, `class None<T> : Opt<T>`, `class CountCell<T>(val n: Int, v: T) : Cell<T>(v)`.
 
 ## Acceptance criteria
-- [ ] The functions of the evidence compile and answer as JVM Kotlin does for a `Cell<Any>(1)`, or are a diagnostic with a way out that was run; goldens hold them
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] The functions of the evidence compile and answer as JVM Kotlin does for a `Cell<Any>(1)`, or are a diagnostic with a way out that was run; goldens hold them
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-28
+- Summary: the narrowing forms assert through `any(c)` where Go refuses the assertion on the interface (`IrToGo.fixesArgument`, `assertable`), the way P-386 does for tests that `go vet` rejects: `any(c).(*IntCell)`, `switch t := any(c).(type)`. The answer is that of the JVM; nothing is refused, no scan before the declarations, the Go of other tests is unchanged.
+- Deviations: none; ADR-0003 addendum (2026-12-28).
+- Findings: P-786 (`class AnyCell(k: String) : Cell<Any>(k)`: the super constructor call has no type argument).
+- Goldens: test_for_fixed_argument, test_for_fixed_argument_forms.
+- Verification: as in P-784.

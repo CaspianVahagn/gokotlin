@@ -225,7 +225,7 @@ func main() {
 	fmt.Println(Names(AppliedSubtype([]*Circle{NewCircle(2), NewCircle(3)})))
 	fmt.Println(Names(Widened(NewCircle(4))))
 	shapes := []Shape{NewShape("first")}
-	_t1 := []*Circle{NewCircle(5)}
+	_t1 := []Shape{NewCircle(5)}
 //line addall_array_builder_inference.kt:61:5
 	for _, x := range _t1 {
 //line addall_array_builder_inference.kt:61:5

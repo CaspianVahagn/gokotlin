@@ -2798,7 +2798,7 @@ class IrToGo(
             val target = TypeMapper.userClass(c.typeOperand.makeNotNull()) ?: return false
             if (TypeMapper.isGoAny(operand) && TypeMapper.isAny(operand.makeNotNull())) return true
             val from = TypeMapper.userClass(operand.makeNotNull()) ?: return false
-            return TypeMapper.isInterface(operand) && isSubclass(target, from)
+            return TypeMapper.isInterface(operand) && isSubclass(target, from) && !fixesArgument(operand, c.typeOperand)
         }
 
         /**
@@ -3473,12 +3473,26 @@ class IrToGo(
          * P-377: [e] is a [InterfaceSites.candidate] whose assertion `x.(I)` Go accepts; P-384: between interfaces that are not subtype and supertype only when their Go
          * method sets have no method of the same name with another signature ([InterfaceSites.goAssertable], `go vet`'s impossible type assertion).
          */
-        private fun siteCandidate(e: IrTypeOperatorCall): Boolean = InterfaceSites.candidate(e) && InterfaceSites.goAssertable(e, methodSets)
+        private fun siteCandidate(e: IrTypeOperatorCall): Boolean = InterfaceSites.candidate(e) && InterfaceSites.goAssertable(e, methodSets) && !fixesArgument(e.argument.type, e.typeOperand)
 
         /** P-781: what Go takes of the variance of a class of the program. */
         private val widened by lazy { WidenedClasses(testedClasses, names::method, names::typeParam, classes::inlineOnly) { it in classes.baseReadClasses } }
 
         private val methodSets by lazy { GoMethodSets(names::hasType, names::method, names::marker) { f -> signature(f) } }
+
+        /**
+         * P-785: true when the class [target] has another type argument than the generic class or interface of the program [operand], whose Go interface names it in a method: an `IntCell : Cell<Int>`
+         * of a `Cell<Any>`, a `*IntCell` that is no `Cell[any]` for Go. No such object is behind the value ([classWidens] refuses it), so a test is false and a cast fails, as it does on `any(x)`:
+         * Go does not compile the assertion on the value itself.
+         */
+        private fun fixesArgument(operand: IrType, target: IrType): Boolean {
+            if (!TypeMapper.isInterface(operand)) return false
+            val c = ProgramGenerics.instantiated(operand) ?: return false
+            return ProgramGenerics.differingArguments(target, operand).any { widened.inSignatures(c, it) }
+        }
+
+        /** True when Go, and `go vet`, take the assertion of a value of the type [operand] to a [target]. */
+        private fun assertable(operand: IrType, target: IrType): Boolean = InterfaceSites.assertable(operand, target, methodSets) && !fixesArgument(operand, target)
 
         /**
          * P-386 (Q886): [g], the Go of [arg], as the operand of the assertion to [target] of a narrowing form (the narrowing `if`, the smart cast): `any(g)` when
@@ -3487,7 +3501,7 @@ class IrToGo(
          * An operand that is already `rt.Unview` of it is an `any`.
          */
         private fun vetOperand(arg: IrExpression, target: IrType, g: GoExpr): GoExpr =
-            if (unviews(arg, target)) g else if (InterfaceSites.assertable(arg.type, target, methodSets)) assertOperand(arg, g) else Conversion(GoType.Any(), g, g.pos)
+            if (unviews(arg, target)) g else if (assertable(arg.type, target)) assertOperand(arg, g) else Conversion(GoType.Any(), g, g.pos)
 
         /**
          * P-377: the Go of the test [c] ([siteTest]) as the statement of an `if` and the condition it gives: `_, _t1 := x.(I)` and `_t1` (`!_t1` for `!is`). The
@@ -3855,7 +3869,7 @@ class IrToGo(
             val sa = subjectArg ?: return null
             // P-386 (Q886): a case that `go vet` rejects on the subject's interface (`case Counted:` of a `Sized`, whose Go `Size` methods differ) switches on `any(s)`;
             // the binding is then a temporary (named like the subject it would be an `any` in the branches that read the subject as it is)
-            val vetAny = !unviewed && !unbytes && targets.any { !InterfaceSites.assertable(sa.type, it, methodSets) }
+            val vetAny = !unviewed && !unbytes && targets.any { !assertable(sa.type, it) }
             val x = subject?.let { g -> switchOperand(sa, anyOf(sa, g, typeParamCase)) }
                 ?.let { g -> if (unviewed) unviewCall(g) else if (unbytes) unbytesCall(g) else if (vetAny) Conversion(GoType.Any(), g, g.pos) else g } ?: return null
             // P-351 (Q820): the branches that assign the subject variable (also inside a lambda or local function of the branch)
@@ -4026,6 +4040,8 @@ class IrToGo(
             // P-781: the smart cast after an assignment to other type arguments, where WiderClassArguments did not find the use of the declared ones; and a cast that the inliner leaves to a wider type
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && castsArgumentDown(arg.type, e.typeOperand)) { unsupported(e, WiderClassArguments.smartCastProblem(arg.type, e.typeOperand)); return null }
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && classWidens(arg.type, e.typeOperand)) { classProblem(e, arg.type, e.typeOperand); return null }
+            // P-784: the smart cast of an array variable to other elements after an assignment: what is read has the cast where WiderClassArguments could move it there
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && arrayWidens(arg.type, e.typeOperand)) { arrayProblem(e, arg.type, e.typeOperand); return null }
             // P-680 (Q1241): `x?.isEmpty()` of an `Array<T>?` casts to `Array<*>` what Kotlin knows is not null: the slice itself, as a nil one is null (P-166)
             // (P-672: and of a receiver that is not nullable, `a.isNullOrEmpty()`)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.map(arg.type.makeNotNull()) is GoType.Slice && arg.type.classFqName == e.typeOperand.classFqName &&
@@ -6655,6 +6671,40 @@ class IrToGo(
             unsupported(at, "${if (value != null) "an object : ${typeText(value)}" else article(typeText(from))} as ${typeText(to)} ($why; ${classWayOut(at, from, to)})")
         }
 
+        /**
+         * P-784: true when the array [from] goes where an `Array<out B>` of another Go element type is expected: `[]*Sq` is no `[]Shape`, and Kotlin sees a later write to the array through both
+         * names. An array that is made at the place has the elements of [to] already (`WiderClassArguments`).
+         */
+        private fun arrayWidens(from: IrType, to: IrType): Boolean {
+            val a = ProgramGenerics.arrayElement(from) ?: return false
+            val b = ProgramGenerics.arrayElement(to) ?: return false
+            return typeParamsInScope(to) && ProgramGenerics.argumentsDiffer(a, b)
+        }
+
+        /** P-784: the diagnostic of [arrayWidens], with what the program can write instead. */
+        private fun arrayProblem(at: IrElement, from: IrType, to: IrType) {
+            if (!isUpcast(from.makeNotNull(), to.makeNotNull()) && isUpcast(to.makeNotNull(), from.makeNotNull())) return unsupported(at, WiderClassArguments.smartCastProblem(from, to))
+            val function = at is IrExpression && FuncTypes.isFunctionType(at.type)
+            val b = ProgramGenerics.arrayElement(to)!!
+            val made = "make it an `Array<${typeText(b)}>` where it is made"
+            val contravariant = ((to as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.variance == Variance.IN_VARIANCE
+            val name = readName(at, from) ?: "x"
+            val way = when {
+                contravariant -> "declare the place as an `${typeText(from.makeNotNull())}`"
+                else -> partsMadeWider(ProgramGenerics.arrayElement(from)!!, b) ?: "$made, or ${if (function) "convert it in a lambda with" else "give a copy,"} `${valueCopyText(from, to, name)}`"
+            }
+            unsupported(at, "${article(typeText(from))} as ${typeText(to)}${if (function) " in a function type" else ""} (the Go types differ, and a copy would not see a later write to the array; $way)")
+        }
+
+        /** The name of the variable of the program that [at], a value of the type [from], reads; null for any other expression and for a function type. */
+        private fun readName(at: IrElement, from: IrType): String? {
+            // a name of the program: not one of an inlined function, whose read has the place of the call
+            val value = (at as? IrExpression)?.takeIf { !FuncTypes.isFunctionType(it.type) }?.let(::uncast).let { if (it is IrTypeOperatorCall) uncast(it.argument) else it } as? IrGetValue
+            return value?.symbol?.owner?.takeIf { v ->
+                v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.name.isSpecial && v.type.classifierOrNull == from.classifierOrNull && value.endOffset - value.startOffset == v.name.asString().length
+            }?.name?.asString()
+        }
+
         private fun classWayOut(at: IrElement, from: IrType, to: IrType): String {
             val target = typeText(to.makeNotNull())
             val own = TypeMapper.userClass(from) ?: return "make it ${article(target, "`")}"
@@ -6666,12 +6716,7 @@ class IrToGo(
             }
             val declare = "make it ${article(typeText(wide), "`")} where it is made"
             val function = at is IrExpression && FuncTypes.isFunctionType(at.type)
-            // a name of the program: not one of an inlined function, whose read has the place of the call
-            val value = (at as? IrExpression)?.takeIf { !function }?.let(::uncast).let { if (it is IrTypeOperatorCall) uncast(it.argument) else it } as? IrGetValue
-            val read = value?.symbol?.owner?.takeIf { v ->
-                v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.name.isSpecial && v.type.classifierOrNull == from.classifierOrNull && value.endOffset - value.startOffset == v.name.asString().length
-            }?.name?.asString()
-            val copy = remade(from, to, read ?: "x") ?: return declare
+            val copy = remade(from, to, readName(at, from) ?: "x") ?: return declare
             return if (function) "$declare, or convert it in a lambda with `$copy`" else "$declare, or make a new one of its parts, `$copy`"
         }
 
@@ -6895,6 +6940,8 @@ class IrToGo(
                     TypeMapper.isSliceViewOrNullable(e.type) || TypeMapper.isMutableListOrNullable(e.type)))) { boundedProblem(e, e.type, expected); null }
             // P-781: a `Box<Sq>` that exists where a `Box<Shape>` is expected (before the nil interface of a pointer below)
             else if (expected != null && classWidens(e.type, expected)) { classProblem(e, e.type, expected); null }
+            // P-784: an `Array<Sq>` that exists where an `Array<out Shape>` is expected
+            else if (expected != null && arrayWidens(e.type, expected)) { arrayProblem(e, e.type, expected); null }
             // P-226 (Q575): a box (`l: Label?` of a value class that implements `Named`) where Go has an interface of the program: `rt.BoxValue[Named](l)`, the value
             // `Label` or the nil interface (before the nil interface of a pointer below, which would store the box `*Label`)
             else if (expected != null && boxToIface(e.type, expected)) goType(e, expected)?.let { t -> expr(e)?.let { boxValueOf(it, t, pos(e)) } }
@@ -7133,6 +7180,7 @@ class IrToGo(
                 mapOfLists(from, to) -> { mapOfListsProblem(at, from, to); g } // P-764
                 boundedContainer(from, to) -> { boundedProblem(at, from, to); g } // P-620
                 classWidens(from, to) -> { classProblem(at, from, to); g } // P-781
+                arrayWidens(from, to) -> { arrayProblem(at, from, to); g } // P-784
                 boxToIface(from, to) -> TypeMapper.map(to)?.let { boxValueOf(g, it, p) } ?: g // P-226: the value of the box, not the box
                 (TypeMapper.isInterface(to) && !isCollection(from) || TypeMapper.isGoAny(to)) && from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer ->
                     Call(rtq("IfaceOrNil"), listOf(g), targs = listOfNotNull(TypeMapper.map(to)), pos = p)
@@ -7784,7 +7832,7 @@ class IrToGo(
          * [typeParamWidens] does not admit (P-208).
          */
         private fun elementWidenProblem(a: IrType, b: IrType): Boolean =
-            TypeMapper.isBoxed(a) && !entryWidens(a, b) || TypeMapper.isTuple(a) || entryWidens(a, b) && entryWidenProblem(a, b) || resultWidens(a, b) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) || classWidens(a, b) ||
+            TypeMapper.isBoxed(a) && !entryWidens(a, b) || TypeMapper.isTuple(a) || entryWidens(a, b) && entryWidenProblem(a, b) || resultWidens(a, b) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) || classWidens(a, b) || arrayWidens(a, b) ||
                 TypeMapper.isMutableListOrNullable(a) && sameTypeParams(a, b) && TypeMapper.map(a) != TypeMapper.map(b) || // P-764, as [collectionHole] without type parameters
                 (mentionsTypeParam(a) && !mentionsTypeParam(b) && TypeMapper.map(a) != TypeMapper.map(b) && !typeParamWidens(a, b))
 
@@ -7837,6 +7885,7 @@ class IrToGo(
                     "$x.mapValues<${typeText(k)}, ${typeText(v)}, ${typeText(w)}> { ${valueCopyText(v, w, "it.value")} }"
                 }
                 (TypeMapper.isMutableList(a) || TypeMapper.isSliceViewOrNullable(a)) && TypeMapper.isSliceViewOrNullable(b) -> elements() ?: name
+                arrayWidens(a, b) -> elements()?.let { "$it${if (from.isMarkedNullable()) "?" else ""}.toTypedArray()" } ?: name // P-784
                 else -> name
             }
         }
@@ -7850,7 +7899,7 @@ class IrToGo(
             partsMadeWider(from, to)?.let { return it } // P-781
             copyText(from, to, if (from.isMarkedNullable()) "m?" else "m")?.let { return "copy it with `$it`" }
             val (k, a, b) = listOf(typeArgOf(from, 0), typeArgOf(from, 1), typeArgOf(to, 1)).map { it ?: return "build a map of the expected type" }
-            return "copy it with `mapValues<${typeText(k)}, ${typeText(a)}, ${typeText(b)}> { ${if (classWidens(a, b)) valueCopyText(a, b, "it.value") else "it.value"} }`"
+            return "copy it with `mapValues<${typeText(k)}, ${typeText(a)}, ${typeText(b)}> { ${if (classWidens(a, b) || arrayWidens(a, b)) valueCopyText(a, b, "it.value") else "it.value"} }`"
         }
 
         /** What a program writes to copy the map or list [name] of the type [from] as a [to], down to the lists in it: `m.mapValues { it.value.toList() }`; null where that needs more than copies. */
@@ -7909,7 +7958,7 @@ class IrToGo(
                 val f = fs[i]
                 val t = ts[i]
                 if (!TypeMapper.isTuple(f) && boundedContainer(f, t)) return "the ${typeText(f)} inside the tuple has another Go type than ${typeText(t)} (`S : T`)" // P-620
-                if (classWidens(f, t)) return "the ${typeText(f)} inside the tuple has another Go type than ${typeText(t)}" // P-781
+                if (classWidens(f, t) || arrayWidens(f, t)) return "the ${typeText(f)} inside the tuple has another Go type than ${typeText(t)}" // P-781
                 if (listWidens(f, t) || mapWidens(f, t)) return "the ${typeText(f)} inside the tuple has another Go type than ${typeText(t)}"
                 if (TypeMapper.isTuple(f) && TypeMapper.isTuple(t)) tuplePartProblem(f, t)?.let { return it }
                 // P-210: an `Iterable<Sq>` component as an `Iterable<Shape>` is the view of [widenPart] (its elements are checked there)
