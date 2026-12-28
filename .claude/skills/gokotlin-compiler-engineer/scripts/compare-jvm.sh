@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: compare-jvm.sh <Main.kt> [tree]
 # Compares JVM Kotlin with the compiler of a gokotlin tree (default: the tree of this script), normal and --prod. Needs an up-to-date `:cli:installDist` there.
-# Work directory: ${GOKT_COMPARE:-/var/tmp/gokt-compare}/<directory and name of the file>. Exit code 0: both builds print what the JVM prints.
+# Work directory: ${GOKT_COMPARE:-/mnt/volume1/agent-scratchpad/gokt-compare}/<directory and name of the file>. Exit code 0: both builds print what the JVM prints.
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 [ $# -ge 1 ] && [ -f "$1" ] || { sed -n 2,4p "$0"; exit 2; }
@@ -10,7 +10,7 @@ src=$(realpath "$1"); tree=$(realpath "${2:-$here/../../../..}")
 gokt=$tree/cli/build/install/gokt/bin/gokt-jvm
 [ -x "$gokt" ] || { echo "no compiler in $tree: run ./gradlew :cli:installDist there"; exit 2; }
 JAVA_HOME=$(cd "$tree" && mise where java); export JAVA_HOME; export PATH=$JAVA_HOME/bin:$PATH
-work=${GOKT_COMPARE:-/var/tmp/gokt-compare}/$(basename "$(dirname "$src")")-$(basename "$src" .kt); mkdir -p "$work"; cd "$work" || exit 2
+work=${GOKT_COMPARE:-/mnt/volume1/agent-scratchpad/gokt-compare}/$(basename "$(dirname "$src")")-$(basename "$src" .kt); mkdir -p "$work"; cd "$work" || exit 2
 kotlin=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' "$tree/gradle/libs.versions.toml")
 jars=$HOME/.gradle/caches/modules-2
 std=$(find "$jars" -name "kotlin-stdlib-$kotlin.jar" | head -1); co=$(find "$jars" -name 'kotlinx-coroutines-core-jvm-*.jar' ! -name '*sources*' | head -1)

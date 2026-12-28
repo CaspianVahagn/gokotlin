@@ -97,4 +97,5 @@ Implementation of ticket chunks can be orchestrated with the `implementation-sen
 - Go naming per plan §3.2: keyword escaping, exported = capitalised (D22), overload mangling.
 - Go code in `rt/` and `bind/`: gofmt, `go vet`, table-driven tests, no third-party deps except `golang.org/x/tools` in `bind/`.
 - Kotlin compiler internals change every release: keep usages few, named in ADR-0001, and inside `frontend-bridge` (IR API in `backend` is allowed).
+- Scratch files, clones, benchmarks and build copies go in `/mnt/volume1/agent-scratchpad/<ticket-or-task>/`, never in `/var/tmp` or `/tmp`. Delete that folder when the ticket is done, after checking it for unpushed work.
 - Do not commit unless asked. Never commit `build/`, `out/` or generated bindings.

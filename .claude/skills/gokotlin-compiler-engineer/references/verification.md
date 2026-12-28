@@ -65,7 +65,7 @@ PROBE=1 $H mise exec -- ./gradlew -q :cli:installDist     # compiling and up to 
 
 - `compare-jvm.sh` queues itself. Do not nest or poll the queue; waiting is normal.
 - One Gradle call at a time per tree. Go tests and reading can go on beside it.
-- `/tmp` is memory: put work files below `/var/tmp`.
+- Put work files in `/mnt/volume1/agent-scratchpad/<ticket-or-task>/`, never in `/var/tmp` or `/tmp` (`/tmp` is memory). Delete the folder when the ticket is done, after checking it for unpushed work.
 - Start background commands with `</dev/null` and a `timeout`, and end only processes that you started, by their id.
 - The shell is zsh: quote globs (`--include='*.kt'`), an unmatched one stops the command.
 
