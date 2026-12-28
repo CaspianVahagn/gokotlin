@@ -959,7 +959,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     /** The initializers that [restructured] will give the variables of the guards (`val x = y ?: return`) once it has succeeded; in order. */
     private val moved = LinkedHashMap<IrVariable, IrExpression>()
 
-    private fun trueConst(at: IrElement) = IrConstImpl(at.startOffset, at.endOffset, b.booleanType, IrConstKind.Boolean, true)
+    private fun trueConst(at: IrElement) = irConst(at.startOffset, at.endOffset, b.booleanType, IrConstKind.Boolean, true)
 
     private fun not(c: IrExpression): IrExpression {
         if (c is IrCall && c.symbol == b.booleanNotSymbol) return c.arguments[0]!!
@@ -1557,7 +1557,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 is IrFunctionExpression -> by
                 is IrCall -> by.deepCopyWithSymbols()
                 is IrConstructorCall -> by.deepCopyWithSymbols()
-                is IrConst -> IrConstImpl(s, e, by.type, by.kind, by.value)
+                is IrConst -> irConst(s, e, by.type, by.kind, by.value)
                 is IrGetValue -> IrGetValueImpl(s, e, by.type, by.symbol, null)
                 is IrTypeOperatorCall -> by.deepCopyWithSymbols()
                 else -> IrGetObjectValueImpl(s, e, by.type, (by as IrGetObjectValue).symbol)
@@ -1826,7 +1826,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         if (tmp != null) out += tmp
         if (needsJump) {
             if (body.lastOrNull()?.let { it is IrExpression && cannotComplete(it) } != true) body += IrBreakImpl(s, e, b.nothingType, loop)
-            loop.condition = IrConstImpl(s, e, b.booleanType, IrConstKind.Boolean, true)
+            loop.condition = irConst(s, e, b.booleanType, IrConstKind.Boolean, true)
             loop.body = IrBlockImpl(s, e, b.unitType, null, body)
             out += loop
         } else if (wantValue && hasDecls) {

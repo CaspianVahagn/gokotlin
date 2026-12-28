@@ -70,7 +70,7 @@ class NumberReceiverLowering : GoktLowering {
                     if (arg is IrConst && name.asString() == "toDouble") return IrConstImpl.double(arg.startOffset, arg.endOffset, expression.type, (arg.value as Number).toDouble())
                     val own = number.declarations.first { it is IrSimpleFunction && it.name == name && it.parameters.size == 1 } as IrSimpleFunction
                     return IrCallImpl(expression.startOffset, expression.endOffset, own.returnType, own.symbol, 0, null, null).also {
-                        it.arguments[0] = if (held != null) kit.read(held, arg) else if (arg is IrConst) IrConstImpl(arg.startOffset, arg.endOffset, arg.type, arg.kind, arg.value) else arg.deepCopyWithSymbols(fn)
+                        it.arguments[0] = if (held != null) kit.read(held, arg) else if (arg is IrConst) irConst(arg.startOffset, arg.endOffset, arg.type, arg.kind, arg.value) else arg.deepCopyWithSymbols(fn)
                     }
                 }
             }, null)

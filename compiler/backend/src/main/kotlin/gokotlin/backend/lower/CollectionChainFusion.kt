@@ -547,9 +547,9 @@ private class Fusion(
         return c
     }
 
-    private fun const(v: Int, at: IrElement) = IrConstImpl(at.startOffset, at.endOffset, b.intType, IrConstKind.Int, v)
+    private fun const(v: Int, at: IrElement) = irConst(at.startOffset, at.endOffset, b.intType, IrConstKind.Int, v)
     private fun bool(v: Boolean, at: IrElement) = kit.bool(v, at)
-    private fun nullConst(t: IrType, at: IrElement) = IrConstImpl(at.startOffset, at.endOffset, t, IrConstKind.Null, null)
+    private fun nullConst(t: IrType, at: IrElement) = irConst(at.startOffset, at.endOffset, t, IrConstKind.Null, null)
 
     private fun not(e: IrExpression, at: IrElement, origin: IrStatementOrigin = IrStatementOrigin.EXCL): IrExpression =
         call(b.booleanNotSymbol, b.booleanType, at, emptyList(), e, origin = origin)
@@ -608,12 +608,12 @@ private class Fusion(
     private fun increment(v: IrVariable, at: IrElement) = set(v, plus(get(v, at), const(1, at), at), at, IrStatementOrigin.POSTFIX_INCR)
 
     private fun zero(t: IrType, at: IrElement): IrExpression = when (t.classOrNull?.owner?.kotlinFqName?.asString()) {
-        "kotlin.Long" -> IrConstImpl(at.startOffset, at.endOffset, t, IrConstKind.Long, 0L)
-        "kotlin.Double" -> IrConstImpl(at.startOffset, at.endOffset, t, IrConstKind.Double, 0.0)
-        else -> IrConstImpl(at.startOffset, at.endOffset, t, IrConstKind.Int, 0)
+        "kotlin.Long" -> irConst(at.startOffset, at.endOffset, t, IrConstKind.Long, 0L)
+        "kotlin.Double" -> irConst(at.startOffset, at.endOffset, t, IrConstKind.Double, 0.0)
+        else -> irConst(at.startOffset, at.endOffset, t, IrConstKind.Int, 0)
     }
 
-    private fun stringConst(s: String, at: IrElement) = IrConstImpl(at.startOffset, at.endOffset, b.stringType, IrConstKind.String, s)
+    private fun stringConst(s: String, at: IrElement) = irConst(at.startOffset, at.endOffset, b.stringType, IrConstKind.String, s)
 
     // ------------------------------------------------------------ values and lambdas
 
@@ -911,7 +911,7 @@ private class Fusion(
     private fun defaultArg(op: Op, index: Int): IrExpression {
         val f = op.call.symbol.owner
         val p = f.parameters.filter { it.kind == IrParameterKind.Regular }[index]
-        return (p.defaultValue?.expression as? IrConst)?.let { IrConstImpl(op.call.startOffset, op.call.endOffset, it.type, it.kind, it.value) } ?: stringConst("", op.call)
+        return (p.defaultValue?.expression as? IrConst)?.let { irConst(op.call.startOffset, op.call.endOffset, it.type, it.kind, it.value) } ?: stringConst("", op.call)
     }
 
     private fun epilogue(acc: Acc): IrExpression? {

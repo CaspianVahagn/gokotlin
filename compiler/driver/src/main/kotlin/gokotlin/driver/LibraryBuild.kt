@@ -251,7 +251,7 @@ object LibraryCache {
         val dir = cache.resolve("libs").resolve(hash(key))
         val manifest = dir.resolve(MANIFEST)
         if (!Files.isRegularFile(manifest)) return null
-        return try { parse(dir, hash(key), Files.readAllLines(manifest)) } catch (e: Exception) { null } ?: run { runCatching { dir.toFile().deleteRecursively() }; null }
+        return try { parse(dir, hash(key), Files.readAllLines(manifest)) } catch (e: Exception) { null } ?: run { val _ = runCatching { dir.toFile().deleteRecursively() }; null }
     }
 
     /** Compiles [lib] in library mode for [demand] against the headers of [deps] (the libraries it uses, by name) and stores the entry of [key]. */
@@ -369,7 +369,7 @@ object LibraryCache {
             append("# gokotlin: the demand of this program on its libraries at the last build (P-198e), the first guess of the next one\n")
             for ((lib, d) in demands.toSortedMap()) append(enc(lib)).append('\t').append(demandText(d)).append('\n')
         }
-        runCatching { OutputFiles.write(memo, text) }
+        val _ = runCatching { OutputFiles.write(memo, text) }
     }
 
     private fun rel(base: Path, p: Path): String = base.toAbsolutePath().normalize().relativize(p.toAbsolutePath().normalize()).toString().replace('\\', '/')

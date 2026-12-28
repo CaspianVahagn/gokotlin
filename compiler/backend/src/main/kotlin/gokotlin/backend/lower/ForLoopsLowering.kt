@@ -154,16 +154,16 @@ class ForLoopsLowering : GoktLowering {
             val int = ctx.irBuiltIns.intType
             val at = expression
             val last = if (!prog.down && prog.exclusive) shapes.minusOne(prog.last) else prog.last
-            if (last == null) return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, 0)
+            if (last == null) return irConst(at.startOffset, at.endOffset, int, IrConstKind.Int, 0)
             val f = prog.first
             val ok = (f.type.fq() == "kotlin.Int" || f.type.fq() == "kotlin.Long") && f.type.fq() == last.type.fq()
-            if (!ok) return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, 0)
+            if (!ok) return irConst(at.startOffset, at.endOffset, int, IrConstKind.Int, 0)
             val a = (f as? IrConst)?.value as? Number
             val b = (last as? IrConst)?.value as? Number
             if (a != null && b != null) {
                 val s = prog.step
                 val n = if (!prog.down) (if (a.toLong() > b.toLong()) 0L else (b.toLong() - a.toLong()) / s + 1) else (if (a.toLong() < b.toLong()) 0L else (a.toLong() - b.toLong()) / s + 1)
-                return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, (if (n < 0) MAX_CAP else n.coerceAtMost(MAX_CAP)).toInt())
+                return irConst(at.startOffset, at.endOffset, int, IrConstKind.Int, (if (n < 0) MAX_CAP else n.coerceAtMost(MAX_CAP)).toInt())
             }
             val file = callee.parent as IrFile
             val long = f.type.fq() == "kotlin.Long"
@@ -172,7 +172,7 @@ class ForLoopsLowering : GoktLowering {
             call.arguments[0] = f
             call.arguments[1] = last
             val signed = if (prog.down) -prog.step else prog.step
-            call.arguments[2] = if (long) IrConstImpl(at.startOffset, at.endOffset, f.type, IrConstKind.Long, signed) else IrConstImpl(at.startOffset, at.endOffset, f.type, IrConstKind.Int, signed.toInt())
+            call.arguments[2] = if (long) irConst(at.startOffset, at.endOffset, f.type, IrConstKind.Long, signed) else irConst(at.startOffset, at.endOffset, f.type, IrConstKind.Int, signed.toInt())
             return call
         }
 
@@ -191,7 +191,7 @@ class ForLoopsLowering : GoktLowering {
                 it.typeArguments[0] = prog.first.type
                 it.arguments[0] = if (untilDown != null) prog.last else prog.first
                 it.arguments[1] = untilDown ?: before?.let { t -> kit.read(t, prog.last) } ?: prog.last
-                it.arguments[2] = IrConstImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
+                it.arguments[2] = irConst(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
             }
             return if (before == null) made else IrBlockImpl(call.startOffset, call.endOffset, call.type, null, listOf(before, made))
         }
@@ -327,8 +327,8 @@ class ForLoopsLowering : GoktLowering {
         /** `i = <signed step>`, the last statement of a counting loop. */
         private fun stepOf(prog: Prog, loopVar: IrVariable, loop: IrWhileLoop): IrStatement {
             val signed = if (prog.down) -prog.step else prog.step
-            val stepConst = if (signed == signed.toInt().toLong()) IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
-                else IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, signed) // `step Int.MAX_VALUE`
+            val stepConst = if (signed == signed.toInt().toLong()) irConst(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
+                else irConst(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, signed) // `step Int.MAX_VALUE`
             return IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, stepConst, GoktOrigins.RANGE_STEP)
         }
 
@@ -396,8 +396,8 @@ class ForLoopsLowering : GoktLowering {
 
         /** The constant [n] of the integer type [type]. */
         private fun like(type: IrType, n: Long, at: IrElement): IrExpression =
-            if ((type.fq() == "kotlin.Int" || type.fq() == "kotlin.UInt") && n == n.toInt().toLong()) IrConstImpl(at.startOffset, at.endOffset, type, IrConstKind.Int, n.toInt())
-            else IrConstImpl(at.startOffset, at.endOffset, type, IrConstKind.Long, n)
+            if ((type.fq() == "kotlin.Int" || type.fq() == "kotlin.UInt") && n == n.toInt().toLong()) irConst(at.startOffset, at.endOffset, type, IrConstKind.Int, n.toInt())
+            else irConst(at.startOffset, at.endOffset, type, IrConstKind.Long, n)
 
         /** `l + r` or `l - r` ([name]) of two values of one integer type. */
         private fun arithmetic(name: String, l: IrExpression, r: IrExpression, at: IrElement): IrExpression? {
@@ -413,9 +413,9 @@ class ForLoopsLowering : GoktLowering {
             if (e is IrConst) return null
             val v = GoConstants.of(e)?.int?.toLong() ?: return null
             return when (e.type.fq()) {
-                "kotlin.Long", "kotlin.ULong" -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
-                "kotlin.Int", "kotlin.UInt" -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v.toInt()).takeIf { v == v.toInt().toLong() && (v >= 0 || e.type.fq() == "kotlin.Int") } // `UInt.MAX_VALUE` has 64 bits, not the 32 of an `Int` -1
-                    ?: IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
+                "kotlin.Long", "kotlin.ULong" -> irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
+                "kotlin.Int", "kotlin.UInt" -> irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v.toInt()).takeIf { v == v.toInt().toLong() && (v >= 0 || e.type.fq() == "kotlin.Int") } // `UInt.MAX_VALUE` has 64 bits, not the 32 of an `Int` -1
+                    ?: irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
                 else -> null
             }
         }
@@ -442,10 +442,10 @@ class ForLoopsLowering : GoktLowering {
             val risky = if (prog.down) v < min + s else if (prog.exclusive) s > 1 && v > max - s + 1 else v > max - s
             if (!risky) return null
             fun like(n: Long): IrExpression? = when (val x = c.value) {
-                is Long -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Long, n)
-                is Int -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Int, n.toInt())
-                is Short -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Short, n.toShort())
-                is Byte -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Byte, n.toByte())
+                is Long -> irConst(c.startOffset, c.endOffset, c.type, IrConstKind.Long, n)
+                is Int -> irConst(c.startOffset, c.endOffset, c.type, IrConstKind.Int, n.toInt())
+                is Short -> irConst(c.startOffset, c.endOffset, c.type, IrConstKind.Short, n.toShort())
+                is Byte -> irConst(c.startOffset, c.endOffset, c.type, IrConstKind.Byte, n.toByte())
                 else -> null
             }
             return when {
@@ -468,8 +468,8 @@ class ForLoopsLowering : GoktLowering {
             val v: java.math.BigInteger? = (c?.value as? Number)?.let { java.math.BigInteger(gokotlin.backend.codegen.Operators.unsignedText(it)) }
             fun like(n: java.math.BigInteger): IrExpression? = c?.let {
                 when (it.value) {
-                    is Int -> IrConstImpl(it.startOffset, it.endOffset, it.type, IrConstKind.Int, n.toInt())
-                    is Long -> IrConstImpl(it.startOffset, it.endOffset, it.type, IrConstKind.Long, n.toLong())
+                    is Int -> irConst(it.startOffset, it.endOffset, it.type, IrConstKind.Int, n.toInt())
+                    is Long -> irConst(it.startOffset, it.endOffset, it.type, IrConstKind.Long, n.toLong())
                     else -> null
                 }
             }
@@ -795,7 +795,7 @@ class ForLoopsLowering : GoktLowering {
                 val kept = keptByFunction(index, p.body)
                 val counter = if (kept) buildVariable(owner, index.startOffset, index.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), ctx.irBuiltIns.intType, isVar = true) else index
                 counter.isVar = true
-                counter.initializer = IrConstImpl(index.startOffset, index.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, -1)
+                counter.initializer = irConst(index.startOffset, index.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, -1)
                 if (!kept) counter.origin = IrDeclarationOrigin.DEFINED
                 stmts += counter
                 head += increment(counter, element)
@@ -829,7 +829,7 @@ class ForLoopsLowering : GoktLowering {
             val plus = ctx.irBuiltIns.intClass.owner.functions.first { it.name.asString() == "plus" && it.parameters.size == 2 && it.parameters[1].type.fq() == "kotlin.Int" }
             val sum = IrCallImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, plus.symbol, 0, IrStatementOrigin.PLUS, null)
             sum.arguments[0] = kit.read(v, at)
-            sum.arguments[1] = IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 1)
+            sum.arguments[1] = irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 1)
             return IrSetValueImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.unitType, v.symbol, sum, IrStatementOrigin.POSTFIX_INCR)
         }
 

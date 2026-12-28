@@ -7,6 +7,7 @@ import java.io.InputStream
 /** A source file held in memory (stdlib resources, tests). */
 internal class TextSourceFile(override val path: String, val text: String) : KtSourceFile {
     override val name: String get() = path.substringAfterLast('/')
+    override val extension: String get() = name.substringAfterLast('.', "")
     override fun getContentsAsStream(): InputStream = ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))
     override fun equals(other: Any?): Boolean = other is TextSourceFile && other.path == path
     override fun hashCode(): Int = path.hashCode()

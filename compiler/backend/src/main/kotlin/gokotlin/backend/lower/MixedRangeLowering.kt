@@ -13,7 +13,6 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstKind
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
-import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -85,8 +84,8 @@ class MixedRangeLowering : GoktLowering {
             val long = to == "kotlin.Long"
             val type = if (long) ctx.irBuiltIns.longType else ctx.irBuiltIns.intType
             val c = (e as? IrConst)?.value as? Number
-            if (c != null) return if (long) IrConstImpl(e.startOffset, e.endOffset, type, IrConstKind.Long, c.toLong())
-            else IrConstImpl(e.startOffset, e.endOffset, type, IrConstKind.Int, c.toInt())
+            if (c != null) return if (long) irConst(e.startOffset, e.endOffset, type, IrConstKind.Long, c.toLong())
+            else irConst(e.startOffset, e.endOffset, type, IrConstKind.Int, c.toInt())
             val cls = when (from) {
                 "kotlin.Byte" -> ctx.irBuiltIns.byteClass
                 "kotlin.Short" -> ctx.irBuiltIns.shortClass

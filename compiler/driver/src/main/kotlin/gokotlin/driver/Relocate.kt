@@ -109,7 +109,7 @@ object Relocate {
         val pb = ToolEnv.apply(ProcessBuilder(ArrayList(command)), env).redirectErrorStream(true)
         if (dir != null) pb.directory(dir.toFile())
         val p = try { pb.start() } catch (e: IOException) { throw RelocateException("cannot run ${command.first()}: ${e.message}") }
-        val writer = thread(isDaemon = true) { runCatching { p.outputStream.use { o -> if (stdin != null) o.write(stdin.toByteArray(Charsets.UTF_8)) } } }
+        val writer = thread(isDaemon = true) { val _ = runCatching { p.outputStream.use { o -> if (stdin != null) o.write(stdin.toByteArray(Charsets.UTF_8)) } } }
         val out = p.inputStream.readBytes().toString(Charsets.UTF_8)
         if (!p.waitFor(300, TimeUnit.SECONDS)) { p.destroyForcibly(); throw RelocateException("${command.first()} did not finish in 300 s") }
         writer.join()

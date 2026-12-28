@@ -586,7 +586,7 @@ class GoSliceFieldLowering : GoktLowering {
             for (p in passes) for (o in p.from) given.getOrPut(o) { ArrayList() } += p
             val changed = writes.flatMapTo(HashSet()) { it.receiver }
             val reach = HashMap<IrValueSymbol, Set<Any>>()
-            for (p in passes) reach.getOrPut(p.parameter) { holders(p.parameter) }
+            for (p in passes) { val _ = reach.getOrPut(p.parameter) { holders(p.parameter) } }
             // the parameters that a function lets out of its body, and those it writes to: both also through the calls it makes with them
             val out = reach.keys.filterTo(HashSet()) { p -> reach.getValue(p).any { it in escaped } }
             val writtenTo = reach.keys.filterTo(HashSet()) { p -> reach.getValue(p).any { it in changed } }

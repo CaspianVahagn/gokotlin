@@ -1200,7 +1200,7 @@ private class FunctionLowering(
         val stmts = ArrayList<IrStatement>(condPre)
         stmts += exit
         if (body is IrContainerExpression) stmts += body.statements else if (body != null) stmts += body
-        w.condition = IrConstImpl(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
+        w.condition = irConst(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
         w.body = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, null, stmts)
         out += w
     }
@@ -1238,7 +1238,7 @@ private class FunctionLowering(
             if (!ends) stmts += exitIfNot(cond, w)
             w.origin = GoktOrigins.DO_WHILE_GOTO
         }
-        w.condition = IrConstImpl(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
+        w.condition = irConst(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
         w.body = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, null, stmts)
         out += w
     }
@@ -2110,7 +2110,7 @@ private class FunctionLowering(
         if (valueForms[key] == "nonEmpty") return ValueForm(nonEmpty(c, again(c.arguments.lastIndex)), null)
         val cls = (c.symbol.owner.parent as? IrClass) ?: return ValueForm(null, unitValue(c))
         return when (valueForms[key]) {
-            "true" -> ValueForm(null, IrConstImpl(c.startOffset, c.endOffset, builtIns.booleanType, IrConstKind.Boolean, true))
+            "true" -> ValueForm(null, irConst(c.startOffset, c.endOffset, builtIns.booleanType, IrConstKind.Boolean, true))
             "receiver" -> ValueForm(null, again(0))
             "get" -> ValueForm(call(cls, "get", 0, 1), null)
             "contains" -> ValueForm(call(cls, "contains", 0, 1), null)
@@ -2128,7 +2128,7 @@ private class FunctionLowering(
         val greater = builtIns.greaterFunByOperandType.getValue(builtIns.intClass)
         return IrCallImpl(c.startOffset, c.endOffset, builtIns.booleanType, greater, 0, null, null).also { g ->
             g.arguments[0] = IrCallImpl(c.startOffset, c.endOffset, builtIns.intType, size.symbol, 0, null, null).also { it.arguments[0] = elements }
-            g.arguments[1] = IrConstImpl(c.startOffset, c.endOffset, builtIns.intType, IrConstKind.Int, 0)
+            g.arguments[1] = irConst(c.startOffset, c.endOffset, builtIns.intType, IrConstKind.Int, 0)
         }
     }
 
@@ -2150,5 +2150,5 @@ private class FunctionLowering(
 
     private fun isTrueConst(e: IrExpression): Boolean = e is IrConst && e.value == true
 
-    private fun trueConst(b: IrBranch): IrExpression = IrConstImpl(b.startOffset, b.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
+    private fun trueConst(b: IrBranch): IrExpression = irConst(b.startOffset, b.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
 }

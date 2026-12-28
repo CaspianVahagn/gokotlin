@@ -1,0 +1,2 @@
+value_class_destructuring_by_name_unsupported.kt:8:42: error: Unresolved reference 'r' on receiver of type 'Outline'.
+value_class_destructuring_by_name_unsupported.kt:8:45: error: Unresolved reference 'h' on receiver of type 'Outline'.

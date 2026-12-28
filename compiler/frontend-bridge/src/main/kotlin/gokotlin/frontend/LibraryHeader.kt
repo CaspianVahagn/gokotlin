@@ -205,9 +205,9 @@ internal object HeaderWriter {
             file[d] = f
             if (owner != null) members.getOrPut(owner) { ArrayList() } += d
             when (d) {
-                is FirRegularClass -> { classes += d; members.getOrPut(d) { ArrayList() }; for (m in d.declarations) add(m, d, f) }
+                is FirRegularClass -> { classes += d; val _ = members.getOrPut(d) { ArrayList() }; for (m in d.declarations) add(m, d, f) }
                 is FirEnumEntry -> (d.initializer as? FirAnonymousObjectExpression)?.anonymousObject?.let { o ->
-                    members.getOrPut(d) { ArrayList() }
+                    val _ = members.getOrPut(d) { ArrayList() }
                     for (m in o.declarations) if (m !is FirConstructor) add(m, d, f)
                 }
                 else -> {}

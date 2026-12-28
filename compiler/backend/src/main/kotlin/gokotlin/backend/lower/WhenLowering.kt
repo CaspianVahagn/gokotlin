@@ -124,7 +124,7 @@ class WhenLowering : GoktLowering {
         w.branches.removeAt(w.branches.size - 1)
         val tail = w.branches.lastOrNull() ?: return
         val cond = tail.condition
-        if (!TypeMapper.isUnit(w.type)) tail.condition = IrConstImpl(cond.startOffset, cond.endOffset, cond.type, IrConstKind.Boolean, true)
+        if (!TypeMapper.isUnit(w.type)) tail.condition = irConst(cond.startOffset, cond.endOffset, cond.type, IrConstKind.Boolean, true)
     }
 
     /**

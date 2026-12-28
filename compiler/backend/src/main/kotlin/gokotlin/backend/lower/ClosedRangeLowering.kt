@@ -202,7 +202,7 @@ class ClosedRangeLowering : GoktLowering {
                 "<get-start>" -> bounds.start
                 "<get-endInclusive>", "<get-endExclusive>" -> bounds.end
                 "toString" -> IrStringConcatenationImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.stringType,
-                    listOf(bounds.start, IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.stringType, IrConstKind.String, if (bounds.open) "..<" else ".."), bounds.end))
+                    listOf(bounds.start, irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.stringType, IrConstKind.String, if (bounds.open) "..<" else ".."), bounds.end))
                 "isEmpty" -> if (floating) {
                     // a NaN bound makes the range empty: `!(a <= b)`
                     not(compare(if (bounds.open) Cmp.LT else Cmp.LE, bounds.start, bounds.end, at) ?: return null, at)
@@ -230,7 +230,7 @@ class ClosedRangeLowering : GoktLowering {
             val call = IrCallImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, compareTo.symbol, 0, op.origin, null)
             call.arguments[0] = l
             call.arguments[1] = r
-            val zero = IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 0)
+            val zero = irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 0)
             return kit.cmp(op, call, zero, at)
         }
 

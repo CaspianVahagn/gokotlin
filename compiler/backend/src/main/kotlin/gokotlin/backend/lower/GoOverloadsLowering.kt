@@ -23,7 +23,6 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrConstKind
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
-import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrReturnImpl
 import org.jetbrains.kotlin.ir.types.classFqName
@@ -135,7 +134,7 @@ class GoOverloadsLowering : GoktLowering {
                 THROWS -> variant.annotations += a.deepCopyWithSymbols(variant)
                 GO_NAME -> if (goName != null) variant.annotations += (a.deepCopyWithSymbols(variant)).also { copy ->
                     val nameIndex = copy.symbol.owner.parameters.indexOfFirst { it.name.asString() == "name" }
-                    copy.arguments[nameIndex] = IrConstImpl(a.startOffset, a.endOffset, ctx.irBuiltIns.stringType, IrConstKind.String, goName + kept)
+                    copy.arguments[nameIndex] = irConst(a.startOffset, a.endOffset, ctx.irBuiltIns.stringType, IrConstKind.String, goName + kept)
                 }
             }
             val call = IrCallImpl(f.startOffset, f.endOffset, f.returnType, f.symbol, 0, null, null)

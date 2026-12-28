@@ -1,6 +1,6 @@
 package gokotlin.frontend
 
-import org.jetbrains.kotlin.fir.pipeline.wasInlined
+import org.jetbrains.kotlin.ir.evaluation.wasInlined
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrProperty

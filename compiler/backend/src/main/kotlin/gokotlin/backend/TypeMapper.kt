@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.symbols.impl.IrExternalPackageFragmentSymbolImpl
 import org.jetbrains.kotlin.ir.types.IrStarProjection
+import org.jetbrains.kotlin.ir.util.IrErrorModuleFragment
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.types.Variance
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -123,7 +124,7 @@ object TypeMapper {
      */
     val unitResult: IrType by lazy {
         val unit = IrFactoryImpl.buildClass { name = Name.identifier("Unit") }
-        unit.parent = IrExternalPackageFragmentImpl(IrExternalPackageFragmentSymbolImpl(), FqName(UNIT_RESULT.substringBeforeLast('.')))
+        unit.parent = IrExternalPackageFragmentImpl(IrExternalPackageFragmentSymbolImpl(), FqName(UNIT_RESULT.substringBeforeLast('.')), IrErrorModuleFragment) // a type of no module
         unit.symbol.typeWith()
     }
 

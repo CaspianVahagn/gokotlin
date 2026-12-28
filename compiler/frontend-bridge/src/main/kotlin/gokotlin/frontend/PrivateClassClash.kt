@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirClassLikeSymbol
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType
 import org.jetbrains.kotlin.fir.types.ConeKotlinType
 import org.jetbrains.kotlin.fir.types.ConeKotlinTypeProjection
+import org.jetbrains.kotlin.fir.types.ConeReceiverInfo
 import org.jetbrains.kotlin.fir.visitors.FirVisitorVoid
 import org.jetbrains.kotlin.name.ClassId
 import java.util.Collections
@@ -87,7 +88,7 @@ internal object PrivateClassClash {
                 FirErrors.REDECLARATION, FirErrors.CLASSIFIER_REDECLARATION, FirErrors.NONE_APPLICABLE ->
                     (params.firstOrNull() as? Collection<*>).orEmpty().any { s -> names(s, ids) || ((s as? Pair<*, *>)?.first?.let { names(it, ids) } == true) }
                 FirErrors.INVISIBLE_REFERENCE, FirErrors.INAPPLICABLE_CANDIDATE -> names(params.firstOrNull(), ids)
-                FirErrors.UNRESOLVED_REFERENCE -> (params.getOrNull(2) as? ConeKotlinType)?.let { mentions(it, ids) } == true
+                FirErrors.UNRESOLVED_REFERENCE -> (params.getOrNull(2) as? ConeReceiverInfo)?.type?.let { mentions(it, ids) } == true
                 FirErrors.TYPE_MISMATCH, FirErrors.ARGUMENT_TYPE_MISMATCH, FirErrors.INITIALIZER_TYPE_MISMATCH, FirErrors.RETURN_TYPE_MISMATCH, FirErrors.ASSIGNMENT_TYPE_MISMATCH ->
                     params.any { it is ConeKotlinType && mentions(it, ids) }
                 else -> false

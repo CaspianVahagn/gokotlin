@@ -18,7 +18,7 @@ class Gofmt(private val executable: String = "gofmt", private val timeoutSeconds
         }
         // Feed stdin and drain stderr on helper threads so a full pipe can never deadlock us.
         val writer = thread(isDaemon = true) {
-            runCatching { process.outputStream.use { it.write(source.toByteArray(Charsets.UTF_8)) } }
+            val _ = runCatching { process.outputStream.use { it.write(source.toByteArray(Charsets.UTF_8)) } } // gofmt may end before it has read all: its exit code tells
         }
         var err = ""
         val errReader = thread(isDaemon = true) { err = process.errorStream.readBytes().toString(Charsets.UTF_8) }

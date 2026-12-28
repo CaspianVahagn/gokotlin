@@ -642,7 +642,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         }
 
         private fun made(at: IrExpression, v: Boolean): IrExpression {
-            val c = IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.booleanType, IrConstKind.Boolean, v)
+            val c = irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.booleanType, IrConstKind.Boolean, v)
             folded += c
             if (!nulls) ctx.decidedInInlinedBody += c // for the second run: what an inlined function returns meets the condition of its caller after [ReturnableBlocks] only
             return c

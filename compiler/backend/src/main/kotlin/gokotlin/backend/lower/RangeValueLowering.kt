@@ -34,7 +34,6 @@ import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
-import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrStringConcatenationImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
@@ -567,7 +566,7 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             }
         }
 
-        private fun textOf(s: String, at: IrElement): IrExpression = IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.stringType, IrConstKind.String, s)
+        private fun textOf(s: String, at: IrElement): IrExpression = irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.stringType, IrConstKind.String, s)
 
         /** The parts as one text; constants are joined, and all constants are one constant. */
         private fun concatenation(parts: List<IrExpression>, at: IrElement): IrExpression {
@@ -593,10 +592,10 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
 
         /** A constant of [elem]; an `Int` beyond 32 bits is a `Long`-kind constant of type `Int`, as the bridge makes them (S0-09a). */
         private fun const(elem: Elem, v: Long, at: IrElement): IrExpression = when (elem) {
-            Elem.INT -> if (v == v.toInt().toLong()) IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, v.toInt())
-            else IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, v)
-            Elem.LONG -> IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.longType, IrConstKind.Long, v)
-            Elem.CHAR -> IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.charType, IrConstKind.Char, v.toInt().toChar())
+            Elem.INT -> if (v == v.toInt().toLong()) irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, v.toInt())
+            else irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, v)
+            Elem.LONG -> irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.longType, IrConstKind.Long, v)
+            Elem.CHAR -> irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.charType, IrConstKind.Char, v.toInt().toChar())
         }
 
         // ------------------------------------------------------------ diagnostics

@@ -19,6 +19,8 @@ import org.jetbrains.kotlin.fir.declarations.getStringArgument
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassIdSafe
 import org.jetbrains.kotlin.fir.expressions.FirExpression
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall
+import org.jetbrains.kotlin.fir.resolve.typeParameterSymbol
+import org.jetbrains.kotlin.fir.types.ConeReceiverInfo
 import org.jetbrains.kotlin.fir.types.resolvedType
 import org.jetbrains.kotlin.fir.types.ConeIntegerLiteralType
 import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference
@@ -298,7 +300,7 @@ internal object ImportDiagnostics {
                 if (qualified != null && session != null) runCatching { qualifierType(session, qualified, name) }.getOrNull()?.let { return it }
                 if (qualified != null && session != null) return runCatching { GoOmissions.inPackage(session, qualified, name) }.getOrNull()
                 // the message names the receiver only when its type has no error (`FirDiagnosticRenderers.FOR_OPTIONAL_RECEIVER`)
-                val receiver = (params.getOrNull(2) as? ConeKotlinType)?.takeIf { !it.hasError() }
+                val receiver = (params.getOrNull(2) as? ConeReceiverInfo)?.type?.takeIf { !it.hasError() }
                 if (receiver != null) {
                     val classId = (receiver as? ConeClassLikeType)?.lookupTag?.classId ?: return null
                     val cls = classId.shortClassName.asString()

@@ -15,7 +15,6 @@ import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
-import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -77,7 +76,7 @@ internal class RangeShapes(private val ctx: GoktContext, private val where: Stri
         val size = cls.properties.firstOrNull { it.name.asString() == countName }?.getter ?: return null
         val last = IrCallImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, size.symbol, 0, IrStatementOrigin.GET_PROPERTY, null)
         last.arguments[0] = recv
-        val zero = IrConstImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 0)
+        val zero = irConst(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 0)
         return Prog(zero, last, down = false, exclusive = true, step = 1, at = call)
     }
 
@@ -140,22 +139,22 @@ internal class RangeShapes(private val ctx: GoktContext, private val where: Stri
             val n = (c?.value as? Number)?.let { java.math.BigInteger(gokotlin.backend.codegen.Operators.unsignedText(it)) } ?: return null
             if (n.signum() == 0) return null
             return when (c.value) {
-                is Int -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, (n - java.math.BigInteger.ONE).toInt())
-                is Long -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, (n - java.math.BigInteger.ONE).toLong())
+                is Int -> irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Int, (n - java.math.BigInteger.ONE).toInt())
+                is Long -> irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Long, (n - java.math.BigInteger.ONE).toLong())
                 else -> null
             }
         }
         when (val v = c?.value) {
-            is Int -> if (v != Int.MIN_VALUE) return IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v - 1)
-            is Long -> if (v != Long.MIN_VALUE) return IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v - 1)
+            is Int -> if (v != Int.MIN_VALUE) return irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v - 1)
+            is Long -> if (v != Long.MIN_VALUE) return irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v - 1)
         }
         val cls = e.type.classOrNull?.owner ?: return null
         val minus = cls.functions.firstOrNull { f ->
             f.name.asString() == "minus" && f.parameters.size == 2 &&
                 f.parameters[1].type.fq() == (if (cls.name.asString() == "Char") "kotlin.Int" else e.type.fq())
         } ?: return null
-        val one: IrExpression = if (cls.name.asString() == "Long") IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, 1L)
-        else IrConstImpl(e.startOffset, e.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 1)
+        val one: IrExpression = if (cls.name.asString() == "Long") irConst(e.startOffset, e.endOffset, e.type, IrConstKind.Long, 1L)
+        else irConst(e.startOffset, e.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 1)
         val call = IrCallImpl(e.startOffset, e.endOffset, minus.returnType, minus.symbol, 0, IrStatementOrigin.MINUS, null)
         call.arguments[0] = e
         call.arguments[1] = one

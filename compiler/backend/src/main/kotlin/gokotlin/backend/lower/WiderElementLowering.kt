@@ -216,7 +216,7 @@ class WiderElementLowering : GoktLowering {
 
         /** A second occurrence of a constant or a read of a value. */
         private fun copy(e: IrExpression): IrExpression = when (e) {
-            is IrConst -> IrConstImpl(e.startOffset, e.endOffset, e.type, e.kind, e.value)
+            is IrConst -> irConst(e.startOffset, e.endOffset, e.type, e.kind, e.value)
             is IrGetValue -> IrGetValueImpl(e.startOffset, e.endOffset, e.type, e.symbol, null)
             is IrGetEnumValue -> IrGetEnumValueImpl(e.startOffset, e.endOffset, e.type, e.symbol)
             is IrCall -> e.deepCopyWithSymbols() // the name of a `const val`, an operator over constants and reads

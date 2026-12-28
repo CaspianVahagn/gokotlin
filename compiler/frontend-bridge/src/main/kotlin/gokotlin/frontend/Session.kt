@@ -133,7 +133,12 @@ internal object Pipeline {
                     AnalysisFlags.dontWarnOnErrorSuppression to true, // bodyless stdlib stubs use @file:Suppress (Q24)
                 ),
                 // P-347 (ADR-0055): a `value class` is a full value class (any number of `val` properties), as in the IDE model (ADR-0010 / ADR-0026)
-                specificFeatures = mapOf(LanguageFeature.FullValueClasses to LanguageFeature.State.ENABLED),
+                specificFeatures = mapOf(
+                    LanguageFeature.FullValueClasses to LanguageFeature.State.ENABLED,
+                    // P-514: on in 2.5, it folds a table of functions (`canEvalOp`) in `const val`, unsigned arithmetic too: `4294967295u + 1u` is 0 there and 2^32 here (D1, D3),
+                    // which [IntConstRewriter] does not see. Off is the behaviour of 2.4: such an initializer is "must be a constant value".
+                    LanguageFeature.IntrinsicConstEvaluation to LanguageFeature.State.DISABLED,
+                ),
             )
             configuration.wasmCompilation = true
 
@@ -148,7 +153,7 @@ internal object Pipeline {
             sessions.forEach { it.session.register(FirDefaultImportsProviderHolder::class, (FirDefaultImportsProviderHolder.of(JvmAwareDefaultImports) as org.jetbrains.kotlin.fir.FirSessionComponent)) }
             // `buildResolveAndCheckFirViaLightTree`, without the checkers on the stdlib (P-255). The stubs and headers keep them: [StubRepair] reads what they report.
             val outputs = sessions.map {
-                val (scopeSession, fir) = it.session.runResolution(it.session.buildFirViaLightTree(it.files, reporter, null))
+                val (scopeSession, fir) = it.session.runResolution(it.session.buildFirViaLightTree(it.files, reporter, useMultiplatformParsing = false, reportFilesAndLines = null))
                 it.session.runCheckers(scopeSession, if (options.checkStdlib) fir else fir.filterNot { f -> f.sourceFile?.path.orEmpty().startsWith(StdlibSources.PREFIX) }, reporter, MppCheckerKind.Common)
                 SingleModuleFrontendOutput(it.session, scopeSession, fir)
             }
@@ -209,6 +214,7 @@ internal object Pipeline {
             val userPaths = userSources.map { it.path }
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
             val headerIrFiles = headerFiles.mapNotNull { h -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == h.path } }
+            PlainReferences.run(ir.irModuleFragment) // P-514
             // P-125: a read of a top-level `const val` is its name again, not the folded value; P-198c: also in the inline bodies of a library header, as in its sources
             ConstReferences.run(userFiles + headerIrFiles)
             LiteralSpellings.mark(userFiles, spellings)

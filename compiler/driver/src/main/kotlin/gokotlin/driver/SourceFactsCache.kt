@@ -45,7 +45,7 @@ object SourceFactsCache {
             current[hash] = facts
             out[f] = facts
         }
-        if (parsed) runCatching { write(file, header, current) }
+        if (parsed) { val _ = runCatching { write(file, header, current) } }
         return out
     }
 

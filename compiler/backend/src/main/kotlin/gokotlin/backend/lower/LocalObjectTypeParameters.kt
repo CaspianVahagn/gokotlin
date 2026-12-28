@@ -143,7 +143,7 @@ internal fun bindTypeParameters(receiver: IrSimpleType, type: IrSimpleType): Map
     fun match(pattern: IrType, t: IrType) {
         if (pattern !is IrSimpleType || t !is IrSimpleType) return
         val tp = (pattern.classifier as? IrTypeParameterSymbol)?.owner
-        if (tp != null) { out.getOrPut(tp) { if (pattern.isMarkedNullable()) t.makeNotNull() else t }; return }
+        if (tp != null) { val _ = out.getOrPut(tp) { if (pattern.isMarkedNullable()) t.makeNotNull() else t }; return }
         if (pattern.classifier == t.classifier) for ((a, b) in pattern.arguments.zip(t.arguments)) if (a is IrTypeProjection && b is IrTypeProjection) match(a.type, b.type)
     }
     for ((a, b) in receiver.arguments.zip(type.arguments)) if (a is IrTypeProjection && b is IrTypeProjection) match(a.type, b.type)
