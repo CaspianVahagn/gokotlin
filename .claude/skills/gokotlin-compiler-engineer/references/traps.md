@@ -41,6 +41,11 @@ Each of these produced a real bug here, most of them silently wrong. The ids lea
 - Mapping a type during code generation registers imports. A scan before the declarations changes the import aliases of the file.
 - A name in a message may come from an inlined body (`accumulator_1`): a read is the program's own only if its source length is the length of the name (`classWayOut`).
 
+## Super constructor calls (P-786)
+
+- Go infers the type arguments of `init<Base>(&x.Base, ..)` from the embedded base. Write them only where an argument contradicts it (`baseTypeArguments`), never through `typeArguments` without a receiver.
+- `contradictsInference` counts a `T?` parameter although its argument is already `rt.Some[any](k)`; ordinary calls hide that. Hence the flag `ofBase`.
+
 ## Arrays and loop variables (P-784, P-785)
 
 - A Kotlin variable's type is not always its Go type: `val a: Array<out Shape> = cs` is `a := cs`, a `[]*Sq`. A rule in `exprAs` that compares IR types misses it. `ArrayVariables` corrects the IR type; do that first.

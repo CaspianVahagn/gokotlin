@@ -194,6 +194,12 @@ interface ClassHost {
      * null after a diagnostic (a type argument that has no Go type, or one that a nullable `T` of the callee cannot take).
      */
     fun typeArguments(c: IrFunctionAccessExpression, callee: IrFunction, tparams: List<IrTypeParameter>, targs: List<IrType>, args: GoArgs, receiver: Pair<IrExpression, GoExpr>? = null): List<GoType>?
+
+    /**
+     * P-786: the explicit Go type arguments of the call of `init<Base>` that [c] is, whose first Go argument is the embedded base (`&c.CellBase`, a `*CellBase[any]`). Go infers every type
+     * argument from it, so they are empty but where an argument of [args] contradicts it (`initCell[any](&c.CellBase, k)` of `class AnyCell(k: String) : Cell<Any>(k)`); null after a diagnostic.
+     */
+    fun baseTypeArguments(c: IrDelegatingConstructorCall, args: GoArgs): List<GoType>?
 }
 
 /**
@@ -2578,7 +2584,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     val sup = target.parentAsClass
                     val delegate = names.initFunction(target) ?: run { host.unsupported(first, "constructor of ${sup.name} without an init function (a class of the user's code that is open)"); return@inFunction null }
                     val base = Selector(Ident(recv), embeddedField(sup) ?: return@inFunction null)
-                    list += ExprStmt(Call(QualifiedName.expr(delegate), listOf<GoExpr>(Unary("&", base, at)) + args.args, args.ellipsis, pos = at), at)
+                    val targs = host.baseTypeArguments(first, args) ?: return@inFunction null
+                    list += ExprStmt(Call(QualifiedName.expr(delegate), listOf<GoExpr>(Unary("&", base, at)) + args.args, args.ellipsis, targs, pos = at), at)
                 }
             }
             for (s in tail) host.statement(s, list)

@@ -4,12 +4,14 @@ import gokotlin.backend.Builtins
 import gokotlin.backend.TypeMapper
 import gokotlin.goast.GoType
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -29,7 +31,7 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
  * - [Zero.Empty] (P-410, Q710): a non-null array (a nil slice is the `null` of a nullable array), a read-only `List` / `Collection` / `Set` / `Map` (P-424, Q1076: `[]T{}`, `map[K]V{}`; a nil one
  *   would be a collection the program did not create, ADR-0019) and a hash-keyed `Set` / `Map` (a nil `*rt.HashSet`): the empty value.
  * - [Zero.Rejected]: everything else, with the reason. A class of the program, also nullable (an object that Go allocates through `ptr(v)`, `new(T)`, skips the constructor,
- *   its defaults and `init`, spec 08 section 0.5), and so any type of the program (interface, enum, object); a non-null interface, function type or `Any` (nil); a
+ *   its defaults and `init`, spec 08 section 0.5), a value class for the same reason ([valueClass]), and so any type of the program (interface, enum, object); a non-null interface, function type or `Any` (nil); a
  *   mutable collection (a nil `*[]E`, a nil map that panics on a write); a named Go map or function type; a generic Go type; a type parameter (the Go function of an
  *   inline function that a reference names, whose type is not known).
  */
@@ -65,7 +67,7 @@ object ZeroValues {
         if (TypeMapper.isTypeParam(t)) {
             return rejected("the type parameter is not known here (the Go function of an inline function that a reference `::f` names): call zeroValue in an inline function whose type parameter is reified, at a call with the type")
         }
-        TypeMapper.userClass(t)?.let { c -> return rejected(userClass(c)) }
+        TypeMapper.userClass(t)?.let { c -> return rejected(if (c.isValue) valueClass(c, t.isMarkedNullable()) else userClass(c)) }
         if (t.isMarkedNullable()) {
             val nil = TypeMapper.map(t) != null && (TypeMapper.isNilable(t) || TypeMapper.isNullableCollection(t)) && !TypeMapper.isOpt(t)
             return if (nil) Zero.Declared else rejected("the nullable type has no Go form in which nil is null")
@@ -104,6 +106,39 @@ object ZeroValues {
             ClassKind.OBJECT -> "$name is an object of the program, whose Go zero value is a nil pointer; use the object itself"
             else -> "$name is a class of the program, whose Go zero value is a nil pointer, and an object that Go makes for it (`new($name)`) skips the constructor, its defaults and `init`; pass an instance (`text.decodeJson($name())` of gokotlin.json)"
         }
+    }
+
+    /**
+     * P-786 (Q824): why a value class has none. It is no pointer in Go: its zero value is a value (`UserId("")`, `Segment{}`; `null` for a nullable one), but one that Go makes runs neither the
+     * constructor nor `init`. The way out is the constructor, written out where every parameter has a plain literal.
+     */
+    private fun valueClass(c: IrClass, nullable: Boolean): String {
+        val name = c.name.asString()
+        val ctor = c.constructors.first { it.isPrimary }
+        val types = ctor.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.type }
+        val zero = if (nullable) "whose Go zero value is `null`, but a value that Go stores there" else "whose Go zero value"
+        val why = "$name is a value class of the program, $zero skips the constructor and its `init`"
+        val orNull = if (nullable) "use `null` or " else ""
+        if (ctor.visibility != DescriptorVisibilities.PUBLIC) return "$why; ${orNull}take a $name that the class itself makes"
+        val literals = types.map(::literal)
+        if (null in literals) return "$why; ${orNull}call the constructor; for JSON, decode a class with `var` properties and build the $name from it"
+        val decode = types.singleOrNull()?.let { t ->
+            val property = shortName(t)
+            val code = if (nullable && !t.isMarkedNullable()) "text.decodeJson<$property?>()?.let { $name(it) }" else "$name(text.decodeJson<$property>())"
+            "decode the property, `$code` of gokotlin.json"
+        } ?: "decode a class with `var` properties and build the $name from it"
+        return "$why; ${orNull}call the constructor, `$name(${literals.joinToString(", ")})`; for JSON, $decode"
+    }
+
+    /** The Kotlin literal of the zero value of a primitive, a `String` or a nullable type; null for any other type. */
+    private fun literal(t: IrType): String? = if (t.isMarkedNullable()) "null" else when (t.classFqName?.asString()) {
+        "kotlin.String" -> "\"\""
+        "kotlin.Boolean" -> "false"
+        "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte" -> "0"
+        "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte" -> "0u"
+        "kotlin.Double" -> "0.0"
+        "kotlin.Float" -> "0f"
+        else -> null
     }
 
     /** Null when the Go type [c] has a zero value that is a non-null Kotlin value of it, else the reason. */

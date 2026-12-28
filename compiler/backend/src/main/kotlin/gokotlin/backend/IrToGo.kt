@@ -8538,6 +8538,17 @@ class IrToGo(
             return if (inferred && targs.none { TypeMapper.isUnit(it) } && !contradictsInference(c, callee, tparams.map { it.symbol }.toSet(), subst, args)) emptyList() else goTargs
         }
 
+        override fun baseTypeArguments(c: IrDelegatingConstructorCall, args: GoArgs): List<GoType>? {
+            val ctor = c.symbol.owner
+            val tparams = ctor.parentAsClass.typeParameters
+            if (tparams.isEmpty() || !contradictsInference(c, ctor, tparams.map { it.symbol }.toSet(), substitution(c, ctor), args, ofBase = true)) return emptyList()
+            return tparams.mapIndexed { i, tp ->
+                val t = c.typeArguments[i] ?: run { unsupported(c, "constructor call of ${ctor.parentAsClass.name} without all its type arguments"); return null }
+                TypeMapper.argumentProblem(tp, t)?.let { unsupported(c, it); return null }
+                TypeMapper.typeArgument(t) ?: run { unsupported(c, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type argument ${TypeMapper.typeText(t)}"); return null }
+            }
+        }
+
         /**
          * P-781: false when [declared] is an interface or open class of the program whose Go interface has no method with the type parameter [tp] in it (`sealed class Res<out T>`): Go infers from
          * the methods of two interfaces, so `show(r)` of a `fun <T> show(r: Res<T>)` is `Show[int](r)`.
@@ -8554,9 +8565,9 @@ class IrToGo(
          * P-394 (Q945): true when an argument of [c] that Go infers a type argument from has a Go type other than the interface its parameter `T` (one of [tparams]) is
          * instantiated with ([contradictsIface]): the argument of a `v: T`, or each element of a `vararg vs: T` without a spread. A parameter type that only mentions `T`
          * (`MutableList<T>`) is converted to the instantiated type on the way where the Go types differ ([argAs]: `rt.WidenList[any](xs)`). [args] are the Go arguments
-         * of [callArgs] (after the `ctx` of a suspend function).
+         * of [callArgs] (after the `ctx` of a suspend function). [ofBase] (P-786): in the call of an `init<Base>` a `T?` is none, it is `rt.Some[any](k)` already.
          */
-        private fun contradictsInference(c: IrFunctionAccessExpression, callee: IrFunction, tparams: Set<IrTypeParameterSymbol>, subst: Map<IrTypeParameterSymbol, IrType>, args: GoArgs): Boolean {
+        private fun contradictsInference(c: IrFunctionAccessExpression, callee: IrFunction, tparams: Set<IrTypeParameterSymbol>, subst: Map<IrTypeParameterSymbol, IrType>, args: GoArgs, ofBase: Boolean = false): Boolean {
             var next = firstValueArg(callee)
             for ((i, p) in callee.parameters.withIndex()) {
                 if (p.kind != IrParameterKind.Regular && p.kind != IrParameterKind.ExtensionReceiver) continue
@@ -8564,7 +8575,7 @@ class IrToGo(
                 val elem = p.varargElementType
                 if (elem == null) {
                     val go = args.args.getOrNull(next++) ?: return false
-                    if (a != null && p.type.classifierOrNull in tparams && contradictsIface(a, go, p.type.substitute(subst))) return true
+                    if (a != null && p.type.classifierOrNull in tparams && !(ofBase && TypeMapper.isOpt(p.type)) && contradictsIface(a, go, p.type.substitute(subst))) return true
                     continue
                 }
                 // P-428: a vararg that is not the last parameter is one Go argument, a slice of the instantiated element type ([notLastVararg]), which Go infers from as it is

@@ -32,6 +32,7 @@ mise exec -- ./gradlew goldenProdTest -Pcase=<name>
 - Checks that prove nothing: old XML in `build/test-results` after a Gradle start that failed; a sample project compared against its committed `gen/` without deleting it first; "worked before" that was not run on the unchanged compiler.
 - A `.header` case compiles all sources as one program; only a `.library` case runs in library mode.
 - For regressions in refusals compare the sets of refused functions of the old and the new compiler; a Go type check stops after 10 errors.
+- Save the generated Go of a probe before the first edit and diff it afterwards: the output can be the same while the Go of working programs changed.
 - The full suites are run by the sentinel after a batch, not by you.
 - For a matrix (type pairs times uses) generate small functions and compare them with the JVM in one program. In P-778 this found function values, sequences and `q.sumOf { }`, which hand-written examples had missed.
 - `pgrep -f` in a wait loop matches the loop itself.

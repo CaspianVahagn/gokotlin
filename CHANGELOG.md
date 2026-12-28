@@ -4,6 +4,11 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Fixed (P-786)
+
+- P-786: a super constructor call whose argument is narrower than the type argument of the supertype compiles: `class AnyCell(k: String) : Cell<Any>(k)` is `initCell[any](&a.CellBase, k)`, also from a secondary constructor, in an `object : Cell<Any>(k)`, for a `vararg` and for a base in another package or a library. It was an internal error. Where Go infers the type argument the call is as before.
+- `zeroValue<UserId>()` and `decodeJson<UserId>()` of a value class are refused as before; the message gives the right reason (the value would skip the constructor and its `init`, it is no nil pointer) and names what to write, `UserId("")` or `UserId(text.decodeJson<String>())` (Q824).
+
 ### Fixed (P-784, P-785)
 
 - P-784: an array made where a wider element type is expected is made with it: `total(arrayOf(Sq(3)))` with `fun total(xs: Array<out Shape>)` is `Total([]Shape{NewSq(3)})`, also for `Array<out Any?>` of numbers, `null` elements, nested arrays and `Array<Box<Sq>>`. It was an internal error in every place that takes a value. An array that exists already is a diagnostic with a way out (`cs.map<Sq, Shape> { it }.toTypedArray()`), because a copy would not see a later write.

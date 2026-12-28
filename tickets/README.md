@@ -840,8 +840,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-781 | A `Box<Sq>` given as a `Box<Shape>` of a program's `class Box<out T>`: Go that does not type-check (found by P-771, Q1481; 0.21.0-alpha) | — | major |
 | [x] | P-784 | An `Array<Sq>` given as an `Array<out Shape>` (`f(arrayOf(Sq(3)))`): Go that does not type-check (found by P-781; 0.21.0-alpha) | — | scout |
 | [x] | P-785 | `if (c !is IntCell) return` of a `Cell<Any>` with `class IntCell : Cell<Int>`: Go says "impossible type assertion" (found by P-781; 0.21.0-alpha) | P-781 | scout |
-| [ ] | P-786 | `class AnyCell(k: String) : Cell<Any>(k)`: the super constructor call `initCell(k)` has no type argument, Go that does not type-check (found by P-785; 0.21.0-alpha) | — | drone |
+| [x] | P-786 | `class AnyCell(k: String) : Cell<Any>(k)`: the super constructor call `initCell(k)` has no type argument, Go that does not type-check (found by P-785; 0.21.0-alpha) | — | drone |
 | [ ] | P-787 | A failing `produce` leaves its channel open: a consumer in a scope that is not cancelled with it waits for ever, Kotlin closes the channel with the cause (Q273; after 0.21.0-alpha) | — | major |
+| [ ] | P-788 | A `String?` given to a parameter `T?` with `T` = `Any` (`Box<Any>(k)` of `class Box<T>(val v: T?)`, `show<Any>(k)`): Go that does not type-check, `cannot infer T` of `rt.OptBox` (found by P-786) | — | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
