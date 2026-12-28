@@ -6,4 +6,4 @@ package main
 const GOKT_VERSION = "0.21.0-alpha"
 
 //line ../../../src/main/kotlin/Build.kt:4:7
-const KOTLIN_VERSION = "2.4.21"
+const KOTLIN_VERSION = "2.5.0"

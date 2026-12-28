@@ -17,6 +17,7 @@ import com.intellij.platform.workspace.storage.EntityStorage
 import com.intellij.platform.workspace.storage.SerializationResult
 import com.intellij.platform.workspace.storage.impl.serialization.EntityStorageSerializerImpl
 import com.intellij.workspaceModel.ide.impl.WorkspaceModelCacheSerializer
+import org.jetbrains.kotlin.idea.facet.KotlinFacet
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.ui.EditorNotificationPanel
 import com.intellij.ui.EditorNotificationProvider
@@ -110,6 +111,23 @@ class GoktWorkspaceModuleTest : GoktAnalysisTestCase() {
         assertTrue("$found", found.size > expected.size)
         // the `value class` without -XXLanguage:+FullValueClasses: the first is what IntelliJ 2026.3 reports, the second 2026.2
         assertTrue("$found", found.any { it == "[VALUE_CLASS_WITHOUT_JVM_INLINE_ANNOTATION]" || it == "[UNSUPPORTED_FEATURE]" })
+    }
+
+    /**
+     * P-514: the facet switches `IntrinsicConstEvaluation` off like `Session.kt`: a `const val` that gokt refuses is red in the editor too. IntelliJ 2026.2 reports it without
+     * the switch as well, so the switches of the facet are asserted by themselves.
+     */
+    fun testAConstantThatGoktRefusesIsAnError() {
+        val f = Fixture()
+        write(f.file, "const val BIG = 4294967295u + 1u\n")
+        VfsUtil.markDirtyAndRefresh(false, true, true, vf(f.outer))
+        val module = f.addModule(project)
+        assertEquals(listOf("[CONST_VAL_WITH_NON_CONST_INITIALIZER]"), errors(project, f.file))
+        val settings = KotlinFacet.get(module)!!.configuration.settings
+        assertEquals(
+            listOf("-XXLanguage:+FullValueClasses", "-XXLanguage:-IntrinsicConstEvaluation"),
+            settings.compilerArguments!!.internalArguments.map { it.stringRepresentation }.sorted(),
+        )
     }
 
     fun testOwnsItsSourcesInAPlainDirectory() = inside(sourceRoot = false, exclude = false)

@@ -22,6 +22,16 @@ internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion:
 
 internal const val PLUGIN_ID = "io.github.caspianvahagn.gokotlin"
 
+/**
+ * The arguments of the analysis (ADR-0010), with the language switches of compiler/frontend-bridge `Session.kt`: the IDE model and the probe use them. `FullValueClasses`: a
+ * `value class` without `@JvmInline` (the dialect: a named Go type of its property, S3-14) is a JVM-platform error otherwise. `IntrinsicConstEvaluation` off (P-514): else
+ * the analysis accepts a `const val` that gokt refuses.
+ */
+private val ANALYSIS_ARGUMENTS = listOf(
+    "-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression",
+    "-XXLanguage:+FullValueClasses", "-XXLanguage:-IntrinsicConstEvaluation",
+)
+
 /** The tasks that run `gokt` and end by themselves, by name (P-761). */
 private val COMMAND_TASKS = listOf("goktStubs", "goktBuild", "goktBuildProd", "goktTest", "goktApiDump", "goktApiCheck", "goktExport", "goktExportCheck")
 
@@ -120,11 +130,7 @@ class GokotlinPlugin : Plugin<Project> {
 
         // ---- the analysis model (ADR-0010): arguments of compiler/frontend-bridge Session.kt
         val kotlin = project.extensions.getByType(KotlinJvmProjectExtension::class.java)
-        kotlin.compilerOptions.freeCompilerArgs.addAll(
-            "-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-no-stdlib", "-no-reflect", "-no-jdk",
-            // `value class` without `@JvmInline` (the dialect: a named Go type of its property, S3-14) is a JVM-platform error otherwise
-            "-XXLanguage:+FullValueClasses",
-        )
+        kotlin.compilerOptions.freeCompilerArgs.addAll(ANALYSIS_ARGUMENTS + listOf("-no-stdlib", "-no-reflect", "-no-jdk"))
         // no kotlin-stdlib dependency: the gokotlin stdlib sources are the only one (the Kotlin compiler's own classpaths keep theirs)
         project.configurations.matching { it.name.endsWith("Classpath", ignoreCase = true) && !it.name.startsWith("kotlin") }
             .configureEach { it.exclude(mapOf("group" to "org.jetbrains.kotlin", "module" to "kotlin-stdlib")) }
@@ -177,13 +183,13 @@ class GokotlinPlugin : Plugin<Project> {
         // the extracted stdlib is a generated source root: a probe needs it. Without -PideProbe the compile task is disabled and must not pull tasks into `build` / `check`
         if (probe) {
             // P-265: the JVM pipeline of compileKotlin would run Fir2Ir and the JVM backend after the analysis and crash on the missing JVM symbols (`Class kotlin/ranges/ClosedRange is not found`),
-            // and Kotlin 2.4.21 has no option that ends it after the frontend. The probe's compileKotlin does no work itself; the metadata compiler (frontend and checkers only) analyses the same roots
+            // and Kotlin 2.5.0 has no option that ends it after the frontend (`-Xheader-mode` and `-Xmetadata-klib` still run the backend). The probe's compileKotlin does no work itself; the metadata compiler (frontend and checkers only) analyses the same roots
             val probeTask = project.tasks.register("goktProbe", GoktProbeTask::class.java) { t ->
                 t.group = "gokotlin"
                 t.description = "The analysis of -PideProbe: Kotlin's metadata compiler over the IDE's source roots; prints `e: file:` diagnostics, fails on an error"
                 t.compilerClasspath.from(project.configurations.named("kotlinCompilerClasspath"))
                 t.sources.from(main.sourceDirectories)
-                t.arguments.set(listOf("-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-XXLanguage:+FullValueClasses", "-Xtarget-platform=JVM", "-nowarn"))
+                t.arguments.set(ANALYSIS_ARGUMENTS + listOf("-Xtarget-platform=JVM", "-nowarn"))
                 t.workingDir.set(layout.projectDirectory)
                 t.outputDir.set(layout.buildDirectory.dir("gokt/probe"))
                 t.dependsOn(stdlibTask)

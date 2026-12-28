@@ -125,6 +125,11 @@ class GokotlinPluginTest {
         val errors = probe(project)
         assertEquals(1, errors.size, errors.toString())
         assertTrue(errors.single().contains("Main.kt:") && errors.single().contains("type mismatch"), errors.single())
+        // P-514: `IntrinsicConstEvaluation` is off as in the compiler, a `const val` that gokt refuses is an error here too
+        project.resolve("src/main/kotlin/Constants.kt").writeText("const val BIG = 4294967295u + 1u\n")
+        val constants = probe(project).filter { "Constants.kt:" in it }
+        assertEquals(1, constants.size, constants.toString())
+        assertTrue(constants.single().contains("constant value"), constants.single())
     }
 
     @Test
@@ -157,9 +162,9 @@ class GokotlinPluginTest {
 
     @Test
     fun `another Kotlin Gradle plugin version is refused with the pinned version in the message`() {
-        val e = assertThrows<org.gradle.api.GradleException> { checkKotlinVersion("2.3.0", "2.4.21", "v0.2.0", ":app") }
-        assertTrue(e.message!!.contains("needs the Kotlin Gradle plugin 2.4.21") && e.message!!.contains(":app has 2.3.0"), e.message)
-        checkKotlinVersion("2.4.21", "2.4.21", "v0.2.0", ":app")
+        val e = assertThrows<org.gradle.api.GradleException> { checkKotlinVersion("2.3.0", "2.5.0", "v0.2.0", ":app") }
+        assertTrue(e.message!!.contains("needs the Kotlin Gradle plugin 2.5.0") && e.message!!.contains(":app has 2.3.0"), e.message)
+        checkKotlinVersion("2.5.0", "2.5.0", "v0.2.0", ":app")
     }
 
     // ---- P-48: inputs, outputs and the build cache ----

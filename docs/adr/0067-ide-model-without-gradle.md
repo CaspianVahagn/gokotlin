@@ -34,6 +34,7 @@ With all arguments of ADR-0010: the three pipeline files have 0 errors; a probe 
 | `-Xallow-kotlin-package` | 104 and 5948 (`KOTLIN_PACKAGE_USAGE`, `java.io.Serializable` as a supertype of `String`, ...) |
 | `-XXLanguage:+FullValueClasses` | `VALUE_CLASS_WITHOUT_JVM_INLINE_ANNOTATION` on a `value class` |
 | `-Xstdlib-compilation` | none seen on these sources; kept for parity with the compiler |
+| `-XXLanguage:-IntrinsicConstEvaluation` (added with Kotlin 2.5, P-514) | none seen in IntelliJ 2026.2 (`const val BIG = 4294967295u + 1u` is an error with and without it; the metadata compiler of `-PideProbe` accepts it without); kept for parity with the compiler |
 
 `-no-jdk` is ignored by the IDE as before (ADR-0014): the gokotlin SDK keeps the JDK out. A headless run shows no editor banner on the file.
 

@@ -46,12 +46,12 @@ data class GoktModuleSpec(val name: String, val roots: List<GoktRoot>, val modul
 object GoktWorkspaceModules {
     /** The compiler arguments of ADR-0010, those of the analysis modules of a Gradle build. */
     val ARGUMENTS = listOf(
-        "-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-XXLanguage:+FullValueClasses",
+        "-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-XXLanguage:+FullValueClasses", "-XXLanguage:-IntrinsicConstEvaluation",
         "-no-stdlib", "-no-reflect", "-no-jdk",
     )
 
     /** The Kotlin version of the embedded compiler (gradle/libs.versions.toml). */
-    private const val KOTLIN_VERSION = "2.4.21"
+    private const val KOTLIN_VERSION = "2.5.0"
 
     /**
      * The entity source of the modules: nothing of them is written to `.idea` or `*.iml`, and the platform leaves modules with it out of the cache that it keeps of the project

@@ -83,11 +83,17 @@ class ReadinessTest {
         val file = join(dir, "gradle", "wrapper", "gradle-wrapper.properties")
         writeText(file, "distributionUrl=https\\://services.gradle.org/distributions/gradle-7.6-bin.zip\n")
         assertEquals(Level.WARN, find(checkProject(dir, good), "gradle").level)
-        writeText(file, "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.6.0-bin.zip\n")
+        writeText(file, "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.13-bin.zip\n")
         assertEquals(Level.WARN, find(checkProject(dir, good), "gradle").level)
+        writeText(file, "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip\n")
+        assertEquals(Level.OK, find(checkProject(dir, good), "gradle").level)
         writeText(file, "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip\n")
         assertEquals(Level.OK, find(checkProject(dir, good), "gradle").level)
-        assertEquals("9.5.0", wrapperVersion(dir))
+        writeText(file, "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.8.1-bin.zip\n")
+        assertEquals(Level.OK, find(checkProject(dir, good), "gradle").level)
+        writeText(file, "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.0-bin.zip\n")
+        assertEquals(Level.WARN, find(checkProject(dir, good), "gradle").level)
+        assertEquals("9.9.0", wrapperVersion(dir))
     }
 
     @Test

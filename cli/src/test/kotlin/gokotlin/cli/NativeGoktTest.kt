@@ -37,7 +37,7 @@ class NativeGoktTest {
     private fun fake(dir: Path, version: String = BuildInfo.goVersion): Path {
         Files.createDirectories(dir)
         val bin = dir.resolve("gokt")
-        Files.writeString(bin, "#!/bin/sh\nif [ \"\$1\" = --version ]; then echo \"gokt $version (Kotlin 2.4.21)\"; exit 0; fi\n: > \"\${0%/*}/ran\"\necho \"args:\$*\"\necho \"cwd:\$(pwd)\"\necho \"env:\$GOKT_VERBOSE,\$MINE,\$${NativeGokt.GUARD}\"\necho \"to stderr\" >&2\nexit 7\n")
+        Files.writeString(bin, "#!/bin/sh\nif [ \"\$1\" = --version ]; then echo \"gokt $version (Kotlin 2.5.0)\"; exit 0; fi\n: > \"\${0%/*}/ran\"\necho \"args:\$*\"\necho \"cwd:\$(pwd)\"\necho \"env:\$GOKT_VERBOSE,\$MINE,\$${NativeGokt.GUARD}\"\necho \"to stderr\" >&2\nexit 7\n")
         bin.toFile().setExecutable(true)
         return bin
     }

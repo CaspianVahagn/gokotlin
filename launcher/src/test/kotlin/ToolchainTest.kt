@@ -49,7 +49,7 @@ class ToolchainTest {
 
     @Test
     fun `a classpath manifest is parsed in order and a bad line is rejected`() {
-        val text = "# comment\njitpack com.github.CaspianVahagn.gokotlin cli v1.2.3 $SHA\n\ncentral org.jetbrains.kotlin kotlin-stdlib 2.4.21 $SHA\n"
+        val text = "# comment\njitpack com.github.CaspianVahagn.gokotlin cli v1.2.3 $SHA\n\ncentral org.jetbrains.kotlin kotlin-stdlib 2.5.0 $SHA\n"
         val entries = parseManifest(text)
         assertEquals(2, entries.size)
         assertEquals("cli-v1.2.3.jar", entries[0].fileName)
@@ -63,7 +63,7 @@ class ToolchainTest {
     fun `artifact URLs follow the Maven layout and GOKT_MAVEN_URL replaces both repositories`() {
         assertEquals("https://jitpack.io/com/github/CaspianVahagn/gokotlin/cli/v1/cli-v1-classpath.jar", manifestUrl(testSettings("h"), "v1"))
         val mirror = Settings("h", true, "http://127.0.0.1:9/m/", null, null, null)
-        assertEquals("http://127.0.0.1:9/m/org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21.jar", artifactUrl(mavenBase(mirror, "central"), "org.jetbrains.kotlin", "kotlin-stdlib", "2.4.21", ".jar"))
+        assertEquals("http://127.0.0.1:9/m/org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.jar", artifactUrl(mavenBase(mirror, "central"), "org.jetbrains.kotlin", "kotlin-stdlib", "2.5.0", ".jar"))
         assertEquals("https://repo1.maven.org/maven2", mavenBase(testSettings("h"), "central"))
     }
 

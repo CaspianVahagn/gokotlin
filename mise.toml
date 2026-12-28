@@ -1,4 +1,4 @@
 [tools]
 java = "temurin-25.0.5+8.0.LTS"
-# only used to generate/upgrade the wrapper; builds use ./gradlew. KGP 2.4 supports Gradle <= 9.5.0
+# only used to generate/upgrade the wrapper; builds use ./gradlew. KGP 2.5.0 supports Gradle 8.14 to 9.8.1
 gradle = "9.5.0"
