@@ -8,6 +8,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-786: a super constructor call whose argument is narrower than the type argument of the supertype compiles: `class AnyCell(k: String) : Cell<Any>(k)` is `initCell[any](&a.CellBase, k)`, also from a secondary constructor, in an `object : Cell<Any>(k)`, for a `vararg` and for a base in another package or a library. It was an internal error. Where Go infers the type argument the call is as before.
 - `zeroValue<UserId>()` and `decodeJson<UserId>()` of a value class are refused as before; the message gives the right reason (the value would skip the constructor and its `init`, it is no nil pointer) and names what to write, `UserId("")` or `UserId(text.decodeJson<String>())` (Q824).
+- P-788: a nullable `String?`, `Int?`, enum or value class given to a `T?` whose `T` is `Any`, `Number`, `Comparable<..>` or an interface compiles: `Box<Any>(k)` of `class Box<T>(val v: T?)`, `pick<Any>(k, 1)`, `c.set(k)` of a `Cell<Any>`, `class C(k: String?) : Cell<Any>(k)`. It was an internal error (`cannot infer T` of `rt.OptBox`).
 
 ### Fixed (P-784, P-785)
 

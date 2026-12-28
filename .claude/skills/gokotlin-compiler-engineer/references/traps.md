@@ -41,6 +41,10 @@ Each of these produced a real bug here, most of them silently wrong. The ids lea
 - Mapping a type during code generation registers imports. A scan before the declarations changes the import aliases of the file.
 - A name in a message may come from an inlined body (`accumulator_1`): a read is the program's own only if its source length is the length of the name (`classWayOut`).
 
+## A box given to a `T?` (P-788)
+
+- After `exprAs(a, u)` the Go value already has the type of `u`. Choose what is done with it (`OptBox`, `OptNil`, `Some`) from `u` (`TypeMapper.hasNil(u)`), not from `a.type`. The same mistake is possible wherever a conversion is followed by a decision on the type before it.
+
 ## Super constructor calls (P-786)
 
 - Go infers the type arguments of `init<Base>(&x.Base, ..)` from the embedded base. Write them only where an argument contradicts it (`baseTypeArguments`), never through `typeArguments` without a receiver.

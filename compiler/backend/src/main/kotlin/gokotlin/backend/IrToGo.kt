@@ -8103,7 +8103,8 @@ class IrToGo(
 
         /**
          * [a] as the `Opt` of the Go type of [u], the type that a `T?` of a generic declaration stands for here (Q112, ADR-0021): null is `None`, an `Opt` stays, a value
-         * of a type with a nil (a class, `Any`, a nullable type) is `OptNil`, a box (`Int?` for `Int`) is `OptBox`, a plain value is `Some`.
+         * of a type with a nil (a class, `Any`, a nullable type) is `OptNil`, a box (`Int?` for `Int`) is `OptBox`, a plain value is `Some`. A box for a [u] with a nil is converted to it first
+         * (P-788: a `String?` for `Any` is `rt.OptNil(rt.AnyOrNil(k))`).
          */
         private fun toOpt(a: IrExpression, u: IrType): GoExpr? {
             if (a is IrGetField && optFieldType(a) != null) return makeOpt(a, u)?.let { passedOpt(it, u) }
@@ -8124,7 +8125,7 @@ class IrToGo(
             // P-394 (Q945): a typed value of another Go type than the interface [u] (`l` of a `Long` for `T? = Any?`) makes `rt.Some[any](l)`, not an `rt.Opt[int64]`
             val targs = if (GoTyping.isTyped(x) && !contradictsIface(a, x, u)) emptyList() else listOf(g)
             return when {
-                a.type.isMarkedNullable() && TypeMapper.isBoxed(a.type) && !TypeMapper.isBoxed(u) -> Call(Selector(rt, "OptBox"), listOf(x), pos = p)
+                a.type.isMarkedNullable() && TypeMapper.isBoxed(a.type) && !TypeMapper.hasNil(u) -> Call(Selector(rt, "OptBox"), listOf(x), pos = p)
                 a.type.isMarkedNullable() || TypeMapper.hasNil(u) && TypeMapper.isNilable(a.type) -> Call(Selector(rt, "OptNil"), listOf(x), targs = targs, pos = p)
                 else -> Call(Selector(rt, "Some"), listOf(x), targs = targs, pos = p)
             }
