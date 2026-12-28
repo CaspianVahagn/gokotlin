@@ -108,7 +108,8 @@ class GoktWorkspaceModuleTest : GoktAnalysisTestCase() {
         f.addModule(project, arguments = null)
         val found = errors(project, f.file)
         assertTrue("$found", found.size > expected.size)
-        assertTrue("$found", "[VALUE_CLASS_WITHOUT_JVM_INLINE_ANNOTATION]" in found)
+        // the `value class` without -XXLanguage:+FullValueClasses: the first is what IntelliJ 2026.3 reports, the second 2026.2
+        assertTrue("$found", found.any { it == "[VALUE_CLASS_WITHOUT_JVM_INLINE_ANNOTATION]" || it == "[UNSUPPORTED_FEATURE]" })
     }
 
     fun testOwnsItsSourcesInAPlainDirectory() = inside(sourceRoot = false, exclude = false)
