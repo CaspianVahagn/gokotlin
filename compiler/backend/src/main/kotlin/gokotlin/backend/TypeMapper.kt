@@ -576,13 +576,14 @@ object TypeMapper {
     }
 
     /** [t] as Kotlin writes it, with its type arguments: `Set<Sq>`, `List<Int?>?`, `(Int) -> String`; `in` / `out` of the arguments only with [variance], but always those of an array, whose class has none. */
-    fun typeText(t: IrType, variance: Boolean = false): String {
+    fun typeText(t: IrType, variance: Boolean = false, /** The name of [unitResult]. */ unit: String = "Unit"): String {
         val s = t as? IrSimpleType ?: return describe(t)
         val cls = s.classOrNull?.takeIf { it.isBound }?.owner ?: return describe(t)
+        if (s == unitResult) return unit
         // a nested class as the program has to name it, `Outer.Inner`
         val name = if (isEntry(s)) "Map.Entry" else generateSequence(cls) { it.parent as? IrClass }.toList().asReversed().joinToString(".") { it.name.asString() }
         val written = variance || s.classFqName?.asString() == "kotlin.Array"
-        val args = s.arguments.map { a -> (a as? IrTypeProjection)?.let { (if (!written || it.variance == Variance.INVARIANT) "" else "${it.variance.label} ") + typeText(it.type, variance) } ?: "*" }
+        val args = s.arguments.map { a -> (a as? IrTypeProjection)?.let { (if (!written || it.variance == Variance.INVARIANT) "" else "${it.variance.label} ") + typeText(it.type, variance, unit) } ?: "*" }
         if (FuncTypes.isFunctionType(s) && args.isNotEmpty()) {
             val f = (if (FuncTypes.isSuspendType(s)) "suspend " else "") + args.dropLast(1).joinToString(", ", "(", ")") + " -> " + args.last()
             return if (s.isMarkedNullable()) "($f)?" else f

@@ -28,6 +28,12 @@ mise exec -- ./gradlew goldenProdTest -Pcase=<name>
 - `.out` comes from the JVM run, never from the Go run.
 - `-PupdateGolden` writes `.go` only. It accepts wrong code without a word: the diff is the review.
 - Also run the existing cases near your change: `grep -l` over `tests/golden/*/*.kt` for the construct. For many cases start the runner once: its directories may be given with `--golden`, so link the cases into a temporary directory (`main` of `gokotlin.tests.GoldenRunnerKt`, arguments as in the root `build.gradle.kts`).
+- Choose the related cases by their content, never by their names, and take the union of:
+  1. every spelling of the construct in the `.kt`, also those that make it without naming it (for arrays `Array<`, `arrayOf`, `vararg`; for `T` = `Unit` also `<Unit>`),
+  2. the cases that name the tickets of the code around your change: if you add a branch to a shared function (`convertGo`, `exprAs`, `differ`), read its callers, and `grep -l` the ids in their KDoc (`P-696`) over the `.kt` files,
+  3. every case whose `.go` the batch has changed so far.
+
+  The 412 cases of P-784 were picked by words in the case name (`array`, `vararg`, `generic`, `nullable`, `map`), which left out 49 of the 130 with `arrayOf` and 46 of the 96 with `vararg`; both regressions were in those.
 - An error of a lowering stops the pipeline before code generation reports its own: do not mix both kinds in one `_unsupported` case.
 - Checks that prove nothing: old XML in `build/test-results` after a Gradle start that failed; a sample project compared against its committed `gen/` without deleting it first; "worked before" that was not run on the unchanged compiler.
 - A `.header` case compiles all sources as one program; only a `.library` case runs in library mode.

@@ -1172,23 +1172,20 @@ func AddAllAndOperators() {
 //line collection_changing.kt:196:123
 	fmt.Println(rt.ToString(l))
 	wide := []any{"a"}
+//line collection_changing.kt:197:74
+	_t26 := []any{1}
 //line collection_changing.kt:197:67
-	_t26 := []int{1}
+	_t27 := len(_t26) > 0
 //line collection_changing.kt:197:67
-	_t27 := len(wide)
-//line collection_changing.kt:197:67
-	for _, x_5 := range _t26 {
-//line collection_changing.kt:197:67
-		wide = append(wide, x_5)
-	}
+	wide = append(wide, _t26...)
 //line collection_changing.kt:197:54
-	fmt.Println(len(wide) > _t27)
+	fmt.Println(_t27)
 //line collection_changing.kt:197:101
 	_t28 := len(wide)
 //line collection_changing.kt:197:101
-	for x_6 := range map[string]struct{}{"s": {}} {
+	for x_5 := range map[string]struct{}{"s": {}} {
 //line collection_changing.kt:197:101
-		wide = append(wide, x_6)
+		wide = append(wide, x_5)
 	}
 //line collection_changing.kt:197:88
 	fmt.Println(len(wide) > _t28)
@@ -1198,9 +1195,9 @@ func AddAllAndOperators() {
 //line collection_changing.kt:198:15
 	_t30 := len(l)
 //line collection_changing.kt:198:15
-	for x_7 := range _t29 {
+	for x_6 := range _t29 {
 //line collection_changing.kt:198:15
-		l = append(l, x_7)
+		l = append(l, x_6)
 	}
 //line collection_changing.kt:198:5
 	fmt.Println(len(l) > _t30)
@@ -1209,9 +1206,9 @@ func AddAllAndOperators() {
 //line collection_changing.kt:198:49
 	_t32 := len(l)
 //line collection_changing.kt:198:49
-	for x_8 := range _t31 {
+	for x_7 := range _t31 {
 //line collection_changing.kt:198:49
-		l = append(l, x_8)
+		l = append(l, x_7)
 	}
 //line collection_changing.kt:198:39
 	fmt.Println(len(l) > _t32)
@@ -1223,9 +1220,9 @@ func AddAllAndOperators() {
 //line collection_changing.kt:199:50
 	for _t34.HasNext() {
 //line collection_changing.kt:199:50
-		x_9 := _t34.Next()
+		x_8 := _t34.Next()
 //line collection_changing.kt:199:50
-		l = append(l, x_9)
+		l = append(l, x_8)
 	}
 //line collection_changing.kt:199:40
 	fmt.Println(len(l) > _t33)
@@ -1235,28 +1232,28 @@ func AddAllAndOperators() {
 //line collection_changing.kt:200:20
 	l = append(l, []int{1, 2}...)
 //line collection_changing.kt:200:39
-	for x_10 := range map[int]struct{}{3: {}} {
+	for x_9 := range map[int]struct{}{3: {}} {
 //line collection_changing.kt:200:39
+		l = append(l, x_9)
+	}
+//line collection_changing.kt:200:54
+	for _, x_10 := range []int{4} {
+//line collection_changing.kt:200:54
 		l = append(l, x_10)
 	}
-//line collection_changing.kt:200:54
-	for _, x_11 := range []int{4} {
-//line collection_changing.kt:200:54
+//line collection_changing.kt:200:71
+	for x_11 := range slices.Values([]int{5}) {
+//line collection_changing.kt:200:71
 		l = append(l, x_11)
-	}
-//line collection_changing.kt:200:71
-	for x_12 := range slices.Values([]int{5}) {
-//line collection_changing.kt:200:71
-		l = append(l, x_12)
 	}
 //line collection_changing.kt:200:91
 	_t35 := it.Iterator()
 //line collection_changing.kt:200:91
 	for _t35.HasNext() {
 //line collection_changing.kt:200:91
-		x_13 := _t35.Next()
+		x_12 := _t35.Next()
 //line collection_changing.kt:200:91
-		l = append(l, x_13)
+		l = append(l, x_12)
 	}
 //line collection_changing.kt:200:100
 	l = append(l, 6)
@@ -1353,24 +1350,24 @@ func AddAllAndOperators() {
 //line collection_changing.kt:203:45
 	fmt.Println(rt.ToString(l2))
 	s := map[int]struct{}{1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {}, 7: {}, 8: {}}
-	for _, x_14 := range []int{1} {
+	for _, x_13 := range []int{1} {
 //line collection_changing.kt:205:5
+		delete(s, x_13)
+	}
+//line collection_changing.kt:205:21
+	for x_14 := range map[int]struct{}{2: {}} {
+//line collection_changing.kt:205:21
 		delete(s, x_14)
 	}
-//line collection_changing.kt:205:21
-	for x_15 := range map[int]struct{}{2: {}} {
-//line collection_changing.kt:205:21
+//line collection_changing.kt:205:36
+	for _, x_15 := range []int{3} {
+//line collection_changing.kt:205:36
 		delete(s, x_15)
 	}
-//line collection_changing.kt:205:36
-	for _, x_16 := range []int{3} {
-//line collection_changing.kt:205:36
+//line collection_changing.kt:205:53
+	for _, x_16 := range rt.SeqToList(slices.Values([]int{4})) {
+//line collection_changing.kt:205:53
 		delete(s, x_16)
-	}
-//line collection_changing.kt:205:53
-	for _, x_17 := range rt.SeqToList(slices.Values([]int{4})) {
-//line collection_changing.kt:205:53
-		delete(s, x_17)
 	}
 //line collection_changing.kt:205:73
 	result_6 := []int{}
@@ -1384,41 +1381,41 @@ func AddAllAndOperators() {
 		result_6 = append(result_6, element)
 	}
 //line collection_changing.kt:205:73
-	for _, x_18 := range result_6 {
+	for _, x_17 := range result_6 {
 //line collection_changing.kt:205:73
-		delete(s, x_18)
+		delete(s, x_17)
 	}
 //line collection_changing.kt:205:82
 	delete(s, 5)
 //line collection_changing.kt:205:90
 	fmt.Println(rt.ToString(rt.SortedKeys(s)))
-	for _, x_19 := range []int{10} {
+	for _, x_18 := range []int{10} {
 //line collection_changing.kt:206:5
+		s[x_18] = struct{}{}
+	}
+//line collection_changing.kt:206:22
+	for x_19 := range map[int]struct{}{11: {}} {
+//line collection_changing.kt:206:22
 		s[x_19] = struct{}{}
 	}
-//line collection_changing.kt:206:22
-	for x_20 := range map[int]struct{}{11: {}} {
-//line collection_changing.kt:206:22
+//line collection_changing.kt:206:38
+	for _, x_20 := range []int{12} {
+//line collection_changing.kt:206:38
 		s[x_20] = struct{}{}
 	}
-//line collection_changing.kt:206:38
-	for _, x_21 := range []int{12} {
-//line collection_changing.kt:206:38
+//line collection_changing.kt:206:56
+	for x_21 := range slices.Values([]int{13}) {
+//line collection_changing.kt:206:56
 		s[x_21] = struct{}{}
-	}
-//line collection_changing.kt:206:56
-	for x_22 := range slices.Values([]int{13}) {
-//line collection_changing.kt:206:56
-		s[x_22] = struct{}{}
 	}
 //line collection_changing.kt:206:77
 	_t40 := it.Iterator()
 //line collection_changing.kt:206:77
 	for _t40.HasNext() {
 //line collection_changing.kt:206:77
-		x_23 := _t40.Next()
+		x_22 := _t40.Next()
 //line collection_changing.kt:206:77
-		s[x_23] = struct{}{}
+		s[x_22] = struct{}{}
 	}
 //line collection_changing.kt:206:86
 	s[14] = struct{}{}
@@ -1430,18 +1427,18 @@ func AddAllAndOperators() {
 //line collection_changing.kt:207:15
 	for _t42.HasNext() {
 //line collection_changing.kt:207:15
-		x_24 := _t42.Next()
+		x_23 := _t42.Next()
 //line collection_changing.kt:207:15
-		s[x_24] = struct{}{}
+		s[x_23] = struct{}{}
 	}
 //line collection_changing.kt:207:5
 	fmt.Println(len(s) > _t41)
 //line collection_changing.kt:207:38
 	_t43 := len(s)
 //line collection_changing.kt:207:38
-	for _, x_25 := range []int{99} {
+	for _, x_24 := range []int{99} {
 //line collection_changing.kt:207:38
-		s[x_25] = struct{}{}
+		s[x_24] = struct{}{}
 	}
 //line collection_changing.kt:207:28
 	fmt.Println(len(s) > _t43)
@@ -1450,9 +1447,9 @@ func AddAllAndOperators() {
 //line collection_changing.kt:207:69
 	_t45 := len(s)
 //line collection_changing.kt:207:69
-	for _, x_26 := range _t44 {
+	for _, x_25 := range _t44 {
 //line collection_changing.kt:207:69
-		s[x_26] = struct{}{}
+		s[x_25] = struct{}{}
 	}
 //line collection_changing.kt:207:59
 	fmt.Println(len(s) > _t45)
@@ -1461,44 +1458,44 @@ func AddAllAndOperators() {
 //line collection_changing.kt:207:101
 	_t47 := len(s)
 //line collection_changing.kt:207:101
-	for x_27 := range _t46 {
+	for x_26 := range _t46 {
 //line collection_changing.kt:207:101
-		s[x_27] = struct{}{}
+		s[x_26] = struct{}{}
 	}
 //line collection_changing.kt:207:91
 	fmt.Println(len(s) > _t47)
 //line collection_changing.kt:207:136
 	_t48 := len(s)
 //line collection_changing.kt:207:136
-	for x_28 := range map[int]struct{}{97: {}} {
+	for x_27 := range map[int]struct{}{97: {}} {
 //line collection_changing.kt:207:136
-		s[x_28] = struct{}{}
+		s[x_27] = struct{}{}
 	}
 //line collection_changing.kt:207:126
 	fmt.Println(len(s) > _t48)
-	for x_29 := range s {
+	for x_28 := range s {
 //line collection_changing.kt:208:5
-		delete(s, x_29)
+		delete(s, x_28)
 	}
 //line collection_changing.kt:208:13
 	fmt.Println(rt.ToString(s))
-	for _, x_30 := range []int{1, 2} {
+	for _, x_29 := range []int{1, 2} {
 //line collection_changing.kt:209:5
-		s[x_30] = struct{}{}
+		s[x_29] = struct{}{}
 	}
 //line collection_changing.kt:209:24
-	for x_31 := range s {
+	for x_30 := range s {
 //line collection_changing.kt:209:24
-		s[x_31] = struct{}{}
+		s[x_30] = struct{}{}
 	}
 //line collection_changing.kt:209:32
 	fmt.Println(rt.ToString(rt.SortedKeys(s)))
 //line collection_changing.kt:209:63
 	_t49 := len(s)
 //line collection_changing.kt:209:63
-	for x_32 := range s {
+	for x_31 := range s {
 //line collection_changing.kt:209:63
-		delete(s, x_32)
+		delete(s, x_31)
 	}
 //line collection_changing.kt:209:53
 	fmt.Println(len(s) < _t49)
@@ -1506,20 +1503,20 @@ func AddAllAndOperators() {
 	fmt.Println(rt.ToString(s))
 	h := rt.HashSetOf[[]int]([]int{1}, []int{2}, []int{3}, []int{4})
 //line collection_changing.kt:210:71
-	for x_33 := range h.All() {
+	for x_32 := range h.All() {
 //line collection_changing.kt:210:71
-		h.Remove(x_33)
+		h.Remove(x_32)
 	}
 //line collection_changing.kt:210:79
 	fmt.Println(rt.ToStringNulls(h, rt.NullsAll&^0b11))
-	for _, x_34 := range [][]int{[]int{1}, []int{2}, []int{3}} {
+	for _, x_33 := range [][]int{[]int{1}, []int{2}, []int{3}} {
 //line collection_changing.kt:211:5
-		h.Add(x_34)
+		h.Add(x_33)
 	}
 //line collection_changing.kt:211:53
-	for x_35 := range h.All() {
+	for x_34 := range h.All() {
 //line collection_changing.kt:211:53
-		h.Remove(x_35)
+		h.Remove(x_34)
 	}
 //line collection_changing.kt:211:67
 	fmt.Println(h.Len())
@@ -1529,11 +1526,11 @@ func AddAllAndOperators() {
 //line collection_changing.kt:212:86
 	_t50 := len(kl)
 //line collection_changing.kt:212:86
-	for x_36 := range ks {
+	for x_35 := range ks {
 //line collection_changing.kt:212:86
-		x_36 := x_36.AsValue()
+		x_35 := x_35.AsValue()
 //line collection_changing.kt:212:86
-		kl = append(kl, x_36)
+		kl = append(kl, x_35)
 	}
 //line collection_changing.kt:212:75
 	fmt.Println(len(kl) > _t50)
@@ -1547,11 +1544,11 @@ func AddAllAndOperators() {
 //line collection_changing.kt:212:99
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_7)))
 //line collection_changing.kt:212:138
-	for x_37 := range ks {
+	for x_36 := range ks {
 //line collection_changing.kt:212:138
-		x_37 := x_37.AsValue()
+		x_36 := x_36.AsValue()
 //line collection_changing.kt:212:138
-		delete(ks, x_37.AsKey())
+		delete(ks, x_36.AsKey())
 	}
 //line collection_changing.kt:212:148
 	fmt.Println(len(ks))

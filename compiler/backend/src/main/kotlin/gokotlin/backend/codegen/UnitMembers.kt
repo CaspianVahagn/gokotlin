@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
@@ -24,11 +25,13 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * Go has one method of a name per type, so all declarations that override one another are one group (also through a fake override: a member that `C : B(), Cmd<Unit>`
  * inherits from `B` implements `Cmd`). A group with a result that is a type parameter in one declaration and `Unit` in another gives each `Unit` one the result `struct{}`
  * ([results]); calls of them stay the same, Go drops a result that nobody reads. A function type with a type parameter as its result gets
- * [TypeMapper.unitResult] in the types of the overrides, which is rewritten in the IR here, so it has to run before any signature is made.
+ * [TypeMapper.unitResult] in the types of the overrides, which is rewritten in the IR here, so it has to run before any signature is made. The arrays of
+ * such functions (P-784) have their types from the lowerings on, where the types of what is read from them follow.
  */
-class UnitMembers private constructor(val results: List<IrSimpleFunction>) {
+class UnitMembers private constructor(val results: List<IrSimpleFunction>, /** The parameters whose type is rewritten. */ val parameters: List<IrValueParameter>) {
     companion object {
-        fun apply(files: Collection<IrFile>): UnitMembers {
+        /** Rewrites the types that are [wanted]: all of them before code generation, the arrays alone for [gokotlin.backend.lower.ArrayVariables]. A type that has its result already stays. */
+        fun apply(files: Collection<IrFile>, wanted: (IrType) -> Boolean = { true }): UnitMembers {
             val members = ArrayList<IrSimpleFunction>()
             for (file in files) file.acceptVoid(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
@@ -63,18 +66,21 @@ class UnitMembers private constructor(val results: List<IrSimpleFunction>) {
 
             // the function types: each override against every declaration that it overrides, computed before any type changes
             val changes = ArrayList<() -> Unit>()
+            val parameters = ArrayList<IrValueParameter>()
             for (m in all) {
                 val declared = overridden(m)
                 if (declared.isEmpty()) continue
                 for ((i, p) in m.parameters.withIndex()) {
                     val type = declared.fold(p.type) { t, d -> d.parameters.getOrNull(i)?.type?.let { marked(it, t) } ?: t }
-                    if (type !== p.type) changes += { p.type = type }
+                    if (type === p.type || !wanted(type)) continue
+                    parameters += p
+                    changes += { p.type = type }
                     val element = p.varargElementType ?: continue
                     val of = declared.fold(element) { t, d -> d.parameters.getOrNull(i)?.varargElementType?.let { marked(it, t) } ?: t }
                     if (of !== element) changes += { p.varargElementType = of }
                 }
                 val result = declared.fold(m.returnType) { t, d -> marked(d.returnType, t) }
-                if (result !== m.returnType) {
+                if (result !== m.returnType && wanted(result)) {
                     changes += { m.returnType = result }
                     // the field of `override val f: () -> Unit` is what its getter returns
                     val property = m.correspondingPropertySymbol?.owner?.takeIf { it.getter === m }
@@ -85,7 +91,7 @@ class UnitMembers private constructor(val results: List<IrSimpleFunction>) {
                 }
             }
             changes.forEach { it() }
-            return UnitMembers(results)
+            return UnitMembers(results, parameters)
         }
 
         private fun overridden(f: IrSimpleFunction): List<IrSimpleFunction> {

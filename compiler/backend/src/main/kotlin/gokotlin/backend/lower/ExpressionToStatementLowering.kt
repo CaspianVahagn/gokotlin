@@ -1814,6 +1814,7 @@ private class FunctionLowering(
     private fun misfits(t: IrType, target: IrType): Boolean {
         if (t == target || t.isNothing() || target.isUnit() || TypeMapper.isTypeParam(t) || TypeMapper.isTypeParam(target)) return false
         if (t.isSubtypeOf(target, typeSystem)) return false
+        if (TypeMapper.hasUnitResult(t)) return false // P-784: the same Kotlin type, which IrToGo converts
         // the `else` of an elvis is the nullable temporary itself (`tmp`, of `T?`, for a `T`): a smart cast that the IR does not spell either, which [unboxed] and IrToGo read
         if (t.isMarkedNullable() && t.makeNotNull().isSubtypeOf(target, typeSystem)) return false
         val from = TypeMapper.map(t) ?: return false

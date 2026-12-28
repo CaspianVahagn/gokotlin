@@ -109,6 +109,7 @@ import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.types.Variance
@@ -4243,7 +4244,7 @@ class IrToGo(
 
         /** True when a value of the Kotlin type [from] is one of [to] by the declarations alone: the class or a supertype of it, the type arguments by their variance. */
         private fun isUpcast(from: IrType, to: IrType): Boolean {
-            if (from == to) return true
+            if (from == to || from == TypeMapper.unitResult && to.isUnit()) return true
             if (from.isMarkedNullable() && !to.isMarkedNullable()) return false
             val target = to.classOrNull?.takeIf { it.isBound }?.owner ?: return false
             if (TypeMapper.isAny(to)) return true
@@ -6626,7 +6627,7 @@ class IrToGo(
                 TypeMapper.isSliceViewOrNullable(from) || TypeMapper.isIterable(from) -> "copy it with `map$elements $lambda"
                 else -> "make a new ${typeText(to.makeNotNull())} of its parts"
             }
-            unsupported(at, "${article(typeText(from))} as ${typeText(to)} (the Go types differ; $copy)")
+            unsupported(at, "${asText(from, to)} (the Go types differ; $copy)")
         }
 
         /**
@@ -6683,17 +6684,19 @@ class IrToGo(
 
         /** P-784: the diagnostic of [arrayWidens], with what the program can write instead. */
         private fun arrayProblem(at: IrElement, from: IrType, to: IrType) {
-            if (!isUpcast(from.makeNotNull(), to.makeNotNull()) && isUpcast(to.makeNotNull(), from.makeNotNull())) return unsupported(at, WiderClassArguments.smartCastProblem(from, to))
+            val unit = TypeMapper.hasUnitResult(from) != TypeMapper.hasUnitResult(to)
+            if (!unit && !isUpcast(from.makeNotNull(), to.makeNotNull()) && isUpcast(to.makeNotNull(), from.makeNotNull())) return unsupported(at, WiderClassArguments.smartCastProblem(from, to))
             val function = at is IrExpression && FuncTypes.isFunctionType(at.type)
             val b = ProgramGenerics.arrayElement(to)!!
             val made = "make it an `Array<${typeText(b)}>` where it is made"
             val contravariant = ((to as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.variance == Variance.IN_VARIANCE
             val name = readName(at, from) ?: "x"
             val way = when {
+                unit && TypeMapper.hasUnitResult(to) -> UNIT_FUNCTIONS
                 contravariant -> "declare the place as an `${typeText(from.makeNotNull())}`"
-                else -> partsMadeWider(ProgramGenerics.arrayElement(from)!!, b) ?: "$made, or ${if (function) "convert it in a lambda with" else "give a copy,"} `${valueCopyText(from, to, name)}`"
+                else -> partsMadeWider(ProgramGenerics.arrayElement(from)!!, b) ?: "${if (unit) "" else "$made, or "}${if (function) "convert it in a lambda with" else "give a copy,"} `${valueCopyText(from, to, name)}`"
             }
-            unsupported(at, "${article(typeText(from))} as ${typeText(to)}${if (function) " in a function type" else ""} (the Go types differ, and a copy would not see a later write to the array; $way)")
+            unsupported(at, "${asText(from, to)}${if (function) " in a function type" else ""} (the Go types differ, and a copy would not see a later write to the array; $way)")
         }
 
         /** The name of the variable of the program that [at], a value of the type [from], reads; null for any other expression and for a function type. */
@@ -6837,6 +6840,8 @@ class IrToGo(
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !param.type.isMarkedNullable() && at is IrFunctionAccessExpression && TypeMapper.isOpt(a.type) &&
                 param.type.substitute(substitution(at, callee)).let { !it.isMarkedNullable() && TypeMapper.isTypeParam(it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
+            // P-784: `l.addAll(fs)` of an array of `func() struct{}` where the list holds a `func()`
+            param != null && param.kind == IrParameterKind.Regular && at is IrFunctionAccessExpression && TypeMapper.hasUnitResult(a.type) && ProgramGenerics.arrayElement(param.type) != null -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-197: a `List<Square>` given to a `List<T>` receiver or parameter whose `T` is a wider type at this call (`squares.toList<Shape>()`, `ArrayList<Shape>(squares)`):
             // the template uses it as the `[]Shape` of `$T0`, and a Go slice is invariant, so the list is widened first (Q88, ADR-0021)
             param != null && at is IrFunctionAccessExpression && TypeMapper.isSliceView(param.type) && mentionsTypeParam(param.type) &&
@@ -7066,7 +7071,7 @@ class IrToGo(
             val b = typeArgOf(to, 0) ?: return false
             if (!resultValueProblem(a, b)) return false
             val help = if (smartCast) "give the new value a `val` of its own instead of assigning the variable" else partsMadeWider(from, to) ?: "write `.map<${typeText(b)}, ${typeText(a)}> { ${if (classWidens(a, b)) valueCopyText(a, b, "it") else "it"} }`"
-            unsupported(at, noResults(to) ?: "${article(typeText(from))} as ${typeText(to)} (the Go types of the values differ; $help)")
+            unsupported(at, noResults(to) ?: "${asText(from, to)} (the Go types of the values differ; $help)")
             return true
         }
 
@@ -7196,7 +7201,7 @@ class IrToGo(
                 funcWidens(from, to) -> funcAdapter(from, to, at, simple = g is Ident && (TypeMapper.givesUnitValue(from) || TypeMapper.givesUnitValue(to))) { g } ?: g
                 sequenceWidens(from, to) -> sequenceAdapter(from, to, at, simple = false) { g } ?: g // P-511
                 // P-201: any other collection whose Go type differs has no conversion here: a diagnostic, not Go that does not compile
-                collectionHole(from, to) || typeParamHole(from, to) -> { unsupported(at, "${article(typeText(from))} as ${typeText(to)} in a function type (the Go types differ; convert it in a lambda)"); g }
+                collectionHole(from, to) || typeParamHole(from, to) -> { unsupported(at, "${asText(from, to)} in a function type (the Go types differ; convert it in a lambda)"); g }
                 else -> g
             }
         }
@@ -7216,7 +7221,7 @@ class IrToGo(
                 val b = listElem(to) ?: return null
                 // a type parameter of a library function is no Go type of this code (as for a list below)
                 if (mentionsTypeParam(b) && TypeMapper.map(a) != TypeMapper.map(b)) {
-                    unsupported(at, "${article(typeText(from))} as ${typeText(to)} in a function type (the Go element types differ; convert it in a lambda)"); return null
+                    unsupported(at, "${asText(from, to)} in a function type (the Go element types differ; convert it in a lambda)"); return null
                 }
                 return listView(g, from, to, at)
             }
@@ -7231,7 +7236,7 @@ class IrToGo(
             val elements = when {
                 TypeMapper.map(a) == gb -> slice
                 // a type parameter of a library function is no Go type of this code; one of the declaration ([a]) is converted when rt.Widen can (P-208, [listElementProblem])
-                mentionsTypeParam(b) -> { unsupported(at, "${article(typeText(from))} as ${typeText(to)} in a function type (the Go element types differ; convert it in a lambda)"); return null }
+                mentionsTypeParam(b) -> { unsupported(at, "${asText(from, to)} in a function type (the Go element types differ; convert it in a lambda)"); return null }
                 valueToPtrList(from, to) -> Call(Selector(rt(), "PtrList"), listOf(slice), pos = p)
                 resultWidens(a, b) -> resultList(slice, a, b, at) ?: return null // P-744
                 listElementProblem(at, from, to) -> return null
@@ -7279,7 +7284,7 @@ class IrToGo(
         /** P-767: `rt.Widen[rt.Entry[int, any]](g)`, the entry [g] of the type [from] as one of the type [to] (`rt.Widen[*rt.Entry[int, any]](g)` of a nullable one: nil for null, P-778); null after a diagnostic. */
         private fun entryWiden(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr? {
             if (entryWidenProblem(from, to)) {
-                unsupported(at, "${article(typeText(from))} as ${typeText(to)} (the Go types differ; build the map with the target type)")
+                unsupported(at, "${asText(from, to)} (the Go types differ; build the map with the target type)")
                 return null
             }
             return Call(Selector(Ident(imports.use(Templates.RT)), "Widen"), listOf(g), targs = listOf(goType(at, to) ?: return null), pos = pos(at))
@@ -7372,8 +7377,8 @@ class IrToGo(
             val kind = if (TypeMapper.isIterator(to)) "Iterator" else "Iterable"
             // an interface of the program that extends `Iterable<Sq>` embeds `rt.Iterable[*Sq]` (P-209): its value is wrapped as a class's is
             if (elementWidenProblem(a, b)) {
-                val what = if (TypeMapper.isIterable(from) || TypeMapper.isIterator(from)) article(typeText(from)) else "${article(typeText(from))} (an $kind<${typeText(a)}>)"
-                unsupported(at, "$what as ${typeText(to)}: rt.Widen$kind cannot convert each ${typeText(a)} to ${typeText(b)} (build the elements with the target type, `map { }`)")
+                val what = if (TypeMapper.isIterable(from) || TypeMapper.isIterator(from)) article(typeText(from, to)) else "${article(typeText(from, to))} (an $kind<${typeText(a)}>)"
+                unsupported(at, "$what as ${typeText(to, from)}: rt.Widen$kind cannot convert each ${typeText(a, b)} to ${typeText(b, a)} (build the elements with the target type, `map { }`)")
                 return null
             }
             val ga = (if (TypeMapper.isNothing(a)) TypeMapper.typeArgument(a) else goType(at, a)) ?: return null
@@ -7394,13 +7399,22 @@ class IrToGo(
             val elem = { t: IrType -> ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type?.let(::typeText) ?: "*" }
             val (a, b) = typeArgOf(from, 0) to typeArgOf(to, 0)
             val copy = partsMadeWider(from, to) ?: "copy it with `map<${elem(from)}, ${elem(to)}> { ${if (a != null && b != null && classWidens(a, b)) valueCopyText(a, b, "it") else "it"} }.toSet()`" // P-781
-            unsupported(at, "${article(typeText(from))} as ${typeText(to)} (the Go set types differ; $copy)")
+            unsupported(at, "${asText(from, to)} (the Go set types differ; $copy)")
         }
 
         private fun article(s: String, quote: String = "") = (if (s.firstOrNull()?.lowercaseChar()?.let { it in "aeiou" } == true) "an " else "a ") + quote + s + quote
 
         /** [t] as a diagnostic names it ([TypeMapper.typeText], P-201). */
         private fun typeText(t: IrType): String = TypeMapper.typeText(t)
+
+        /**
+         * `an Array<Sq> as Array<out Shape>`, what a value of the type [from] cannot be. The `() -> Unit` of a declaration with `() -> T` ([TypeMapper.unitResult]) is another Go type than any other
+         * one: `an Array<() -> T> with T = Unit as Array<() -> Unit>`, so that a message never has the same type on both sides.
+         */
+        private fun asText(from: IrType, to: IrType): String = "${article(typeText(from, to))} as ${typeText(to, from)}"
+
+        /** [t] in a message that also names [other]. */
+        private fun typeText(t: IrType, other: IrType): String = if (TypeMapper.hasUnitResult(t) && !TypeMapper.hasUnitResult(other)) "${TypeMapper.typeText(t, unit = "T")} with T = Unit" else typeText(t)
 
         /**
          * The function [e] as the function type [expected], whose Go type differs: the adapter closure `func() Shape { return f() }` that converts the arguments (a
@@ -7609,7 +7623,7 @@ class IrToGo(
             if (TypeMapper.map(a) == TypeMapper.map(b)) return view
             if (listElementProblem(at, from, to)) return null
             if (structElements(a, b)) {
-                unsupported(at, "${article(typeText(from))} as ${typeText(to)}: Go code expects the struct values, which only a copy has (take `toList()` of it, a snapshot)")
+                unsupported(at, "${asText(from, to)}: Go code expects the struct values, which only a copy has (take `toList()` of it, a snapshot)")
                 return null
             }
             val gb = goType(at, b) ?: return null
@@ -7639,7 +7653,7 @@ class IrToGo(
             val ga = goType(at, a) ?: return null
             val widens = TypeMapper.map(a) != TypeMapper.map(b)
             if (widens && (mentionsTypeParam(b) && !boundedValue(a, b) || elementWidenProblem(a, b))) {
-                unsupported(at, "${article(typeText(from))} as ${typeText(to)}: rt.WidenIterable cannot convert each ${typeText(a)} to ${typeText(b)} (build the elements with the target type, `map { }`)")
+                unsupported(at, "${asText(from, to)}: rt.WidenIterable cannot convert each ${typeText(a, b)} to ${typeText(b, a)} (build the elements with the target type, `map { }`)")
                 return null
             }
             val view = when {
@@ -7757,7 +7771,7 @@ class IrToGo(
 
         /** P-764: the diagnostic of [mapOfLists] where a copy could be told from Kotlin's view. */
         private fun mapOfListsProblem(at: IrElement, from: IrType, to: IrType) {
-            unsupported(at, "${article(typeText(from))} as ${typeText(to)}: in Kotlin that is the same map, which shows every later change; in Go it is a copy, made only of a local map " +
+            unsupported(at, "${asText(from, to)}: in Kotlin that is the same map, which shows every later change; in Go it is a copy, made only of a local map " +
                 "that nothing else holds and nothing changes afterwards. Make the copy yourself: ${copyText(from, to, if (from.isMarkedNullable()) "m?" else "m")?.let { "`$it`" } ?: "build a map of the expected type"}")
         }
 
@@ -7843,12 +7857,12 @@ class IrToGo(
             val (a, b) = listElem(from) to listElem(to)
             // P-778: a variable that Kotlin reads as the `List<Int>` it was given last ([readsNarrower]); no `{ it }` makes an `Int` of its `Int?`
             if (at is IrGetValue && at.type == from && a?.isMarkedNullable() == true && b?.isMarkedNullable() == false)
-                return "${article(typeText(from))} as ${typeText(to)} (Kotlin reads the variable as the type of the value it was given last, and the two Go types differ. Read it as the type it is declared with, `val xs: ${typeText(from)} = ${at.symbol.owner.name.asString()}`)"
+                return "${asText(from, to)} (Kotlin reads the variable as the type of the value it was given last, and the two Go types differ. Read it as the type it is declared with, `val xs: ${typeText(from)} = ${at.symbol.owner.name.asString()}`)"
             if (a != null && b != null && entryWidens(a, b) && entryWidenProblem(a, b)) // P-767: no `{ it }` converts such an entry, and a program cannot make one
-                return "${article(typeText(from))} as ${typeText(to)}${if (function) " in a function type" else ""} (the Go element types differ; build the map with the target type)"
-            partsMadeWider(from, to)?.let { return "${article(typeText(from))} as ${typeText(to)}${if (function) " in a function type" else ""} (the Go element types differ; $it)" } // P-781
+                return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; build the map with the target type)"
+            partsMadeWider(from, to)?.let { return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; $it)" } // P-781
             val copy = copyText(from, to, name) ?: mapText(a!!, b!!, name)
-            return "${article(typeText(from))} as ${typeText(to)}${if (function) " in a function type" else ""} (the Go element types differ; ${if (function) "convert it in a lambda" else "copy it"} with `$copy`)"
+            return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; ${if (function) "convert it in a lambda" else "copy it"} with `$copy`)"
         }
 
         /** `xs.map<A, B> { it }`, the copy of the list or set [xs] with the elements converted. */
@@ -7892,7 +7906,7 @@ class IrToGo(
 
         /** The diagnostic of a map [from] used as the map type [to] whose Go map type differs ([mapWidens]): a map is not copied implicitly (P-122, Q212). */
         private fun mapWidenProblem(at: IrElement, from: IrType, to: IrType) =
-            unsupported(at, noResults(to) ?: "${article(typeText(from))} as ${typeText(to)} (the Go map types differ; ${mapCopyText(from, to)})")
+            unsupported(at, noResults(to) ?: "${asText(from, to)} (the Go map types differ; ${mapCopyText(from, to)})")
 
         /** The copy that a program writes itself for the map [from] as the map [to]. */
         private fun mapCopyText(from: IrType, to: IrType): String {
@@ -7944,7 +7958,7 @@ class IrToGo(
         private fun tupleCollectionProblem(at: IrElement, from: IrType, to: IrType): Boolean {
             val kind = tuplePartProblem(from, to) ?: return false
             val copy = if (from.isMarkedNullable() || partsMadeWider(from, to) != null) "" else ", or copy it with `${valueCopyText(from, to, "p")}`"
-            unsupported(at, "${article(typeText(from))} as ${typeText(to)}: $kind (build the tuple with the target type$copy)")
+            unsupported(at, "${asText(from, to)}: $kind (build the tuple with the target type$copy)")
             return true
         }
 
@@ -8816,11 +8830,12 @@ class IrToGo(
                 !a.isMarkedNullable() && elem.isMarkedNullable() && a == elem.makeNotNull() && gb is GoType.Pointer && ga !is GoType.Pointer -> Call(rtq("PtrList"), listOf(g), pos = p) to true
                 bounded -> Call(rtq("WidenList"), listOf(g), targs = listOf(gb), pos = p) to true
                 resultWidens(a, elem) -> resultList(g, a, elem, e)?.let { it to true } // P-744
-                !iface -> g to false
-                TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem) ->
+                !iface && !(typeParamsInScope(elem) && funcWidens(a, elem)) -> g to false
+                iface && (TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem)) ->
                     Call(rtq(if (structElements(a, elem)) "WidenStructList" else widenListFn(a, elem)), listOf(g), targs = listOf(gb), pos = p) to true
                 else -> {
-                    unsupported(e, "a spread of ${article(typeText(e.type))} into a vararg of ${typeText(elem)} (the Go element types differ; spread a copy: `*${mapText(a, elem, "xs")}.toTypedArray()`)")
+                    val way = if (TypeMapper.hasUnitResult(elem) && !TypeMapper.hasUnitResult(a)) UNIT_FUNCTIONS else "spread a copy: `*${mapText(a, elem, "xs")}.toTypedArray()`"
+                    unsupported(e, "a spread of ${article(typeText(e.type, elem))} into a vararg of ${typeText(elem, a)} (the Go element types differ; $way)")
                     null
                 }
             }
@@ -9990,6 +10005,9 @@ private const val LINKED_JSON = "github.com/CaspianVahagn/gokotlin/rt/linkedjson
 
 /** The package of rt whose init makes the comparisons of rt call the `equals` of the program for null (P-712). */
 private const val NULL_EQUALS = "github.com/CaspianVahagn/gokotlin/rt/nullequals"
+
+/** P-784: the way out for an array of `() -> Unit` where the declaration has a `() -> T`. */
+private const val UNIT_FUNCTIONS = "make it in a function with that type parameter, `fun <T> functions(f: () -> T): Array<() -> T> = arrayOf(f)`"
 
 /** The fields of `rt.Pair` / `rt.Triple` in the order of the components (rt/tuples.go). */
 private val TUPLE_FIELDS = listOf("First", "Second", "Third")

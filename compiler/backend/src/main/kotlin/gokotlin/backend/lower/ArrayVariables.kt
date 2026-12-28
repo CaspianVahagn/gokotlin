@@ -7,11 +7,15 @@ import gokotlin.backend.ProgramGenerics.argumentsDiffer
 import gokotlin.backend.ProgramGenerics.arrayElement
 import gokotlin.backend.ProgramGenerics.differ
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.FuncTypes
+import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.supertypeAs
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
@@ -30,6 +34,7 @@ import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -42,6 +47,9 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * which IrToGo reports. A variable whose values are all made where they are assigned keeps its type: [WiderClassArguments] makes the arrays for it.
  *
  * It runs again after [ReturnableBlocks] ([inlined]), for the parameters of the inlined functions (`inline fun total(a: Array<out Shape>)` called with an `Array<Sq>`).
+ *
+ * That run also gives an `Array<() -> Unit>` that is a Go `[]func() struct{}` ([TypeMapper.unitResult], ADR-0003) its type: the parameter and result of an override of `fun all(vararg fs: () -> T)`
+ * ([UnitMembers]), and what a declaration of an `Array<() -> T>` gives where `T` is `Unit` (`b.fs` of a `Box<Unit>`). What is read from it is then converted where a `func()` is needed.
  *
  * The same for a top-level `val` or `var` with default accessors, a Go variable without a declared type, but not one of a library ([library]) that its users see, whose header says the type of the source.
  */
@@ -67,6 +75,11 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
 
     fun lower(files: List<IrFile>) {
         var widened = false // no program without such a variable is walked twice
+        if (inlined) UnitMembers.apply(files) { arrayElement(it) != null }.parameters.forEach {
+            it.type = ofElements(it.type)
+            retyped += it.symbol
+            widened = true
+        }
         for (f in files) f.acceptChildrenVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitVariable(declaration: IrVariable) {
@@ -92,6 +105,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
                 expression.symbol.owner.correspondingPropertySymbol?.owner?.takeIf { it.setter === expression.symbol.owner && topLevel(it) }?.let { p ->
                     assigned.getOrPut(p) { ArrayList() } += expression.arguments.last() ?: return@let
                 }
+                if (!widened && unitArray(expression) != null) widened = true
                 super.visitCall(expression)
             }
             // the default setter assigns its parameter
@@ -121,10 +135,20 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
             return declaration
         }
         if (declaration.symbol in retyped) return declaration
-        declaration.type = (if (inlined) listOfArray(declaration) else null) ?: heldType(declaration.type, values[declaration.symbol].orEmpty()) ?: heldTogether(declaration) ?: return declaration
+        declaration.type = (if (inlined) listOfArray(declaration) else null) ?: heldType(declaration.type, values[declaration.symbol].orEmpty()) ?: heldTogether(declaration) ?: heldFunction(declaration) ?: return declaration
         retyped += declaration.symbol
         changed = true
         return declaration
+    }
+
+    /** The type of a `val f = fs[0]` of an array of `func() struct{}`: the variable holds one, and it is converted where a `func()` is needed. */
+    private fun heldFunction(v: IrVariable): IrType? {
+        val init = v.initializer
+        if (!inlined || v.isVar || init == null || !FuncTypes.isFunctionType(v.type)) return null
+        val leaves = leaves(init).filter { !it.type.isNothing() && !(it is IrConst && it.value == null) }
+        val held = leaves.firstOrNull()?.type?.makeNotNull()?.takeIf(TypeMapper::givesUnitValue) ?: return null
+        if (leaves.any { it.type.makeNotNull() != held }) return null
+        return (if (v.type.isMarkedNullable()) held.makeNullable() else held).also { retype(init, it) }
     }
 
     /** The type of the call `a.asList()` with the elements that the array has ([narrowed]), with which a body of the stdlib begins (`a.map { }` is `asList().map { }`), for its variable [v]. */
@@ -217,6 +241,7 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
     override fun visitGetField(expression: IrGetField): IrExpression {
         super.visitGetField(expression)
         if (expression.symbol.owner.correspondingPropertySymbol?.owner?.let(::topLevel) == true) expression.type = expression.symbol.owner.type
+        else expression.symbol.owner.let { f -> unitArray(f.type, f.parent, expression.receiver) }?.let { expression.type = it }
         return expression
     }
 
@@ -224,9 +249,14 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
         super.visitTypeOperator(expression)
         val from = expression.argument.type
+        if (inlined && expression.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.givesUnitValue(from) && FuncTypes.isFunctionType(expression.typeOperand)) {
+            expression.typeOperand = if (expression.typeOperand.isMarkedNullable()) from else from.makeNotNull()
+            expression.type = expression.typeOperand
+            return expression
+        }
         if (expression.operator != IrTypeOperator.IMPLICIT_CAST || arrayElement(from) == null || arrayElement(expression.typeOperand) == null) return expression
         // a cast that narrows the elements is one after an assignment
-        if (!differ(from, expression.typeOperand) || !calls.isSubtype(from.makeNotNull(), expression.typeOperand.makeNotNull())) return expression
+        if (!differ(from, expression.typeOperand) || !TypeMapper.hasUnitResult(from) && !calls.isSubtype(from.makeNotNull(), expression.typeOperand.makeNotNull())) return expression
         expression.typeOperand = if (expression.typeOperand.isMarkedNullable()) from else from.makeNotNull()
         expression.type = expression.typeOperand
         return expression
@@ -249,8 +279,35 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
                 return converted(expression, wide)
             }
         }
+        unitArray(expression)?.let { expression.type = it }
+        // `f!!` of an element
+        if (inlined && f.kotlinFqName.asString() == "kotlin.internal.ir.CHECK_NOT_NULL") expression.arguments[0]?.type?.makeNotNull()?.takeIf(TypeMapper::givesUnitValue)?.let {
+            expression.typeArguments[0] = it
+            expression.type = it
+        }
         return narrowed(expression, f)
     }
+
+    /** The type of the array that [call] gives when its functions have the result `struct{}` in Go: the declaration says `Array<() -> T>`, and `T` is `Unit` here. */
+    private fun unitArray(call: IrCall): IrType? {
+        var f = call.symbol.owner
+        while (f.isFakeOverride) f = f.overriddenSymbols.firstOrNull()?.owner ?: return null
+        return unitArray(f.returnType, f.parent, call.dispatchReceiver, f.typeParameters.withIndex().mapNotNull { (i, p) -> call.typeArguments.getOrNull(i)?.let { p.symbol to it } })
+    }
+
+    /** The same for a member of the class [parent] with the type [declared], read from [receiver]. */
+    private fun unitArray(declared: IrType, parent: IrDeclarationParent, receiver: IrExpression?, own: List<Pair<IrTypeParameterSymbol, IrType>> = emptyList()): IrType? {
+        if (!inlined || arrayElement(declared) == null) return null
+        if (TypeMapper.hasUnitResult(declared)) return ofElements(declared)
+        if (!TypeMapper.hasFunctionOfTypeParam(declared)) return null
+        val arguments = own.toMap(LinkedHashMap())
+        val given = (parent as? IrClass)?.let { c -> receiver?.type?.let { supertypeAs(it.makeNotNull(), c) } }
+        if (given != null) parent.typeParameters.forEachIndexed { i, p -> argument(given, i)?.let { arguments[p.symbol] = it } }
+        return TypeMapper.instantiate(declared, arguments).takeIf(TypeMapper::hasUnitResult)?.let(::ofElements)
+    }
+
+    /** The `Array<out E>` [t] as an `Array<E>`: the value has one element type in Go, and a call `fs.toList()` takes it for its `T`. */
+    private fun ofElements(t: IrType): IrType = arrayElement(t)?.let { e -> t.classOrNull!!.typeWith(e).let { if (t.isMarkedNullable()) it.makeNullable() else it } } ?: t
 
     /**
      * `count(a)` of a `fun <T> count(xs: Array<out T>)`: Kotlin infers `T = Shape` from the type `Array<out Shape>` of the variable, Go `*Sq` from the slice. The call gets the type arguments of the
