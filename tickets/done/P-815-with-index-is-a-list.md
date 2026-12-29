@@ -39,3 +39,5 @@ Decide per difference: follow the JVM, or document it.
 - Breaking: `size`, `[i]` and `List<IndexedValue<T>>` of the result, which kotlinc refuses too.
 - Golden: `with_index_lazy`, output from the JVM.
 - Deviations: none.
+- Verification, on the merge with P-826, P-827, P-820, P-829, P-832 and 0.22.1-alpha (P-830 and P-815 together): full `goldenTest` 1272 passed, 0 failed; full `goldenProdTest` 1257 passed, 0 failed, 15 skipped (export and library cases); `:compiler:backend:test` 60, `:compiler:driver:test` 359 (2 skipped), `:compiler:frontend-bridge:test` 98, 0 failed; `:stdlib:checkStdlib` passed; in `rt` `gofmt`, `go vet` and `go test ./...`. `compareJvm` with 1000 programs: 969 of 990 the same (911 in 0.22.1-alpha), nothing new but `s1p0789`, which is in `known.txt` as `in-order`. `launcherSync` changed nothing in `gokt/` (before the merge). Not run: `e2eTest`, `launcherCheck`, the sample projects.
+- Open: the measurement on a quiet machine for the forms whose Go changed (above); the load was never low enough on 2026-12-29.

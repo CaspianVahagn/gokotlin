@@ -10,6 +10,8 @@ s1p0482 dev REFUSED 88b5033c destruct-name
 s1p0597 dev DIFFERENT f86e5d39 empty-sublist
 s1p0597 prod DIFFERENT f86e5d39 empty-sublist
 s1p0725 dev REFUSED 88b5033c destruct-name
+s1p0789 dev DIFFERENT c6b04e89 in-order
+s1p0789 prod DIFFERENT c6b04e89 in-order
 s1p0809 dev DIFFERENT 14645c9e empty-sublist
 s1p0809 prod DIFFERENT 14645c9e empty-sublist
 s1p0878 dev DIFFERENT 355a4696 empty-sublist
