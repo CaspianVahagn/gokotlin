@@ -364,7 +364,7 @@ func (k *Key) HashCode() int {
 //line map_views_lambda_names.kt:23:1
 	result = result*31 + rt.HashInt(k.B)
 //line map_views_lambda_names.kt:23:1
-	return result
+	return int(int32(result))
 }
 
 //line map_views_lambda_names.kt:23:1

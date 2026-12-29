@@ -135,7 +135,7 @@ func (n *Notice) HashCode() int {
 //line for_list_literal_mixed_temps.kt:15:1
 	result = result*31 + rt.HashCode(n.Lines)
 //line for_list_literal_mixed_temps.kt:15:1
-	return result
+	return int(int32(result))
 }
 
 //line for_list_literal_mixed_temps.kt:15:1

@@ -550,7 +550,7 @@ func (c *Coord) HashCode() int {
 //line ../Model.kt:75:1
 	result = result*31 + rt.HashInt(c.Y)
 //line ../Model.kt:75:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Model.kt:75:1

@@ -100,7 +100,7 @@ func (p *P) HashCode() int {
 //line lateinit_discarded_read_places.kt:7:1
 	result = result*31 + rt.HashInt(p.B)
 //line lateinit_discarded_read_places.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line lateinit_discarded_read_places.kt:7:1

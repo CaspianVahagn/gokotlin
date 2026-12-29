@@ -62,7 +62,7 @@ func (v Vec) HashCode() int {
 //line ../Lib.kt:3:1
 	result = result*31 + rt.HashDouble(v.Y)
 //line ../Lib.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Lib.kt:3:1

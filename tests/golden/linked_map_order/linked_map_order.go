@@ -70,7 +70,7 @@ func (p *P) HashCode() int {
 //line linked_map_order.kt:3:1
 	result = result*31 + rt.HashString(p.Y)
 //line linked_map_order.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line linked_map_order.kt:3:1

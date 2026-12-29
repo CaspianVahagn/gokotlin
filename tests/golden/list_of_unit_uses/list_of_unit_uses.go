@@ -41,7 +41,7 @@ func (h *H) HashCode() int {
 //line list_of_unit_uses.kt:2:1
 	result = result*31 + rt.HashCode(h.M)
 //line list_of_unit_uses.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line list_of_unit_uses.kt:2:1

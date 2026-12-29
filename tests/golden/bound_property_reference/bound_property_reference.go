@@ -58,7 +58,7 @@ func (v V) HashCode() int {
 //line bound_property_reference.kt:2:1
 	result = result*31 + rt.HashDouble(v.Y)
 //line bound_property_reference.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line bound_property_reference.kt:2:1

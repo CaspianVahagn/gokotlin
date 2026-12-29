@@ -695,7 +695,7 @@ func (s Segment) HashCode() int {
 //line pair_results_destructure_forms.kt:194:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line pair_results_destructure_forms.kt:194:1
-	return result
+	return int(int32(result))
 }
 
 //line pair_results_destructure_forms.kt:194:1

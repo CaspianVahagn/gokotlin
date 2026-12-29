@@ -1295,7 +1295,7 @@ func (h *Holder) HashCode() int {
 //line element_conversions.kt:104:1
 	result = result*31 + rt.HashCode(h.P)
 //line element_conversions.kt:104:1
-	return result
+	return int(int32(result))
 }
 
 //line element_conversions.kt:104:1

@@ -70,7 +70,7 @@ func (t *Team) HashCode() int {
 //line map_custom_equals.kt:8:1
 	result = result*31 + rt.HashCode(t.Members)
 //line map_custom_equals.kt:8:1
-	return result
+	return int(int32(result))
 }
 
 //line map_custom_equals.kt:8:1
@@ -112,7 +112,7 @@ func (m *Measure) HashCode() int {
 //line map_custom_equals.kt:10:1
 	result = result*31 + rt.HashString(m.Unit)
 //line map_custom_equals.kt:10:1
-	return result
+	return int(int32(result))
 }
 
 //line map_custom_equals.kt:10:1

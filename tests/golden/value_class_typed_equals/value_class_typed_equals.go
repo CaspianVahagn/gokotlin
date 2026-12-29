@@ -40,7 +40,7 @@ func (i Id) HashCode() int {
 //line value_class_typed_equals.kt:2:1
 	result = result*31 + rt.HashInt(i.B)
 //line value_class_typed_equals.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_typed_equals.kt:2:1

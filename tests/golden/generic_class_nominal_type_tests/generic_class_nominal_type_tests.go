@@ -401,7 +401,7 @@ func (d *Duo[A, B]) HashCode() int {
 //line generic_class_nominal_type_tests.kt:50:1
 	result = result*31 + rt.HashCodeNulls(d.B, rt.NullsAll)
 //line generic_class_nominal_type_tests.kt:50:1
-	return result
+	return int(int32(result))
 }
 
 //line generic_class_nominal_type_tests.kt:50:1

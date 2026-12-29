@@ -40,7 +40,7 @@ func (p *Point) HashCode() int {
 //line map_put_if_absent_contains_value.kt:1:1
 	result = result*31 + rt.HashInt(p.Y)
 //line map_put_if_absent_contains_value.kt:1:1
-	return result
+	return int(int32(result))
 }
 
 //line map_put_if_absent_contains_value.kt:1:1

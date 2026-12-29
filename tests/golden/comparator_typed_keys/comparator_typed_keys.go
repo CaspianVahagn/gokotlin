@@ -64,7 +64,7 @@ func (r *Row) HashCode() int {
 //line comparator_typed_keys.kt:2:1
 	result = result*31 + rt.HashBool(r.Flag)
 //line comparator_typed_keys.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line comparator_typed_keys.kt:2:1

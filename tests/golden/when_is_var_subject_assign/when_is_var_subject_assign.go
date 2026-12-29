@@ -75,7 +75,7 @@ func (p *Pt) HashCode() int {
 //line when_is_var_subject_assign.kt:11:1
 	result = result*31 + rt.HashInt(p.Y)
 //line when_is_var_subject_assign.kt:11:1
-	return result
+	return int(int32(result))
 }
 
 //line when_is_var_subject_assign.kt:11:1

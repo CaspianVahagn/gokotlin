@@ -52,7 +52,7 @@ func (p *Pair2) HashCode() int {
 //line class_literal_simple_name.kt:5:1
 	result = result*31 + rt.HashInt(p.B)
 //line class_literal_simple_name.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line class_literal_simple_name.kt:5:1

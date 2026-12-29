@@ -100,7 +100,7 @@ func (p *Point) HashCode() int {
 //line cast_constant_operand.kt:17:1
 	result = result*31 + rt.HashInt(p.Y)
 //line cast_constant_operand.kt:17:1
-	return result
+	return int(int32(result))
 }
 
 //line cast_constant_operand.kt:17:1

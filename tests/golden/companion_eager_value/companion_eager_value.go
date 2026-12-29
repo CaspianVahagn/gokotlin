@@ -42,7 +42,7 @@ func (v Vec) HashCode() int {
 //line companion_eager_value.kt:4:1
 	result = result*31 + rt.HashDouble(v.Y)
 //line companion_eager_value.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line companion_eager_value.kt:4:1
@@ -96,7 +96,7 @@ func (r *Ray) HashCode() int {
 //line companion_eager_value.kt:15:1
 	result = result*31 + rt.HashString(r.Name)
 //line companion_eager_value.kt:15:1
-	return result
+	return int(int32(result))
 }
 
 //line companion_eager_value.kt:15:1

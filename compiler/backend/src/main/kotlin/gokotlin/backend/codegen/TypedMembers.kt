@@ -9,6 +9,7 @@ import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -204,13 +205,38 @@ class GoScalar private constructor(private val stub: IrClass?, underlying: Strin
     }
 }
 
+/**
+ * P-806: which results of a generated `hashCode` need the cut to the 32 bits of Kotlin's `Int`. `result*31 + h` runs in the 64 bits of a Go `int`; its low 32 bits are those of
+ * Kotlin's sum whatever the components do above them, so one cut in the `return` is enough: `return int(int32(result))`, the number of `rt.HashCombine` in every step.
+ */
+object HashWidth {
+    /**
+     * True when the Go of [e], the value that a generated `hashCode` returns, may have more than 32 bits: the sum of several properties, and the hash of a single property that a
+     * `hashCode` of the program may give (it has the 64 bits of `Int`). Not the constant of a `data object`, the hashes of `rt`, nor another generated `hashCode`.
+     */
+    fun isWide(e: IrExpression): Boolean {
+        if (e is IrConst) return false
+        val hashed = (e as? IrCall)?.takeIf { it.symbol.owner.name.asString() == "hashCode" }?.arguments?.singleOrNull()?.type ?: return true
+        val fq = hashed.classFqName?.asString() ?: return true
+        if (fq in NullableHash.HASHED_BY_RT || GoScalar.of(hashed)?.hasMethod("HashCode") == false || Builtins.isArrayClass(fq)) return false
+        // a data class and a value class are final: no other hashCode is behind the type
+        val c = hashed.classOrNull?.takeIf { it.isBound }?.owner ?: return true
+        return !(c.isData || c.isValue) || c.declarations.none { it is IrSimpleFunction && isGeneratedMember(it, "hashCode") }
+    }
+}
+
 /** P-472: the hash of a nullable property in the generated `hashCode`. */
 object NullableHash {
     /** The primitives whose Go type is what their rt helper takes, so `rt.HashPtr(x, rt.HashInt)` hashes the box. Not `Short`, `Byte`: they are converted first. */
     private val BOXED = setOf("kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.Boolean", "kotlin.String", "kotlin.Double", "kotlin.Float", "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte")
 
-    private val LIBRARY = setOf("kotlin.Any", "kotlin.Pair", "kotlin.Triple") +
+    private val STRUCTURAL = setOf("kotlin.Pair", "kotlin.Triple") +
         listOf("List", "MutableList", "Collection", "EntrySet", "Set", "MutableSet", "Map", "MutableMap").map { "kotlin.collections.$it" }
+
+    private val LIBRARY = STRUCTURAL + "kotlin.Any"
+
+    /** The types whose hash `rt` computes itself, from the value or its elements: always 32 bits ([HashWidth]). */
+    val HASHED_BY_RT: Set<String> = BOXED + STRUCTURAL + setOf("kotlin.Short", "kotlin.Byte", "kotlin.Number", "kotlin.Result")
 
     /**
      * True when the Go of `x.hashCode()` in a generated `hashCode` is 0 for a null [t], so that the test `if (x == null) 0 else x.hashCode()` can go

@@ -40,7 +40,7 @@ func (k *K) HashCode() int {
 //line linked_map_entry_loop.kt:4:1
 	result = result*31 + rt.HashString(k.B)
 //line linked_map_entry_loop.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line linked_map_entry_loop.kt:4:1

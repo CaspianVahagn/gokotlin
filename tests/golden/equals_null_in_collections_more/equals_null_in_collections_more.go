@@ -109,7 +109,7 @@ func (d *D) HashCode() int {
 //line equals_null_in_collections_more.kt:10:1
 	result = result*31 + rt.HashCode(d.M)
 //line equals_null_in_collections_more.kt:10:1
-	return result
+	return int(int32(result))
 }
 
 //line equals_null_in_collections_more.kt:10:1
@@ -151,7 +151,7 @@ func (n *N) HashCode() int {
 //line equals_null_in_collections_more.kt:11:1
 	result = result*31 + rt.HashRef(n.Q)
 //line equals_null_in_collections_more.kt:11:1
-	return result
+	return int(int32(result))
 }
 
 //line equals_null_in_collections_more.kt:11:1
@@ -234,7 +234,7 @@ func (a *SA) String() string {
 //line equals_null_in_collections_more.kt:14:22
 func (a *SA) HashCode() int {
 //line equals_null_in_collections_more.kt:14:22
-	return rt.HashRef(a.Y)
+	return int(int32(rt.HashRef(a.Y)))
 }
 
 //line equals_null_in_collections_more.kt:14:22

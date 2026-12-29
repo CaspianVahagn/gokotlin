@@ -209,7 +209,7 @@ func (s Segment) HashCode() int {
 //line type_test_final_class.kt:11:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line type_test_final_class.kt:11:1
-	return result
+	return int(int32(result))
 }
 
 //line type_test_final_class.kt:11:1

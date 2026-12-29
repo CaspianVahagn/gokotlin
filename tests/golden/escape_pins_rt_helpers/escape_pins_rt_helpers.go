@@ -45,7 +45,7 @@ func (s Segment) HashCode() int {
 //line escape_pins_rt_helpers.kt:7:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line escape_pins_rt_helpers.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line escape_pins_rt_helpers.kt:7:1

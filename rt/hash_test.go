@@ -95,6 +95,29 @@ type hashed struct{ h int }
 
 func (x hashed) HashCode() int { return x.h }
 
+// TestHashWidth: a hash that rt combines has 32 bits, also of a hashCode of the program with more (P-806).
+func TestHashWidth(t *testing.T) {
+	wide := hashed{62000000007} // 1870457863 in 32 bits
+	for _, c := range []struct {
+		name string
+		got  int
+		want int
+	}{
+		{"the value itself", HashCode(wide), 62000000007},
+		{"entry", Entry[int, any]{Key: 1, Value: wide}.HashCode(), 1870457862},
+		{"entry in an Any", HashCode(Entry[any, any]{Key: wide, Value: 1}), 1870457862},
+		{"result", ResultSuccess[any](wide).HashCode(), 1870457863},
+		{"pair", (&Pair[any, int]{First: wide, Second: 1}).HashCode(), HashCombine(1870457863, 1)},
+		{"list", HashCode([]any{wide}), 1870457894},
+		{"set", HashSetOf[any](wide).HashCode(), 1870457863},
+		{"map", HashMapOf(Entry[any, any]{Key: wide, Value: 1}).HashCode(), 1870457862},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s: hash %d, want %d", c.name, c.got, c.want)
+		}
+	}
+}
+
 // plainHashed has no HashCode method: its hash is its address.
 type plainHashed struct{ v int }
 

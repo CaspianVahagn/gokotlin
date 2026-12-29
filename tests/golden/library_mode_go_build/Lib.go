@@ -39,7 +39,7 @@ func (p *Point) HashCode() int {
 //line @gokt-library/Lib.kt:4:1
 	result = result*31 + rt.HashInt(p.Y)
 //line @gokt-library/Lib.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line @gokt-library/Lib.kt:4:1

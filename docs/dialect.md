@@ -1522,6 +1522,10 @@ compares its pointers; a class with `equals` (its own or an inherited one) compa
 - The width of `hashCode`: a Kotlin `Int` is 32 bits, and the Go `int` of this dialect is 64 bits (S0-09). `rt.HashCode` and the hash helpers return Kotlin's
   32-bit hash sign-extended into the 64-bit `Int`, so `println(x.hashCode())` prints what Kotlin prints (`1` for `1`, `97` for `"a"`, `1074003968` for `2.5`,
   `2146959360` for NaN). `rt.HashCode(nil)` is `0`, as `Any?.hashCode()` is in Kotlin; a value of type `Any` is not null.
+  The same holds for every `hashCode` that the compiler or the library writes (P-806): of a data class, a value class, a `Pair`, `Triple`, list, set, map, map entry and `Result`. The generated one adds
+  up in 64 bits and cuts once, `return int(int32(result))`, which gives the low 32 bits of every step: `D(1.0, 2.0).hashCode()` is `-32505856`, as `(1.0 to 2.0).hashCode()` is. A **`hashCode` that
+  the program writes** computes with the `Int` of this dialect: `override fun hashCode() = 31 * x + y` gives `62000000007` for `(2000000000, 7)`, where the JVM gives `1870457863`. A data class or
+  collection that holds such an object uses the low 32 bits of its hash, so its own hash is the one of the JVM as long as that `hashCode` only adds, subtracts and multiplies. Goldens `data_class_hash_32_bit`, `value_class_hash_32_bit`.
 - The IEEE rules of Go apply to `Float` and `Double` `==` (`NaN != NaN`, `-0.0 == 0.0`) of statically typed operands. The boxed `equals` of Kotlin (`Any`, interfaces,
   generic `T`, `rt.Equals`) compares the bits of a float: `NaN == NaN` (any NaN, also the one of `0.0 / 0.0`, P-472), `-0.0 != 0.0` (Q105).
 - **A type parameter that is a `Double` or a `Float` (P-650)** follows the declaration, as on the JVM, also where the body is inlined and Go sees two `float64`: with
@@ -1554,7 +1558,7 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
   `o, ok := other.(*P)` and `return ok && (p == o || p.X == o.X && slices.Equal(p.Tags, o.Tags) && ...)` (a value class has no `p == o` and reads
   its argument with `rt.Unboxed[Id](other)`, P-475): it stops
   at the first property that differs. `HashCode` adds one term per property: `rt.HashInt(p.X)`, a nullable one `rt.HashPtr(p.Age, rt.HashInt)` or
-  `rt.HashRef(p.Next)` (0 for null), a list or map `rt.HashCode(p.Tags)`.
+  `rt.HashRef(p.Next)` (0 for null), a list or map `rt.HashCode(p.Tags)`. The sum is cut to 32 bits at the end, `return int(int32(result))` (P-806).
 - `p.copy(y = 5)` is a new `*P` with the defaults taken from `p` (S1-06); the original is unchanged.
 - `val (a, b) = p` and `p.component1()` read the fields (`a := p.X`); the `componentN` methods are not emitted.
 - A nullable field (`String?`, `Int?`) compares by value (`rt.EqPtr`) and prints `null` (`rt.Str`); its hash is 0 for null.

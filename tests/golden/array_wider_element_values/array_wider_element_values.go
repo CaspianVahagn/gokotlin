@@ -109,7 +109,7 @@ func (d *Data) String() string {
 //line array_wider_element_values.kt:7:1
 func (d *Data) HashCode() int {
 //line array_wider_element_values.kt:7:1
-	return rt.HashCode(d.A)
+	return int(int32(rt.HashCode(d.A)))
 }
 
 //line array_wider_element_values.kt:7:1

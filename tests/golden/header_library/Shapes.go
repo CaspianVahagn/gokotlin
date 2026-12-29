@@ -352,7 +352,7 @@ func (p *Point) HashCode() int {
 //line ../Shapes.kt:44:1
 	result = result*31 + rt.HashInt(p.Y)
 //line ../Shapes.kt:44:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Shapes.kt:44:1

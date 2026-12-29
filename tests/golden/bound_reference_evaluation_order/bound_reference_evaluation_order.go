@@ -45,7 +45,7 @@ func (v V) HashCode() int {
 //line bound_reference_evaluation_order.kt:2:1
 	result = result*31 + rt.HashDouble(v.Y)
 //line bound_reference_evaluation_order.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line bound_reference_evaluation_order.kt:2:1

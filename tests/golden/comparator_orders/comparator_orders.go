@@ -71,7 +71,7 @@ func (p *P) HashCode() int {
 //line comparator_orders.kt:3:1
 	result = result*31 + rt.HashPtr(p.Age, rt.HashInt)
 //line comparator_orders.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line comparator_orders.kt:3:1

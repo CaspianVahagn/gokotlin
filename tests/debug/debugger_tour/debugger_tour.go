@@ -181,7 +181,7 @@ func (p *Point) HashCode() int {
 //line debugger_tour.kt:23:1
 	result = result*31 + rt.HashInt(p.Y)
 //line debugger_tour.kt:23:1
-	return result
+	return int(int32(result))
 }
 
 //line debugger_tour.kt:23:1

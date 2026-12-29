@@ -41,7 +41,7 @@ func (p *Point) HashCode() int {
 //line iterable_set_values.kt:2:1
 	result = result*31 + rt.HashInt(p.Y)
 //line iterable_set_values.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line iterable_set_values.kt:2:1

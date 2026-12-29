@@ -168,7 +168,7 @@ func (q *Q[T]) HashCode() int {
 //line default_arg_type_parameters_nullable.kt:6:1
 	result = result*31 + rt.HashBool(q.E)
 //line default_arg_type_parameters_nullable.kt:6:1
-	return result
+	return int(int32(result))
 }
 
 //line default_arg_type_parameters_nullable.kt:6:1
@@ -226,7 +226,7 @@ func (t *Two[A, B]) HashCode() int {
 //line default_arg_type_parameters_nullable.kt:7:1
 	result = result*31 + rt.HashCodeNulls(t.C, rt.NullsAll)
 //line default_arg_type_parameters_nullable.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line default_arg_type_parameters_nullable.kt:7:1
@@ -533,7 +533,7 @@ func (n *N[T]) HashCode() int {
 //line default_arg_type_parameters_nullable.kt:27:1
 	result = result*31 + rt.HashString(n.S)
 //line default_arg_type_parameters_nullable.kt:27:1
-	return result
+	return int(int32(result))
 }
 
 //line default_arg_type_parameters_nullable.kt:27:1

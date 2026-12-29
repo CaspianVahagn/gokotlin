@@ -45,7 +45,7 @@ func (q *Q[T]) HashCode() int {
 //line ../Lib.kt:4:1
 	result = result*31 + rt.HashBool(q.E)
 //line ../Lib.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Lib.kt:4:1
@@ -109,7 +109,7 @@ func (h *Hid[T]) HashCode() int {
 //line ../Lib.kt:5:1
 	result = result*31 + rt.HashInt(h.N)
 //line ../Lib.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Lib.kt:5:1

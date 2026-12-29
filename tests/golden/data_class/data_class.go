@@ -41,7 +41,7 @@ func (p *P) HashCode() int {
 //line data_class.kt:1:1
 	result = result*31 + rt.HashInt(p.Y)
 //line data_class.kt:1:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class.kt:1:1
@@ -82,7 +82,7 @@ func (n *Named) HashCode() int {
 //line data_class.kt:4:1
 	result = result*31 + rt.HashPtr(n.Score, rt.HashInt)
 //line data_class.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class.kt:4:1
@@ -123,7 +123,7 @@ func (l *Line) HashCode() int {
 //line data_class.kt:7:1
 	result = result*31 + l.To.HashCode()
 //line data_class.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class.kt:7:1
@@ -201,7 +201,7 @@ func (m *Measure) HashCode() int {
 //line data_class.kt:15:1
 	result = result*31 + rt.HashFloat(m.F)
 //line data_class.kt:15:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class.kt:15:1

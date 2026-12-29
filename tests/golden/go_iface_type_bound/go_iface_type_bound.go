@@ -357,7 +357,7 @@ func (l *Labeled[T]) HashCode() int {
 //line go_iface_type_bound.kt:44:1
 	result = result*31 + rt.HashInt(l.N)
 //line go_iface_type_bound.kt:44:1
-	return result
+	return int(int32(result))
 }
 
 //line go_iface_type_bound.kt:44:1

@@ -36,7 +36,7 @@ func (p Pos) HashCode() int {
 //line value_class_multi_field_uses.kt:9:1
 	result = result*31 + rt.HashInt(p.Col)
 //line value_class_multi_field_uses.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_uses.kt:9:1
@@ -77,7 +77,7 @@ func (s Segment) HashCode() int {
 //line value_class_multi_field_uses.kt:12:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line value_class_multi_field_uses.kt:12:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_uses.kt:12:1
@@ -120,7 +120,7 @@ func (p Point) HashCode() int {
 //line value_class_multi_field_uses.kt:19:1
 	result = result*31 + rt.HashDouble(p.Y)
 //line value_class_multi_field_uses.kt:19:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_uses.kt:19:1
@@ -156,7 +156,7 @@ func (l Line) HashCode() int {
 //line value_class_multi_field_uses.kt:20:1
 	result = result*31 + l.B.HashCode()
 //line value_class_multi_field_uses.kt:20:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_uses.kt:20:1
@@ -289,7 +289,7 @@ func (t Tagged) HashCode() int {
 //line value_class_multi_field_uses.kt:24:1
 	result = result*31 + t.Name.HashCode()
 //line value_class_multi_field_uses.kt:24:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_uses.kt:24:1
@@ -354,7 +354,7 @@ func (k *K) HashCode() int {
 //line value_class_multi_field_uses.kt:27:1
 	result = result*31 + rt.HashInt(k.N)
 //line value_class_multi_field_uses.kt:27:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_uses.kt:27:1
@@ -512,7 +512,7 @@ func (s Sizer) HashCode() int {
 //line value_class_multi_field_uses.kt:38:1
 	result = result*31 + rt.HashInt(s.Tag)
 //line value_class_multi_field_uses.kt:38:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_uses.kt:38:1

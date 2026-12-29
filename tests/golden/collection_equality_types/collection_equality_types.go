@@ -43,7 +43,7 @@ func (r *Row) HashCode() int {
 //line collection_equality_types.kt:7:1
 	result = result*31 + rt.HashCode(r.M)
 //line collection_equality_types.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line collection_equality_types.kt:7:1
@@ -85,7 +85,7 @@ func (b *Box[T]) HashCode() int {
 //line collection_equality_types.kt:9:1
 	result = result*31 + rt.HashCode(b.Ys)
 //line collection_equality_types.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line collection_equality_types.kt:9:1
@@ -140,7 +140,7 @@ func (t *Two[K, V]) HashCode() int {
 //line collection_equality_types.kt:11:1
 	result = result*31 + rt.HashCode(t.V)
 //line collection_equality_types.kt:11:1
-	return result
+	return int(int32(result))
 }
 
 //line collection_equality_types.kt:11:1

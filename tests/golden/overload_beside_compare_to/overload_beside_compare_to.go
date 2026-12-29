@@ -334,7 +334,7 @@ func (v *Version) HashCode() int {
 //line overload_beside_compare_to.kt:48:1
 	result = result*31 + rt.HashInt(v.Minor)
 //line overload_beside_compare_to.kt:48:1
-	return result
+	return int(int32(result))
 }
 
 //line overload_beside_compare_to.kt:48:1

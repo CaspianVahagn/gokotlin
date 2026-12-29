@@ -44,7 +44,7 @@ func (v V) HashCode() int {
 //line callable_reference_lambda.kt:5:1
 	result = result*31 + rt.HashDouble(v.Y)
 //line callable_reference_lambda.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line callable_reference_lambda.kt:5:1
@@ -133,7 +133,7 @@ func (d *D[T]) HashCode() int {
 //line callable_reference_lambda.kt:18:1
 	result = result*31 + rt.HashInt(d.B)
 //line callable_reference_lambda.kt:18:1
-	return result
+	return int(int32(result))
 }
 
 //line callable_reference_lambda.kt:18:1

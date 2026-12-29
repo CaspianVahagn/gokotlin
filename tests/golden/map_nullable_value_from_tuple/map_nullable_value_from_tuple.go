@@ -51,7 +51,7 @@ func (p *P) HashCode() int {
 //line map_nullable_value_from_tuple.kt:4:1
 	result = result*31 + rt.HashInt(p.Y)
 //line map_nullable_value_from_tuple.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line map_nullable_value_from_tuple.kt:4:1

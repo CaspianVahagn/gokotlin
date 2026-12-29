@@ -487,7 +487,7 @@ func (r *Rule) HashCode() int {
 //line regex.kt:150:1
 	result = result*31 + rt.HashCode(r.Pattern)
 //line regex.kt:150:1
-	return result
+	return int(int32(result))
 }
 
 //line regex.kt:150:1

@@ -49,7 +49,7 @@ func (t *Timeouts) HashCode() int {
 //line data_class_go_named_types.kt:14:1
 	result = result*31 + rt.HashInt(int(t.Month))
 //line data_class_go_named_types.kt:14:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_go_named_types.kt:14:1
@@ -94,7 +94,7 @@ func (s *Stamped) HashCode() int {
 //line data_class_go_named_types.kt:16:1
 	result = result*31 + rt.HashCode(s.Ctx)
 //line data_class_go_named_types.kt:16:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_go_named_types.kt:16:1
