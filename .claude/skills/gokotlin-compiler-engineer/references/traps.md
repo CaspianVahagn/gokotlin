@@ -156,3 +156,6 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - The cause of a `*ChannelResult` is behind the struct (`closedResult`): never copy one by value.
 - Goldens: do not `send` a channel out of a scope that may have failed, use `trySend` (P-823).
 - `compare-jvm.sh` needs a file name with a capital first letter: the JVM class of `foo.kt` is `FooKt`.
+- A Go `select` with `ctx.Done()` is random when both cases are ready: try the channel first (P-823). Do not look again after `ctx.Done()` has won, or a cancelled receiver takes a later element.
+- "A partner waits" is exact in `rt` tests with `synctest.Wait()`. In goldens start all partners, then one long `delay`, and signal the start of a coroutine that you cancel, or it may never run.
+- Goldens with a `.race` file need CGO: with `CGO_ENABLED=0` in the environment they fail with "go: -race requires cgo".
