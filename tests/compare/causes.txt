@@ -10,4 +10,3 @@ elvis-condition P-833 `if (b?.. ?: run { .. })`: the `Boolean?` before the `?:` 
 sumof-literal P-832 `xs.sumOf { 2 }`: the overloads for Int and Long are ambiguous ::: Overload resolution ambiguity between candidates:
 discarded-let P-830 `runCatching { }.fold({ }, { }).let { }` whose value is not used ::: this expression as a statement has no Go translation
 destruct-name P-833 two destructuring lambdas in one inlined call ::: name '<destruct>' is not a valid Go identifier
-endless-compile P-829 `xs.map { a -> a?.let { it.map { b -> b?.let { it.map { 1 } } } } }`: the compiler does not end ::: the compiler does not end
