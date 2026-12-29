@@ -243,5 +243,6 @@ Section 6 made `send` and `receive` one `select` over the channel and `ctx.Done(
 
 Limits:
 
+- `close()` ends the sends that wait and loses their elements, where Kotlin still delivers them (P-824: options with cost and risk in the ticket).
 - Two events at the same moment: when the channel is closed and the coroutine is cancelled after it has tried the channel and before it waits, Go's `select` still takes either (16 of 200,000 rounds of a coroutine that closes the channel and fails at once, on 2 threads).
 - A consumer *outside* of the scope of the failed producer, in an outer scope that then fails with the same exception, gets the exception, or the cancellation when it is so late that the outer scope is cancelled too. On the JVM it is always the exception. The two scopes cannot be told apart by the exception.
