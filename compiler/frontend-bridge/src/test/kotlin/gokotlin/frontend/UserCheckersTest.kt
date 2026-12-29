@@ -34,6 +34,20 @@ class UserCheckersTest {
         assertEquals(emptyList<String>(), found("@Suppress(\"VALUE_CLASS_READ_BY_NAME\", \"NO_TAIL_CALLS_FOUND\") tailrec fun f(v: V): Int { val (b, a) = v; return a + b }"))
     }
 
+    /** P-817; whether the loop is slower for each of these is counted by the goldens `tailrec_allocates` and `tailrec_allocates_silent`. */
+    @Test
+    fun `a new value in each round of a tailrec function`() {
+        val f = "tailrec fun f(n: Int, d: D): Int = if (n == 0) d.a else"
+        assertEquals(listOf("1:66 TAILREC_ALLOCATES"), found("$f f(n - 1, D(n, n))"))
+        assertEquals(listOf("1:63 TAILREC_ALLOCATES"), found("$f f(d = D(n, n), n = n - 1)"))
+        // one for each parameter, at its first call
+        assertEquals(listOf("2:16 TAILREC_ALLOCATES"), found("$f if (n > 5) f(\n    n - 1, d = D(n, n)) else f(n - 1, D(n, 1))"))
+        assertEquals(listOf("2:10 TAILREC_ALLOCATES", "2:19 TAILREC_ALLOCATES"), found("tailrec fun f(n: Int, a: D, b: Int?): Int = if (n == 0) a.a + (b ?: 0) else f(\n  n - 1, D(n, n), n)"))
+        assertEquals(emptyList<String>(), found("@Suppress(\"TAILREC_ALLOCATES\") $f f(n - 1, D(n, n))"))
+        assertEquals(emptyList<String>(), found("tailrec fun f(n: Int, d: D): D = if (n == 0) d else f(n - 1, D(n, n))"))
+        assertEquals(emptyList<String>(), found("fun f(n: Int, d: D): Int = if (n == 0) d.a else f(n - 1, D(n, n))"))
+    }
+
     @Test
     fun `the annotations of kotlin jvm have no effect`() {
         fun at(code: String) = found(code).map { it.removeSuffix(" JVM_ANNOTATION_WITHOUT_EFFECT") }
