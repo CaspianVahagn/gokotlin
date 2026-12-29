@@ -75,7 +75,7 @@ class GoCalls(private val host: ClassHost) {
             if (property.setter === callee) { host.unsupported(c, "assignment to the Go ${describe(callee, stub)} used as a value"); return null }
             return read(c, callee, stub, raw)
         }
-        if (GoSliceValues.isAdd(stub)) return appended(c, callee, stub)?.let { (place, element) -> rtCall("Append", Unary("&", place, host.pos(c)), element, pos = host.pos(c)) }
+        if (GoSliceValues.isAdd(stub)) return appended(c, callee, stub)?.let { (place, element) -> rtCall("Append", addressOf(place, host.pos(c)), element, pos = host.pos(c)) }
         val p = host.pos(c)
         val receiver = receiver(c, callee) ?: if (hasReceiver(callee)) return null else null
         if (stub.recv == "elements") return elementsOf(c, stub, receiver ?: return null)
@@ -87,7 +87,7 @@ class GoCalls(private val host: ClassHost) {
         }
         val fn: GoExpr = when {
             stub.recv == "call" -> receiver ?: return null
-            receiver != null -> Selector(promoted(if (stub.recv == "value") unboxed(receiver) else receiver, stub, p), stub.name, p)
+            receiver != null -> Selector(promoted(methodReceiver(receiver, callee, stub), stub, p), stub.name, p)
             else -> Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
         }
         if (mixedUse(c, callee, stub)) return null
@@ -104,8 +104,10 @@ class GoCalls(private val host: ClassHost) {
         val (place, element) = appended(c, callee, stub) ?: return null
         val p = host.pos(c)
         if (GoSliceValues.addsInPlace(c) && GoSliceValues.isPlace(place)) return Assign(listOf(place), "=", listOf(Call(Ident("append", p), listOf(place, element), pos = p)), p)
-        return gokotlin.goast.ExprStmt(rtCall("Append", Unary("&", place, p), element, pos = p), p)
+        return gokotlin.goast.ExprStmt(rtCall("Append", addressOf(place, p), element, pos = p), p)
     }
+
+    private fun addressOf(place: GoExpr, p: gokotlin.goast.SourcePos?): GoExpr = if (place is Star) place.x else Unary("&", place, p)
 
     /** The variable or field that the `add` [c] appends to, and the Go element. */
     private fun appended(c: IrCall, callee: IrSimpleFunction, stub: GoStub): Pair<GoExpr, GoExpr>? {
@@ -160,7 +162,7 @@ class GoCalls(private val host: ClassHost) {
         val targs = goTypeArguments(c, callee, stub) ?: return null
         val p = host.pos(c)
         val receiver = receiver(c, callee) ?: if (hasReceiver(callee)) return null else null
-        val fn: GoExpr = if (receiver != null) Selector(if (stub.recv == "value") unboxed(receiver) else receiver, stub.name, p)
+        val fn: GoExpr = if (receiver != null) Selector(methodReceiver(receiver, callee, stub), stub.name, p)
             else Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
         if (mixedUse(c, callee, stub)) return null
         val args = arguments(c, callee, stub) ?: return null
@@ -522,6 +524,13 @@ class GoCalls(private val host: ClassHost) {
         val call = x as? Call ?: return x
         val fn = call.fn as? Selector ?: return x
         return if (fn.sel == "Ptr" && call.args.size == 1 && (fn.x as? Ident)?.name == rt().name) call.args.single() else x
+    }
+
+    /** What the method of [stub] is called on. P-816: a pointer-receiver method of the value in a box takes the box, `n.Add(..)`, which is Go's short form of `(*n).Add(..)`. */
+    private fun methodReceiver(x: GoExpr, callee: IrSimpleFunction, stub: GoStub): GoExpr = when {
+        stub.recv == "value" -> unboxed(x)
+        stub.recv == "pointer" && x is Star && (callee.parent as? IrClass)?.let { GoStub.isValue(it) } == true -> x.x
+        else -> x
     }
 
     /** The receiver [x] with the embedded fields that a promoted member comes through (`x.Reader.Read`). */

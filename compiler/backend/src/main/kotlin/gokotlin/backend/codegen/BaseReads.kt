@@ -2,6 +2,7 @@ package gokotlin.backend.codegen
 
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
@@ -41,8 +42,16 @@ object BaseReads {
         return thisClassOf(receiver) !== own
     }
 
+    /** A final property of an open class with default accessors, read or written in the class itself ([inside] is the class whose `this` is the receiver): the field, as in a final class. */
+    fun isOwnField(property: IrProperty, inside: IrClass?): Boolean {
+        val own = property.parent as? IrClass ?: return false
+        return TypeMapper.isOpenClass(own) && inside === own && property.modality == Modality.FINAL && !property.isFakeOverride &&
+            property.backingField != null && !property.isLateinit && property.getter?.overriddenSymbols.isNullOrEmpty() && property.setter?.overriddenSymbols.isNullOrEmpty() &&
+            listOfNotNull(property.getter, property.setter).all { it.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
+    }
+
     /** The class whose `this` [e] reads (the dispatch receiver of a member, or the receiver of the class itself in its initialisers), else null. */
-    private fun thisClassOf(e: IrExpression): IrClass? {
+    fun thisClassOf(e: IrExpression): IrClass? {
         val p = (e as? IrGetValue)?.symbol?.owner as? IrValueParameter ?: return null
         if (p.kind != IrParameterKind.DispatchReceiver) return null
         val owner = p.parent

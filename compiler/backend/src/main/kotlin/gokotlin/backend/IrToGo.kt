@@ -61,7 +61,9 @@ import gokotlin.backend.lower.NullEqualsLowering
 import gokotlin.backend.lower.WiderClassArguments
 import gokotlin.backend.lower.comparesValue
 import gokotlin.backend.lower.runsForNull
+import gokotlin.backend.lower.boxedInPlace
 import gokotlin.backend.lower.isAddressed
+import gokotlin.backend.lower.isGoValue
 import gokotlin.backend.lower.isLateinitRead
 import gokotlin.backend.lower.isPlainRead
 import gokotlin.backend.lower.CollectionBounds
@@ -5039,11 +5041,12 @@ class IrToGo(
             val rt = Ident(imports.use(Templates.RT))
             // P-243: `x!!` of a `val` that a test around it proved non-null (`if (x != null) f(x!!)`, the stdlib's `filterNotNull`): the value, no check
             if (knownNonNull(arg) && !TypeMapper.isOpt(arg.type)) {
-                if (TypeMapper.isBoxed(arg.type)) return Star(x, pos(c))
+                if (TypeMapper.isBoxed(arg.type)) return if (c.type.isMarkedNullable() && isGoValue(c.type)) x else Star(x, pos(c))
                 if (TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) || TypeMapper.isCollection(arg.type)) return x
             }
             return when {
                 TypeMapper.isOpt(arg.type) -> Call(Selector(x, "Get", pos(c)), pos = pos(c))
+                TypeMapper.isBoxed(arg.type) && c.type.isMarkedNullable() && isGoValue(c.type) -> Call(Selector(rt, "NotNilPtr"), listOf(x), pos = pos(c)) // P-816: the box itself ([asPlace])
                 TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(x), pos = pos(c))
                 // P-451: `resp.body!!` of a Go value that the binding declares non-null is checked by its `rt.NonNil` already
                 x is Call && (x.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true -> x
@@ -8493,6 +8496,7 @@ class IrToGo(
         private fun box(e: IrExpression, expected: IrType): GoExpr? {
             val elem = TypeMapper.boxedElem(expected) ?: return null
             val v = expr(e) ?: return null
+            if (e.boxedInPlace == true && (v is Ident || v is Selector)) return Unary("&", v, pos(e)) // P-816
             val natural = TypeMapper.fqName(e.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(v)
             return Call(Selector(Ident(imports.use(Templates.RT)), "Ptr"), listOf(v), targs = if (natural) emptyList() else listOf(elem), pos = pos(e))
         }

@@ -1376,7 +1376,8 @@ private class FunctionLowering(
                     else {
                         val args = evaluated(e).toMutableList()
                         operands(args, pre)
-                        if (place is IrCall) place.arguments[0] = args[0]
+                        if (boxRead(place) != null) (place as IrTypeOperatorCall).argument = args[0]!!
+                        else if (place is IrCall) place.arguments[0] = args[0]
                         args[0] = place
                         args.forEachIndexed { i, a -> e.arguments[i] = a }
                     }
@@ -1526,13 +1527,13 @@ private class FunctionLowering(
      * `(&c.Level).UnmarshalText(b)`), so its value is not read before the arguments, and a copy of it in a temporary would be what the method changes.
      */
     private fun addressRead(e: IrExpression): IrExpression? = (e as? IrCall)?.takeIf { !Effects.isPtr(it) }?.let(::addressOperand)?.takeIf { r ->
-        r is IrGetValue || (r is IrCall && r.arguments.size == 1 && isFieldRead(r.symbol.owner))
+        r is IrGetValue || (r is IrCall && r.arguments.size == 1 && (isFieldRead(r.symbol.owner) || isFieldPlace(r))) || boxRead(r) != null // P-816: `n.add(x)` of a `T?` changes what the box `n` holds
     }
 
-    /** What Go evaluates as the operands of [e], in order: its arguments, of an [addressRead] only the object whose field it is. */
+    /** What Go evaluates as the operands of [e], in order: its arguments, of an [addressRead] only the object whose field it is, or the box. */
     private fun evaluated(e: IrMemberAccessExpression<*>): List<IrExpression?> {
         val place = addressRead(e) ?: return e.arguments
-        return listOf((place as? IrCall)?.arguments?.get(0)) + e.arguments.drop(1)
+        return listOf(boxRead(place) ?: (place as? IrCall)?.arguments?.get(0)) + e.arguments.drop(1)
     }
 
     /** The bits of [Effects] of the operand [e]. What runs code of the program is [Effects.calls], which knows the Go forms that are no call (a map index, an object without an initialiser). */
