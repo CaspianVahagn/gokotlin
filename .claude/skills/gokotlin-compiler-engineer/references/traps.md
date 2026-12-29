@@ -181,3 +181,7 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - `declared and not used` appears whenever a local gets the result of an inlined loop and nothing reads it: test a new inlined function with an unread result too.
 - A fix of a cause in `tests/compare/causes.txt` removes its lines from `known.txt` (`./gradlew compareJvm -PupdateKnown`). A change of `Rules.kt` or `Generator.kt` changes all programs: write `known.txt` again in the same commit.
 - Do not start two Gradle runs of `:tests:runner:test` in one tree: they delete each other's result files.
+
+## Go build cache
+
+- `go run` keeps each finished program in `~/.cache/go-build` (since Go 1.24), and every state of `rt` adds its own entries: 134 GB in two days. `heavy.sh` starts `trim-go-cache.sh` once an hour. In scripts use `go build -o` into your scratch folder and start the program, not `go run`.

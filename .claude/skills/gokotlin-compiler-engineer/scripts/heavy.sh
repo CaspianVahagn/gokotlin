@@ -4,6 +4,8 @@
 # PROBE=1: the small slot (comparison programs, compiling, up to 5 golden cases): the first with 7 GB available, a second beside it with 12 GB (sentinel, 2026-12-26).
 [ -n "$IN_SLOT" ] && exec "$@"
 export IN_SLOT=1; S=${SLOTS:-/mnt/volume1/agent-scratchpad/slots}; t0=$SECONDS; n=heavy; [ -n "$PROBE" ] && n=probe
+# Old entries of the Go build cache go at most once an hour (134 GB after two days of golden runs, 2026-12-29).
+if [ -z "$(find "$S/gocache.stamp" -mmin -60 2>/dev/null)" ]; then mkdir -p "$S"; touch "$S/gocache.stamp"; (nice ionice -c3 "$(dirname "${BASH_SOURCE[0]}")/trim-go-cache.sh" >"$S/gocache.log" 2>&1 &); fi
 Q=$S/$n.q; mkdir -p $Q; me=$Q/$(date +%s%N).$$; : > $me; trap 'rm -f $me' EXIT
 first() { for f in $Q/*; do [ "$f" = "$me" ] && return 0; kill -0 ${f##*.} 2>/dev/null && return 1; rm -f "$f"; done; return 0; }
 free_gb() { awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo; }

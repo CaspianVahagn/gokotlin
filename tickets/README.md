@@ -13,7 +13,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 |---|---|
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
-| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-829, P-832, P-830, P-831, P-833 (first: from the comparison with the JVM), P-826, P-827, P-820, P-828, P-805, P-811, P-815, P-818, P-825, P-798, P-800, P-792, P-791 |
+| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-829, P-832, P-830, P-831, P-833 (first: from the comparison with the JVM), P-834, P-826, P-827, P-820, P-828, P-805, P-811, P-815, P-818, P-825, P-798, P-800, P-792, P-791 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
 | before a beta (breaking) | P-796 |
 
@@ -902,6 +902,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-831 | Invalid Go: constants that Go folds itself, `val x: Long = maxOf(1L, 2L)` (found by P-797) | P-797 | major |
 | [ ] | P-832 | `xs.sumOf { 2 }` and `mapNotNull { null }` are refused: common Kotlin (found by P-797) | P-797 | major |
 | [ ] | P-833 | Small findings of P-797: `orEmpty` gives a `*string`, `?:` as a condition, two destructuring lambdas, `subList` of an empty list | P-797 | major |
+| [ ] | P-834 | Golden runs leave every test program in the Go build cache: 62 GB in two days (found by the owner) | - | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
