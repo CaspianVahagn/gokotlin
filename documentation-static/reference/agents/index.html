@@ -547,7 +547,7 @@
 </tr>
 <tr>
 <td>Value class with several properties</td>
-<td>a Go struct value, copied at each use; no <code dir="auto">copy</code> and no <code dir="auto">componentN</code>, <code dir="auto">===</code> is a Kotlin error (ADR-0055); <code dir="auto">Segment?</code> as a function result is <code dir="auto">(Segment, bool)</code>, as a property, parameter or <code dir="auto">var</code> local <code dir="auto">rt.Opt[Segment]</code>, no box</td>
+<td>a Go struct value, copied at each use; no <code dir="auto">copy</code> and no <code dir="auto">componentN</code>, <code dir="auto">===</code> is a Kotlin error (ADR-0055); <code dir="auto">val (x, y) = v</code> reads by name, <code dir="auto">val [x, y] = v</code> by position needs <code dir="auto">componentN</code>; <code dir="auto">==</code> ignores <code dir="auto">fun equals(other: V)</code>, override <code dir="auto">equals(other: Any?)</code>; <code dir="auto">Segment?</code> as a function result is <code dir="auto">(Segment, bool)</code>, as a property, parameter or <code dir="auto">var</code> local <code dir="auto">rt.Opt[Segment]</code>, no box</td>
 </tr>
 <tr>
 <td>Local named like a parameter; <code dir="auto">protected</code></td>
@@ -702,7 +702,7 @@
 </tr>
 <tr>
 <td><code dir="auto">java.*</code>, <code dir="auto">kotlinx.*</code> except coroutines</td>
-<td>Go packages (<code dir="auto">kotlin.jvm.*</code> is a default import; <code dir="auto">@JvmInline</code>, <code dir="auto">@JvmStatic</code>, <code dir="auto">@JvmField</code>, <code dir="auto">@JvmOverloads</code>, <code dir="auto">@JvmName</code> are accepted with no effect)</td>
+<td>Go packages (<code dir="auto">kotlin.jvm.*</code> is a default import; <code dir="auto">@JvmInline</code>, <code dir="auto">@JvmStatic</code>, <code dir="auto">@JvmField</code>, <code dir="auto">@JvmOverloads</code>, <code dir="auto">@JvmName</code> have no effect and give a warning: leave them out)</td>
 </tr>
 <tr>
 <td>reflection (<code dir="auto">::f.name</code>, <code dir="auto">KClass</code>)</td>
@@ -770,7 +770,7 @@
 </tr>
 <tr>
 <td><code dir="auto">copy(...)</code> or <code dir="auto">componentN</code> of a value class with several properties</td>
-<td><code dir="auto">withX</code> members, or <code dir="auto">operator fun component1() = start</code></td>
+<td><code dir="auto">withX</code> members; <code dir="auto">val (start, stop) = v</code> reads the properties by name</td>
 </tr>
 <tr>
 <td><code dir="auto">import gokotlin.concurrent.background</code> / <code dir="auto">todo</code>, <code dir="auto">gokotlin.http</code> durations</td>
