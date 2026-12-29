@@ -884,7 +884,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-813 | **Silently wrong, endless loop.** A loop variable that hides a name of its source: `for (x in 1..x)` is `for x := 1; x <= x; x++` (found by P-808; also in 0.21.0-alpha) | P-808 | major |
 | [ ] | P-814 | **Silently wrong.** `s.withIndex()`, `m.values` and other views read a `var` receiver after the arguments ran (found by P-808; also in 0.21.0-alpha) | P-808 | major |
 | [ ] | P-815 | `withIndex()` of a list is a list and not a lazy `Iterable`: writes during a walk, `==`, `last { }` (found by P-808; also in 0.21.0-alpha) | P-812, P-814 | major |
-| [ ] | P-816 | **Silently wrong.** A Go method with a pointer receiver on a named slice changes a copy after a smart cast or inside `with`: `if (n != null) n.add(..)` of an `ErrorList?` (found by P-799; also in 0.21.0-alpha) | P-799 | major |
+| [x] | P-816 | **Silently wrong.** A Go method with a pointer receiver on a named slice changes a copy after a smart cast or inside `with`: `if (n != null) n.add(..)` of an `ErrorList?` (found by P-799; also in 0.21.0-alpha) | P-799 | major |
 | [ ] | P-817 | A warning for a `tailrec` call that makes a lambda, an object or an `Int?` new in each round, with the way out (owner, 2026-12-29) | P-807 | major |
 | [ ] | P-818 | The nil checks of an exported `tailrec` function run in each round of the loop (0.22.x) | P-807 | major |
 | [ ] | P-819 | **Accepted by mistake.** An anonymous object or local class in a function that misses an abstract member, overrides a `final` one or hides one without `override` (found by P-810; also in 0.21.0-alpha) | P-810 | major |

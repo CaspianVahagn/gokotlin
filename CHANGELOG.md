@@ -35,6 +35,8 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 
 ### Fixed
 
+- P-816 (**silently wrong**): a Go method with a pointer receiver on a value of a defined type (`scanner.ErrorList`, `slog.Level`, `net.Buffers`) changed a temporary copy after a smart cast, `!!` or `?.` and inside `with` / `apply` / `run` / `let`: `if (n != null) n.add(pos, "x")` left `n` empty, `with(h.list) { add(..); add(..) }` left `h.list` empty. The variable or property changes now, and `add(x)` of a Go slice type (P-799) works there too. Where only a copy can change (a parameter, a list element, a computed property, `val c = h.list` that is not used on) the build warns and names what to write.
+- P-816: a pointer-receiver method on the result of a call in a top-level initialiser (`val x = fresh().pop()`), on a property of an open class, a `lateinit` property or a value class was an internal error (`cannot call pointer method`).
 - P-799: an object expression that calls a method with a pointer receiver of a Go value held in a `val` of the function around it (`val e = ErrorList(); object : Sink { override fun put(s: String) { e.add(pos, s) } }`) changed a copy of its own: the function did not see it. The object holds the variable now, as for a `var`.
 
 ## v0.21.0-alpha (2026-12-28)

@@ -88,4 +88,9 @@ fun main() {
     val pop = Names(xs); pop.add(pop.pop() + "!"); pop.add(pop.pop() + "?"); println(pop.toList())
     println(built.toList())
     println(xs)
+    // P-816: the value behind a smart cast, `!!`, `?.` and in a scope function is the variable or property itself
+    var box: Names? = Names(listOf("a", "b", "c"))
+    box?.drop(); println("${box!!.pop()} ${box.toList()}")
+    with(conn) { names.apply { add("p"); add("q"); add("r"); drop() }; println("${names.pop()} ${names.toList()}") }
+    conn.names.let { it.add(it.pop() + it.pop()); println(it.size) }
 }

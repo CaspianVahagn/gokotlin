@@ -2850,11 +2850,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun accessorMethods(property: IrProperty, receiver: IrExpression?): Boolean {
         if (isEntryVariable(property)) return false // a package variable of an enum entry (P-21)
         if (!names.hasAccessorMethods(property)) return false
-        val own = property.parent as? IrClass ?: return true
-        val direct = TypeMapper.isOpenClass(own) && thisClassOf(receiver) === own && property.modality == Modality.FINAL && !property.isFakeOverride &&
-            property.backingField != null && !property.isLateinit && property.getter?.overriddenSymbols.isNullOrEmpty() && property.setter?.overriddenSymbols.isNullOrEmpty() &&
-            listOfNotNull(property.getter, property.setter).all { it.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
-        return !direct
+        return !BaseReads.isOwnField(property, thisClassOf(receiver))
     }
 
     /** P-487: the field that the call [c] of a property's getter reads directly (the package variable of a companion's property too), null when it is the call of a Go method. */

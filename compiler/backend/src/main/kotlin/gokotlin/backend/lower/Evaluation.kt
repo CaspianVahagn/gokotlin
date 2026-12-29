@@ -308,6 +308,11 @@ class AddressedValues : gokotlin.backend.GoktLowering {
         var e = operand
         while (e != null) {
             e = when (e) {
+                // P-816: the method changes what the box holds, not the variable `n`; a box that the inliner makes of a variable is the address of that one ([boxedInPlace])
+                is IrTypeOperatorCall if boxRead(e) != null -> {
+                    ((e.argument as? IrGetValue)?.symbol?.owner as? IrVariable)?.takeIf(::isTemporary)?.let { v -> leaves(v.initializer).forEach { if (!it.type.isMarkedNullable()) mark(it) } }
+                    null
+                }
                 is IrTypeOperatorCall -> e.argument
                 is IrBlock -> e.statements.singleOrNull() as? IrExpression
                 is IrGetValue -> {
