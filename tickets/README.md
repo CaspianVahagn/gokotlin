@@ -848,7 +848,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-791 | The launcher tests leave their temporary directories behind (7048 in `/tmp`, 1840 in `/var/tmp`; after 0.21.0-alpha) | — | scout |
 | [ ] | P-792 | Showcase: the accept loops of nats-gokt and gokt-mqqt use a full CPU core when the process has no file descriptors left; two scripts are not executable (viability review; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-793 | `gokotlin.concurrent`: an accept loop with a growing pause after a failure; API proposal first (viability review; after 0.21.0-alpha) | P-792 | scout |
-| [ ] | P-794 | **Silently different.** A warning for code that relies on a 32-bit `Int`: `h = h * 31 + c.code`, `1 shl 33` (viability review; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-794 | **Silently different.** A warning for code that relies on a 32-bit `Int`: `h = h * 31 + c.code`, `1 shl 33` (viability review; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-795 | An option that reports collection chains that do not fuse and the call that prevents it (viability review; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-796 | Research, owner decision: `ByteArray` in the Go API of an exported library is `[]int8`; `[]byte` at the boundary or everywhere? (viability review; after 0.21.0-alpha) | P-514 | research |
 | [ ] | P-797 | Generated programs compared with JVM Kotlin: a runner, a stage of the release rehearsal and a count per release (viability review; after 0.21.0-alpha) | P-514 | major |
