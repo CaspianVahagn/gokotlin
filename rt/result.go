@@ -81,12 +81,12 @@ func (r *Result[T]) Equals(other any) bool {
 	return Equals(component(r.value), value)
 }
 
-// HashCode is Kotlin's `hashCode`: that of the value of a success, or of the exception of a failure.
+// HashCode is Kotlin's `hashCode`: that of the value of a success, or of the exception of a failure, in 32 bits (P-806).
 func (r *Result[T]) HashCode() int {
 	if r.err != nil {
-		return HashCode(r.err)
+		return HashInt(HashCode(r.err))
 	}
-	return HashCode(component(r.value))
+	return HashInt(HashCode(component(r.value)))
 }
 
 // String is Kotlin's `toString`: `Success(5)` or `Failure(ArithmeticException: / by zero)`, the text of the value or the exception.

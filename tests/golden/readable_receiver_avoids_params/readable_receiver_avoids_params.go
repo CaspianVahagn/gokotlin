@@ -63,7 +63,7 @@ func (po *Point) HashCode() int {
 //line readable_receiver_avoids_params.kt:10:1
 	result = result*31 + rt.HashInt(po.Y)
 //line readable_receiver_avoids_params.kt:10:1
-	return result
+	return int(int32(result))
 }
 
 //line readable_receiver_avoids_params.kt:10:1

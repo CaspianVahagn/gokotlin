@@ -46,7 +46,7 @@ func (t Two) HashCode() int {
 //line jvm_inline_no_effect.kt:2:1
 	result = result*31 + rt.HashInt(t.B)
 //line jvm_inline_no_effect.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line jvm_inline_no_effect.kt:2:1

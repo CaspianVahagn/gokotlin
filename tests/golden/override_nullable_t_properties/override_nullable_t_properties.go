@@ -280,7 +280,7 @@ func (e *E) HashCode() int {
 //line override_nullable_t_properties.kt:8:1
 	result = result*31 + rt.HashPtr(e.cur, rt.HashInt)
 //line override_nullable_t_properties.kt:8:1
-	return result
+	return int(int32(result))
 }
 
 //line override_nullable_t_properties.kt:8:1

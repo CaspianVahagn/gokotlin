@@ -160,7 +160,7 @@ func (v V) HashCode() int {
 //line value_class_member_references_more.kt:7:1
 	result = result*31 + rt.HashDouble(v.Y)
 //line value_class_member_references_more.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_member_references_more.kt:7:1
@@ -364,7 +364,7 @@ func (o Out) String() string {
 //line value_class_member_references_more.kt:37:1
 func (o Out) HashCode() int {
 //line value_class_member_references_more.kt:37:1
-	return rt.HashCode(o.sink)
+	return int(int32(rt.HashCode(o.sink)))
 }
 
 //line value_class_member_references_more.kt:37:1

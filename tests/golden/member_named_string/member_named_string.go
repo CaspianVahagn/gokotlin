@@ -174,7 +174,7 @@ func (t *Tag) HashCode() int {
 //line member_named_string.kt:17:1
 	result = result*31 + rt.HashInt(t.N)
 //line member_named_string.kt:17:1
-	return result
+	return int(int32(result))
 }
 
 //line member_named_string.kt:17:1

@@ -22,10 +22,13 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 - P-514: the IDE model and `-PideProbe` switch Kotlin's `IntrinsicConstEvaluation` off, as the compiler does, so the IDE refuses the same `const val` expressions as `gokt`.
 - P-514: some messages of the Kotlin frontend have other words or another column, for example "Unresolved reference 'x' on receiver of type 'Int'", and a type mismatch is reported at the value and not at the `=`.
 
+- P-806: the generated `hashCode()` of a data class or value class is the 32-bit number of the JVM (was **silently another number**: `D(1.0, 2.0).hashCode()` gave 34327232512, not -32505856). It is also the number of a `Pair` of the same values. The hash of a map entry and of a `Result` is cut to 32 bits too. A `hashCode` that the program writes keeps the 64 bits of `Int`. Do not compare with hashes that an older version stored.
+
 ### New
 
 - P-799 (nats-gokt NG-021): a defined Go slice type with methods is made from a Kotlin list, `Buffers(chunks).writeTo(conn)`, `StringSlice(names)`, `ObjectIdentifier(listOf(1, 2, 840))`, from a `ByteArray` for a type over `[]byte` (`IP(bytes)`), read back with `toList()` / `toByteArray()` and grown with `add(x)` (`b = append(b, x)`). The list stays as it is and the elements are not copied. `add` on a copy of the Go slice (a parameter, `val b = a`, an element) is reported. `Buffers` and the types over `[]byte` have `size` and `isEmpty()`. Needs `rt` of the same version.
 - P-514: the forms of Kotlin 2.5 for destructuring, `(val y, val x) = p` by name and `val [a, b] = p` by position, for value classes, data classes, `Pair` and map entries; `val _ = f()`; `inline value class`.
+- P-808: `xs.withIndex().forEach { (i, x) -> }` of a list compiles to the loop of `for ((i, x) in xs.withIndex())`, `for i, x := range xs`, also with `it.index` / `it.value` and after a chain (`xs.map { }.withIndex().forEach { }`). `for (e in xs.withIndex())` compiles, and so do `any`, `all`, `none`, `count`, `sumOf`, `fold`, `associate` and `groupBy` on `withIndex()` of a list with a lambda that has effects. All of them were refused. For arrays, sets and other collections `forEach { (i, x) -> }` has your names in the loop now (`for i, x := range`, was `for index, value := range` with `i := index`).
 
 ### Fixed
 

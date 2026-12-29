@@ -42,7 +42,7 @@ func (i *Item) HashCode() int {
 //line mutable_list_sort.kt:2:1
 	result = result*31 + rt.HashInt(i.Rank)
 //line mutable_list_sort.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line mutable_list_sort.kt:2:1

@@ -46,7 +46,7 @@ func (u *User) HashCode() int {
 //line gotag.kt:3:1
 	result = result*31 + rt.HashBool(u.Plain)
 //line gotag.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line gotag.kt:3:1

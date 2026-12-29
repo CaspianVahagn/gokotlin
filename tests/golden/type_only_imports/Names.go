@@ -64,7 +64,7 @@ func (b *Buffers) HashCode() int {
 //line Names.kt:6:1
 	result = result*31 + rt.HashCode(b.ByName)
 //line Names.kt:6:1
-	return result
+	return int(int32(result))
 }
 
 //line Names.kt:6:1

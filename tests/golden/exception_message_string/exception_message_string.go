@@ -900,7 +900,7 @@ func (d *Data) HashCode() int {
 //line exception_message_string.kt:144:1
 	result = result*31 + rt.HashInt(d.Code)
 //line exception_message_string.kt:144:1
-	return result
+	return int(int32(result))
 }
 
 //line exception_message_string.kt:144:1

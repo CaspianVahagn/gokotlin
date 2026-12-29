@@ -398,7 +398,7 @@ func (s Span) HashCode() int {
 //line pair_results.kt:91:1
 	result = result*31 + rt.HashInt(s.To)
 //line pair_results.kt:91:1
-	return result
+	return int(int32(result))
 }
 
 //line pair_results.kt:91:1

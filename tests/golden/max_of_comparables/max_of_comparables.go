@@ -105,7 +105,7 @@ func (i *Item) HashCode() int {
 //line max_of_comparables.kt:5:1
 	result = result*31 + rt.HashDouble(i.Price)
 //line max_of_comparables.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line max_of_comparables.kt:5:1

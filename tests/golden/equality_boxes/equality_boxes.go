@@ -146,7 +146,7 @@ func (d_ *D) HashCode() int {
 //line equality_boxes.kt:12:1
 	result = result*31 + rt.HashPtr(d_.F, rt.HashFloat)
 //line equality_boxes.kt:12:1
-	return result
+	return int(int32(result))
 }
 
 //line equality_boxes.kt:12:1
@@ -188,7 +188,7 @@ func (h *Holder) HashCode() int {
 //line equality_boxes.kt:14:1
 	result = result*31 + rt.HashCode(h.Ids)
 //line equality_boxes.kt:14:1
-	return result
+	return int(int32(result))
 }
 
 //line equality_boxes.kt:14:1

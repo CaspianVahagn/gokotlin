@@ -103,7 +103,7 @@ func (e *Entry[K, V]) HashCode() int {
 //line covariant_class_values.kt:6:1
 	result = result*31 + rt.HashCodeNulls(e.Value, rt.NullsAll)
 //line covariant_class_values.kt:6:1
-	return result
+	return int(int32(result))
 }
 
 //line covariant_class_values.kt:6:1

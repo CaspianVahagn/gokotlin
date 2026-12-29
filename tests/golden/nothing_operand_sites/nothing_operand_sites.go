@@ -219,7 +219,7 @@ func (p *P) HashCode() int {
 //line nothing_operand_sites.kt:12:1
 	result = result*31 + rt.HashString(p.B)
 //line nothing_operand_sites.kt:12:1
-	return result
+	return int(int32(result))
 }
 
 //line nothing_operand_sites.kt:12:1

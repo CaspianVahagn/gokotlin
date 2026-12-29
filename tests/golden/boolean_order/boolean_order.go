@@ -45,7 +45,7 @@ func (t *T) HashCode() int {
 //line boolean_order.kt:2:1
 	result = result*31 + rt.HashPtr(t.Urgent, rt.HashBool)
 //line boolean_order.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line boolean_order.kt:2:1

@@ -80,7 +80,7 @@ func (p *OuterPair2) HashCode() int {
 //line nested_class.kt:6:5
 	result = result*31 + rt.HashString(p.B)
 //line nested_class.kt:6:5
-	return result
+	return int(int32(result))
 }
 
 //line nested_class.kt:6:5

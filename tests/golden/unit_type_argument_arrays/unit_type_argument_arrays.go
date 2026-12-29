@@ -649,7 +649,7 @@ func (d *Data[T]) HashCode() int {
 //line unit_type_argument_arrays.kt:64:1
 	result = result*31 + rt.HashInt(d.N)
 //line unit_type_argument_arrays.kt:64:1
-	return result
+	return int(int32(result))
 }
 
 //line unit_type_argument_arrays.kt:64:1

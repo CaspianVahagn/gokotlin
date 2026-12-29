@@ -116,7 +116,7 @@ func (d *D) HashCode() int {
 //line equals_null_in_collections.kt:8:1
 	result = result*31 + rt.HashInt(d.B)
 //line equals_null_in_collections.kt:8:1
-	return result
+	return int(int32(result))
 }
 
 //line equals_null_in_collections.kt:8:1
@@ -153,7 +153,7 @@ func (g *G[T_]) String() string {
 //line equals_null_in_collections.kt:9:1
 func (g *G[T_]) HashCode() int {
 //line equals_null_in_collections.kt:9:1
-	return rt.HashCodeNulls(g.A, rt.NullsAll)
+	return int(int32(rt.HashCodeNulls(g.A, rt.NullsAll)))
 }
 
 //line equals_null_in_collections.kt:9:1

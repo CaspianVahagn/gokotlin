@@ -44,7 +44,7 @@ func (t *Task) HashCode() int {
 //line docs_interop_examples.kt:7:1
 	result = result*31 + rt.HashBool(t.Done)
 //line docs_interop_examples.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line docs_interop_examples.kt:7:1

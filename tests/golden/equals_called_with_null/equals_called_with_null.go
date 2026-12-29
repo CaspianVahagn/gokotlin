@@ -391,7 +391,7 @@ func (d *D) HashCode() int {
 //line equals_called_with_null.kt:14:1
 	result = result*31 + rt.HashInt(d.N)
 //line equals_called_with_null.kt:14:1
-	return result
+	return int(int32(result))
 }
 
 //line equals_called_with_null.kt:14:1

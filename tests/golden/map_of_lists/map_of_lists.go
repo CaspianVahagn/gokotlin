@@ -43,7 +43,7 @@ func (p *Point) HashCode() int {
 //line map_of_lists.kt:2:1
 	result = result*31 + rt.HashInt(p.Y)
 //line map_of_lists.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line map_of_lists.kt:2:1

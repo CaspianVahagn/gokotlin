@@ -46,7 +46,7 @@ func (c *Case) HashCode() int {
 //line tsub_test.kt:10:1
 	result = result*31 + rt.HashInt(c.Want)
 //line tsub_test.kt:10:1
-	return result
+	return int(int32(result))
 }
 
 //line tsub_test.kt:10:1

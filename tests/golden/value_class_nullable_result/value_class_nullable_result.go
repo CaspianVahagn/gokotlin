@@ -66,7 +66,7 @@ func (b Block) HashCode() int {
 //line value_class_nullable_result.kt:13:1
 	result = result*31 + rt.HashInt(b.Id)
 //line value_class_nullable_result.kt:13:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_nullable_result.kt:13:1
@@ -404,7 +404,7 @@ func (s Span) HashCode() int {
 //line value_class_nullable_result.kt:109:1
 	result = result*31 + rt.HashInt(s.To)
 //line value_class_nullable_result.kt:109:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_nullable_result.kt:109:1
@@ -593,7 +593,7 @@ func (p Pos) HashCode() int {
 //line value_class_nullable_result.kt:153:1
 	result = result*31 + rt.HashInt(p.Line)
 //line value_class_nullable_result.kt:153:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_nullable_result.kt:153:1

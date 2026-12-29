@@ -43,7 +43,7 @@ func (u *U) HashCode() int {
 //line linked_map_operations.kt:2:1
 	result = result*31 + rt.HashInt(u.Age)
 //line linked_map_operations.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line linked_map_operations.kt:2:1

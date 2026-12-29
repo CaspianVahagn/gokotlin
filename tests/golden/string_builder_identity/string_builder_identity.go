@@ -38,7 +38,7 @@ func (d *D) String() string {
 //line string_builder_identity.kt:2:1
 func (d *D) HashCode() int {
 //line string_builder_identity.kt:2:1
-	return rt.HashCode(d.B)
+	return int(int32(rt.HashCode(d.B)))
 }
 
 //line string_builder_identity.kt:2:1
@@ -106,7 +106,7 @@ func (n *N) HashCode() int {
 //line string_builder_identity.kt:3:1
 	result = result*31 + rt.HashCode(n.Rnd)
 //line string_builder_identity.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line string_builder_identity.kt:3:1
@@ -478,7 +478,7 @@ func (b *B) HashCode() int {
 //line string_builder_identity.kt:61:1
 	result = _t1 + _t2
 //line string_builder_identity.kt:61:1
-	return result
+	return int(int32(result))
 }
 
 //line string_builder_identity.kt:61:1

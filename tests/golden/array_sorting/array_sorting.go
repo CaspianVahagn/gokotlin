@@ -45,7 +45,7 @@ func (i *Item) HashCode() int {
 //line array_sorting.kt:6:1
 	result = result*31 + rt.HashInt(i.Size)
 //line array_sorting.kt:6:1
-	return result
+	return int(int32(result))
 }
 
 //line array_sorting.kt:6:1

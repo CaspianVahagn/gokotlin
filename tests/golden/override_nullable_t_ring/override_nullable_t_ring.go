@@ -307,7 +307,7 @@ func (p *P) HashCode() int {
 //line override_nullable_t_ring.kt:26:1
 	result = result*31 + rt.HashPtr(p.Y, rt.HashDouble)
 //line override_nullable_t_ring.kt:26:1
-	return result
+	return int(int32(result))
 }
 
 //line override_nullable_t_ring.kt:26:1

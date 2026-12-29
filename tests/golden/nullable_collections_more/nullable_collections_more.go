@@ -42,7 +42,7 @@ func (b *Box) HashCode() int {
 //line nullable_collections_more.kt:2:1
 	result = result*31 + rt.HashCodeNull(b.Index)
 //line nullable_collections_more.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line nullable_collections_more.kt:2:1

@@ -55,7 +55,7 @@ func (s Segment) HashCode() int {
 //line value_class_multi_field_nullable.kt:5:1
 	result = result*31 + rt.HashInt(s.Padding)
 //line value_class_multi_field_nullable.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_nullable.kt:5:1
@@ -99,7 +99,7 @@ func (p Point) HashCode() int {
 //line value_class_multi_field_nullable.kt:18:1
 	result = result*31 + rt.HashDouble(p.Y)
 //line value_class_multi_field_nullable.kt:18:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_nullable.kt:18:1
@@ -187,7 +187,7 @@ func (c Chain) HashCode() int {
 //line value_class_multi_field_nullable.kt:21:1
 	result = _t3 + _t4
 //line value_class_multi_field_nullable.kt:21:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_nullable.kt:21:1
@@ -261,7 +261,7 @@ func (t *Tok) HashCode() int {
 //line value_class_multi_field_nullable.kt:36:1
 	result = _t1 + _t2
 //line value_class_multi_field_nullable.kt:36:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_nullable.kt:36:1

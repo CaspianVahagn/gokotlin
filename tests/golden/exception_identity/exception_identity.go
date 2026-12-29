@@ -128,7 +128,7 @@ func (d *D) HashCode() int {
 //line exception_identity.kt:5:1
 	result = _t1 + _t2
 //line exception_identity.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line exception_identity.kt:5:1

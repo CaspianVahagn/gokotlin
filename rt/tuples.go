@@ -58,9 +58,9 @@ func (*Entry[K, V]) ofEntryPtr(e entryParts) any {
 	return &Entry[K, V]{Key: Widen[K](key), Value: Widen[V](value)}
 }
 
-// HashCode is Kotlin's `key.hashCode() xor value.hashCode()`.
+// HashCode is Kotlin's `key.hashCode() xor value.hashCode()`, in 32 bits also where a hashCode of the program gives more (P-806).
 func (e Entry[K, V]) HashCode() int {
-	return HashCode(component(e.Key)) ^ HashCode(component(e.Value))
+	return HashInt(HashCode(component(e.Key)) ^ HashCode(component(e.Value)))
 }
 
 // EntrySet is `map.entries` as a whole value (P-481), also a Collection of entries (P-767): a list for the generated code, and equal to another EntrySet as Kotlin's Set of entries is,

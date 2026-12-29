@@ -115,7 +115,7 @@ func (p *P) HashCode() int {
 //line map_literal_constant_keys.kt:10:1
 	result = result*31 + rt.HashString(p.Y)
 //line map_literal_constant_keys.kt:10:1
-	return result
+	return int(int32(result))
 }
 
 //line map_literal_constant_keys.kt:10:1

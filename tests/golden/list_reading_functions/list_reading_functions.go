@@ -61,7 +61,7 @@ func (p *P) HashCode() int {
 //line list_reading_functions.kt:9:1
 	result = result*31 + rt.HashInt(p.Age)
 //line list_reading_functions.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line list_reading_functions.kt:9:1

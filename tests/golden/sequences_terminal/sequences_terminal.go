@@ -42,7 +42,7 @@ func (i *Item) HashCode() int {
 //line sequences_terminal.kt:2:1
 	result = result*31 + rt.HashInt(i.Price)
 //line sequences_terminal.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line sequences_terminal.kt:2:1

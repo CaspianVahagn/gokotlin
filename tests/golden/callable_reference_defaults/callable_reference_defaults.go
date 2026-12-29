@@ -420,7 +420,7 @@ func (p *P) HashCode() int {
 //line callable_reference_defaults.kt:17:1
 	result = result*31 + rt.HashInt(p.B)
 //line callable_reference_defaults.kt:17:1
-	return result
+	return int(int32(result))
 }
 
 //line callable_reference_defaults.kt:17:1

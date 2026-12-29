@@ -34,7 +34,7 @@ func (h Hit) HashCode() int {
 //line safe_elvis_value.kt:2:1
 	result = result*31 + rt.HashDouble(h.U)
 //line safe_elvis_value.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line safe_elvis_value.kt:2:1

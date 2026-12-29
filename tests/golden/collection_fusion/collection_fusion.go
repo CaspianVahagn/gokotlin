@@ -46,7 +46,7 @@ func (b *Book) HashCode() int {
 //line collection_fusion.kt:2:1
 	result = result*31 + rt.HashInt(b.Year)
 //line collection_fusion.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line collection_fusion.kt:2:1

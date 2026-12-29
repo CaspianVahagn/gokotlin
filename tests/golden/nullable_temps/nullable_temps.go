@@ -210,7 +210,7 @@ func (t *Tagged) HashCode() int {
 //line nullable_temps.kt:59:1
 	result = result*31 + rt.HashPtr(t.N, rt.HashInt)
 //line nullable_temps.kt:59:1
-	return result
+	return int(int32(result))
 }
 
 //line nullable_temps.kt:59:1

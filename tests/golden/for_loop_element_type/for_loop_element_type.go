@@ -467,7 +467,7 @@ func (m Mv) HashCode() int {
 //line for_loop_element_type.kt:33:1
 	result = result*31 + rt.HashInt(m.B)
 //line for_loop_element_type.kt:33:1
-	return result
+	return int(int32(result))
 }
 
 //line for_loop_element_type.kt:33:1

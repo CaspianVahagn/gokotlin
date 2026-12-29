@@ -62,7 +62,7 @@ func (o *Order) HashCode() int {
 //line collection_fusion_inline.kt:5:1
 	result = result*31 + rt.HashPtr(o.Note, rt.HashString)
 //line collection_fusion_inline.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line collection_fusion_inline.kt:5:1

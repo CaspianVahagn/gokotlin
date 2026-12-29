@@ -66,7 +66,7 @@ func (h *Holder) HashCode() int {
 //line template_text_order.kt:10:1
 	result = result*31 + rt.HashString(h.Name)
 //line template_text_order.kt:10:1
-	return result
+	return int(int32(result))
 }
 
 //line template_text_order.kt:10:1
@@ -108,7 +108,7 @@ func (p *Point) HashCode() int {
 //line template_text_order.kt:12:1
 	result = result*31 + rt.HashInt(p.Y)
 //line template_text_order.kt:12:1
-	return result
+	return int(int32(result))
 }
 
 //line template_text_order.kt:12:1

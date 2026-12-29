@@ -328,6 +328,7 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
     override fun visitCall(expression: IrCall): IrExpression {
         val plan = plan(expression)
         if (plan == null) {
+            indexSource(expression)?.let { counted += it }
             expression.transformChildrenVoid(this)
             return expression
         }
@@ -339,11 +340,20 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
         return Fusion(lib, ctx, functions.last(), names, plan.ops, source, expression).build()
     }
 
+    /** P-808: the calls `withIndex()` that are the receiver of a `forEach` that is not fused: its loop counts, so the stages before make their list without the indices. For lookups only. */
+    private val counted: MutableSet<IrCall> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+    private fun indexSource(call: IrCall): IrCall? {
+        val op = classify(call)?.takeIf { it.kind == FusionKind.FOR_EACH } ?: return null
+        return (op.receiver as? IrCall)?.takeIf { classify(it)?.kind == FusionKind.WITH_INDEX }
+    }
+
     private class Plan(val ops: List<Op>, val source: IrExpression)
 
     /** The segment that ends in [top] (inner to outer) and its source, or null when there is nothing to fuse (fewer than two calls). */
     private fun plan(top: IrCall): Plan? {
         if (functions.isEmpty()) return null // a declaration that is no function body and has no host (a default value of a parameter)
+        if (top in counted) return null
         val ops = ArrayList<Op>()
         var x: IrExpression = top
         while (true) {

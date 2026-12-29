@@ -34,7 +34,7 @@ func (d *D[T]) String() string {
 //line generic_equality_type_arguments.kt:2:1
 func (d *D[T]) HashCode() int {
 //line generic_equality_type_arguments.kt:2:1
-	return rt.HashCodeNulls(d.A, rt.NullsAll)
+	return int(int32(rt.HashCodeNulls(d.A, rt.NullsAll)))
 }
 
 //line generic_equality_type_arguments.kt:2:1

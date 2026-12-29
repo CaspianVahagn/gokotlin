@@ -63,7 +63,7 @@ func (b *Box[T]) String() string {
 //line map_entries_values.kt:3:1
 func (b *Box[T]) HashCode() int {
 //line map_entries_values.kt:3:1
-	return rt.HashCodeNulls(b.V, rt.NullsAll)
+	return int(int32(rt.HashCodeNulls(b.V, rt.NullsAll)))
 }
 
 //line map_entries_values.kt:3:1
@@ -212,7 +212,7 @@ func (p *P) HashCode() int {
 //line map_entries_values.kt:9:1
 	result = result*31 + rt.HashInt(p.Y)
 //line map_entries_values.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line map_entries_values.kt:9:1
