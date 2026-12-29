@@ -685,7 +685,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-511 | `Sequence<Int>` as a `Sequence<Any>` by a lazy adapter (ADR-0023) | P-508 | scout |
 | [x] | P-512 | **Silently wrong.** A null `Chan` given to `Any?` or a type parameter is not null and prints `<nil>` (found by P-494) | P-494 | scout |
 | [x] | P-513 | `x in list` with a nullable `x` is rejected (found by P-490) | — | scout |
-| [ ] | P-514 | Kotlin 2.5: move the pinned compiler (spike first; later task, owner) | text ADR | major |
+| [x] | P-514 | Kotlin 2.5: move the pinned compiler (spike first; later task, owner) | text ADR | major |
 | [x] | P-515 | `Regex` on Go's `regexp`, RE2 syntax (ADR-0062) | — | scout |
 | [x] | P-516 | **Breaking.** `take` / `drop` / `takeLast` / `dropLast` of a `String` count characters, with a warning for `take(indexOf(x))`; `count()` (ADR-0061) | P-495 | scout |
 | [x] | P-517 | `toCodePoints()` as a `List<Char>`, `concatToString()` (ADR-0061) | — | scout |
