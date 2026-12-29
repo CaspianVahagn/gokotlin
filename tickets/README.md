@@ -13,7 +13,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 |---|---|
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-787, P-809, P-797 (finds old bugs in batches) |
-| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-805, P-811, P-812, P-815, P-798, P-800, P-792, P-791 |
+| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-805, P-811, P-812, P-815, P-818, P-798, P-800, P-792, P-791 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
 | before a beta (breaking) | P-796 |
 
@@ -886,6 +886,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-815 | `withIndex()` of a list is a list and not a lazy `Iterable`: writes during a walk, `==`, `last { }` (found by P-808; also in 0.21.0-alpha) | P-812, P-814 | major |
 | [ ] | P-816 | **Silently wrong.** A Go method with a pointer receiver on a named slice changes a copy after a smart cast or inside `with`: `if (n != null) n.add(..)` of an `ErrorList?` (found by P-799; also in 0.21.0-alpha) | P-799 | major |
 | [ ] | P-817 | A warning for a `tailrec` call that makes a lambda, an object or an `Int?` new in each round, with the way out (owner, 2026-12-29) | P-807 | major |
+| [ ] | P-818 | The nil checks of an exported `tailrec` function run in each round of the loop (0.22.x) | P-807 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
