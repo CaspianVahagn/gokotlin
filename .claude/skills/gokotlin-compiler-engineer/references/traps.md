@@ -184,7 +184,7 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 
 ## Go build cache
 
-- `go run` keeps each finished program in `~/.cache/go-build` (since Go 1.24), and every state of `rt` adds its own entries: 134 GB in two days. `heavy.sh` starts `trim-go-cache.sh` once an hour. In scripts use `go build -o` into your scratch folder and start the program, not `go run`.
+- `go run` keeps each linked program in `~/.cache/go-build` (since Go 1.24), and every state of `rt` adds its own entries: 134 GB in two days. `GoTool.run` of the golden runner therefore builds into `<case>/_run` and starts the program (P-834); `go test`, `go build -o` and `gokt run` keep no program. A few unit tests of `goast`, `driver` and `cli` still call `go run`. `heavy.sh` starts `trim-go-cache.sh` once an hour. In scripts use `go build -o` into your scratch folder and start the program, not `go run`.
 
 ## `List<Nothing>` and value blocks (P-829, P-832)
 

@@ -903,7 +903,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-831 | Invalid Go: constants that Go folds itself, `val x: Long = maxOf(1L, 2L)` (found by P-797) | P-797 | major |
 | [x] | P-832 | `xs.sumOf { 2 }` and `mapNotNull { null }` are refused: common Kotlin (found by P-797) | P-797 | major |
 | [ ] | P-833 | Small findings of P-797: `orEmpty` gives a `*string`, `?:` as a condition, two destructuring lambdas, `subList` of an empty list | P-797 | major |
-| [ ] | P-834 | Golden runs leave every test program in the Go build cache: 62 GB in two days (found by the owner) | - | scout |
+| [x] | P-834 | Golden runs leave every test program in the Go build cache: 62 GB in two days (found by the owner) | - | scout |
 | [ ] | P-835 | `xs.flatMap { sequenceOf(it) }` is refused: the overload for a `Sequence` is missing (found by P-832) | P-832 | scout |
 | [ ] | P-836 | `return select<Int> { onReceive(ch) { return it } }`: a `select` as a value whose cases all return is refused (found by P-832) | P-832 | scout |
 | [ ] | P-837 | `f(sh is Sq)` as an argument of an inline function whose parameter is `Any?` is refused with a wrong message (found by P-826) | — | major |
