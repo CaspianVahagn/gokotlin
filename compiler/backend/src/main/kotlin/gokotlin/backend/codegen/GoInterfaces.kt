@@ -18,6 +18,7 @@ import gokotlin.goast.Signature
 import gokotlin.goast.Star
 import gokotlin.goast.Unary
 import gokotlin.goast.Assign
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -39,16 +40,16 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
  * `GoError` is the Go error that it wraps (P-329): the member has no other way to return Go's `io.EOF`, and Go compares it with `==`. A member whose Kotlin signature already is
  * the Go one is the Go method itself ([GoImplements.isDirect]) and needs none.
  */
-class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, gokotlin.goast.SourcePos?) -> GoExpr) {
+class GoInterfaces(private val host: ClassHost, private val selfRead: (IrClass, GoExpr, gokotlin.goast.SourcePos?) -> GoExpr) {
     private fun rt(): Ident = Ident(host.importPkg(Templates.RT))
 
     /**
      * The wrapper of [f] for the Go method [stub], with the receiver [recv] of type [self]; [kotlinName] is the Go name of the member; null after a diagnostic.
-     * [viaSelf]: the wrapper is on the struct of an open class and calls the member through its `self`, so that the override of a subclass runs (P-46).
+     * [viaSelf]: the open class on whose struct the wrapper is, which calls the member through its `self`, so that the override of a subclass runs (P-46).
      * [delegate]: P-584, the Go value that the generated member of `class Twice(r: Reader) : Reader by r` forwards to. The Go method forwards to it as well, without the exception
      * and the conversions between: `return t.R.Read(p)` gives Go every result of the delegate as it is (`(3, io.EOF)`).
      */
-    fun wrapper(f: IrSimpleFunction, stub: GoStub, recv: String, self: GoType, kotlinName: String, viaSelf: Boolean = false, delegate: GoExpr? = null): FuncDecl? {
+    fun wrapper(f: IrSimpleFunction, stub: GoStub, recv: String, self: GoType, kotlinName: String, viaSelf: IrClass? = null, delegate: GoExpr? = null): FuncDecl? {
         val at = host.pos(f)
         val sig = host.signature(f)
         val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
@@ -69,7 +70,7 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
             params += Param(name, (named(paramTypes.getOrNull(i)) ?: goFrom(f, p.type, token)) ?: return null)
             args += toKotlin(Ident(name, at), token, p.type, at) ?: return null
         }
-        val target: GoExpr = if (viaSelf) selfRead(Ident(recv, at), at) else Ident(recv, at)
+        val target: GoExpr = if (viaSelf != null) selfRead(viaSelf, Ident(recv, at), at) else Ident(recv, at)
         val call = Call(Selector(target, kotlinName, at), args, ellipsis = sig.variadic, pos = at)
 
         // the values of the member, as Go's types and as the Go expressions that read them from [value]

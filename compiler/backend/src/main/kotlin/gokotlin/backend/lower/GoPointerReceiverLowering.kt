@@ -48,13 +48,14 @@ class GoPointerReceiverLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val kit = IrKit(ctx)
         val replacements = Replacements(module)
+        val answers = CalleeAnswers()
         for (file in module.files) {
             GoValuePlaces(kit, replacements).run(file, file)
-            file.transformChildrenVoid(Rewriter(kit, ctx, file))
+            file.transformChildrenVoid(Rewriter(kit, ctx, file, answers))
         }
     }
 
-    private class Rewriter(private val kit: IrKit, private val ctx: GoktContext, private val file: IrFile) : IrElementTransformerVoid() {
+    private class Rewriter(private val kit: IrKit, private val ctx: GoktContext, private val file: IrFile, private val answers: CalleeAnswers) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
 
         override fun visitFunction(declaration: IrFunction): IrStatement {
@@ -256,7 +257,7 @@ class GoPointerReceiverLowering : GoktLowering {
 
         /** True when evaluating [element] cannot change the slice that [receiver] reads, so that Go may read it before or after (`b = append(b, x)`). */
         private fun quiet(owner: IrFunction, receiver: IrExpression, element: IrExpression?): Boolean {
-            val effects = Effects(owner)
+            val effects = Effects(owner, answers)
             // a stdlib function of strings and numbers that is Go or rt (`"x".encodeToByteArray()`) runs no code of the program
             fun quiet(e: IrExpression?): Boolean = e == null || (!effects.runsCode(e) && effects.of(e) and Effects.WRITES == 0) ||
                 (e is IrCall && Builtins.intrinsic(e.symbol.owner)?.isStatement == false && e.arguments.all { it == null || (it.type.isString() || TypeMapper.isPrimitive(it.type)) && quiet(it) })

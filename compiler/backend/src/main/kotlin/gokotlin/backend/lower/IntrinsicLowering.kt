@@ -52,10 +52,11 @@ class IntrinsicLowering : GoktLowering {
         val kit = IrKit(ctx)
         val checks = module.files.filter { it.packageFqName.asString() == "gokotlin.internal" }.flatMap { it.declarations }
             .filterIsInstance<IrSimpleFunction>().filter { it.name.asString().startsWith("check") }.associateBy { it.name.asString() }
-        for (file in module.files) file.transformChildrenVoid(Rewriter(kit, checks))
+        val answers = CalleeAnswers()
+        for (file in module.files) file.transformChildrenVoid(Rewriter(kit, checks, answers))
     }
 
-    private class Rewriter(private val kit: IrKit, private val checks: Map<String, IrSimpleFunction>) : IrElementTransformerVoid() {
+    private class Rewriter(private val kit: IrKit, private val checks: Map<String, IrSimpleFunction>, private val answers: CalleeAnswers) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
 
         /** Of the outermost function around the call, so that what a lambda beside it changes is known; made when the first call asks. */
@@ -65,7 +66,7 @@ class IntrinsicLowering : GoktLowering {
             val saved = fn
             val outer = effects
             fn = declaration
-            if (saved == null) effects = lazy { Effects(declaration) }
+            if (saved == null) effects = lazy { Effects(declaration, answers) }
             try { return super.visitFunction(declaration) } finally { fn = saved; effects = outer }
         }
 

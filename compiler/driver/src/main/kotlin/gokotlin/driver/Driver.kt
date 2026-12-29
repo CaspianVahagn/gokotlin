@@ -237,7 +237,10 @@ object Driver {
 
     private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, projectPackages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, selection: Boolean = false, closedWorld: Boolean = false, constrained: Set<String> = emptySet(), variants: gokotlin.backend.VariantDemand? = null, collect: gokotlin.backend.VariantDemand? = null, writtenGo: MutableMap<String, Pair<String, String>>? = null, selectionName: String = ""): CompileResult {
         val packages = projectPackages?.let(::withExternalTests)
-        val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty(), libraryHeaders = libraryHeaders.keys.toList()))
+        // P-809: the main sources first, so that no pass meets a test before them; the Go of a main file is then the one of a build without the tests
+        val ordered = sources.sortedBy { if (it in testSources) 2 else if (it in fixtureSources) 1 else 0 }
+        val options = FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty(), libraryHeaders = libraryHeaders.keys.toList(), testSources = testSources, fixtureSources = fixtureSources)
+        val fe = FrontendBridge.analyze(ordered, options)
         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
@@ -298,9 +301,9 @@ object Driver {
         // P-401 (ADR-0057): the closed world of a `--prod` compile, from the lowered IR of this compile's files; never in library mode or an export build (rules 3, 4),
         // and the types of the libraries compiled with the program are never closed (rule 6; a library compiled against by header is no file of this compile)
         val world = if (closedWorld && library == null && !exportCheck && !diagnostics.hasErrors) {
-            gokotlin.backend.ClosedWorld.compute(fe.userFiles, libraryFiles.keys.map { it.toString() }.toSet(), testNames, fixtureSources.map { it.toString() }.toSet(), constrained, selection)
+            gokotlin.backend.ClosedWorld.compute(fe.userFiles, libraryFiles.keys.map { it.toString() }.toSet(), testNames, fixtureNames, constrained, selection)
         } else null
-        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants, ctx.nullEquals, ctx.unusedInterfaces, ctx.interfaceUses)
+        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants, ctx.nullEquals, ctx.unusedInterfaces, ctx.interfaceUses, fixtureNames)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)
         // P-483: the dry compile of a later selection ends here; its problems are reported by the compile that writes its files
         if (collect != null) {

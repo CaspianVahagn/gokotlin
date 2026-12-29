@@ -196,6 +196,12 @@ internal object Pipeline {
             val headerPaths = headerFiles.mapTo(HashSet()) { it.path }
             val narrowed = SmartCastReceivers.read(firFiles + outputs.flatMap { it.fir }.filter { it.sourceFile?.path in headerPaths }) // P-514
 
+            // P-809: 0 for the main sources, 1 for the test fixtures, 2 for the tests
+            val tests = options.testSources.mapTo(HashSet()) { it.toFile().path }
+            val fixtures = options.fixtureSources.mapTo(HashSet()) { it.toFile().path }
+            val layer = { path: String -> if (path in tests) 2 else if (path in fixtures) 1 else 0 }
+            val laterConsts = if (tests.isEmpty() && fixtures.isEmpty()) emptyMap() else ConstReferences.laterReads(firFiles, layer)
+
             val ir = AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
                 Fir2IrConfiguration.forKlibCompilation(configuration, reporter),
@@ -215,7 +221,7 @@ internal object Pipeline {
             PlainReferences.run(ir.irModuleFragment) // P-514
             SmartCastReceivers.mark(userFiles + headerIrFiles, narrowed, ir.irBuiltIns)
             // P-125: a read of a top-level `const val` is its name again, not the folded value; P-198c: also in the inline bodies of a library header, as in its sources
-            ConstReferences.run(userFiles + headerIrFiles)
+            ConstReferences.run(userFiles + headerIrFiles, laterConsts, layer)
             LiteralSpellings.mark(userFiles, spellings)
             val forms = SourceFormsCollector.collect(userFiles, constDrafts).withComments(comments) // P-247: KDoc and constants as written
             val header = headerDraft?.let { HeaderWriter.finish(it, userFiles) }

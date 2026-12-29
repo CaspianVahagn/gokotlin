@@ -50,6 +50,12 @@ Where the ranking above would number a name, four common patterns get a better a
 
 Also: a package-level name of a test source that main code could import under (`bytes`) is escaped in the test file (`bytes_`), so the Go of a main file does not depend on test sources.
 
+## Amendment P-809 (2026-12-29): the main sources are named first
+
+The ranking (type, value, function) holds among the declarations of one layer: the main sources, then the test fixtures, then the tests. A later layer finds the names of the ones before it
+taken and gives way whatever its kind: a `class point` of a test next to a private `fun point()` of the main code is `point_2`, a public overload `show(String)` of a test next to the main
+`show(Int)` is `Show_String` while `Show` stays. Rejected: only leaving the tests out of the names that locals avoid (P-336 as it was), because the clash itself renamed main declarations.
+
 ## Amendment P-446 (2026-12-23): the builders of a DSL yield silently in a program
 
 The usual Kotlin builder DSL clashes in Go: `inline fun options(block)` next to `class Options`, `inline fun limits(block)` next to `val limits` (nats-gokt NG-004). In a **program** (the

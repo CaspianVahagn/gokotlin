@@ -235,7 +235,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** P-419: the ByteArray fields that are a Go `[]byte` (a public property of a class with struct tags). */
     val taggedBytes = TaggedBytes(names)
-    private val interfaces = GoInterfaces(host) { recv, p -> selfRead(recv, p) }
+    private val interfaces = GoInterfaces(host, ::selfRead)
 
     /** The methods that Go calls on the class being declared, for the members that implement a Go interface (S5-08): after the members, before the assertions. */
     private val wrappers = ArrayList<GoDecl>()
@@ -603,8 +603,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * The `self` of the open class [c] read through [recv]. An export build (several Go packages, or `--export-check`, P-41) reads it with the unexported method
      * `selfOrPanic()`, so that a Go type that embeds the base and never initialised it fails with a message naming the class instead of a nil dereference.
      */
-    fun selfRead(recv: GoExpr, p: SourcePos?): GoExpr =
-        if (names.guardsSelf) Call(Selector(recv, names.selfGuard, p), emptyList(), pos = p) else Selector(recv, "self", p)
+    fun selfRead(c: IrClass, recv: GoExpr, p: SourcePos?): GoExpr =
+        if (names.guardsSelf(c)) Call(Selector(recv, names.selfGuard, p), emptyList(), pos = p) else Selector(recv, "self", p)
 
     /**
      * What an export build adds to the struct of the open class [c] (P-41, ADR-0030 #8): `selfOrPanic()`, the read of `self` that names the class when a Go type
@@ -612,7 +612,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * that a class of another package calls to link the base to its most-derived value (`InitShape` is the constructor body).
      */
     private fun selfDecls(c: IrClass, tps: List<TypeParam>, recv: String, self: GoType, structName: String, typeName: String): List<GoDecl>? {
-        if (!names.guardsSelf) return null
+        if (!names.guardsSelf(c)) return null
         val p = host.pos(c)
         val selfType = GoType.Named(null, typeName, generics.selfArguments(c))
         val setter = names.selfSetter(c)
@@ -2106,7 +2106,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // the parameter names of the interface method, unless one of them is the receiver's name
         val params = sig.params.map { if (it.name == recv) Param(recv + "_", it.type) else it }
         // an open class passes its most-derived value: the default body calls members that a subclass may implement
-        val self0: GoExpr = if (TypeMapper.isOpenClass(c)) selfRead(Ident(recv), null) else Ident(recv)
+        val self0: GoExpr = if (TypeMapper.isOpenClass(c)) selfRead(c, Ident(recv), null) else Ident(recv)
         val call = Call(QualifiedName.expr(fn), listOf(self0) + params.map { Ident(it.name!!) }, ellipsis = sig.variadic, targs = targs)
         val at = host.pos(c)
         val stmt: GoStmt = if (sig.results.isEmpty()) ExprStmt(call.copy(pos = at), at) else Return(listOf(call.copy(pos = at)), at)
@@ -2326,7 +2326,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // an override of a member whose class has the wrapper needs none: the wrapper calls through `self` (P-46)
         if (goMethod != null && (if (GoImplements.isDirect(f, goMethod)) names.needsGoWrapper(f, goMethod) else !GoImplements.directMulti(f, goMethod)) && !wrapperInherited(f)) {
             val open = TypeMapper.isOpenClass(f.parent as IrClass)
-            wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = open, delegate = if (open) null else goDelegate(f)) ?: return null
+            wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = c.takeIf { open }, delegate = if (open) null else goDelegate(f)) ?: return null
         }
         // `@Throws` (P-39): this method is the unexported panicking body, the exported name is the `(T, error)` wrapper written after the members
         names.throwsBody(f)?.let { bodyName ->
@@ -2800,7 +2800,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     fun thisValue(p: IrValueParameter, at: IrElement): GoExpr? {
         val c = receiverClass(p) ?: return null
         val r = Ident(names.receiver(c), host.pos(at))
-        return if (TypeMapper.isOpenClass(c)) selfRead(r, host.pos(at)) else r
+        return if (TypeMapper.isOpenClass(c)) selfRead(c, r, host.pos(at)) else r
     }
 
     /** The user class of the `this` that [e] reads when it is a plain read of a receiver, else null. */
@@ -3137,7 +3137,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             methods += Method(m.name, sig)
             val target = names.method(m.function)
             // an open class calls its members on `self`, so that an override runs (ADR-0002)
-            val self0: GoExpr = if (TypeMapper.isOpenClass(c)) selfRead(Ident(recv, p), p) else Ident(recv, p)
+            val self0: GoExpr = if (TypeMapper.isOpenClass(c)) selfRead(c, Ident(recv, p), p) else Ident(recv, p)
             val read: GoExpr = when {
                 m.property != null && (names.field(m.property) != null) && !(m.function.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || names.hasAccessorMethods(m.property)) ->
                     taggedBytes.read(m.property, Selector(Ident(recv, p), names.field(m.property)!!, p)) { host.importPkg(Templates.RT) } // P-419: the view of a `[]byte` field
@@ -3372,7 +3372,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         entryArgumentVariables[d]?.let { return Ident(it, host.pos(at)) }
         val field = capturedField(at, d) ?: return null
         // `this` of an enclosing open class is the interface value of its struct (`self`), as in the class itself (S3-29)
-        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true) return selfRead(field, host.pos(at))
+        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver) receiverClass(d)?.takeIf(TypeMapper::isOpenClass)?.let { return selfRead(it, field, host.pos(at)) }
         return if (AnonymousObjects.isShared(d)) Star(field, host.pos(at)) else field
     }
 

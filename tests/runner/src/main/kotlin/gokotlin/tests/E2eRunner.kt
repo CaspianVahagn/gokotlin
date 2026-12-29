@@ -256,14 +256,18 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
 
     /**
      * P-296 (ADR-0052): the fixtures (`src/testFixtures/kotlin`) are for the tests. After the tests passed, `gokt build` without them must leave no Go file of a fixture in `gen/`, and the
-     * program (when the project has one) must not contain a symbol of a Go file that a fixture produced (`go tool nm`). Null when that holds.
+     * program (when the project has one) must not contain a symbol of a Go file that a fixture produced (`go tool nm`). P-809: the files that `gokt build` writes are, byte for byte, those of the
+     * build with the tests. Null when that holds.
      */
     private fun productionHasNoFixtures(dir: Path, err: PrintStream, log: ByteArrayOutputStream): String? {
         val fixtureFiles = Files.walk(dir.resolve("src/testFixtures/kotlin")).use { s -> s.filter { it.toString().endsWith(".kt") }.map { it.fileName.toString().removeSuffix(".kt") + ".go" }.toList() }
         val generatedWithTests = Files.walk(dir.resolve("gen")).use { s -> s.filter { it.fileName.toString() in fixtureFiles }.toList() }
         if (generatedWithTests.isEmpty()) return "gokt test wrote no Go file for the fixtures ${fixtureFiles}"
+        fun tree(): Map<String, String> = Files.walk(dir.resolve("gen")).use { s -> s.filter { Files.isRegularFile(it) }.sorted().toList().associate { dir.relativize(it).toString() to Files.readString(it) } }
+        val withTests = tree()
         val built = try { build(dir, err, false, noCache = false) } catch (e: Exception) { return "gokt build without the tests: $e" }
         if (built != 0) return "gokt build without the tests failed:\n${log.toString().trim()}"
+        tree().entries.firstOrNull { (name, text) -> withTests[name] != text }?.let { (name, _) -> return "$name differs between gokt build and gokt test (P-809)" }
         val left = Files.walk(dir.resolve("gen")).use { s -> s.filter { it.fileName.toString() in fixtureFiles }.map { dir.relativize(it).toString() }.toList() }
         if (left.isNotEmpty()) return "gokt build (no tests) left the fixture files in gen/: $left"
         val program = Files.list(dir.resolve("gen/cmd")).use { s -> s.toList() }.firstOrNull() ?: return null

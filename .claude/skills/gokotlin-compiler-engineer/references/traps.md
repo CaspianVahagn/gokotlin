@@ -146,7 +146,7 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 ## Reads that move (P-814)
 
 - "May this local change before it is read again?" has one answer for all passes: `Effects.readAfterChange`. Do not write a second walk.
-- Build `Effects(fn)` before a pass rewrites the tree, with a `memo`: a lambda that assigns a local may be detached while its call is rewritten.
+- Build `Effects(fn)` before a pass rewrites the tree, with its own `CalleeAnswers`: a lambda that assigns a local may be detached while its call is rewritten.
 - A branch that ends in `return@run` cannot complete, yet the code after the inlined block runs; the same after a `try`. Count the change at the end of the block.
 - When one operand of a range moves into a temporary, check the operands to its left too (`n..next()`).
 
@@ -159,3 +159,19 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A Go `select` with `ctx.Done()` is random when both cases are ready: try the channel first (P-823). Do not look again after `ctx.Done()` has won, or a cancelled receiver takes a later element.
 - "A partner waits" is exact in `rt` tests with `synctest.Wait()`. In goldens start all partners, then one long `delay`, and signal the start of a coroutine that you cancel, or it may never run.
 - Goldens with a `.race` file need CGO: with `CGO_ENABLED=0` in the environment they fail with "go: -race requires cgo".
+
+## Main sources, fixtures and tests (P-809)
+
+- Never keep an answer about a function's body on the function across passes: the body changes, and the first one to ask decides for all. Use one `CalleeAnswers` per pass.
+- A question about the whole program that decides a *name or form* asks `SourceLayers.upTo(layer)`. A question that proves something *safe* must count the tests.
+- The initializer of a property has no `fileOrNull`: pass the file along.
+- Fixtures are ordinary `.go` files but not main code: test every rule about test files with `fixtureSources` too.
+- Folding a constant hides a wrong reference from `TestBoundary`: run `CliTest` after a change in `ConstReferences`.
+
+## Views, ranges and struct values of `rt` (P-812, P-821, P-822)
+
+- A stdlib property that returns a range must not be `inline`: its receiver becomes a temporary in a block and `RangeShapes` no longer sees a range. Functions that read a range's bounds at the call use `boundsAtCall`, not `simpleRange`.
+- `intrinsicArg` converts only what it has a branch for. A parameter of an interface type of `rt` needs one, or Go gets the bare slice or map.
+- A new intrinsic on sets also needs an entry in `MapKeys.KNOWN_OPERATIONS` and `HashedCollections`, or sets of data classes and lists are refused.
+- A struct value of `rt` without `Equals` falls back to Go's `==` inside `rt.Equals`: identity for class components, silently wrong.
+- `SmartCastReads.component` is the number of the component, not of the type argument (they differ for `IndexedValue`).
