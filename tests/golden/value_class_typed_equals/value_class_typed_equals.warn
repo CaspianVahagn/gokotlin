@@ -1,0 +1,1 @@
+value_class_typed_equals.kt:3:9: warning: '==' does not call this function: it compares the properties of the value class. Override 'equals(other: Any?)' and 'hashCode()' to decide which values are equal

@@ -189,3 +189,23 @@ The library header (ADR-0045, amendment "Amended in P-198b") is drafted from FIR
 `buildResolveAndCheckFirViaLightTree` is replaced by its three steps `buildFirViaLightTree`, `runResolution` and `runCheckers(MppCheckerKind.Common)`, so that the checkers skip the files of the stdlib (`<stdlib>/`). They are the same for every program and are checked when `gokt` is built: `:stdlib:checkStdlib` (part of `check`) analyses them with `FrontendOptions.checkStdlib`. Binding stubs, library headers and `stdlib/ext` keep the checkers: `StubRepair` works from the errors they report in a stub. In a Kotlin upgrade compare the three calls with `resolveAndCheckFir` (header mode is not used here).
 
 Internal APIs added: `buildFirViaLightTree`, `runResolution`, `SingleModuleFrontendOutput` (constructor), all `org.jetbrains.kotlin.fir.pipeline`, bridge only.
+
+## Amended in P-514 (Kotlin 2.5)
+
+Kotlin 2.5.0 replaces 2.4.21. Of the 332 compiler sources that we use, 77 changed; `docs/research/2026-12-kotlin-2-5-spike.md` lists the changed internals and
+`docs/research/2026-12-kotlin-2-5-silent-changes.md` what changes behaviour without a compile error. The parts of the frontend-bridge that this adds:
+
+| Part | Why | Internals |
+|---|---|---|
+| `PlainReferences` | fir2ir makes an `IrRichFunctionReference` / `IrRichPropertyReference` of every callable reference. The pass rebuilds the plain references, and the block with an adapter function, that the backend reads | `IrRichFunctionReference`, `IrRichPropertyReference`, `IrFunctionReferenceImpl`, `IrPropertyReferenceImpl`, `IrLocalDelegatedPropertyReferenceImpl` |
+| `SmartCastReceivers` | fir2ir puts no `IMPLICIT_CAST` around a smart-cast receiver any more, so the generated Go lost what is known about null. The FIR is read before fir2ir, the cast is put back after it. If fir2ir changes the offsets, casts are missing and the Go is less tidy, not wrong | `FirSmartCastExpression`, `IrTypeOperatorCallImpl` |
+| `UserCheckers` | `FirTailrecFunctionChecker` left the common checkers (the backends of Kotlin run it, also ours must): run on the user's files, together with two checkers of our own for value classes (ADR-0055, amendment P-514) | `DeclarationCheckers`, `CliDiagnosticsCollector`, `DiagnosticCollectorComponents`, `PendingDiagnosticsReporterImpl`, `KtDiagnosticsContainer`, `FirPropertyChecker`, `FirNamedFunctionChecker`, `KtFakeSourceElementKind.DesugaredNameBasedDestructuring` |
+| `JvmInlineSupport` | the Wasm session does not know `@JvmInline`; the class would be a full value class, which 2.5 reads by name | `FirAnnotationsPlatformSpecificSupportComponent` (registered per session, opt-in `SessionConfiguration`), `IrDeclarationOrigin.GENERATED_INLINE_CLASS_MEMBER` |
+| `lower/IrConsts.kt` (backend) | the constructor of `IrConstImpl` is internal | the factories `IrConstImpl.int` and so on |
+
+Language features set in `Session.kt`: `FullValueClasses` on (as before), **`IntrinsicConstEvaluation` off** (on by default in 2.5). With it the frontend computes `const val` with functions on unsigned
+numbers in 32 bits, and `UInt` has 64 here: `4294967295u + 1u` was 0 (P-804 switches it on after `IntConstRewriter` knows them). The feature reads a table (`canEvalOp`) and no longer the annotation
+`@IntrinsicConstEvaluation`, so the check of S0-09c for that annotation is replaced: `ConstEvaluationTableTest` calls every integer function of the table in a `const val` and compares the accepted set.
+A new function there, or the feature switched on, fails the test.
+
+A diagnostic without a source is filed under no file by the collector of 2.5; `Pipeline.collect` shows it with the file of its context.

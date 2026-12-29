@@ -177,7 +177,7 @@ class ServeTest {
             // the first compile of a fresh daemon loads the compiler: seconds, so the kill lands in the middle of it
             Regex("""compiling in the compiler daemon \(pid (\d+),""").find(line)?.let { m ->
                 killed = m.groupValues[1].toLong()
-                ProcessHandle.of(killed!!).ifPresent { it.destroyForcibly() }
+                ProcessHandle.of(killed).ifPresent { it.destroyForcibly() }
             }
         }
         assertEquals(0, run.code, run.toString())

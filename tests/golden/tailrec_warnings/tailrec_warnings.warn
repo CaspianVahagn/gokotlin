@@ -1,0 +1,12 @@
+tailrec_warnings.kt:2:1: warning: A function is marked as tail-recursive but no tail calls are found.
+tailrec_warnings.kt:3:1: warning: A function is marked as tail-recursive but no tail calls are found.
+tailrec_warnings.kt:3:56: warning: Recursive call is not a tail call.
+tailrec_warnings.kt:4:92: warning: Recursive call is not a tail call.
+tailrec_warnings.kt:5:1: warning: A function is marked as tail-recursive but no tail calls are found.
+tailrec_warnings.kt:7:18: warning: Tail recursion optimization inside try/catch/finally is not supported.
+tailrec_warnings.kt:10:5: warning: A function is marked as tail-recursive but no tail calls are found.
+tailrec_warnings.kt:10:62: warning: Recursive call is not a tail call.
+tailrec_warnings.kt:11:5: warning: A function is marked as tail-recursive but no tail calls are found.
+tailrec_warnings.kt:11:65: warning: Recursive call is not a tail call.
+tailrec_warnings.kt:14:5: warning: A function is marked as tail-recursive but no tail calls are found.
+tailrec_warnings.kt:14:61: warning: Recursive call is not a tail call.

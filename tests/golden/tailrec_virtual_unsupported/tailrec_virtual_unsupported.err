@@ -1,0 +1,2 @@
+tailrec_virtual_unsupported.kt:3:10: error: Tailrec is prohibited on open members.
+tailrec_virtual_unsupported.kt:8:20: error: Tailrec is prohibited on open members.

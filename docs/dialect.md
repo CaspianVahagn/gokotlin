@@ -1112,7 +1112,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 | `open` / `override` / `abstract` member | a method of the interface; an abstract member has no method on the struct; an override is a method of the subclass with the **same Go name** |
 | a virtual call inside the class (`describe()` in `twice()`) | `s.self.Describe()`; `this` as a value is `s.self` |
 | `final`, `private` member, any call inside a final class | a static method call |
-| `super.f()` | `c.ShapeBase.F()` (static, the embedded struct); `super<I>.f()` of an interface default: `i_f(c)` |
+| `super.f()` | `c.ShapeBase.F()` (static, the embedded struct); `super<I>.f()` of an interface default: `i_f(c)`. A super call writes every argument out, also one with a default value (Kotlin's rule, an error since P-514) |
 | constructor of an open class | `initShape(s *ShapeBase, ...)` runs the constructor on an allocated value; `NewShape(...) Shape` (not for an abstract class) allocates, sets `self`, calls it |
 | constructor of a subclass | allocates, **sets `self` of every open level first**, then calls `initBase(&c.ShapeBase, args)` and runs its own initialisers and body |
 | property of an open class | accessor methods `Name()` / `SetName(v)` on the interface, the field is `name` (`name_` on a clash, P-410) (inside its own class a final property is the field); `protected` is unexported (`name()` / `setName(v)`), exported in a project of several Kotlin packages (P-328) |
@@ -1598,7 +1598,7 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
 | `list.forEach { (a, b) -> }`, `p.let { (a, b) -> }` | the same field reads at the start of the inlined body |
 | `Map.Entry<K, V>` in the lambda of `filter` / `mapValues` / `mapKeys` | the loop's own key and value (P-543); where the entry itself is used, the struct value `rt.Entry[K, V]{Key: key, Value: value}`, made per pair on the stack |
 
-- Destructuring works for every type with `componentN`: `Pair`, `Triple`, user data classes (S3-02), `Map.Entry`.
+- Destructuring works for every type with `componentN`: `Pair`, `Triple`, user data classes (S3-02), `Map.Entry`. `( )` reads them by position. With Kotlin 2.5 `val [a, b] = p` says by position explicitly, and `(val second, val first) = p` reads the properties of these names, of any class (`(val length) = s`). Both forms work in loops and lambdas too: `for ((val value, val key) in map)` is `for key, value := range m`. Goldens `destructuring_forms`, `destructuring_forms_loops`. A value class is [read by name](#several-properties-a-go-struct-value-p-347-adr-0055-mk-04).
 - A destructuring of a literal tuple makes no pair (S3-27): `val (a, b) = 1 to "x"` is `a := 1` and `b := "x"`, the arguments in order (a later
   argument that reads a name of an earlier component keeps the pair, so that the Go name does not capture it).
 - Neither does a destructuring of a tuple that an `inline` function builds at every exit (P-331): `val (w, pos) = indentWidth(line, 0)` of an inline
@@ -1714,8 +1714,10 @@ func (u UserId) Shout() string { return u.Raw() + "!" }
 - A `var` property, a secondary constructor and a generic value class are reported at the declaration (golden `value_class_unsupported_shapes`), and so are
   an `abstract` or `sealed value class` and a value class that extends one (P-347: a Go struct value has no subtypes; implement an interface instead, a sealed
   interface for a closed set; golden `value_class_unsupported`). A value class is final.
-- A value class may have its own `equals` / `hashCode` (Kotlin's full value classes allow it): `==` calls it, a map key or set element of it is stored by
+- A value class may override `equals(other: Any?)` and `hashCode()` (Kotlin's full value classes allow it): `==` calls it, a map key or set element of it is stored by
   `hashCode` / `equals` (P-25), and a companion object works as in a final class (`Segment.EMPTY`, `Segment.of(n)`).
+- `fun equals(other: Segment): Boolean`, with the class itself as the parameter type, is a function like any other since Kotlin 2.5: `a.equals(b)` calls it, `a == b`, sets and maps compare
+  the properties (up to 0.21.0-alpha `==` called it). The compiler warns at such a function unless the class overrides `equals(other: Any?)` too (P-514, golden `value_class_typed_equals`).
 
 #### Several properties: a Go struct value (P-347, [ADR-0055](adr/0055-struct-values.md), MK-04)
 
@@ -1804,8 +1806,21 @@ func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Paddi
 - `Set<Segment>` / `Map<Segment, V>` are Go map keys when `==` is Go's (above), else stored by `hashCode` / `equals` (P-25); a data class key struct or a
   `Pair` key may contain such a value.
 - `x is Segment`, `x as Segment`, `x as? Segment` of an `Any` are type assertions on the value type; a `when (x) { is Segment -> }` is a type switch.
-- **No `copy` and no `componentN`** (Kotlin's full value classes have neither): write `withX` members, or `operator fun component1() = start`. `===` of two
-  values is a Kotlin error.
+- **No `copy` and no `componentN`** (Kotlin's full value classes have neither): write `withX` members. `===` of two values is a Kotlin error.
+- **Destructuring goes by name (Kotlin 2.5, P-514).** `( )` reads the properties with the names you write, in any order; `componentN` is not called:
+
+  ```kotlin
+  val (start, stop) = seg               // seg.start, seg.stop
+  val (stop, start) = seg               // the same two values, with a warning
+  (val stop, val start) = seg           // by name, without a warning
+  (val from = start, val to = stop) = seg   // other names for the variables
+  val [from, to] = seg                  // by position: needs `operator fun component1()` and `component2()`
+  ```
+
+  The same holds in `for ((stop, start) in segs)` and `segs.forEach { (stop, start) -> }`. Up to 0.21.0-alpha `( )` read a value class by position, through `componentN`. So a name
+  that is a property at another position gets a warning, once per destructuring: *(stop, start) reads the properties of 'Segment' by name, and 'stop' is number 2 of them, not 1.*
+  `@Suppress("VALUE_CLASS_READ_BY_NAME")` turns it off. A name that is no property is an error (`Unresolved reference 'from'`), and so is `_`: leave the entry out, the order does not
+  matter. A data class, a `Pair`, a map entry and a `@JvmInline` class are read by position with `( )`, as before. Goldens `value_class_destructuring_by_name`, `value_class_read_by_name`.
 - **Costs.** A value is copied at every call, assignment and element read (Go passes small structs in registers; keep a value class to a few words, a big one is
   better a class). Given as `Any` or an interface (`val v: Sized = label`), the value is copied into the interface, on the heap when it escapes, where a class
   allocated once. `Segment?` is free as an `rt.Opt[Segment]` (above, a value one word bigger than `Segment`); where it is a box (`List<Segment?>`, a type
@@ -1816,7 +1831,7 @@ func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Paddi
   `Segment?`, with a `.escape` file) and `value_class_multi_field_nullable_members`.
 - `require` in `init` (a failing precondition) needs the exception and precondition work (S4-02, S2-09); the golden has the passing case only.
 
-- **`@JvmInline` and the other `kotlin.jvm` names (P-411, Q801; P-422, Q1048).** `@JvmInline value class X(val v: Int)` compiles unchanged, as on the JVM: the annotation is the no-op `kotlin.jvm.JvmInline`, and a `value class` is the same Go type with or without it (golden `jvm_inline_value_class`). `kotlin.jvm.*` is a default import, as in Kotlin/JVM, so `@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName("x")` resolve without an import; the last four are no-ops too (golden `stdlib_followups_q1047`). The `kotlin.JvmInline` alias of P-411 is gone (`kotlin.jvm.JvmInline` is the name). Other `kotlin.jvm` APIs (`@Synchronized`, `@Volatile`) do not exist.
+- **`@JvmInline` and the other `kotlin.jvm` names (P-411, Q801; P-422, Q1048).** `@JvmInline value class X(val v: Int)` compiles unchanged, as on the JVM: the Go type is the same with and without the annotation (golden `jvm_inline_value_class`). For Kotlin the class is an *inline class*, with the rules of the JVM (P-514): `val (x) = v` calls `component1()` and does not look for a property `x`, and a second property or a `fun equals(other: X)` is an error. Leave the annotation out for a class with several properties. Goldens `jvm_inline_value_class_components`, `jvm_inline_value_class_errors`. `kotlin.jvm.*` is a default import, as in Kotlin/JVM, so `@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName("x")` resolve without an import; the last four are no-ops too (golden `stdlib_followups_q1047`). The `kotlin.JvmInline` alias of P-411 is gone (`kotlin.jvm.JvmInline` is the name). Other `kotlin.jvm` APIs (`@Synchronized`, `@Volatile`) do not exist.
 
 ### Lambdas with receiver and builders (S3-15)
 

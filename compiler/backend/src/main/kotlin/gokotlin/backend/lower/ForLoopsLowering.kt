@@ -510,6 +510,8 @@ class ForLoopsLowering : GoktLowering {
             }
             var rest = body.statements.drop(next)
             var elementTemp = false
+            // P-514: `for ((val value, val key) in map)` reads the properties by name, in any order and also twice
+            val byName = destructured && next == 1 && (((body.statements.getOrNull(1) as? IrVariable)?.initializer as? IrCall)?.arguments?.getOrNull(0) as? IrGetValue)?.symbol == first.symbol
 
             // which collection, and which part of it the loop variables are
             var coll = source
@@ -522,6 +524,7 @@ class ForLoopsLowering : GoktLowering {
                 call != null && call.symbol.owner.name.asString() == "withIndex" && call.arguments.size == 1 && isCollectionsFunction(call) -> {
                     if (!destructured) { report(block, "for loop over withIndex() without destructuring (an IndexedValue object does not exist; write `for ((i, x) in xs.withIndex())`)"); return null }
                     coll = call.arguments[0]!!
+                    if (byName) return indexedByName(block, owner, loop, body, coll) ?: notSupported(block, source)
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
@@ -529,6 +532,7 @@ class ForLoopsLowering : GoktLowering {
                 // sequence of `IndexedValue`s (P-496)
                 destructured && call != null && call.symbol.owner.name.asString() == "withIndex" && call.arguments.size == 1 && (call.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" -> {
                     coll = indexedPairs(call) ?: return notSupported(block, source)
+                    if (byName) return indexedByName(block, owner, loop, body, coll) ?: notSupported(block, source)
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
@@ -546,7 +550,7 @@ class ForLoopsLowering : GoktLowering {
                 }
                 goRange == GoStub.RangeKind.MAP || srcType != null && srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in MAPS -> {
                     // P-621: `for (e in map)` is the loop over the entries; the element is made of the key and the value only where it is used as a whole
-                    if (!destructured) return entriesLoop(block, owner, source, loop, body) ?: notSupported(block, source)
+                    if (!destructured || byName) return entriesLoop(block, owner, source, loop, body) ?: notSupported(block, source)
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
@@ -831,6 +835,16 @@ class ForLoopsLowering : GoktLowering {
             sum.arguments[0] = kit.read(v, at)
             sum.arguments[1] = irConst(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 1)
             return IrSetValueImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.unitType, v.symbol, sum, IrStatementOrigin.POSTFIX_INCR)
+        }
+
+        /** P-514: `for ((val value, val index) in xs.withIndex())`: `for index, value := range xs`; [coll] is what Go ranges over. */
+        private fun indexedByName(block: IrBlock, owner: IrFunction, loop: IrWhileLoop, body: IrContainerExpression, coll: IrExpression): IrExpression? {
+            val element = body.statements[0] as IrVariable
+            val type = ((element.type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
+            val p = parts(owner, element, userBody(body), "index" to "value", ctx.irBuiltIns.intType to type, lib.indexedValue, listOf(type)) ?: return null
+            val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
+            for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
+            return rangeLoop(block, owner, loop, body, coll, GoktOrigins.RANGE_PAIR, vars, p.body)
         }
 
         /** The call `seq.indexedPairs()` of the stdlib for `seq.withIndex()` ([call]), or null when the stdlib has no such function. */

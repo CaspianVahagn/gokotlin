@@ -96,7 +96,7 @@ class DebugTest {
                 assertEquals(null, set["error"], set.toString())
                 assertEquals(22, stop(c.call("RPCServer.Command", """{"name":"continue"}""")).second)
             } finally {
-                runCatching { c.call("RPCServer.Detach", """{"Kill":true}""") }
+                val _ = runCatching { c.call("RPCServer.Detach", """{"Kill":true}""") }
             }
         }
         session.get(1, TimeUnit.MINUTES)

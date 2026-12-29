@@ -36,7 +36,7 @@ object JdkFree {
             if (entries.none { isTool(it.fileName.toString()) }) { out += d; continue }
             if (entries.none { it.fileName.toString() in KEEP }) continue // the bin directory of a JDK: no Go tool is lost by leaving it out
             val shadow = Files.createDirectories(scratch.resolve("bin$i"))
-            for (e in entries) if (!isTool(e.fileName.toString())) runCatching { Files.createSymbolicLink(shadow.resolve(e.fileName.toString()), e.toAbsolutePath()) }
+            for (e in entries) if (!isTool(e.fileName.toString())) { val _ = runCatching { Files.createSymbolicLink(shadow.resolve(e.fileName.toString()), e.toAbsolutePath()) } }
             out += shadow.toString()
         }
         return out.joinToString(java.io.File.pathSeparator)

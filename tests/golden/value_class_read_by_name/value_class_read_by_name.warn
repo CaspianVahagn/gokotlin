@@ -1,0 +1,4 @@
+value_class_read_by_name.kt:12:10: warning: (y, x) reads the properties of 'Point' by name, and 'y' is number 2 of them, not 1. Write [y, x] to read by position, or (val y, val x) to read by name without this warning
+value_class_read_by_name.kt:14:11: warning: (y, x) reads the properties of 'Point' by name, and 'y' is number 2 of them, not 1. Write [y, x] to read by position, or (val y, val x) to read by name without this warning
+value_class_read_by_name.kt:15:36: warning: (y) reads the properties of 'Point' by name, and 'y' is number 2 of them, not 1. Write [y] to read by position, or (val y) to read by name without this warning
+value_class_read_by_name.kt:16:10: warning: (stop, start) reads the properties of 'Span' by name, and 'stop' is number 2 of them, not 1. Write (var stop, var start) to read by name without this warning

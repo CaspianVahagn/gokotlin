@@ -64,6 +64,10 @@ fun main() { println(B().f(2)) }
 
 ## Suspected
 
+**Probed in the migration (P-514, 2026-12-29).** 4: the same diagnostic on both versions, nothing silent. 5: equal to the JVM. 6: still no program that triggers it; such a diagnostic is shown with the file of its
+context now (`DiagnosticWithoutSourceTest`). Type inference was not read, but a program with inferred generic types (builders, nested lambdas, `when` / `if` / elvis as arguments, nullable and star types; 55 lines of output) prints
+the same on 2.4.21, 2.5.0 and the JVM.
+
 ### 4. Conversion of a nullable function value: new IR shape
 
 - 2.4.21 `fir/backend/generators/AdapterGenerator.kt:686-727`: always a block with origin `FUNCTION_TYPE_EXPRESSION_CONVERSION` and a

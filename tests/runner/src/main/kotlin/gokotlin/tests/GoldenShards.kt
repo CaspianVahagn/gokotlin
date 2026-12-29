@@ -72,7 +72,7 @@ class GoldenShards(private val jobs: Int, private val args: List<String>, privat
         /** In a child: ends the process when the parent is gone. */
         fun endWithParent() {
             thread(isDaemon = true, name = "parent") {
-                runCatching { while (System.`in`.read() >= 0) Unit }
+                val _ = runCatching { while (System.`in`.read() >= 0) { /* until the end of the input */ } }
                 Runtime.getRuntime().halt(3)
             }
         }

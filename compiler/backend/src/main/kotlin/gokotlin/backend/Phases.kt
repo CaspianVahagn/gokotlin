@@ -195,7 +195,7 @@ fun interface GoktLowering {
  * Lambdas and local functions (S1-07/S1-08) need no pass of their own: the IR already has them in place (`IrFunctionExpression`,
  * local `IrSimpleFunction`, `return` with its target), `LocalDeclarationsLowering` / `SharedVariablesLowering` are deliberately not
  * run (Go closures capture by reference). **Constants (S0-09c):** no pass here may fold `Int` with 32-bit semantics, so neither `ConstEvaluationLowering` nor
- * `runConstOptimizations` runs, and the stdlib carries no `@IntrinsicConstEvaluation` (tripwire in `StdlibSources`, run by `:stdlib:checkStdlib`); `const val`
+ * `runConstOptimizations` runs, and Kotlin's feature `IntrinsicConstEvaluation` is off (P-514; the tripwire is `ConstEvaluationTableTest`: the functions that a `const val` may call); `const val`
  * values are made 64-bit in the bridge (`IntConstRewriter`, S0-09a) before fir2ir, and `IrToGo` prints an `Int`-typed `Long`-kind `IrConst` as a plain number. **P-150:** [InlinedConstantConditions] right after the inliner decides comparisons, `!`, `&&`, `||` whose constants came in through an inlined parameter (`xs.drop(1)`: no `if 1 < 0`) and drops the decided `when` branches; it compares as `Long` (never 32 bit), folds no arithmetic and leaves the user's own constant conditions alone. The expression pass lowers each literal as a function of its own; IrToGo prints the literals.
  */
 object Phases {

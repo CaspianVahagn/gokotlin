@@ -6,6 +6,7 @@ Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` /
 
 Phase 1 implemented in P-347 (2026-12-16): goldens `value_class_multi_field`, `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
 Phase 2 implemented in P-348 (2026-12-16), with the follow-up P-374 (2026-12-17, end of section 1); phase 3 in P-349 (2026-12-17, see the end of section 2), with the follow-ups P-366, P-363 and P-375 (2026-12-17, same place).
+Amended in P-514 (2026-12-29, Kotlin 2.5): destructuring by name, the typed `equals`, `@JvmInline` (before section 2).
 Amended in P-399 (2026-12-19, end of section 3): `ptr(v)` of a Go struct variable stays `&v` (a `**T`); a Go destination that fills a struct takes the struct itself.
 
 ## Date
@@ -104,7 +105,7 @@ func (s Segment) WithStop(v int) Segment                 { return NewSegment(s.S
 | `toString` / `hashCode` / `equals` | the members fir2ir generates (`Segment(start=1, stop=4, padding=0)`), called directly on the static type | |
 | `Set<Segment>`, `Map<Segment, V>` | a Go map key when Go `==` is `equals` (above), else hashed (ADR-0043) | |
 | `is` / `as` / `as?` from `Any` | a type assertion on the value type (`Segment`), as for the one-property value classes | |
-| `copy`, `componentN` | do not exist (Kotlin); write `withX` members or `operator fun component1()` | |
+| `copy`, `componentN` | do not exist (Kotlin); write `withX` members. `val (start, stop) = a` reads the properties by name since Kotlin 2.5 (amendment P-514) | |
 | `Segment?` | **phase 1:** the box `*Segment` (D12, the rule of every value class today; `rt.Ptr(s)`). **Phase 2:** `rt.Opt[Segment]` (below) | |
 
 Reported at the declaration, as today for one property: a generic value class, a secondary constructor, an `abstract` / `sealed value class` (Go has no
@@ -146,6 +147,19 @@ Opt), so every existing use works; a `val` (also a temporary of `?.`, `?:`, `?.l
 comma-ok machinery: a null test reads `ok`, a smart cast `b`), and any other read of it is `rt.MakeOpt(b, ok)` there, which `OptReads` reduces back to `b` /
 `!ok` where only the value or the test is used. A local captured by an object expression keeps the Opt. Parameters, properties and `var` locals keep
 `rt.Opt` (out of scope). Breaking for Go consumers of such an exported function (CHANGELOG). Golden `value_class_nullable_result` (with `.escape`).
+
+#### Amended in P-514 (2026-12-29): what Kotlin 2.5 changes for value classes
+
+Measured with `kotlinc` 2.5.0 and `-Xfull-value-classes` on the JVM; gokotlin follows it in each point.
+
+- **`( )` reads by name** (owner, 2026-12-28). `val (stop, start) = a` is `a.stop` and `a.start`; `componentN` is not called. `val [x, y] = a` is by position and needs `componentN`. The Go is a field
+  read per name. The meaning of an existing line can change without an error, so the compiler warns where a name is a property at another position (`VALUE_CLASS_READ_BY_NAME`, a warning that
+  Kotlin does not have). The explicit form `(val stop, val start) = a` is silent.
+- **The typed `equals(other: Segment)`** no longer decides `==`: a warning (`TYPED_EQUALS_NOT_USED`), unless `equals(other: Any?)` is overridden too.
+- **`@JvmInline`** makes an inline class for the frontend, as on the JVM (`JvmInlineSupport`): `( )` calls `componentN()`, and a second property or a typed `equals` is an error. Before, the annotation
+  changed nothing, and with 2.5 such a class would have been read by name, unlike on the JVM. The Go type does not depend on it.
+
+Rejected: reading by position as before, because the same source would mean different things on the JVM and here; an error instead of the warning, because the line is valid Kotlin.
 
 ### 2. `Pair` / `Triple` results of non-inline functions are Go results (chosen; phase 3)
 
@@ -302,7 +316,7 @@ source-level effect. `gokt api-dump`: phase 1 adds `type X struct` with value re
   the measurement above is the example.
 - A `var` property of a struct value type shared between goroutines is a multi-word write: a data race can tear it (Go's rule; on the JVM a reference write
   is atomic). Documented as a difference (Q816).
-- `FullValueClasses` is experimental in Kotlin (KT-84904): a Kotlin upgrade may change it (name-based destructuring, `copy`). `docs/release.md` step 3 already
+- `FullValueClasses` is experimental in Kotlin (KT-84904): a Kotlin upgrade may change it (`copy`; 2.5 changed destructuring and the typed `equals`, amendment P-514). `docs/release.md` step 3 already
   checks the argument; the value-class goldens are the regression net (Q813).
 - To change on acceptance: `docs/dialect.md` (value classes, Pair, Go interop), spec 04 (type mapping diagram: value class with several properties ->
   struct value; D12 note for `rt.Opt`), the docs site (`guide/` classes and value classes, `interop/` structs), CHANGELOG won't-fix rows for the rejected

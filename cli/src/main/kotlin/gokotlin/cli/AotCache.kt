@@ -85,11 +85,11 @@ object AotCache {
         val now = System.currentTimeMillis()
         when (action) {
             Action.NONE -> return null
-            Action.RENEW -> { runCatching { file.toFile().setLastModified(now) }; runCatching { Files.deleteIfExists(marker(file, "refused")) }; return null }
-            Action.DROP -> { runCatching { Files.deleteIfExists(file) }; return null }
+            Action.RENEW -> { val _ = runCatching { file.toFile().setLastModified(now) }; val _ = runCatching { Files.deleteIfExists(marker(file, "refused")) }; return null }
+            Action.DROP -> { val _ = runCatching { Files.deleteIfExists(file) }; return null }
             Action.DROP_AND_TRAIN -> {
-                runCatching { Files.deleteIfExists(file) } // on Windows a file that another JVM maps cannot be deleted: the rename of the new one then fails too, and that JVM keeps it
-                runCatching { Files.writeString(marker(file, "refused"), "$now\n") }
+                val _ = runCatching { Files.deleteIfExists(file) } // on Windows a file that another JVM maps cannot be deleted: the rename of the new one then fails too, and that JVM keeps it
+                val _ = runCatching { Files.writeString(marker(file, "refused"), "$now\n") }
             }
             Action.TRAIN -> {}
         }
@@ -178,7 +178,7 @@ object AotTrainer {
         // a diagnostic: `java <the options of a starter> -cp <toolchain> gokotlin.cli.AotTrainer --state` prints OFF, USED, MISSING or REFUSED
         if (args.firstOrNull() == "--state") { println(AotCache.state()); exitProcess(0) }
         if (args.firstOrNull() == WORKLOAD) {
-            runCatching { workload(args.getOrNull(1) ?: SAMPLE) }
+            val _ = runCatching { workload(args.getOrNull(1) ?: SAMPLE) }
             // a normal exit: the JVM writes the cache now (whatever the build said, the classes it loaded are worth caching)
             exitProcess(0)
         }
@@ -214,7 +214,7 @@ object AotTrainer {
                 }
                 if (!ok) {
                     cleanTemp(tmp)
-                    runCatching { Files.writeString(AotCache.marker(file, "failed"), "${System.currentTimeMillis()}\n") }
+                    val _ = runCatching { Files.writeString(AotCache.marker(file, "failed"), "${System.currentTimeMillis()}\n") }
                     log.println("gokt: no start-up cache was created (no new try for a day; delete ${AotCache.marker(file, "failed")} to try now)")
                     return 1
                 }
@@ -224,19 +224,19 @@ object AotTrainer {
                     cleanTemp(tmp)
                     log.println("gokt: the start-up cache could not be put in place: ${e.message}"); return 1
                 }
-                runCatching { Files.deleteIfExists(AotCache.marker(file, "failed")) }
+                val _ = runCatching { Files.deleteIfExists(AotCache.marker(file, "failed")) }
                 log.println("gokt: start-up cache $file created (${Files.size(file) / 1_000_000} MB, ${(System.nanoTime() - started) / 100_000_000 / 10.0} s)")
                 prune(dir, file, System.currentTimeMillis())
                 return 0
             } finally {
-                runCatching { lock.release() }
+                val _ = runCatching { lock.release() }
             }
         }
     }
 
     private fun cleanTemp(tmp: Path) {
-        runCatching { Files.deleteIfExists(tmp) }
-        runCatching { Files.deleteIfExists(tmp.resolveSibling(tmp.fileName.toString() + ".config")) }
+        val _ = runCatching { Files.deleteIfExists(tmp) }
+        val _ = runCatching { Files.deleteIfExists(tmp.resolveSibling(tmp.fileName.toString() + ".config")) }
     }
 
     /** Removes the caches of [dir] other than [keep] that were not used for [PRUNE_AFTER_DAYS] days (with their markers and logs), and temporary files older than a day. */
@@ -247,10 +247,10 @@ object AotTrainer {
             if (!n.startsWith("gokt-")) continue
             val age = now - AotCache.modified(f)
             when {
-                n.endsWith(".tmp") || n.endsWith(".tmp.config") -> if (age > AotCache.DAY) runCatching { Files.deleteIfExists(f) }
+                n.endsWith(".tmp") || n.endsWith(".tmp.config") -> if (age > AotCache.DAY) { val _ = runCatching { Files.deleteIfExists(f) } }
                 n.endsWith(".aot") && f != keep && age > PRUNE_AFTER_DAYS * AotCache.DAY -> {
-                    runCatching { Files.deleteIfExists(f) }
-                    for (suffix in listOf(".log", ".lock", ".failed", ".refused")) runCatching { Files.deleteIfExists(f.resolveSibling(n + suffix)) }
+                    val _ = runCatching { Files.deleteIfExists(f) }
+                    for (suffix in listOf(".log", ".lock", ".failed", ".refused")) { val _ = runCatching { Files.deleteIfExists(f.resolveSibling(n + suffix)) } }
                 }
             }
         }

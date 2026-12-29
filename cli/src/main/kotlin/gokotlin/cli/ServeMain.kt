@@ -196,7 +196,7 @@ object ServeMain {
                 val l = channel.tryLock()
                 if (l != null) {
                     lock = channel to l
-                    runCatching { channel.truncate(0); channel.write(ByteBuffer.wrap("$pid\n".toByteArray())) }
+                    val _ = runCatching { channel.truncate(0); channel.write(ByteBuffer.wrap("$pid\n".toByteArray())) }
                     return true
                 }
                 if (System.nanoTime() > deadline) { channel.close(); return false }

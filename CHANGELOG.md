@@ -4,6 +4,27 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+The compiler is Kotlin 2.5.0 now (was 2.4.21).
+
+**Before you update:**
+
+- **`val (b, a) = p` of a value class with several properties reads the properties `b` and `a`** (Kotlin 2.5), not the first and the second one. The compiler warns where the order differs. Write `val [b, a] = p` to read by position. A name that is no property is an error.
+- **A `fun equals(other: Id)` in a value class does not decide `==` any more** (Kotlin 2.5): sets, maps and `==` compare the properties. The compiler warns. Override `equals(other: Any?)` and `hashCode()` instead.
+
+### Changed (breaking first)
+
+- **Breaking** (P-514): destructuring of a value class with several properties goes by name, see above; also in `for` loops and lambda parameters. `( )` used to call `component1()`, `component2()`. Data classes, `Pair`, `Triple`, map entries and `@JvmInline` classes are read by position as before. `val (_, b) = p` of such a class is an error; write `val (b) = p`.
+- **Breaking** (P-514): the typed `equals` of a value class, see above.
+- **Breaking** (P-514): `@JvmInline value class` has the rules of the JVM: a second property and a `fun equals(other: X)` are errors. Leave the annotation out for a class with several properties.
+- **Breaking** (P-514): `super.f()` that leaves out an argument with a default value is an error, as on the JVM. Write the argument.
+- P-514: `gokt doctor` and the Gradle plugin support Gradle 8.14 to 9.8 (was 8 to 9.5), the range of the Kotlin Gradle plugin 2.5.0.
+- P-514: the IDE model and `-PideProbe` switch Kotlin's `IntrinsicConstEvaluation` off, as the compiler does, so the IDE refuses the same `const val` expressions as `gokt`.
+- P-514: some messages of the Kotlin frontend have other words or another column, for example "Unresolved reference 'x' on receiver of type 'Int'", and a type mismatch is reported at the value and not at the `=`.
+
+### New
+
+- P-514: the forms of Kotlin 2.5 for destructuring, `(val y, val x) = p` by name and `val [a, b] = p` by position, for value classes, data classes, `Pair` and map entries; `val _ = f()`; `inline value class`.
+
 ## v0.21.0-alpha (2026-12-28)
 
 A release of corrections. More than 100 findings from the showcase projects and from comparing programs with JVM Kotlin are fixed: programs that compiled and gave another result than Kotlin, and valid Kotlin that was refused. References (`p::name`, `::User`, `v::scaled`) work everywhere, containers and classes of a narrower type can be used where Kotlin allows it or are reported with the way out, and the IntelliJ plugin analyses directories without a Gradle build.

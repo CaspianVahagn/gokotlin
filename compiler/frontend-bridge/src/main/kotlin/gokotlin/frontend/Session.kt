@@ -27,6 +27,7 @@ import org.jetbrains.kotlin.diagnostics.impl.DiagnosticsCollectorImpl
 import org.jetbrains.kotlin.diagnostics.impl.BaseDiagnosticsCollector
 import org.jetbrains.kotlin.diagnostics.DiagnosticContext
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
+import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithoutSource
 import org.jetbrains.kotlin.fir.DependencyListForCliModule
 import org.jetbrains.kotlin.fir.analysis.diagnostics.wasm.FirWasmErrorsDefaultMessages
 import org.jetbrains.kotlin.fir.analysis.diagnostics.web.common.FirWebCommonErrors
@@ -121,7 +122,6 @@ internal object Pipeline {
         fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
             FrontendResult.Failure(collect(diagnostics, options, firFiles, clashes.mapTo(HashSet()) { it.classId }, goCasts) + extra)
         try {
-            if (options.includeStdlib) StdlibSources.intrinsicConstEvaluationUses(files.filterIsInstance<TextSourceFile>()).let { if (it.isNotEmpty()) return fail(it) }
             check(environmentReady)
             val configuration = CompilerConfiguration.create(reporter, MessageCollector.NONE)
             configuration.moduleName = options.moduleName
@@ -151,6 +151,7 @@ internal object Pipeline {
             )
             // P-422 (Q1048): `kotlin.jvm.*` is a default import, as in Kotlin/JVM (before any file is resolved)
             sessions.forEach { it.session.register(FirDefaultImportsProviderHolder::class, (FirDefaultImportsProviderHolder.of(JvmAwareDefaultImports) as org.jetbrains.kotlin.fir.FirSessionComponent)) }
+            sessions.forEach { JvmInlineSupport.register(it.session) } // P-514
             // `buildResolveAndCheckFirViaLightTree`, without the checkers on the stdlib (P-255). The stubs and headers keep them: [StubRepair] reads what they report.
             val outputs = sessions.map {
                 val (scopeSession, fir) = it.session.runResolution(it.session.buildFirViaLightTree(it.files, reporter, useMultiplatformParsing = false, reportFilesAndLines = null))
@@ -159,6 +160,7 @@ internal object Pipeline {
             }
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
+            for (o in outputs) UserCheckers.run(o.session, o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, reporter) // P-514
             goCasts = GoInterfaceCasts.neverSucceeds(firFiles, diagnostics.diagnosticsByFile) + ConversionNoise.find(firFiles, diagnostics.diagnosticsByFile) // P-610
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
@@ -192,6 +194,8 @@ internal object Pipeline {
             val constDrafts = SourceFormsCollector.constDrafts(firFiles)
             val comments = BodyComments.read(firFiles) // P-547
             val spellings = LiteralSpellings.read(firFiles) // P-542
+            val headerPaths = headerFiles.mapTo(HashSet()) { it.path }
+            val narrowed = SmartCastReceivers.read(firFiles + outputs.flatMap { it.fir }.filter { it.sourceFile?.path in headerPaths }) // P-514
 
             val ir = try { AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
@@ -215,6 +219,8 @@ internal object Pipeline {
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
             val headerIrFiles = headerFiles.mapNotNull { h -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == h.path } }
             PlainReferences.run(ir.irModuleFragment) // P-514
+            JvmInlineSupport.sameOrigin(ir.irModuleFragment)
+            SmartCastReceivers.mark(userFiles + headerIrFiles, narrowed, ir.irBuiltIns)
             // P-125: a read of a top-level `const val` is its name again, not the folded value; P-198c: also in the inline bodies of a library header, as in its sources
             ConstReferences.run(userFiles + headerIrFiles)
             LiteralSpellings.mark(userFiles, spellings)
@@ -240,13 +246,16 @@ internal object Pipeline {
      * The diagnostics without the Wasm noise and without the consequences of a failed destructuring in one of the user's [firFiles] ([DestructuringCascade]), with the
      * import messages and hints of [ImportDiagnostics] (P-199). Without the warnings [goCasts] either ([GoInterfaceCasts]).
      */
-    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>, clashIds: Set<ClassId> = emptySet(), goCasts: Set<KtDiagnostic> = emptySet()): List<Diagnostic> {
+    internal fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>, clashIds: Set<ClassId> = emptySet(), goCasts: Set<KtDiagnostic> = emptySet()): List<Diagnostic> {
         val root = options.root?.toAbsolutePath()?.normalize()
         val result = ArrayList<Diagnostic>()
         val goModules by lazy(LazyThreadSafetyMode.NONE) { GoModuleHint.modules(root) }
         // P-198f: a warning in a library header is the library's (an inline body or a default of its source): its own compile reports it at the source, as under A
         val headerPaths = options.libraryHeaders.mapTo(HashSet()) { it.toFile().path }
-        for ((file, all) in diagnostics.diagnosticsByFile) {
+        // P-514: the collector of 2.5 files a diagnostic without a source under no file; it is shown with the file of its context, without a line
+        val byFile = LinkedHashMap<KtSourceFile?, MutableList<KtDiagnostic>>()
+        for ((file, all) in diagnostics.diagnosticsByFile) for (d in all) byFile.getOrPut(file ?: (d.context as? DiagnosticContext)?.containingFile) { ArrayList() } += d
+        for ((file, all) in byFile) {
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
             val header = file?.path in headerPaths
             // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
@@ -257,7 +266,7 @@ internal object Pipeline {
             val text by lazy(LazyThreadSafetyMode.NONE) { runCatching { file!!.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("") }
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for ((d, message) in rewritten) {
-                val (line, col) = d.firstRange.let { lineCol(text, it.startOffset) }
+                val (line, col) = if (d is KtDiagnosticWithoutSource) 0 to 0 else d.firstRange.let { lineCol(text, it.startOffset) }
                 result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: VarargOverride.render(d) ?: ArrayDequeMismatch.render(d) ?: LinkedMismatch.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
