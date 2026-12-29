@@ -72,7 +72,7 @@ import org.jetbrains.kotlin.name.Name
  *   `<Class>_<fun>ForInline` of a member, `new<Class>ForInline` of a constructor, the name of a property for its getter and `set<Property>` for its setter.
  * - Its parameters are those of the declaration, the receivers in front; the receiver of an `object` or companion member is not a parameter. The type parameters are those of the class and the function.
  * - A `private const val` is its value.
- * - Evaluation order: a call takes the place of a call. A read of a field becomes one too, which is why this runs before every pass that moves reads, and after [DefaultArgsLowering], when
+ * - Evaluation order: a call takes the place of a call. A read of a field becomes one too, which is why this runs before [ReturnableBlocks] and the passes behind it, which move reads, and after [DefaultArgsLowering], when
  *   no call leaves out an argument.
  * - What Kotlin refuses is not here: a `private` type (P-819) and a callable reference to a `private` declaration in such a body.
  */
