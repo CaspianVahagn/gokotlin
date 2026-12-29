@@ -1,0 +1,3 @@
+inline_less_visible_type.kt:9:13: error: The signature of 'fun make(): Box<Hidden>?' contains 'private-in-file' type 'Hidden', but is accessed from 'internal' inline declaration.
+inline_less_visible_type.kt:14:20: error: 'private-in-file' type 'Hidden' is accessed from 'internal' inline declaration.
+inline_less_visible_type.kt:23:17: error: The signature of 'fun inner(): Outer.Inner?' contains 'private-in-class' type 'Outer.Inner?', but is accessed from 'internal' inline declaration.

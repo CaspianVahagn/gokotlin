@@ -39,11 +39,16 @@ func (j *job) start(s *Scope, async bool) {
 	s.children.Add(1)
 }
 
-// run is the goroutine of the coroutine: the body (not started at all when its scope is cancelled already), then the wait for its children, then the
-// completion. A failure was reported to the launching scope as it happened (Scope.fail); the launching scope is released last.
+// run is the goroutine of the coroutine: complete, then the launching scope is released.
 func (j *job) run(body func(c *Scope)) {
+	defer j.scope.parent.children.Done()
+	j.complete(body)
+}
+
+// complete is the body of the coroutine (not started at all when its scope is cancelled already), then the wait for its children, then the completion. A
+// failure was reported to the launching scope as it happened (Scope.fail).
+func (j *job) complete(body func(c *Scope)) {
 	c := j.scope
-	defer c.parent.children.Done()
 	if c.ctx.Err() == nil {
 		func() {
 			defer func() {

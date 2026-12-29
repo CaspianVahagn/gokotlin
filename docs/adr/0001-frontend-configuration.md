@@ -43,6 +43,8 @@ Consequence for S2-01: use `ir.inline.FunctionInlining` + a custom `InlineFuncti
 
 ### Platform checkers
 
+(Changed by P-155 and P-819: the checkers of the kind `Platform` run on the user's files before fir2ir, without the messages about JavaScript. See the amendments below.)
+
 `runPlatformCheckers` (the Wasm-JS/WASI FIR checker set) must **not** be called. Both sets reject things the dialect needs: `external fun` gives `WRONG_JS_INTEROP_TYPE` (JS) or `WASI_EXTERNAL_FUNCTION_WITHOUT_IMPORT` (WASI); Wasm-JS also registers `FirWasmJsCastChecker`/`FirWasmJsEqualityChecker` as session components. The common checkers run inside `resolveAndCheckFir` (`MppCheckerKind.Common`) and are kept. Verified with `:spikes:s0-01:runExternalNoPlatformCheckers`. `runWebKlibCallCheckers` / `WasmKlibCheckers` (IR level, in `WebFir2IrPipelinePhase`) are likewise not called. Go-specific restrictions become gokotlin diagnostics in the backend (CLAUDE.md convention), not FIR checkers.
 
 ### Internal APIs used (S9.2 upgrade checklist)
@@ -131,6 +133,8 @@ experimental (`sinceVersion = null`): a Kotlin upgrade re-checks it (`docs/relea
 
 ## Amended in P-155
 
+(The order below, after fir2ir, is replaced by P-819: before it. The cause of the unbound symbols is in the amendment P-819.)
+
 The common checkers (`resolveAndCheckFir`, `MppCheckerKind.Common`) miss the override checks: `FirOverrideChecker.Regular` (return and property type mismatch on override, `final` override, access privilege, `overrides nothing`), `FirNotImplementedOverrideChecker`, `FirImplementationMismatchChecker.Regular` are `MppCheckerKind.Platform` (only their `ForExpectClass` forms are common), so an override with a wider return type compiled silently. The bridge now calls `org.jetbrains.kotlin.fir.pipeline.runCheckers(session, scopeSession, files, collector, MppCheckerKind.Platform)` (an extension of `FirSession`; `runPlatformCheckers` is still not called, the Wasm session components stay unregistered). Constraints found:
 
 - That pass also runs the Wasm checkers (`WRONG_JS_INTEROP_TYPE`, ...). Diagnostics whose factory is in `FirWasmErrorsDefaultMessages.MAP` are dropped from the error gate and from the output (`isPlatformNoise`).
@@ -208,3 +212,39 @@ numbers in 32 bits, and `UInt` has 64 here: `4294967295u + 1u` was 0 (P-804 swit
 A new function there, or the feature switched on, fails the test.
 
 A diagnostic without a source is filed under no file by the collector of 2.5; `Pipeline.collect` shows it with the file of its context.
+
+## Amended in P-819
+
+The checkers of the kind `Platform` run **before** fir2ir, still on the user's files only. After it they saw no bodies: fir2ir replaces the bodies and initializers in the FIR by stubs, so
+`val o = object : A { }` in a function compiled without the members of `A`, an object could override a `final` member, and `UserCheckers` had to repeat two checkers (P-810). These two are gone from it.
+
+**Why P-155 could not do it, and what is different.** `Fir2IrPipeline.runActualizationPipeline` returns before `resolveFakeOverrideSymbols()` when `diagnosticReporter.hasErrors`. The platform set of the
+Wasm session reports errors that are no rules of the dialect (`NON_EXTERNAL_TYPE_EXTENDS_EXTERNAL_TYPE` for a class that implements a Go interface, `WRONG_JS_INTEROP_TYPE`). P-155 removed them from the output, not
+from the collector, so fir2ir saw an error and left the calls of inherited members unlinked. It is the cause that P-322 found for its two factories. The collector (`DialectCollector` in `Session.kt`, until now
+`ExternalInterfaceChecks`) drops all of them when they are reported: the factories of `FirWasmErrorsDefaultMessages`, the two of P-322 and the case of `NilableResultOverride` (P-315). fir2ir therefore never
+starts with an error in the collector. It then checks for unbound symbols itself (`checkUnboundSymbols`), so a call that is not linked is an error of the build, not wrong Go.
+
+`ABSTRACT_MEMBER_NOT_IMPLEMENTED_BY_ENUM_ENTRY` is reported now (Q503). It was wrong after fir2ir because `FirNotImplementedOverrideSimpleEnumEntryChecker` tells an entry with a body by its `initializer`, which fir2ir had removed.
+
+The checkers of the kind `Platform` that the session registers in Kotlin 2.5.0 (38), and what each does here. All of them run; none is chosen by hand, so a checker that Kotlin moves into or out of the kind needs no change here.
+
+| Checker | Inside bodies |
+|---|---|
+| `FirNotImplementedOverrideChecker`, `FirOverrideChecker`, `FirImplementationMismatchChecker`, `FirSupertypesChecker`, `FirMultipleDefaultsInheritedFromSupertypesChecker`, `FirMixedFunctionalTypesInSupertypesChecker`, `FirConflictsDeclarationChecker` | new: errors for anonymous objects and local classes (goldens `local_class_checks*`) |
+| `FirNotImplementedOverrideSimpleEnumEntryChecker` | an enum is never local; new at the top level, see above (golden `enum_entry_missing_member`) |
+| `FirInlineExposedLessVisibleTypeQualifiedAccessChecker`, `FirInlineExposedLessVisibleTypeChecker`, `FirInlineExposedLessVisibleThisReceiverChecker` | new: errors of Kotlin 2.5 for a private type in an `internal inline` function (golden `inline_less_visible_type`). Where the function was called from another package the Go did not compile |
+| `FirExpressionAnnotationChecker` | new: an annotation that is not allowed on an expression |
+| `FirExtensionShadowedByMemberChecker`, `FirTypeParameterBoundsChecker`, `FirDslMarkerUseSiteChecker`, `FirParenthesizedLhsVariableAssignmentChecker`, `FirParenthesizedLhsSetOperatorChecker`, the hidden member of `by` in `FirNotImplementedOverrideChecker` | new: the warnings of kotlinc |
+| `FirContextParametersDeclarationChecker`, `FirContextualFunctionTypeChecker` | as before (P-810), no longer through `UserCheckers` |
+| `FirValueClassDeclarationChecker`, `FirFunInterfaceDeclarationChecker` | nothing new: a local value class or interface is refused by the common checkers first |
+| `FirContextParameterInCalledSignatureChecker`, `FirEqualityBoundOverrideChecker`, `FirCompanionExtensionChecker`, `FirVersionOverloadsChecker`, `FirExpectActualDeclarationChecker` | run, silent: they need a language feature, an annotation or `expect` / `actual`, which the dialect does not have |
+| `FirVolatileAnnotationChecker`, `FirCommonAtomicReferenceToPrimitiveCallChecker`, `FirCommonAtomicArrayToPrimitiveCallChecker`, `FirCoroutineContextAsContextParameterDeclarationChecker`, `FirCoroutineContextAsContextParameterTypeRefChecker` | run, silent: the stdlib of gokotlin has no `@Volatile`, `AtomicReference`, `AtomicArray` or `kotlin.coroutines.CoroutineContext` |
+| `FirBadInheritedJavaSignaturesChecker`, `FirImplicitReturnTypeAnnotationMissingDependencyChecker`, `FirPackageConflictsWithClassifierChecker` | run, silent in bodies: Java classes, missing dependencies, files |
+| `FirWasmExternalInheritanceChecker`, `FirWasmJsInteropTypesChecker` | left out by `DialectCollector`: rules of JavaScript |
+| `FirWasmEagerInitializationChecker`, `FirWasmJsNativeInvokeChecker` | run, silent: annotations that the stdlib does not have |
+
+The checkers of the same kind in the JVM set (`FirAccidentalOverrideClashChecker` and ten more), and in the JS and Native sets, are not registered in this session. They are rules of their platforms.
+
+After an error of the common checkers the platform checkers do not run (except after an ambiguity, P-507), where kotlinc shows both at once. The errors come in two rounds, none is lost.
+
+Internal APIs: no new ones. `UserCheckers` no longer uses `FirContextParametersDeclarationChecker`, `FirContextualFunctionTypeChecker` and `TypeCheckers`.

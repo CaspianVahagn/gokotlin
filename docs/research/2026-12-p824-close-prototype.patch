@@ -1,0 +1,347 @@
+--- a/rt/channel.go
++++ b/rt/channel.go
+@@ -85,15 +85,23 @@
+ 			panic(closedSend(ctx, r, p))
+ 		}
+ 	}()
+-	select {
+-	case ch <- v:
+-		return
+-	default:
++	if closing.Load() != 0 && isClosing(p) {
++		panic(lateSend(ctx, p))
+ 	}
+ 	select {
+ 	case ch <- v:
+-	case <-ctx.Done():
+-		panic(cancelledBy(ctx))
++	default:
++		select {
++		case ch <- v:
++			if closing.Load() != 0 {
++				finishIfLast(p)
++			}
++		case <-ctx.Done():
++			if closing.Load() != 0 {
++				finishIfLast(p)
++			}
++			panic(cancelledBy(ctx))
++		}
+ 	}
+ }
+ 
+@@ -115,6 +123,16 @@
+ 
+ // awaitReceive waits for the next value of ch (false: closed and drained), or throws the CancellationException of ctx.
+ func awaitReceive[T any](ctx context.Context, ch <-chan T) (T, bool) {
++	if closing.Load() != 0 && isClosing(channelPointer(ch)) {
++		select {
++		case v, ok := <-ch:
++			return v, ok
++		default:
++			finish(channelPointer(ch))
++			v, ok := <-ch
++			return v, ok
++		}
++	}
+ 	select {
+ 	case v, ok := <-ch:
+ 		return v, ok
+@@ -209,6 +227,7 @@
+ 
+ // TryReceive is `ch.tryReceive()`: a value if one is there, else a failure (a closed result for a closed, drained channel); never blocks.
+ func TryReceive[T any](ch <-chan T) *ChannelResult[T] {
++	busy := closing.Load() != 0
+ 	select {
+ 	case v, ok := <-ch:
+ 		if !ok {
+@@ -216,6 +235,13 @@
+ 		}
+ 		return &ChannelResult[T]{value: v}
+ 	default:
++		if busy {
++			if v, ok, end := drained(ch); ok {
++				return &ChannelResult[T]{value: v}
++			} else if end {
++				return newClosedResult[T](causeOf(channelPointer(ch)))
++			}
++		}
+ 		return &ChannelResult[T]{state: resultFailed}
+ 	}
+ }
+@@ -346,3 +372,17 @@
+ 	}()
+ 	return ch
+ }
++
++// drained: a second look at ch, which was empty while some channel was closing
++func drained[T any](ch <-chan T) (v T, ok, end bool) {
++	was := isClosing(channelPointer(ch))
++	select {
++	case v, ok = <-ch:
++		return v, ok, !ok
++	default:
++		if was {
++			finish(channelPointer(ch))
++		}
++		return v, false, was
++	}
++}
+--- a/rt/closing.go
++++ b/rt/closing.go
+@@ -0,0 +1,73 @@
++package rt
++
++import (
++	"context"
++	"sync"
++	"sync/atomic"
++	"unsafe"
++)
++
++var _ = unsafe.Pointer(nil)
++
++var closing atomic.Int64
++
++var closingOf struct {
++	mu sync.Mutex
++	of map[*byte]func()
++}
++
++func isClosing(p *byte) bool {
++	closingOf.mu.Lock()
++	defer closingOf.mu.Unlock()
++	return closingOf.of[p] != nil
++}
++
++func lateSend(ctx context.Context, p *byte) any {
++	if ctx.Err() != nil {
++		return cancelledBy(ctx)
++	}
++	return sendCause(p)
++}
++
++func finish(p *byte) {
++	closingOf.mu.Lock()
++	defer closingOf.mu.Unlock()
++	if f := closingOf.of[p]; f != nil {
++		delete(closingOf.of, p)
++		f()
++		closing.Add(-1)
++	}
++}
++
++func closeWaiting[T any](ch chan<- T) bool {
++	p := channelPointer(ch)
++	closingOf.mu.Lock()
++	defer closingOf.mu.Unlock()
++	if closingOf.of[p] != nil {
++		return false
++	}
++	if !hasWaiting(p) {
++		return CloseChannel(ch)
++	}
++	if closingOf.of == nil {
++		closingOf.of = map[*byte]func(){}
++	}
++	closingOf.of[p] = func() { close(ch) }
++	closing.Add(1)
++	if !hasWaiting(p) {
++		delete(closingOf.of, p)
++		closing.Add(-1)
++		return CloseChannel(ch)
++	}
++	return true
++}
++
++func hasWaiting(p *byte) bool {
++	return atomic.LoadPointer((*unsafe.Pointer)(unsafe.Add(unsafe.Pointer(p), 80))) != nil
++}
++
++func finishIfLast(p *byte) {
++	if !hasWaiting(p) {
++		finish(p)
++	}
++}
+--- a/rt/closing_test.go
++++ b/rt/closing_test.go
+@@ -0,0 +1,179 @@
++package rt
++
++import (
++	"context"
++	"math/rand/v2"
++	"sync"
++	"sync/atomic"
++	"testing"
++	"testing/synctest"
++	"time"
++)
++
++// senders that wait before close(): all of their elements arrive in order, then the end; whoever receives
++func TestProtoParked(t *testing.T) {
++	for _, capacity := range []int{0, 1, 3} {
++		for _, raw := range []bool{false, true} {
++			for _, waitingAtEnd := range []bool{false, true} {
++				synctest.Test(t, func(t *testing.T) {
++					for i := 0; i < 200; i++ {
++						ctx := context.Background()
++						ch := make(chan int, capacity)
++						var sent atomic.Int32
++						for v := 0; v < 6+capacity; v++ {
++							if v < capacity {
++								ch <- v
++								continue
++							}
++							go func() {
++								if e := thrown(func() { Send(ctx, ch, v) }); e == nil {
++									sent.Add(1)
++								} else {
++									t.Errorf("sender %d: %v", v, e)
++								}
++							}()
++							synctest.Wait()
++						}
++						if !closeWaiting(ch) || closeWaiting(ch) {
++							t.Fatal("close")
++						}
++						if e := thrown(func() { Send(ctx, ch, 99) }); e == nil {
++							t.Fatal("late send")
++						}
++						for v := 0; v < 6+capacity; v++ {
++							var got int
++							ok := true
++							if raw {
++								got, ok = <-ch
++							} else {
++								got = Receive(ctx, ch)
++							}
++							if !ok || got != v {
++								t.Fatalf("cap %d raw %v: got %d %v want %d", capacity, raw, got, ok, v)
++							}
++							if waitingAtEnd {
++								synctest.Wait()
++							}
++						}
++						if raw {
++							if _, ok := <-ch; ok {
++								t.Fatal("not closed")
++							}
++						} else if r := TryReceive(ch); !r.IsClosed() {
++							t.Fatal("not closed at once")
++						}
++						synctest.Wait()
++						if int(sent.Load()) != 6 {
++							t.Fatal("sent", sent.Load())
++						}
++						if closing.Load() != 0 {
++							t.Fatal("closing", closing.Load())
++						}
++					}
++				})
++			}
++		}
++	}
++}
++
++// everything at once: an element is received exactly once iff its send returned, per sender in order, and everybody ends
++func TestProtoStress(t *testing.T) {
++	deadline := time.Now().Add(5 * time.Second)
++	rounds := 0
++	for ; time.Now().Before(deadline); rounds++ {
++		capacity, senders, receivers := rand.IntN(3), 1+rand.IntN(6), 1+rand.IntN(3)
++		raw := rand.IntN(4) == 0
++		ch := make(chan int, capacity)
++		ok := make([]int, senders)
++		got := make([][]int, receivers)
++		var wg sync.WaitGroup
++		cancelSome, cancel := context.WithCancel(context.Background())
++		for s := range senders {
++			wg.Go(func() {
++				ctx := context.Background()
++				if s%3 == 2 {
++					ctx = cancelSome
++				}
++				for i := 0; ; i++ {
++					if thrown(func() { Send(ctx, ch, s<<32|i) }) != nil {
++						return
++					}
++					ok[s]++
++				}
++			})
++		}
++		for r := range receivers {
++			wg.Go(func() {
++				if raw {
++					for v := range ch {
++						got[r] = append(got[r], v)
++					}
++					return
++				}
++				for {
++					var res *ChannelResult[int]
++					if r%2 == 1 {
++						res = TryReceive(ch)
++					} else {
++						res = ReceiveCatching(context.Background(), ch)
++					}
++					if res.IsClosed() {
++						return
++					}
++					if res.IsSuccess() {
++						got[r] = append(got[r], res.Value())
++					}
++				}
++			})
++		}
++		var trues atomic.Int32
++		spin := rand.IntN(3000)
++		for c := 0; c < 1+rand.IntN(2); c++ {
++			wg.Go(func() {
++				for i := 0; i < spin; i++ {
++					_ = i
++				}
++				if spin%5 == 0 {
++					time.Sleep(time.Duration(spin) * time.Nanosecond)
++				}
++				if closeWaiting(ch) {
++					trues.Add(1)
++				}
++			})
++		}
++		wg.Go(func() { time.Sleep(time.Duration(rand.IntN(3000))); cancel() })
++		end := make(chan struct{})
++		go func() { wg.Wait(); close(end) }()
++		select {
++		case <-end:
++		case <-time.After(20 * time.Second):
++			t.Fatalf("round %d hangs: cap %d senders %d receivers %d raw %v closing %d", rounds, capacity, senders, receivers, raw, closing.Load())
++		}
++		count := make([]int, senders)
++		seen := map[int]bool{}
++		for _, g := range got {
++			last := map[int]int{}
++			for _, v := range g {
++				s, i := v>>32, v&(1<<32-1)
++				if seen[v] {
++					t.Fatal("twice")
++				}
++				seen[v] = true
++				if l, there := last[s]; there && l >= i {
++					t.Fatal("order")
++				}
++				last[s] = i
++				count[s]++
++			}
++		}
++		for s := range count {
++			if count[s] != ok[s] {
++				t.Fatalf("round %d: sender %d sent %d, received %d", rounds, s, ok[s], count[s])
++			}
++		}
++		if trues.Load() != 1 || closing.Load() != 0 {
++			t.Fatal("closes", trues.Load(), closing.Load())
++		}
++	}
++	t.Logf("%d rounds", rounds)
++}

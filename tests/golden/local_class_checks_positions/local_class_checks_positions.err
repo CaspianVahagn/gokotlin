@@ -1,0 +1,50 @@
+local_class_checks_positions.kt:8:11: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:9:23: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:10:28: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:12:24: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:13:22: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:14:54: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:16:18: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:16:43: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:17:18: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:20:21: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:25:17: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:28:40: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:29:17: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:33:31: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:38:38: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:43:7: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:44:36: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:51:24: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:53:22: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:55:21: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:57:21: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:61:9: error: Class 'L' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:66:25: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:70:38: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int
+local_class_checks_positions.kt:71:37: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun a(): Int

@@ -1,0 +1,28 @@
+true false false
+success=true closed=false value=a exception=null
+success=false closed=true value=null exception=x
+success=false closed=true value=null exception=x
+success=false closed=true value=null exception=x
+receive: Broken x
+for: Broken x
+consumeEach: Broken x
+getOrThrow: Broken x
+send: Broken x
+trySend: Broken x
+hasNext: Broken x
+next: Broken x
+true false false
+success=false closed=true value=null exception=null
+success=false closed=true value=null exception=Channel was closed
+receive: ClosedReceiveChannelException Channel was closed
+for: nothing thrown
+send: ClosedSendChannelException Channel was closed
+trySend: ClosedSendChannelException Channel was closed
+true
+true
+true
+[stop, stop, stop]
+true
+by reference
+true false
+false

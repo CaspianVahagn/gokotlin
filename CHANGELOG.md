@@ -2,10 +2,31 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased
+## Unreleased (0.22.1-alpha)
+
+### Changed (breaking first)
+
+- **Breaking** (P-819): Kotlin's checks of classes, overrides and annotations now cover the code inside functions, lambdas and initializers, as they always did at the top level. Refused now, with the message and the place of kotlinc:
+  - an anonymous object or a class in a function that misses an abstract member. It compiled when nothing called the member, else it was an internal error.
+  - one that overrides a `final` member, or that hides a member of its supertype without `override`. **Silently wrong before:** a call through the supertype ran the new member.
+  - one that inherits two different default values, two implementations of one member, a `val` for a `var`, or that has two members of one signature.
+  - an enum entry that does not implement an abstract member, with a body or without one. **Silently wrong before:** the call could run the member of another entry.
+  - an `internal inline` function that uses a `private` type of its file or class (Kotlin 2.5). It worked inside one package and was an internal error when another package called it. Make the type `internal`, or the function `private` or not `inline`.
+  - an annotation on an expression that does not have the target `EXPRESSION`, for example `println(@OnClass 5)`.
+- P-819: the warnings of kotlinc for such code appear too: an extension that a member shadows, a type parameter with a final bound, a member that `by` hides, `(x) = 1`, a DSL marker on a function.
+- **Breaking** (P-787): the channel of a **cancelled** `produce` is closed with the `CancellationException`, as in Kotlin. A consumer in another scope saw a normal end (**silently wrong**): it took the elements that had arrived for all of them. Catch the exception where an early end is expected.
+- P-787: a `supervisorScope` does not print the failure of a `produce` any more: as in Kotlin the consumer gets it from the channel. It is still printed when the block had closed the channel before it failed.
+- P-787: `val f = ch::close` without a declared type is a `(Throwable?) -> Boolean`, as in Kotlin. Write `val f: () -> Boolean = ch::close` for the form without an argument.
+
+### New
+
+- P-819: `@Suppress` and `@OptIn` have the target `EXPRESSION`, as in Kotlin, and `@Retention` and `AnnotationRetention` exist, so a program can declare an annotation for expressions.
+- P-787: `ch.close(cause)`: receivers get the buffered elements, then that very exception, and so does `send`. `ChannelResult.exceptionOrNull()` is the cause of a closed channel. A closed result of `trySend` throws `ClosedSendChannelException` from `getOrThrow()` (was `ClosedReceiveChannelException`).
 
 ### Fixed
 
+- P-823: **in a cancelled coroutine a `send` or `receive` that need not wait completes, on every run, as in Kotlin.** **Silently random before:** `finally { log.send("bye") }` with room in the buffer, or `ch.receive()` of an element that is there, threw the `CancellationException` in about every second run. The same for `receiveCatching`, `for`, a partner that waits, and a channel that is closed; after `close(cause)` a cancelled receiver gets the cause, also when the coroutine that closed the channel fails right after it. An operation that has to wait still throws the cancellation, and so does a `send` to a closed channel. Channel operations that need not wait take about half the time. A loop over a channel that always has an element ready does not notice a cancellation by chance any more: call `ensureActive()` in it, as in Kotlin.
+- P-787: **a failing `produce` closes its channel with its exception.** A consumer in a scope that the failure does not cancel waited for ever; now it gets the buffered elements, then the exception, from `receive`, `for`, `consumeEach` and `receiveCatching`. The same for a producer in a scope that was cancelled before it started. A consumer in the scope of the producer is cancelled with it, as before.
 - P-814: a view or a range that is the receiver of a collection function reads its `var` before the other arguments run. **Silently wrong:** `s.withIndex().fold(run { s = setOf(9); 0 }) { a, (_, x) -> a + x }` walked the new `s`. The same for `arr.withIndex()`, `m.values`, `m.keys`, `m.entries` (also of a `linkedMapOf`), for ranges with a `var` bound (`(1..n).zip(f())`, `n downTo 1`, `xs.indices`), for `n..next()` where `next()` changes `n`, and for the `Iterable` parameter of an `inline` function of the program whose lambda assigns the variable; also when a lambda or an object that is called in between makes the change. A property (`b.m.values`) was right. A temporary stands only where something may change the variable before the loop; no other golden changed.
 - P-809: `gokt test` writes the Go of the main sources that `gokt build` writes, so a committed `gen/` has no changed file after a test run. Until now a constant of a test with the name of a main constant made the main code print the value (`1048576` for `miB`), a top-level property of a test renamed a local of the main code (`wood_`), a call in a test fixture could add a temporary to main code, a test or fixture function could take the Go name of a main one (`Limit_2`), and `.gokt-marks` listed declarations of tests and fixtures. The name of the test gives way now. A main file still differs where a test needs a helper in it (for example the key struct of a data class) or changes what is correct for it; `docs/dialect.md`, "Testing", names the cases. The same fix drops a few temporaries that `gokt build` wrote without need (`p.Body.Pos.Plus(...)` instead of `_t2 := p.Body.Pos` first).
 
