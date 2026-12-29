@@ -13,6 +13,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### New
 
 - P-787: `ch.close(cause)`: receivers get the buffered elements, then that very exception, and so does `send`. `ChannelResult.exceptionOrNull()` is the cause of a closed channel. A closed result of `trySend` throws `ClosedSendChannelException` from `getOrThrow()` (was `ClosedReceiveChannelException`).
+- P-797: `./gradlew compareJvm`: generated Kotlin programs run on the JVM and as Go, normal and `--prod`, and their output is compared; a stage `compare` of the release rehearsal. The release notes say from now on how many programs were compared and how many differ (`docs/release.md`).
 
 ### Fixed
 

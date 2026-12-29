@@ -1,0 +1,13 @@
+# P-797: the causes that known.txt names: `cause ticket text ::: pattern`. The ticket is `-` until there is one; `--update-known` gives a new finding the first cause whose pattern is in its message. Small programs: docs/research/2026-12-compare-with-jvm.md.
+empty-sublist - `emptyList.subList(3, 1)` throws IllegalArgumentException, on the JVM an IndexOutOfBoundsException ::: jvm: .*IndexOutOfBounds\ngo: .*IllegalArgument
+unused-when-subject - the variable of a `when (val r = ..)` is not used in the Go when no branch uses what it reads from it ::: \br\d+ declared and not used
+dead-branch - a variable that is read only in a branch that Go does not get, because the condition ends in a constant
+unused-result - a `val` or temporary that gets the result of an inlined collection function and that nothing reads ::: declared and not used
+constant-max - `val n: Long = maxOf(1L, 2L)` is an `int` in Go ::: cannot use \w+ \(variable of type int\) as int64 value
+constant-overflow - a constant expression with `maxOf` overflows in Go instead of at run time ::: \(constant -?\d+ of type int64\) overflows int64
+constant-index - an index that Go can compute is out of the constant or literal it reads: an error of the Go compiler instead of an exception ::: invalid argument: index
+elvis-condition - `if (b?.. ?: run { .. })`: the `Boolean?` before the `?:` is the condition ::: non-boolean condition in if statement
+sumof-literal - `xs.sumOf { 2 }`: the overloads for Int and Long are ambiguous ::: Overload resolution ambiguity between candidates:
+discarded-let - `runCatching { }.fold({ }, { }).let { }` whose value is not used ::: this expression as a statement has no Go translation
+destruct-name - two destructuring lambdas in one inlined call ::: name '<destruct>' is not a valid Go identifier
+endless-compile - `xs.map { a -> a?.let { it.map { b -> b?.let { it.map { 1 } } } } }`: the compiler does not end ::: the compiler does not end
