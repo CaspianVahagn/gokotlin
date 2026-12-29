@@ -121,16 +121,8 @@ func main() {
 //line destructuring_forms_loops.kt:22:65
 		fmt.Println(value + " " + strconv.Itoa(index))
 	}
-//line destructuring_forms_loops.kt:23:36
-	_t1 := rt.SliceIterable[rt.IndexedValue[rune]](rt.WithIndex(append([]rune{}, []rune("xy")...))).Iterator()
 //line destructuring_forms_loops.kt:23:5
-	for _t1.HasNext() {
-//line destructuring_forms_loops.kt:23:10
-		_t2 := _t1.Next()
-//line destructuring_forms_loops.kt:23:11
-		value := _t2.Value
-//line destructuring_forms_loops.kt:23:22
-		index := _t2.Index
+	for index, value := range append([]rune{}, []rune("xy")...) {
 //line destructuring_forms_loops.kt:23:54
 		fmt.Println(string(value) + " " + strconv.Itoa(index))
 	}
@@ -159,31 +151,31 @@ func main() {
 	}
 //line destructuring_forms_loops.kt:25:5
 	fmt.Println(rt.ToString(result_2))
-	for _t3 := range slices.Values([]*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}}) {
+	for _t1 := range slices.Values([]*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}}) {
 //line destructuring_forms_loops.kt:26:11
-		second := _t3.Second
+		second := _t1.Second
 //line destructuring_forms_loops.kt:26:23
-		first := _t3.First
+		first := _t1.First
 //line destructuring_forms_loops.kt:26:66
 		fmt.Println(second - first)
 	}
 //line destructuring_forms_loops.kt:27:5
-	for _t4 := range map[rt.PairKey[int, int]]struct{}{rt.KeyOfPair(&rt.Pair[int, int]{First: 1, Second: 2}): {}} {
+	for _t2 := range map[rt.PairKey[int, int]]struct{}{rt.KeyOfPair(&rt.Pair[int, int]{First: 1, Second: 2}): {}} {
 //line destructuring_forms_loops.kt:27:10
-		_t4 := _t4.AsValue()
+		_t2 := _t2.AsValue()
 //line destructuring_forms_loops.kt:27:11
-		second := _t4.Second
+		second := _t2.Second
 //line destructuring_forms_loops.kt:27:23
-		first := _t4.First
+		first := _t2.First
 //line destructuring_forms_loops.kt:27:52
 		fmt.Println(second - first)
 	}
 //line destructuring_forms_loops.kt:28:5
-	for _, _t5 := range []*rt.Triple[int, int, int]{&rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}} {
+	for _, _t3 := range []*rt.Triple[int, int, int]{&rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}} {
 //line destructuring_forms_loops.kt:28:11
-		third := _t5.Third
+		third := _t3.Third
 //line destructuring_forms_loops.kt:28:22
-		first := _t5.First
+		first := _t3.First
 //line destructuring_forms_loops.kt:28:62
 		fmt.Println(third - first)
 	}

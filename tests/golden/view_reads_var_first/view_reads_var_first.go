@@ -73,65 +73,65 @@ func Views() {
 //line view_reads_var_first.kt:10:5
 	fmt.Println("arr.withIndex " + strconv.Itoa(accumulator_2))
 	xs := []int{1, 2}
-	_t4 := rt.WithIndex(xs)
+	_t4 := xs
 //line view_reads_var_first.kt:12:59
 	xs = []int{9}
 //line view_reads_var_first.kt:12:48
 	accumulator_3 := 0
 //line view_reads_var_first.kt:12:48
-	for _, _t5 := range _t4 {
+	for _, value_3 := range _t4 {
 //line view_reads_var_first.kt:12:89
-		x_3 := _t5.Value
+		x_3 := value_3
 //line view_reads_var_first.kt:12:48
 		accumulator_3 = accumulator_3 + x_3
 	}
 //line view_reads_var_first.kt:12:5
 	fmt.Println("list.withIndex " + strconv.Itoa(accumulator_3))
 	m := map[int]int{1: 2}
-	_t6 := m
+	_t5 := m
 //line view_reads_var_first.kt:14:45
 	m = map[int]int{5: 9}
 //line view_reads_var_first.kt:14:34
 	accumulator_4 := 0
 //line view_reads_var_first.kt:14:34
-	for _, x := range _t6 {
+	for _, x := range _t5 {
 //line view_reads_var_first.kt:14:34
 		accumulator_4 = accumulator_4 + x
 	}
 //line view_reads_var_first.kt:14:5
 	fmt.Println("values " + strconv.Itoa(accumulator_4))
 	m = map[int]int{1: 2}
-	_t7 := m
+	_t6 := m
 //line view_reads_var_first.kt:16:41
 	m = map[int]int{5: 9}
 //line view_reads_var_first.kt:16:30
 	accumulator_5 := 0
 //line view_reads_var_first.kt:16:30
-	for x := range _t7 {
+	for x := range _t6 {
 //line view_reads_var_first.kt:16:30
 		accumulator_5 = accumulator_5 + x
 	}
 //line view_reads_var_first.kt:16:5
 	fmt.Println("keys " + strconv.Itoa(accumulator_5))
 	m = map[int]int{1: 2}
-	_t8 := m
+	_t7 := m
 //line view_reads_var_first.kt:18:47
 	m = map[int]int{5: 9}
 //line view_reads_var_first.kt:18:36
 	accumulator_6 := 0
 //line view_reads_var_first.kt:18:36
-	for key, value_3 := range _t8 {
+	for key, value_4 := range _t7 {
 //line view_reads_var_first.kt:18:77
 		k := key
 //line view_reads_var_first.kt:18:80
-		v := value_3
+		v := value_4
 //line view_reads_var_first.kt:18:36
 		accumulator_6 = accumulator_6 + k*10 + v
 	}
 //line view_reads_var_first.kt:18:5
 	fmt.Println("entries " + strconv.Itoa(accumulator_6))
 	m = map[int]int{1: 2}
-	_t9 := m
+	_t8 := m
 //line view_reads_var_first.kt:20:67
 	m = map[int]int{5: 9}
 //line view_reads_var_first.kt:20:56
@@ -141,13 +141,13 @@ func Views() {
 //line view_reads_var_first.kt:20:56
 		index_1 := -1
 //line view_reads_var_first.kt:20:56
-		for _, value_4 := range _t9 {
+		for _, value_5 := range _t8 {
 //line view_reads_var_first.kt:20:56
 			index_1++
 //line view_reads_var_first.kt:20:97
 			i_2 := index_1
 //line view_reads_var_first.kt:20:100
-			x_4 := value_4
+			x_4 := value_5
 //line view_reads_var_first.kt:20:56
 			accumulator_7 = accumulator_7 + x_4 + i_2
 		}
@@ -155,13 +155,13 @@ func Views() {
 //line view_reads_var_first.kt:20:5
 	fmt.Println("values.withIndex " + strconv.Itoa(accumulator_7))
 	linked := rt.LinkedMapOf[int, int](rt.Entry[int, int]{Key: 1, Value: 2}, rt.Entry[int, int]{Key: 3, Value: 4})
-	_t10 := linked
+	_t9 := linked
 //line view_reads_var_first.kt:22:57
 	linked = rt.LinkedMapOf[int, int](rt.Entry[int, int]{Key: 5, Value: 9})
 //line view_reads_var_first.kt:22:46
 	accumulator_8 := 0
 //line view_reads_var_first.kt:22:46
-	for _, x := range _t10.All() {
+	for _, x := range _t9.All() {
 //line view_reads_var_first.kt:22:46
 		accumulator_8 = accumulator_8 + x
 	}
@@ -359,15 +359,19 @@ func Functions() {
 //line view_reads_var_first.kt:56:20
 	result := []*rt.Pair[int, int]{}
 //line view_reads_var_first.kt:56:20
-	others := rt.SliceIterable[int](_t2).Iterator()
+	n_1 := len(_t2)
 //line view_reads_var_first.kt:56:20
-	if others.HasNext() {
+	if n_1 > 0 {
+//line view_reads_var_first.kt:56:20
+		i := 0
 //line view_reads_var_first.kt:56:20
 		for a := 1; a <= _t1; a++ {
 //line view_reads_var_first.kt:56:20
-			result = append(result, &rt.Pair[int, int]{First: a, Second: others.Next()})
+			result = append(result, &rt.Pair[int, int]{First: a, Second: _t2[i]})
 //line view_reads_var_first.kt:56:20
-			if !others.HasNext() {
+			i++
+//line view_reads_var_first.kt:56:20
+			if i >= n_1 {
 //line view_reads_var_first.kt:56:20
 				break
 			}

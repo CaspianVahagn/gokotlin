@@ -4,8 +4,14 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased (0.22.2-alpha)
 
+### Changed (breaking first)
+
+- **Breaking** (P-815): `withIndex()` of a list is an `Iterable<IndexedValue<T>>`, as in Kotlin, no `List`. `xs.withIndex().size`, `xs.withIndex()[0]` and `val w: List<IndexedValue<T>> = xs.withIndex()` do not compile any more, as with kotlinc: write `xs.size`, or `xs.withIndex().toList()`. `rt.WithIndex` is gone; it was only called by generated code.
+- P-815: no list of the pairs is made for `xs.withIndex().maxBy { }`, `last { }`, `xs?.withIndex()?.f { }` and a `val w = xs.withIndex()` that is only walked. `zip` of a set, a range or a `withIndex()` with a list reads the list by index.
+
 ### Fixed
 
+- P-815: **`xs.withIndex()` of a list reads the list when it is walked. Silently wrong before:** `ml.withIndex().map { (i, x) -> if (i < 2) ml[i + 1] = 50; x }` gave `[1, 2, 3]`, in Kotlin `[1, 50, 50]`. The same for `filter`, `flatMap`, a `val w = ml.withIndex()` that is walked after a write or an `add`, and one that is passed to a function. `xs.withIndex().last { }` runs its lambda from the front, and `xs.withIndex() == xs.withIndex()` is `false`, as in Kotlin. A list that gets longer or shorter **during** the walk still throws no `ConcurrentModificationException` (documented for every walk of a list).
 - P-830: a local or a value that nothing reads. Each of these was an internal error (`declared and not used`): a `val` that takes the result of `fold`, `reduce`, `any`, `m.values.first()` or another inlined function and is never read; `xs.firstOrNull().let { println("q") }`; a `val`, a function or a loop variable that is read only in a branch that is left out because its condition is a constant; `when (val r = f()) { is Ok -> r.value.let { 5 } .. }`, whose branches do not need `r`; a map literal with a value under a key that comes again. `(if (c) Op.A else Op.B).let { 5 }`, a discarded value of an enum or a class reference, was refused.
 - P-830: a local function or a lambda inside `forEach { k -> .. }` that reads `k` and needs a temporary of its own. Both could be `_t1` in Go, an internal error.
 

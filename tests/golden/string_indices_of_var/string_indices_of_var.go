@@ -128,17 +128,21 @@ func Walked() {
 //line string_indices_of_var.kt:34:23
 	result_3 := []*rt.Pair[int, rune]{}
 //line string_indices_of_var.kt:34:23
-	others := rt.SliceIterable[rune](_t10).Iterator()
+	n_1 := len(_t10)
 //line string_indices_of_var.kt:34:23
-	if others.HasNext() {
+	if n_1 > 0 {
+//line string_indices_of_var.kt:34:23
+		i_2 := 0
 //line string_indices_of_var.kt:34:15
 		_t11 := len(u)
 //line string_indices_of_var.kt:34:23
 		for a_1 := 0; a_1 < _t11; a_1++ {
 //line string_indices_of_var.kt:34:23
-			result_3 = append(result_3, &rt.Pair[int, rune]{First: a_1, Second: others.Next()})
+			result_3 = append(result_3, &rt.Pair[int, rune]{First: a_1, Second: _t10[i_2]})
 //line string_indices_of_var.kt:34:23
-			if !others.HasNext() {
+			i_2++
+//line string_indices_of_var.kt:34:23
+			if i_2 >= n_1 {
 //line string_indices_of_var.kt:34:23
 				break
 			}

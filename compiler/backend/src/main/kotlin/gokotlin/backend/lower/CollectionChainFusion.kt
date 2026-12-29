@@ -204,11 +204,14 @@ private fun classify(call: IrCall): Op? {
     // P-497: one body for every collection (`Iterable<T>.map`, `C.onEach` of a `C : Iterable<T>`): what the loop walks is decided by the static type of the receiver of this call
     val generic = declared.classOrNull?.owner?.kotlinFqName?.asString().let { it == "kotlin.collections.Iterable" || it == "kotlin.collections.Collection" || it == "kotlin.ArraySource" } ||
         (declared.classifierOrNull as? IrTypeParameterSymbol)?.owner?.superTypes?.any { it.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.collections.Iterable" } == true
-    val recv = when ((if (generic) call.arguments[ext]?.type else declared)?.classOrNull?.owner?.kotlinFqName?.asString()) {
+    val given = call.arguments[ext]
+    val recv = when ((if (generic) given?.type else declared)?.classOrNull?.owner?.kotlinFqName?.asString()) {
         "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.collections.EntrySet", "kotlin.enums.EnumEntries" -> Recv.LIST
         "kotlin.collections.Set", "kotlin.collections.MutableSet" -> Recv.SET
         "kotlin.Array" -> Recv.ARRAY
         "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression" -> Recv.PROGRESSION
+        // P-815: `xs.withIndex()` of a list is a view of it, walked as the list is, and `onEach` of the view gives the view again
+        "kotlin.collections.Iterable" -> (given as? IrCall)?.let(::classify)?.recv?.takeIf { it == Recv.LIST } ?: return null
         else -> return null
     }
     val regular = f.parameters.indices.filter { f.parameters[it].kind == IrParameterKind.Regular }

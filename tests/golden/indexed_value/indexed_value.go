@@ -312,8 +312,49 @@ func Stored() {
 //line indexed_value.kt:55:31
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
+//line indexed_value.kt:55:16
+	_t1 := rt.Equals(first, rt.IndexedValue[string]{Index: 0, Value: "a"})
+//line indexed_value.kt:55:66
+	_t2 := rt.IndexedValue[string]{Index: 1, Value: "b"}
+//line indexed_value.kt:55:66
+	found_1 := false
+//line indexed_value.kt:55:66
+	for index_6, value_1 := range xs {
+//line indexed_value.kt:55:66
+		x := rt.IndexedValue[string]{Index: index_6, Value: value_1}
+//line indexed_value.kt:55:66
+		if rt.Equals(x, _t2) {
+//line indexed_value.kt:55:66
+			found_1 = true
+//line indexed_value.kt:55:66
+			break
+		}
+	}
+//line indexed_value.kt:55:149
+	_t3 := rt.IndexedValue[*Square]{Index: 1, Value: NewSquare(2)}
+//line indexed_value.kt:55:149
+	found_2 := -1
+//line indexed_value.kt:55:149
+	{
+//line indexed_value.kt:55:149
+		index_3 := -1
+//line indexed_value.kt:55:149
+		for index_7, value_2 := range []*Square{NewSquare(1), NewSquare(2)} {
+//line indexed_value.kt:55:149
+			it_1 := rt.IndexedValue[*Square]{Index: index_7, Value: value_2}
+//line indexed_value.kt:55:149
+			index_3++
+//line indexed_value.kt:55:149
+			if rt.Equals(it_1, _t3) {
+//line indexed_value.kt:55:149
+				found_2 = index_3
+//line indexed_value.kt:55:149
+				break
+			}
+		}
+	}
 //line indexed_value.kt:55:5
-	fmt.Println(strconv.FormatBool(rt.Equals(first, rt.IndexedValue[string]{Index: 0, Value: "a"})) + " " + strconv.FormatBool(rt.ListContains(rt.WithIndex(xs), rt.IndexedValue[string]{Index: 1, Value: "b"})) + " " + strconv.Itoa(rt.ListIndexOf(rt.WithIndex([]*Square{NewSquare(1), NewSquare(2)}), rt.IndexedValue[*Square]{Index: 1, Value: NewSquare(2)})))
+	fmt.Println(strconv.FormatBool(_t1) + " " + strconv.FormatBool(found_1) + " " + strconv.Itoa(found_2))
 	list := []rt.IndexedValue[string]{rt.IndexedValue[string]{Index: 2, Value: "x"}}
 	list = append(list, rt.IndexedValue[string]{Index: 1, Value: "y"})
 	result_1 := append([]rt.IndexedValue[string]{}, list...)
@@ -337,7 +378,7 @@ func Stored() {
 		return 0
 	})
 //line indexed_value.kt:58:51
-	var _t1 *rt.IndexedValue[string]
+	var _t4 *rt.IndexedValue[string]
 //line indexed_value.kt:58:51
 	if len(list) != 0 {
 //line indexed_value.kt:58:51
@@ -345,9 +386,9 @@ func Stored() {
 //line indexed_value.kt:58:51
 		bestKey := best_1.Index
 //line indexed_value.kt:58:51
-		_t2 := len(list)
+		_t5 := len(list)
 //line indexed_value.kt:58:51
-		for i := 1; i < _t2; i++ {
+		for i := 1; i < _t5; i++ {
 //line indexed_value.kt:58:51
 			key := list[i].Index
 //line indexed_value.kt:58:51
@@ -359,70 +400,70 @@ func Stored() {
 			}
 		}
 //line indexed_value.kt:58:51
-		_t1 = rt.Ptr(best_1)
+		_t4 = rt.Ptr(best_1)
 	}
 //line indexed_value.kt:58:5
-	fmt.Println(rt.ToString(result_1) + " " + rt.Str(_t1))
+	fmt.Println(rt.ToString(result_1) + " " + rt.Str(_t4))
 	{
 //line indexed_value.kt:59:10
-		index_3 := rt.ListIndexOf(list, rt.IndexedValue[string]{Index: 1, Value: "y"})
+		index_4 := rt.ListIndexOf(list, rt.IndexedValue[string]{Index: 1, Value: "y"})
 //line indexed_value.kt:59:10
-		if index_3 >= 0 {
+		if index_4 >= 0 {
 //line indexed_value.kt:59:10
-			list = slices.Delete(list, index_3, index_3+1)
+			list = slices.Delete(list, index_4, index_4+1)
 		}
 	}
 //line indexed_value.kt:60:5
 	fmt.Println(rt.ToString(list))
 	byName := map[string]rt.IndexedValue[int]{"k": rt.IndexedValue[int]{Index: 1, Value: 1}}
-	_t3 := byName
+	_t6 := byName
 //line indexed_value.kt:62:24
-	_t4 := rt.Equals(rt.Lookup(byName, "k"), rt.IndexedValue[int]{Index: 1, Value: 1})
+	_t7 := rt.Equals(rt.Lookup(byName, "k"), rt.IndexedValue[int]{Index: 1, Value: 1})
 //line indexed_value.kt:62:61
-	_t5, ok := byName["q"]
+	_t8, ok := byName["q"]
 //line indexed_value.kt:62:74
-	var _t6 *int
+	var _t9 *int
 //line indexed_value.kt:62:74
 	if ok {
 //line indexed_value.kt:62:74
-		_t6 = rt.Ptr(_t5.Value)
+		_t9 = rt.Ptr(_t8.Value)
 	}
 //line indexed_value.kt:62:5
-	fmt.Println(rt.ToString(_t3) + " " + strconv.FormatBool(_t4) + " " + rt.StrInt(_t6))
+	fmt.Println(rt.ToString(_t6) + " " + strconv.FormatBool(_t7) + " " + rt.StrInt(_t9))
 	best := NewBest(rt.IndexedValue[string]{Index: 3, Value: "a"}, rt.Ptr(rt.IndexedValue[*Square]{Index: 1, Value: NewSquare(1)}))
 	fmt.Println(best.String() + " " + strconv.FormatBool(rt.EqualsRef(best, NewBest(rt.IndexedValue[string]{Index: 3, Value: "a"}, rt.Ptr(rt.IndexedValue[*Square]{Index: 1, Value: NewSquare(1)})))) + " " + strconv.FormatBool(rt.EqualsRef(best, best.Copy(best.At, nil))) + " " + strconv.Itoa(best.HashCode()) + " " + strconv.Itoa(best.Copy(best.At, nil).HashCode()))
 	cell := NewCell(rt.IndexedValue[string]{Index: 1, Value: "c"})
 	cell.Held = cell.Next("d")
-	_t7 := cell.Held
+	_t10 := cell.Held
 //line indexed_value.kt:67:5
-	fmt.Println(rt.ToString(_t7) + " " + rt.ToString(cell.Next("e")))
+	fmt.Println(rt.ToString(_t10) + " " + rt.ToString(cell.Next("e")))
 	var any_ any = rt.IndexedValue[string]{Index: 3, Value: "a"}
 	fmt.Println(rt.ToString(any_) + " " + strconv.FormatBool(rt.Equals(any_, rt.IndexedValue[string]{Index: 3, Value: "a"})) + " " + strconv.Itoa(rt.HashCode(any_)))
-	_t8 := EvenOrNull(2)
+	_t11 := EvenOrNull(2)
 //line indexed_value.kt:70:33
-	_t9 := EvenOrNull(3)
+	_t12 := EvenOrNull(3)
 //line indexed_value.kt:70:50
-	_t10 := EvenOrNull(3)
+	_t13 := EvenOrNull(3)
 //line indexed_value.kt:70:65
-	var _t11 *int
+	var _t14 *int
 //line indexed_value.kt:70:65
-	if _t10 != nil {
+	if _t13 != nil {
 //line indexed_value.kt:70:65
-		_t11 = rt.Ptr((*_t10).Value)
+		_t14 = rt.Ptr((*_t13).Value)
 	}
 //line indexed_value.kt:70:74
-	_t12 := rt.Equals(EvenOrNull(2), rt.IndexedValue[int]{Index: 2, Value: 4})
+	_t15 := rt.Equals(EvenOrNull(2), rt.IndexedValue[int]{Index: 2, Value: 4})
 //line indexed_value.kt:70:113
-	_t13 := rt.Equals(EvenOrNull(3), rt.IndexedValue[int]{Index: 2, Value: 4})
+	_t16 := rt.Equals(EvenOrNull(3), rt.IndexedValue[int]{Index: 2, Value: 4})
 //line indexed_value.kt:70:168
-	index_4 := rt.Deref(EvenOrNull(4)).Index
+	index_5 := rt.Deref(EvenOrNull(4)).Index
 //line indexed_value.kt:70:5
-	fmt.Println(rt.Str(_t8) + " " + rt.Str(_t9) + " " + rt.StrInt(_t11) + " " + strconv.FormatBool(_t12) + " " + strconv.FormatBool(_t13) + " " + rt.ToString(rt.IndexedValue[int]{Index: index_4, Value: 0}))
+	fmt.Println(rt.Str(_t11) + " " + rt.Str(_t12) + " " + rt.StrInt(_t14) + " " + strconv.FormatBool(_t15) + " " + strconv.FormatBool(_t16) + " " + rt.ToString(rt.IndexedValue[int]{Index: index_5, Value: 0}))
 	result_2 := make([]rt.IndexedValue[string], 0, len(xs))
 //line indexed_value.kt:71:16
-	_t14 := len(xs)
+	_t17 := len(xs)
 //line indexed_value.kt:71:16
-	for p0 := 0; p0 < _t14; p0++ {
+	for p0 := 0; p0 < _t17; p0++ {
 //line indexed_value.kt:71:16
 		result_2 = append(result_2, rt.IndexedValue[string]{Index: p0, Value: xs[p0]})
 	}
@@ -473,7 +514,7 @@ func Widened() {
 	fmt.Println(rt.StrInt(_t1) + " " + rt.StrInt(_t2) + " " + rt.StrInt(_t3) + " " + rt.StrInt(SideOrNull(rt.Widen[*rt.IndexedValue[Shape]](first))))
 	shape := rt.Widen[rt.IndexedValue[Shape]](square)
 	fmt.Println(rt.ToString(shape) + " " + strconv.FormatBool(rt.Equals(shape, square)) + " " + strconv.Itoa(Side(shape)))
-	fmt.Println(strconv.Itoa(Sides(rt.SliceIterable[rt.IndexedValue[Shape]](rt.WidenList[rt.IndexedValue[Shape]](rt.WithIndex([]*Square{NewSquare(1), NewSquare(2)}))))) + " " + strconv.Itoa(Sides(rt.WidenIterable[rt.IndexedValue[Shape], rt.IndexedValue[*Square]](rt.IndexedIterable(rt.SliceIterable[*Square]([]*Square{NewSquare(1), NewSquare(2)}))))) + " " + strconv.Itoa(Sides(rt.WidenIterable[rt.IndexedValue[Shape], rt.IndexedValue[*Square]](rt.IndexedIterable(rt.SetIterableBy(map[SquareKey]struct{}{NewSquare(3).AsKey(): {}}, SquareKey.AsValue))))) + " " + strconv.Itoa(Sides(rt.SliceIterable[rt.IndexedValue[Shape]](rt.WidenList[rt.IndexedValue[Shape]]([]rt.IndexedValue[*Square]{square})))))
+	fmt.Println(strconv.Itoa(Sides(rt.WidenIterable[rt.IndexedValue[Shape], rt.IndexedValue[*Square]](rt.IndexedIterable(rt.SliceIterable[*Square]([]*Square{NewSquare(1), NewSquare(2)}))))) + " " + strconv.Itoa(Sides(rt.WidenIterable[rt.IndexedValue[Shape], rt.IndexedValue[*Square]](rt.IndexedIterable(rt.SliceIterable[*Square]([]*Square{NewSquare(1), NewSquare(2)}))))) + " " + strconv.Itoa(Sides(rt.WidenIterable[rt.IndexedValue[Shape], rt.IndexedValue[*Square]](rt.IndexedIterable(rt.SetIterableBy(map[SquareKey]struct{}{NewSquare(3).AsKey(): {}}, SquareKey.AsValue))))) + " " + strconv.Itoa(Sides(rt.SliceIterable[rt.IndexedValue[Shape]](rt.WidenList[rt.IndexedValue[Shape]]([]rt.IndexedValue[*Square]{square})))))
 	mixed := []rt.IndexedValue[any]{rt.IndexedValue[any]{Index: 1, Value: "s"}, rt.IndexedValue[any]{Index: 2, Value: int64(3)}}
 	_t4 := mixed
 //line indexed_value.kt:84:23

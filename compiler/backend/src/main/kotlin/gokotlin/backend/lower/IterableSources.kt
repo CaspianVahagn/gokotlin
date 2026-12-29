@@ -55,6 +55,8 @@ internal object IterableSources {
 
     fun isRange(t: IrType): Boolean = t.fq() in RANGES
 
+    fun isList(t: IrType): Boolean = t.fq() in LISTS
+
     fun isSetType(t: IrType): Boolean = t.fq() in SETS
 
     /**
@@ -105,7 +107,7 @@ internal object IterableSources {
         return c.arguments[0]?.takeIf { it.type.fq() in MAPS }
     }
 
-    /** The receiver of [e] when it is the call `x.withIndex()` of an `Iterable` (the one of a list makes a list, the one of an array is only a `for` source); null otherwise. */
+    /** The receiver of [e] when it is the call `x.withIndex()` of an `Iterable` (the one of an array is only a `for` source); null otherwise. */
     fun indexed(e: IrExpression): IrExpression? {
         val c = e as? IrCall ?: return null
         val f = c.symbol.owner
@@ -168,20 +170,6 @@ internal object IterableSources {
             }
         }, null)
         return ok
-    }
-
-    /**
-     * P-808: true when [e] is `xs.withIndex()` of a list and [stmts] begin with the loop over [s], its only use (`xs.map { }.withIndex().forEach { }`): the loop counts, no list of the pairs is
-     * made. Where something runs before the loop (`fold(initial())`, the room of `map`), the list is made when Kotlin evaluates the receiver.
-     */
-    fun walkedAtOnce(stmts: List<IrStatement>, s: IrValueSymbol, e: IrExpression): Boolean {
-        val f = (e as? IrCall)?.symbol?.owner ?: return false
-        if (f.name.asString() != "withIndex" || e.arguments.size != 1 || (f.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.collections" || f.parameters[0].type.fq() !in LISTS) return false
-        // the lambda of the call is bound before the loop, which runs nothing
-        var first = stmts.firstOrNull { !(it is IrVariable && it.initializer is IrFunctionExpression) }
-        while (first is IrBlock && first.origin != IrStatementOrigin.FOR_LOOP) first = first.statements.firstOrNull()
-        val iterator = ((first as? IrBlock)?.statements?.firstOrNull() as? IrVariable)?.initializer as? IrCall ?: return false
-        return iterator.origin == IrStatementOrigin.FOR_LOOP_ITERATOR && (iterator.arguments[0] as? IrGetValue)?.symbol == s && uses(stmts, s) == 1
     }
 
     /** How many times [stmts] use [s], but for its size hint (made before the first walk); a use inside a function or a loop counts twice, as it may run again. */

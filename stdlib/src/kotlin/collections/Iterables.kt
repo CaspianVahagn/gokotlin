@@ -1098,6 +1098,25 @@ public inline fun <T, R, V> Iterable<T>.zip(other: Iterable<R>, transform: (T, R
     return result
 }
 
+/** P-815: beside a list, which is read by index: `xs.withIndex().zip(ys)` needs no iterator. */
+public inline infix fun <T, R> Iterable<T>.zip(other: List<R>): List<Pair<T, R>> = zip(other) { a, b -> Pair(a, b) }
+
+public inline fun <T, R, V> Iterable<T>.zip(other: List<R>, transform: (T, R) -> V): List<V> {
+    val result = mutableListOf<V>()
+    val n = other.size
+    if (n > 0) {
+        var i = 0
+        for (element in this) {
+            result.add(transform(element, other[i]))
+            i++
+            if (i >= n) {
+                break
+            }
+        }
+    }
+    return result
+}
+
 // ------------------------------------------------------------ parts
 
 /** The first [n] elements; the walk stops after them. A negative [n] throws `IllegalArgumentException` (P-484). */

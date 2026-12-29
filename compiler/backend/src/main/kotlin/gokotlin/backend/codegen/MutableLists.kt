@@ -3,6 +3,7 @@ package gokotlin.backend.codegen
 import gokotlin.backend.Builtins
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.lower.IterableSources
 import gokotlin.backend.lower.capturedByObject
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -44,6 +45,8 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
  * - every value stored into it is a fresh list (a call of a `@GoIntrinsic` factory such as `mutableListOf`), and
  * - every read of it is a *borrow*: the receiver or an argument of an intrinsic (`xs.add(1)`, `xs.size`, `xs[i]`, `for (x in xs)`),
  *   an argument for a read-only `List` / `Collection` / `Iterable` parameter, or the value of a `List`-typed variable or `return`.
+ *
+ * `val w = xs.withIndex()` is no borrow (P-815): the view reads the list when it is walked. A loop over `xs.withIndex()` has no such call any more here.
  *
  * Everything else (`val ys = xs`, `f(xs)` with `f(l: MutableList<Int>)`, a captured-by-value use, a branch value ...) makes the
  * variable shared, hence boxed. Closures capture Go variables by reference, so a private list used inside a lambda needs no box.
@@ -130,6 +133,8 @@ class MutableLists(files: List<IrFile>) {
 
         private fun borrowArguments(expression: IrFunctionAccessExpression, callee: IrFunction) {
             val intrinsic = Builtins.intrinsic(callee) != null
+            // P-815: a `withIndex()` that is a value is a view of the list, which has to see what is added to it later
+            if (IterableSources.indexed(expression) != null) return
             for ((i, arg) in expression.arguments.withIndex()) {
                 // `xs.toString()` receives the list as `Any` through an implicit cast
                 val a = (if (arg is IrTypeOperatorCall && arg.operator == IrTypeOperator.IMPLICIT_CAST && readsWhole(callee, i)) arg.argument else arg) as? IrGetValue ?: continue
