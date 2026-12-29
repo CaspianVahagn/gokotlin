@@ -66,8 +66,7 @@ import java.nio.file.Path
 private object NoDescriptorBuiltIns : KotlinBuiltIns(LockBasedStorageManager("gokotlin-no-descriptor-builtins"))
 
 /**
- * The ADR-0001 pipeline: Wasm-style FIR session without libraries, LightTree, common checkers only
- * (`runPlatformCheckers` is deliberately not called), FIR to IR via `convertToIrAndActualize`.
+ * The ADR-0001 pipeline: Wasm-style FIR session without libraries, LightTree, the common checkers, the platform checkers on the user's files (P-155, P-819), FIR to IR via `convertToIrAndActualize`.
  * The session setup, the environment and the pipeline calls are here; the other files of `frontend-bridge` read the FIR tree (`ImportDiagnostics`,
  * `DestructuringCascade`, `IntConstEvaluator`, ...) or the light tree (`SourceNames`) for one rule each. Every compiler-internal API
  * they use stays in this module and is listed in ADR-0001.
@@ -110,7 +109,7 @@ internal object Pipeline {
     @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class, org.jetbrains.kotlin.fir.SessionConfiguration::class)
     private fun analyse(sources: List<Path>, options: FrontendOptions, repair: StubRepair): FrontendResult {
         val diagnostics = DiagnosticsCollectorImpl()
-        val reporter = ExternalInterfaceChecks(diagnostics) // P-322: what the frontend and fir2ir report into
+        val reporter = DialectCollector(diagnostics) // P-322, P-819: what the frontend and fir2ir report into
         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
         val stubFiles: List<KtSourceFile> = options.stubSources.map { p -> repair.source(p) { KtIoFileSourceFile(it.toFile()) } }
         // P-198c: library headers are analysed like the stubs (no platform checkers), the backend reaches their declarations but generates no Go for them
@@ -164,21 +163,22 @@ internal object Pipeline {
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
             if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))
-            // P-155: `FirOverrideChecker.Regular` & co. are `MppCheckerKind.Platform` (the common pass skips them: no override type,
-            // visibility, `final` or not-implemented checks), so they run on the user's files after fir2ir. Before it they change how
-            // fir2ir links calls to inherited members of a Go stub type (the call keeps an unbound fake-override symbol). The Wasm-only
-            // diagnostics of that set and the enum entry check (after fir2ir it reports entries that do implement the member) are dropped.
-            // P-507: they also run when the resolution failed with an ambiguity, which an `override` that overrides nothing causes: `put(vararg xs: Int)` (an `IntArray`) next to
-            // the inherited `put(vararg xs: T)` of a `Sink<Int>` (an `Array<out Int>`) is two members of one shape, and the error is at the `override`, not at the call.
-            fun platformCheckers() {
+            // P-155, P-819: the checks of overrides, missing members, value classes and so on are `MppCheckerKind.Platform`, which the common pass skips. They run here, on the
+            // user's files, because fir2ir drops the bodies: after it a class inside a function, a lambda or an initializer is not there any more. P-507: also when the
+            // resolution failed with an ambiguity, which an `override` that overrides nothing causes: `put(vararg xs: Int)` (an `IntArray`) next to the inherited
+            // `put(vararg xs: T)` of a `Sink<Int>` (an `Array<out Int>`) is two members of one shape, and the error is at the `override`, not at the call.
+            // What these checkers report about JavaScript never reaches [reporter] ([DialectCollector]): one error in it, and fir2ir leaves the calls of inherited members
+            // unlinked (`Fir2IrPipeline.runActualizationPipeline` returns before `resolveFakeOverrideSymbols`).
+            val commonErrors = hasErrors(diagnostics)
+            if (!commonErrors || diagnostics.diagnostics.any { it.factory == FirErrors.OVERLOAD_RESOLUTION_AMBIGUITY }) {
                 for (o in outputs) o.session.runCheckers(o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, reporter, MppCheckerKind.Platform)
             }
-            if (hasErrors(diagnostics)) {
-                if (diagnostics.diagnostics.any { it.factory == FirErrors.OVERLOAD_RESOLUTION_AMBIGUITY }) platformCheckers()
+            if (commonErrors) {
                 val stubPaths = stubFiles.mapTo(HashSet()) { it.path }
-                repair.collect(outputs.flatMap { it.fir }.filter { it.sourceFile?.path in stubPaths }, diagnostics.diagnosticsByFile.filterKeys { it?.path in stubPaths }.mapValues { (_, all) -> all.filter { it.severity == KSeverity.ERROR && !isDropped(it) } })
+                repair.collect(outputs.flatMap { it.fir }.filter { it.sourceFile?.path in stubPaths }, diagnostics.diagnosticsByFile.filterKeys { it?.path in stubPaths }.mapValues { (_, all) -> all.filter { it.severity == KSeverity.ERROR } })
                 return fail()
             }
+            if (hasErrors(diagnostics)) return fail()
             // P-198b: the header of the library's files is cut from the resolved FIR before fir2ir, which drops the FIR bodies
             val headerDraft = if (options.headerSources.isEmpty()) null else {
                 val wanted = options.headerSources.mapTo(HashSet()) { it.toFile().path }
@@ -196,7 +196,7 @@ internal object Pipeline {
             val headerPaths = headerFiles.mapTo(HashSet()) { it.path }
             val narrowed = SmartCastReceivers.read(firFiles + outputs.flatMap { it.fir }.filter { it.sourceFile?.path in headerPaths }) // P-514
 
-            val ir = try { AllModulesFrontendOutput(outputs).convertToIrAndActualize(
+            val ir = AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
                 Fir2IrConfiguration.forKlibCompilation(configuration, reporter),
                 emptyList<IrGenerationExtension>(),
@@ -206,12 +206,7 @@ internal object Pipeline {
                 ::IrTypeSystemContextImpl,
                 null,
                 { emptyList() },
-            ) } catch (e: Exception) {
-                platformCheckers() // an override error in the source may be what fir2ir stumbled over
-                if (hasErrors(diagnostics)) return fail()
-                throw e
-            }
-            platformCheckers()
+            )
             if (hasErrors(diagnostics)) return fail()
 
             val userPaths = userSources.map { it.path }
@@ -231,17 +226,10 @@ internal object Pipeline {
         }
     }
 
-    /** Wasm interop rules (`WRONG_JS_INTEROP_TYPE`, ...) come with the platform checker set; the dialect needs `external fun` (ADR-0001). */
-    private fun isPlatformNoise(d: KtDiagnostic) = FirWasmErrorsDefaultMessages.MAP.containsKey(d.factory) || d.factory == FirErrors.ABSTRACT_MEMBER_NOT_IMPLEMENTED_BY_ENUM_ENTRY
-
-    /** [isPlatformNoise], and the nullable result of a Kotlin member that implements a checked result of a Go interface method (P-315, [NilableResultOverride]). */
-    private fun isDropped(d: KtDiagnostic) = isPlatformNoise(d) || NilableResultOverride.allows(d)
-
-    private fun hasErrors(diagnostics: DiagnosticsCollectorImpl) =
-        diagnostics.diagnostics.any { it.severity == KSeverity.ERROR && !isDropped(it) }
+    private fun hasErrors(diagnostics: DiagnosticsCollectorImpl) = diagnostics.diagnostics.any { it.severity == KSeverity.ERROR }
 
     /**
-     * The diagnostics without the Wasm noise and without the consequences of a failed destructuring in one of the user's [firFiles] ([DestructuringCascade]), with the
+     * The diagnostics without the consequences of a failed destructuring in one of the user's [firFiles] ([DestructuringCascade]), with the
      * import messages and hints of [ImportDiagnostics] (P-199). Without the warnings [goCasts] either ([GoInterfaceCasts]).
      */
     internal fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>, clashIds: Set<ClassId> = emptySet(), goCasts: Set<KtDiagnostic> = emptySet()): List<Diagnostic> {
@@ -257,7 +245,7 @@ internal object Pipeline {
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
             val header = file?.path in headerPaths
             // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
-            val kept = all.filterNot { isDropped(it) || it in goCasts || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
+            val kept = all.filterNot { it in goCasts || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
             val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
             // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
             val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list) { goModules }
@@ -268,7 +256,7 @@ internal object Pipeline {
                 result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: ContextualReferences.render(d) ?: VarargOverride.render(d) ?: ArrayDequeMismatch.render(d) ?: LinkedMismatch.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
-        // P-810: after an ambiguity the platform checkers run on the bodies too, and two of them are also [UserCheckers]
+        // like kotlinc, which prints equal messages once: a `var` with weaker access than the overridden one is reported for its getter and its setter
         return result.distinct().sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))
     }
 
@@ -321,20 +309,25 @@ internal object Pipeline {
 }
 
 /**
- * P-322 (ADR-0001 amendment): the collector that the frontend and fir2ir report into, [inner] without the web rules that an external interface has no run-time type
- * (`CANNOT_CHECK_FOR_EXTERNAL_INTERFACE` for `x is Reader`, `UNCHECKED_CAST_TO_EXTERNAL_INTERFACE` for `x as Reader`): they are JS's, and an `external interface`
- * of the dialect is a Go interface (a binding stub), which Go's type assertion tests (S3-08). They are dropped when reported, not afterwards: an error in the
- * collector makes fir2ir leave the calls of inherited members with unbound fake-override symbols (it skips their resolution), so a later drop would not do.
+ * The collector that the frontend and fir2ir report into (P-322, P-819, ADR-0001): [inner] without what is no rule of the dialect. It is dropped when reported, not
+ * afterwards: an error in the collector makes fir2ir leave the calls of inherited members with unbound fake-override symbols (it skips their resolution).
+ * - The web rules that an external interface has no run-time type (`CANNOT_CHECK_FOR_EXTERNAL_INTERFACE` for `x is Reader`, `UNCHECKED_CAST_TO_EXTERNAL_INTERFACE` for
+ *   `x as Reader`): an `external interface` of the dialect is a Go interface (a binding stub), which Go's type assertion tests (S3-08).
+ * - The Wasm rules for `external` declarations (`WRONG_JS_INTEROP_TYPE`, `NON_EXTERNAL_TYPE_EXTENDS_EXTERNAL_TYPE`, ...): the dialect needs `external fun`.
+ * - The nullable result of a Kotlin member that implements a checked result of a Go interface method (P-315, [NilableResultOverride]).
  */
-private class ExternalInterfaceChecks(private val inner: DiagnosticsCollectorImpl) : BaseDiagnosticsCollector() {
+private class DialectCollector(private val inner: DiagnosticsCollectorImpl) : BaseDiagnosticsCollector() {
     override val diagnostics: List<KtDiagnostic> get() = inner.diagnostics
     override val diagnosticsByFile: Map<KtSourceFile?, List<KtDiagnostic>> get() = inner.diagnosticsByFile
     override val hasErrors: Boolean get() = inner.hasErrors
     override val hasWarningsForWError: Boolean get() = inner.hasWarningsForWError
     override fun report(diagnostic: KtDiagnostic?, context: DiagnosticContext) {
-        if (diagnostic != null && (diagnostic.factory == FirWebCommonErrors.CANNOT_CHECK_FOR_EXTERNAL_INTERFACE || diagnostic.factory == FirWebCommonErrors.UNCHECKED_CAST_TO_EXTERNAL_INTERFACE)) return
-        inner.report(diagnostic, context)
+        if (diagnostic == null || !isForeign(diagnostic)) inner.report(diagnostic, context)
     }
+
+    private fun isForeign(d: KtDiagnostic) =
+        d.factory == FirWebCommonErrors.CANNOT_CHECK_FOR_EXTERNAL_INTERFACE || d.factory == FirWebCommonErrors.UNCHECKED_CAST_TO_EXTERNAL_INTERFACE ||
+            FirWasmErrorsDefaultMessages.MAP.containsKey(d.factory) || NilableResultOverride.allows(d)
 }
 
 /** The default imports of the Wasm JS platform plus `kotlin.jvm.*` (Q1048): `@JvmInline`, `@JvmStatic`, ... resolve without an import, as in Kotlin/JVM. */

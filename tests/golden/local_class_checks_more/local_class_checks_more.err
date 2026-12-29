@@ -1,0 +1,27 @@
+local_class_checks_more.kt:19:9: error: Conflicting overloads:
+fun a(): Int
+local_class_checks_more.kt:20:9: error: Conflicting overloads:
+fun a(): Int
+local_class_checks_more.kt:21:13: error: Conflicting declarations:
+val p: Int
+local_class_checks_more.kt:22:13: error: Conflicting declarations:
+val p: Int
+local_class_checks_more.kt:27:76: error: More than one function overridden by 'f' declares a default value for 'x: Int': 
+    fun f(x: Int = ...): Int, defined in Defaults1
+    fun f(x: Int = ...): Int, defined in Defaults2
+As the compiler can not make sure these values agree, this is not allowed.
+local_class_checks_more.kt:29:36: error: Class '<anonymous>' must override 'g' because it inherits multiple interface methods for it.
+local_class_checks_more.kt:31:32: error: Class '<anonymous>' is not abstract and does not implement abstract member:
+fun r(): Int
+local_class_checks_more.kt:31:32: error: 'fun r(): Int' defined in 'Ints' clashes with 'fun r(): String' defined in 'Strings': return types are incompatible.
+local_class_checks_more.kt:33:27: error: Class '<anonymous>' overrides 'var' property 'var q: Int' defined in 'Changing' with inherited 'val' property 'val q: Int' defined in 'Fixed'.
+local_class_checks_more.kt:36:15: error: This type is final, so it cannot be extended.
+local_class_checks_more.kt:41:23: error: Only one class can appear in a supertype list.
+local_class_checks_more.kt:46:5: error: Class 'L' must override 'g' because it inherits multiple implementations for it.
+local_class_checks_more.kt:46:5: warning: Delegated member 'fun g(): Int' hides supertype override 'fun g(): Int'. Specify proper override explicitly.
+local_class_checks_more.kt:51:15: error: Mixing suspend and non-suspend supertypes is not allowed.
+local_class_checks_more.kt:52:22: error: 'L' inherits conflicting members: 'fun invoke(): Int' defined in '<local>.L', 'suspend fun invoke(): Int' defined in '<local>.L'.
+local_class_checks_more.kt:59:34: error: Return type of 'fun toString(): Any' is not a subtype of the return type of the overridden member 'fun toString(): String' defined in 'kotlin.Any'.
+local_class_checks_more.kt:66:5: warning: Wrapping the left-hand side of assignments in parentheses, labels or annotations is not allowed. This will become an error in a future release. See: https://youtrack.jetbrains.com/issue/KT-70507
+local_class_checks_more.kt:67:5: warning: Wrapping the left-hand side of assignments in parentheses, labels or annotations is not allowed. This will become an error in a future release. See: https://youtrack.jetbrains.com/issue/KT-70507
+local_class_checks_more.kt:70:37: error: This annotation is not applicable to target 'expression'. Applicable targets: class

@@ -2,6 +2,25 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+For 0.22.1-alpha.
+
+### Changed (breaking first)
+
+- **Breaking** (P-819): Kotlin's checks of classes, overrides and annotations now cover the code inside functions, lambdas and initializers, as they always did at the top level. Refused now, with the message and the place of kotlinc:
+  - an anonymous object or a class in a function that misses an abstract member. It compiled when nothing called the member, else it was an internal error.
+  - one that overrides a `final` member, or that hides a member of its supertype without `override`. **Silently wrong before:** a call through the supertype ran the new member.
+  - one that inherits two different default values, two implementations of one member, a `val` for a `var`, or that has two members of one signature.
+  - an enum entry that does not implement an abstract member, with a body or without one. **Silently wrong before:** the call could run the member of another entry.
+  - an `internal inline` function that uses a `private` type of its file or class (Kotlin 2.5). It worked inside one package and was an internal error when another package called it. Make the type `internal`, or the function `private` or not `inline`.
+  - an annotation on an expression that does not have the target `EXPRESSION`, for example `println(@OnClass 5)`.
+- P-819: the warnings of kotlinc for such code appear too: an extension that a member shadows, a type parameter with a final bound, a member that `by` hides, `(x) = 1`, a DSL marker on a function.
+
+### New
+
+- P-819: `@Suppress` and `@OptIn` have the target `EXPRESSION`, as in Kotlin, and `@Retention` and `AnnotationRetention` exist, so a program can declare an annotation for expressions.
+
 ## v0.22.0-alpha (2026-12-29)
 
 The compiler is Kotlin 2.5.0 now (was 2.4.21). New are context parameters, `tailrec` functions as real loops, and warnings for code that needs a 32-bit `Int` and for `tailrec` calls that allocate in each round. The next releases, 0.22.x-alpha, are for corrections.
