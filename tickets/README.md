@@ -13,7 +13,8 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 |---|---|
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
-| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-829, P-832, P-830, P-831, P-833 (first: from the comparison with the JVM), P-834, P-826, P-827, P-820, P-828, P-805, P-811, P-815, P-818, P-825, P-798, P-800, P-792, P-791 |
+| **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792; also P-826, P-827, P-820 when they are ready |
+| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-825, P-811, P-828, P-818, P-800, P-805, P-798, P-791 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
 | before a beta (breaking) | P-796 |
 
