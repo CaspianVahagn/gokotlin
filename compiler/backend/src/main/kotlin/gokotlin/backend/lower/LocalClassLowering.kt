@@ -2,6 +2,7 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
@@ -174,7 +175,8 @@ object LocalClasses {
             val cls = (d.parent as? IrClass) ?: ((d.parent as? IrFunction)?.parent as? IrClass)
             return "reads `this` of the enclosing class${cls?.let { " " + it.name.asString() } ?: ""}"
         }
-        if (d is IrValueParameter && (d.kind == IrParameterKind.ExtensionReceiver || d.kind == IrParameterKind.Context)) return "reads the receiver of the enclosing function"
+        if (d is IrValueParameter && d.kind == IrParameterKind.ExtensionReceiver) return "reads the receiver of the enclosing function"
+        if (d.origin == GoktOrigins.CONTEXT_PARAMETER) return "reads a context parameter of the enclosing function"
         return "reads `${d.name.asString()}` of the enclosing function"
     }
 

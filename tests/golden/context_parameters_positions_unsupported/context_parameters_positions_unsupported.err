@@ -1,0 +1,10 @@
+context_parameters_positions_unsupported.kt:3:1: error: Context parameters on classes are unsupported.
+context_parameters_positions_unsupported.kt:4:1: error: Context parameters on classes are unsupported.
+context_parameters_positions_unsupported.kt:5:1: error: Context parameters on classes are unsupported.
+context_parameters_positions_unsupported.kt:6:11: error: Context parameters on constructors are unsupported.
+context_parameters_positions_unsupported.kt:7:1: error: Context parameters on type aliases are unsupported.
+context_parameters_positions_unsupported.kt:8:1: error: Context parameters on delegated properties are unsupported.
+context_parameters_positions_unsupported.kt:9:16: error: Context parameters on enum entries are unsupported.
+context_parameters_positions_unsupported.kt:10:22: error: Context parameters on property accessors are unsupported.
+context_parameters_positions_unsupported.kt:11:11: error: Context parameters on initializers are unsupported.
+context_parameters_positions_unsupported.kt:12:14: error: Context parameters on local properties are unsupported.

@@ -1908,19 +1908,29 @@ page := Html_2(func(this *Html) {
 - `apply`, `with` and `run` are inline (S2-02) and need no closure. `@DslMarker` is declared (`annotation class` declarations of the user have no Go
   form) and is checked by the frontend.
 - A captured `var` is captured by reference (a Go closure); the builder's state is what the lambdas change.
-- **Context parameters are not supported (P-801).** Each `context(...)` is one error at the word `context`, on a function, member, override, local or anonymous function, a property with a getter,
-  a class, or in a function type; it names the declaration to write instead. The way out is an ordinary first parameter:
+- **Context parameters (P-810, [ADR-0070](adr/0070-context-parameters-are-leading-go-parameters.md)) are ordinary Go parameters, in front of the others.** The compiler passes the value that is in scope at the call:
+  the receiver of `with(log) { }`, a context parameter of the function around it, or the value of `context(log) { }`.
 
-  | Kotlin | Write | The message |
-  |---|---|---|
-  | `context(l: Log) fun work(n: Int)` | `fun work(l: Log, n: Int)`, called `work(log, 1)` | *context parameters are not supported; make 'l' an ordinary parameter and pass it at each call: fun work(l: Log, ...)* |
-  | `context(l: Log) val size: Int get() = ..` | `fun size(l: Log): Int` | *...; make 'size' a function that takes 'l': fun size(l: Log)* |
-  | `context(l: Log) operator fun V.plus(o: V)` | `fun V.plus(l: Log, o: V)`, called `a.plus(log, b)` | *...; remove 'operator', make 'l' an ordinary parameter and call 'plus' by its name: fun V.plus(l: Log, ...)* |
-  | `f: context(Log) (Int) -> Int` | `f: (Log, Int) -> Int` with `{ l, n -> .. }` | *function types with context parameters are not supported; write the context as the first parameter, which a lambda names and a call passes: (Log, Int) -> Int* |
+  | Kotlin | Go |
+  |---|---|
+  | `context(l: Log) fun work(n: Int)`, called `work(1)` | `func Work(l *Log, n int)`, called `Work(log, 1)` |
+  | `context(l: Log) fun String.send(n: Int)` | `func String_send(l *Log, s string, n int)` |
+  | `context(l: Log) suspend fun load(n: Int)` | `func Load(ctx context.Context, l *Log, n int)` |
+  | `context(l: Log) val size: Int get() = ..` | `func GetSize(l *Log) int` |
+  | `context(l: Log) operator fun V.plus(o: V)`, called `a + b` | `V_plus(log, a, b)` |
+  | `f: context(Log) (Int) -> Int` | `f func(*Log, int) int` |
 
-  Calls, lambdas and references of such a function or type give no errors of their own. `@Suppress` does not turn the error off. `context(value) { }` and `contextOf<T>()` of Kotlin's stdlib do not
-  exist; their "Unresolved reference" says so. A library with a context parameter does not compile, so a program never meets one in a library. Until 0.21.0-alpha a few forms compiled by accident (an
-  `inline` function, a parameter that is never read), and the others were an internal error. Goldens `context_parameters_unsupported`, `context_parameter_types_unsupported`, `context_parameters_way_out`.
+  They work on top-level, member, local, extension, `inline`, `suspend`, `tailrec` and anonymous functions, on overrides and interface members, on properties without a stored value, and in function types.
+  `context(a, b) { }` puts up to six values in scope, `contextOf<Log>()` is the value itself. An unnamed context (`context(_: Log)`, every context of a lambda) is `_` in Go, or named after its type (`log`) where
+  the body hands it on. `context(l: Log) fun work()` beside `fun work(l: Log)` is allowed, unlike on the JVM; the later one is `Work_Log_2`, with a warning that recommends `@GoName`.
+
+  Not supported:
+  - A callable reference (`::work`), which Kotlin 2.5 has only behind an experimental flag. The error names the lambda to write: *a reference to 'work' is not supported, because it has context parameters; write a lambda that calls it: { work() }*.
+  - `x[i] += v` where `get` or `set` has a context: Kotlin 2.5 passes none (kotlinc fails as well). Write `x[i] = x[i] + v`; `x[i]++` works.
+  - A context on a `@Test` function or a test hook, and on `main`.
+  - As in Kotlin: a context on a class, a constructor, an accessor, a type alias, a local or delegated property or an enum entry, and a context without a name in a declaration (`context(Log) fun ..`; write `context(_: Log)`).
+
+  Goldens `context_parameters`, `context_parameter_types`, `context_parameter_operators`, `context_parameter_names`, `context_parameters_suspend`, `context_parameters_library` and the five `context_parameters_*unsupported`.
 - The Go name of the function type is `func(*Html)`: Go function types have no parameter names, so the `this` of the lambda appears in its literal
   only (Q120).
 
@@ -3918,7 +3928,7 @@ Each item is outside the current release, with its reason or the decision that k
 - A type parameter as the key of a `Set` or `Map` (P-18, [ADR-0024](adr/0024-map-keys-data-classes.md), `tests/golden/generic_keyed_unsupported`): the key struct of a data class needs the concrete type.
 - `@Throws` on a member of an interface, of an open class or of an abstract class (P-39, [ADR-0030](adr/0030-export-to-go.md) #5, `tests/golden/export_throws_unsupported`): the implementers could not follow the extra result.
 - A class that gets a Go method of a supertype member with another Go signature, or two Go interfaces whose method of the same name differ (P-46, `tests/golden/go_iface_open_unsupported`).
-- Context parameters (`context(l: Log) fun ..`, `context(Log) () -> Unit`): write an ordinary first parameter (P-801, `tests/golden/context_parameters_unsupported`; see "Lambdas with receiver").
+- Callable references to declarations with context parameters (`::work` of a `context(l: Log) fun work()`): write a lambda, `{ work() }` (P-810; see "Lambdas with receiver").
 - `select` clauses other than `onReceive`, `onReceiveOk`, `onSend` and `default` (S5-06), and a `select` with more than one `default` (`tests/golden/chan_unsupported`).
 - `defer` with something other than a lambda literal, `defer` used as a value, and `ptr` of an expression that is not addressable (S5-05, `tests/golden/interop_unsupported`).
 - Calls on a function reference that need the reflection of the function (`::f.name`), see D19 (`tests/golden/function_type_unsupported`).

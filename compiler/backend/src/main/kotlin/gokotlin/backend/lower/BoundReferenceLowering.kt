@@ -159,7 +159,7 @@ class BoundReferenceLowering : GoktLowering {
         override fun visitFunctionReference(expression: IrFunctionReference): IrExpression {
             super.visitFunctionReference(expression)
             val target = expression.symbol.owner
-            if ((target as? IrSimpleFunction)?.isSuspend == true || target.parameters.any { it.kind == IrParameterKind.Context }) return expression
+            if ((target as? IrSimpleFunction)?.isSuspend == true) return expression
             val companion = (target.parent as? IrClass)?.isCompanion == true && (target as? IrSimpleFunction)?.isFakeOverride == false
             val dispatch = target.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
             val receiver = expression.arguments.getOrNull(dispatch) as? IrGetObjectValue

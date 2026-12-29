@@ -35,7 +35,20 @@ override fun visitFunction(declaration: IrFunction) {
 
 ## Acceptance criteria
 - [x] Decision of the owner (2026-12-29: yes)
-- [ ] The output of JVM Kotlin 2.5.0 for all forms of the golden `context_parameters_unsupported` that Kotlin allows
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] The output of JVM Kotlin 2.5.0 for all forms of the golden `context_parameters_unsupported` that Kotlin allows
+- [x] Definition of Done (CLAUDE.md) satisfied (docs site: text handed to the coordinator)
 
 ## Completion note
+2026-12-29. Context parameters are supported (ADR-0070).
+
+- `ContextParameterLowering` is the first pass: a context becomes an ordinary parameter (origin `CONTEXT_PARAMETER`), an unnamed one `_` or a name from its type when something reads it. The kind `Context` does not reach any other pass.
+- Stdlib: `contextOf<T>()` and `context(a, ..) { }` for one to six values, as in Kotlin.
+- Library headers write inferred function types with contexts. Checked with the golden `context_parameters_library` (also compiled against its header) and with a `path:` library: `suspend`, defaults that read private declarations of the library, `inline` with a reified type.
+- Audit of the backend files that name `IrParameterKind`: only `IrToGo.storedAs` and the test for `main(args)` needed a change. `FreshCollectionTypes`, `WiderElementLowering`, `GoSliceFieldLowering`, `OwnedMaps` and `GoCalls` ask about stdlib functions and Go stubs, which have no contexts, or do nothing when the receiver is not first.
+- The checks of P-801 are gone (`ContextParameters.kt`, the parts in `DestructuringCascade` and `ImportDiagnostics`). Kotlin's two checkers of context parameters now run in `UserCheckers`, before fir2ir: as platform checkers they did not see function bodies, and `context(l: Log) val z = 1` in a function compiled.
+- Still refused: callable references (message with the lambda to write), `x[i] += v` with a contextual `get` or `set` (Kotlin 2.5 drops the contexts, kotlinc crashes on it), a context on a test, a hook or `main`, and the positions that Kotlin refuses.
+- Deviation from the JVM: `context(l: Log) fun work()` beside `fun work(l: Log)` compiles, with the clash warning of ADR-0047; the JVM has one signature for both.
+- Kotlin 2.5 itself fails with an internal error on `fun pick(b: Boolean): Step = if (b) next else { n -> work("x"); n }`, where `Step` is a function type with a context and the lambda calls a contextual function; `gokt` shows that as `internal compiler error` with the place. A local `val` of the type avoids it.
+- Goldens: `context_parameters`, `_library`, `_suspend`, `_values`, `context_parameter_types`, `_names`, `_operators` (output of JVM Kotlin 2.5.0), `context_parameters_unsupported`, `_positions_unsupported`, `_references_unsupported`, `_index_unsupported`, `_test_unsupported`. `context_parameter_types_unsupported` and `context_parameters_way_out` are removed.
+- Sample projects (P-337): the nine showcase projects give byte-identical Go with and without the change, `go vet` clean. `3d-transform` needs `[r, h]` for `(r, h)` in `Teapot.kt` first (Kotlin 2.5, P-514).
+- Verification: `goldenTest` 1234 passed, 0 failed, 0 skipped; `:compiler:frontend-bridge:test`, `:compiler:backend:test`, `:compiler:driver:test` and `:stdlib:checkStdlib` without a failure; every running golden except the library one also compared with the JVM under `--prod`. e2e, interop, launcher and Gradle plugin tests are left to the batch gate.

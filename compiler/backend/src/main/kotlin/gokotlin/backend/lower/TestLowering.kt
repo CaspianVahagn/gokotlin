@@ -144,7 +144,7 @@ class TestLowering : GoktLowering {
         if (test.typeParameters.isNotEmpty()) return bad("$label has type parameters (a `@Test` function takes none)")
         val shape = "a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`"
         if (params.any { it.kind == IrParameterKind.ExtensionReceiver }) return bad("$label has an extension receiver ($shape)")
-        if (params.any { it.kind != IrParameterKind.Regular }) return bad("$label has context parameters ($shape)")
+        if (params.any { it.origin == GoktOrigins.CONTEXT_PARAMETER }) return bad("$label has context parameters ($shape)")
         if (params.size > 1) return bad("$label has ${params.size} parameters ($shape)", params[1].startOffset)
         val tParam = params.singleOrNull()
         if (tParam != null) {

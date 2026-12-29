@@ -1,0 +1,3 @@
+ctx_test.kt:7:1: error: unsupported: test function contextT has context parameters (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
+ctx_test.kt:11:1: error: unsupported: test function contextInt has context parameters (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
+ctx_test.kt:19:5: error: unsupported: the `@BeforeTest` / `@AfterTest` function setUp must take no parameters (a hook gets no `t`) and not be `suspend`

@@ -1103,7 +1103,7 @@ class IrToGo(
         /** `main` with exactly one parameter of type `Array<String>`: the program arguments (P-61). */
         private fun isArgsParameter(f: IrSimpleFunction): Boolean {
             val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
-            return regular.size == f.parameters.size && regular.size == 1 && regular[0].varargElementType == null && TypeMapper.describe(regular[0].type) == "kotlin.Array" && (regular[0].type as? IrSimpleType)?.arguments?.singleOrNull()?.let { a -> (a as? IrTypeProjection)?.type?.let { TypeMapper.describe(it) } } == "kotlin.String"
+            return regular.size == f.parameters.size && regular.size == 1 && regular[0].origin != GoktOrigins.CONTEXT_PARAMETER && regular[0].varargElementType == null && TypeMapper.describe(regular[0].type) == "kotlin.Array" && (regular[0].type as? IrSimpleType)?.arguments?.singleOrNull()?.let { a -> (a as? IrTypeProjection)?.type?.let { TypeMapper.describe(it) } } == "kotlin.String"
         }
 
         /** `args := os.Args[1:]` for a `main(args)` that reads its parameter; nothing when it is unused (Go rejects an unused variable). */
@@ -1937,8 +1937,7 @@ class IrToGo(
          */
         private fun funcLit(f: IrSimpleFunction): FuncLit? {
             if (f.typeParameters.isNotEmpty()) { unsupported(f, "generic lambda or local function (a Go function literal cannot have type parameters, declare a top-level function)"); return null }
-            // a receiver is the first parameter of the Go function (`func(this *Html)`, S3-15); a context parameter has no Go form yet
-            if (f.parameters.any { it.kind != IrParameterKind.Regular && it.kind != IrParameterKind.ExtensionReceiver }) { unsupported(f, "lambda with a context parameter (context receivers)"); return null }
+            // a receiver is a parameter of the Go function (`func(this *Html)`, S3-15), behind the contexts of the lambda (`func(l *Log, this *Html)`, P-810)
             val body = f.body as? IrBlockBody ?: run { unsupported(f, "local function ${f.name} without a block body"); return null }
             return FuncLit(bodySignature(f, signature(f)), functionBody0(f, body), pos(f))
         }
@@ -6651,8 +6650,9 @@ class IrToGo(
 
         /** P-587: the type of the parameter [param] of [callee], a function of a collection, as the type of the receiver itself says it (`T` of the `MutableList<T>`), or null. */
         private fun storedAs(at: IrFunctionAccessExpression, callee: IrFunction, param: IrValueParameter): IrType? {
-            val declared = callee.parameters.firstOrNull()?.takeIf { it.kind != IrParameterKind.Regular && it !== param }?.type as? IrSimpleType ?: return null
-            val receiver = uncast(at.arguments.getOrNull(0) ?: return null)
+            val index = callee.parameters.indexOfFirst { it.kind != IrParameterKind.Regular } // behind the contexts of an extension function (P-810)
+            val declared = callee.parameters.getOrNull(index)?.takeIf { it !== param }?.type as? IrSimpleType ?: return null
+            val receiver = uncast(at.arguments.getOrNull(index) ?: return null)
             val actual = ((receiver as? IrGetValue)?.symbol?.owner?.type ?: receiver.type) as? IrSimpleType ?: return null
             if (declared.arguments.size != actual.arguments.size || actual.classFqName?.asString()?.startsWith("kotlin.collections.") != true) return null
             val held = HashMap(substitution(at, callee)) // lookups only
@@ -8599,7 +8599,9 @@ class IrToGo(
         }
 
         private fun omitted(c: IrFunctionAccessExpression, callee: IrFunction, i: Int) {
-            unsupported(c, "call of ${callee.name} without an argument for parameter '${callee.parameters.getOrNull(i)?.name}' (no default value could be filled in)")
+            // P-810: the frontend of Kotlin 2.5 leaves the contexts out in `x[i] += v` (kotlinc fails to compile it for the JVM as well); `x[i]++` has them
+            if (callee.parameters.any { it.origin == GoktOrigins.CONTEXT_PARAMETER }) unsupported(c, "Kotlin passes no context to '${callee.name}' in an assignment such as x[i] += v; write x[i] = x[i] + v")
+            else unsupported(c, "call of ${callee.name} without an argument for parameter '${callee.parameters.getOrNull(i)?.name}' (no default value could be filled in)")
         }
 
         /** A call of a user function (top-level or local): positional arguments, a trailing `vararg` as a Go variadic (S1-06). */

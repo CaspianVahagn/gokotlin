@@ -562,8 +562,8 @@ internal object HeaderWriter {
 
     /**
      * Renders a resolved type as Kotlin source, fully qualified: a type-alias abbreviation as the alias (with its arguments), the type annotations (`@GoNamedType(...)`)
-     * written out, function types in arrow form (`suspend`, receiver), `T & Any`; an intersection, a captured, a flexible or an error type, a local or anonymous class and a
-     * function type with context parameters throw [Unspellable].
+     * written out, function types in arrow form (`suspend`, contexts, receiver), `T & Any`; an intersection, a captured, a flexible or an error type and a local or anonymous
+     * class throw [Unspellable].
      */
     @OptIn(ClassIdBasedLocality::class) // a local class and every class nested in one have no name that a header could write
     class TypeText(private val session: FirSession, private val shadowing: Set<String> = emptySet()) {
@@ -588,17 +588,19 @@ internal object HeaderWriter {
         private fun classLike(t: ConeClassLikeType): String {
             val id = t.lookupTag.classId
             if (id.isLocal) throw Unspellable("the local or anonymous class ${id.shortClassName}")
-            if (t.contextParameterNumberForFunctionType > 0) throw Unspellable("a function type with context parameters")
             val q = if (t.isMarkedNullable) "?" else ""
             val kind = t.functionTypeKind(session, expandTypeAliases = false)
             val args = t.typeArguments
             if (kind != null && !kind.isReflectType && args.isNotEmpty() && args.all { it.kind != ProjectionKind.STAR }) {
-                val types = args.map { render((it as ConeKotlinTypeProjection).type) }
+                val all = args.map { render((it as ConeKotlinTypeProjection).type) }
+                val contexts = t.contextParameterNumberForFunctionType // P-810: the first arguments of the function class
+                val types = all.drop(contexts)
                 val ext = t.isExtensionFunctionType && types.size >= 2
                 val receiver = if (ext) types[0].let { r -> if (r.contains("->") || r.startsWith("@")) "($r)." else "$r." } else ""
                 val params = types.subList(if (ext) 1 else 0, types.size - 1)
                 val prefix = if (kind == FunctionTypeKind.SuspendFunction) "suspend " else ""
-                val arrow = "$prefix$receiver(${params.joinToString(", ")}) -> ${types.last()}"
+                val context = if (contexts > 0) "context(${all.take(contexts).joinToString(", ")}) " else ""
+                val arrow = "$prefix$context$receiver(${params.joinToString(", ")}) -> ${types.last()}"
                 return if (q.isNotEmpty()) "($arrow)?" else arrow
             }
             val root = id.packageFqName.pathSegments().firstOrNull()?.asString()

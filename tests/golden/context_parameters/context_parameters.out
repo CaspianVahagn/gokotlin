@@ -1,0 +1,82 @@
+m1 work
+m2 work
+2
+m3 local 1
+m4 anonymous 4
+m5 s[1, null]65
+m6 a
+m
+m7 b
+m8 pick
+s
+m9 get
+1
+m10 set k 4
+4
+m11 set k 6
+m12 set k 7
+7
+mm
+m13 make
+m14 run 2
+m15 run 3
+m16 Base
+m17 S
+m18 cost
+7
+m19 level=3
+m20 level
+m21 level=7
+m22 level
+7
+m23 Base
+m24 S
+m25 level
+m26 level=6
+m27 level
+6
+m28 run 8
+m29 run 9
+m30 cost
+7
+m31 3m3
+m32 4m4
+m33 3x
+33
+m34 A
+m35 E.B
+m36 A
+m37 E.B
+act 3
+m38 obj 1
+m39 1b10
+1
+m40 2b22
+5
+m41 1z0
+1
+m42 1q2
+16
+m
+m
+m43 cap
+m44 cap
+mro
+m45 ctx
+plain 3
+m46 s
+m47 work
+1
+m48 work
+2
+[2, 4]
+1
+5
+true
+none
+true
+9
+6
+p1 true2
+pxy
+42

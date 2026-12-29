@@ -1,0 +1,6 @@
+context_parameters_references_unsupported.kt:11:19: error: a reference to 'work' is not supported, because it has context parameters; write a lambda that calls it: { work() }
+context_parameters_references_unsupported.kt:12:19: error: a reference to 'outer' is not supported, because it has context parameters; write a lambda that calls it: { n, s -> outer(n, s) }
+context_parameters_references_unsupported.kt:13:19: error: a reference to 'size' is not supported, because it has context parameters; write a lambda that reads it: { size }
+context_parameters_references_unsupported.kt:14:25: error: a reference to 'ext' is not supported, because it has context parameters; write a lambda that calls it
+context_parameters_references_unsupported.kt:15:22: error: a reference to 'run' is not supported, because it has context parameters; write a lambda that calls it
+context_parameters_references_unsupported.kt:16:20: error: a reference to 'run' is not supported, because it has context parameters; write a lambda that calls it

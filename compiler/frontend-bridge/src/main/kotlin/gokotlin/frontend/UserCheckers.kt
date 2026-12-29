@@ -20,6 +20,8 @@ import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.DeclarationCheckers
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.DeclarationCheckersDiagnosticComponent
+import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
+import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirContextParametersDeclarationChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFunctionChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirNamedFunctionChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirPropertyChecker
@@ -27,6 +29,10 @@ import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirTailrecFunction
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.ExpressionCheckers
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.ExpressionCheckersDiagnosticComponent
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirAnnotationChecker
+import org.jetbrains.kotlin.fir.analysis.checkers.type.FirContextualFunctionTypeChecker
+import org.jetbrains.kotlin.fir.analysis.checkers.type.FirResolvedTypeRefChecker
+import org.jetbrains.kotlin.fir.analysis.checkers.type.TypeCheckers
+import org.jetbrains.kotlin.fir.analysis.checkers.type.TypeCheckersDiagnosticComponent
 import org.jetbrains.kotlin.fir.analysis.collectors.CliDiagnosticsCollector
 import org.jetbrains.kotlin.fir.analysis.collectors.DiagnosticCollectorComponents
 import org.jetbrains.kotlin.fir.analysis.collectors.components.ReportCommitterDiagnosticComponent
@@ -61,18 +67,21 @@ import org.jetbrains.kotlin.util.getChildren
  * one of the declaration) and run before fir2ir, which drops the bodies.
  * - [FirTailrecFunctionChecker] is Kotlin's. From 2.5 on it is only in the IDE's set, because Kotlin's backends report the same from their IR (`TailrecCheckerLowering`),
  *   which gokotlin does not run. Without it an `open tailrec fun` compiles.
+ * - [FirContextParametersDeclarationChecker] and [FirContextualFunctionTypeChecker] are Kotlin's too (P-810). They belong to the platform checkers, which run after fir2ir and see no bodies: there
+ *   `context(l: Log) val z = 1` in a function would be accepted and its context forgotten.
  * - [ReadByName]: `val (b, a) = p` of a value class reads the properties `b` and `a` since 2.5, no longer `component1()` and `component2()`.
  * - [TypedEquals]: `fun equals(other: Id)` of a value class `Id` decided `==` until 2.4 and does not since 2.5.
  * - [JvmAnnotations]: `@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName` do nothing here (owner, 2026-12-29: gokotlin is a dialect, not a target for JVM code).
  */
 internal object UserCheckers : DeclarationCheckers() {
+    override val basicDeclarationCheckers: Set<FirBasicDeclarationChecker> = setOf(FirContextParametersDeclarationChecker)
     override val functionCheckers: Set<FirFunctionChecker> = setOf(FirTailrecFunctionChecker)
     override val propertyCheckers: Set<FirPropertyChecker> = setOf(ReadByName)
     override val namedFunctionCheckers: Set<FirNamedFunctionChecker> = setOf(TypedEquals)
 
     fun run(session: FirSession, scopeSession: ScopeSession, files: List<FirFile>, into: BaseDiagnosticsCollector) {
         val collector = CliDiagnosticsCollector(session, scopeSession) { reporter ->
-            DiagnosticCollectorComponents(arrayOf(DeclarationCheckersDiagnosticComponent(session, reporter, this), ExpressionCheckersDiagnosticComponent(session, reporter, JvmAnnotations)), ReportCommitterDiagnosticComponent(session, reporter))
+            DiagnosticCollectorComponents(arrayOf(DeclarationCheckersDiagnosticComponent(session, reporter, this), ExpressionCheckersDiagnosticComponent(session, reporter, JvmAnnotations), TypeCheckersDiagnosticComponent(session, reporter, ContextualTypes)), ReportCommitterDiagnosticComponent(session, reporter))
         }
         val reporter = PendingDiagnosticsReporterImpl(into)
         for (f in files) collector.collectDiagnostics(f, reporter)
@@ -132,6 +141,11 @@ internal object UserCheckers : DeclarationCheckers() {
             if (!overrides) reporter.reportOn(declaration.source, GoktWarnings.TYPED_EQUALS_NOT_USED)
         }
     }
+}
+
+/** P-810: the function types with context parameters. */
+private object ContextualTypes : TypeCheckers() {
+    override val resolvedTypeRefCheckers: Set<FirResolvedTypeRefChecker> = setOf(FirContextualFunctionTypeChecker)
 }
 
 /** P-514: the annotations of `kotlin.jvm` that the stdlib declares. They resolve, and the warning says that they have no effect. */

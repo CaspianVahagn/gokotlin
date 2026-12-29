@@ -160,7 +160,7 @@ class OwnedMaps(file: IrFile, private val converts: (IrType, IrType) -> Boolean,
             else -> null
         }
 
-        private fun isReceiver(p: IrValueParameter?): Boolean = p != null && p.kind != IrParameterKind.Regular && p.kind != IrParameterKind.Context
+        private fun isReceiver(p: IrValueParameter?): Boolean = p != null && p.kind != IrParameterKind.Regular
 
         private fun isCast(e: IrTypeOperatorCall): Boolean =
             e.operator == IrTypeOperator.IMPLICIT_CAST || e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST || e.operator == IrTypeOperator.IMPLICIT_NOTNULL

@@ -1,0 +1,2 @@
+context_parameters_index_unsupported.kt:11:9: error: unsupported: Kotlin passes no context to 'get' in an assignment such as x[i] += v; write x[i] = x[i] + v
+context_parameters_index_unsupported.kt:14:9: error: unsupported: Kotlin passes no context to 'get' in an assignment such as x[i] += v; write x[i] = x[i] + v

@@ -20,6 +20,22 @@ public inline fun <R> run(block: () -> R): R = block()
 
 public inline fun <T, R> with(receiver: T, block: T.() -> R): R = receiver.block()
 
+/** Context parameters (P-810): `context(log) { work() }` hands the values to the functions of the block that ask for one; `contextOf<Log>()` is the value itself. */
+public inline fun <T, R> context(with: T, block: context(T) () -> R): R = block(with)
+
+public inline fun <A, B, R> context(a: A, b: B, block: context(A, B) () -> R): R = block(a, b)
+
+public inline fun <A, B, C, R> context(a: A, b: B, c: C, block: context(A, B, C) () -> R): R = block(a, b, c)
+
+public inline fun <A, B, C, D, R> context(a: A, b: B, c: C, d: D, block: context(A, B, C, D) () -> R): R = block(a, b, c, d)
+
+public inline fun <A, B, C, D, E, R> context(a: A, b: B, c: C, d: D, e: E, block: context(A, B, C, D, E) () -> R): R = block(a, b, c, d, e)
+
+public inline fun <A, B, C, D, E, F, R> context(a: A, b: B, c: C, d: D, e: E, f: F, block: context(A, B, C, D, E, F) () -> R): R = block(a, b, c, d, e, f)
+
+context(context: A)
+public inline fun <A> contextOf(): A = context
+
 public inline fun <T> T.apply(block: T.() -> Unit): T {
     block()
     return this
