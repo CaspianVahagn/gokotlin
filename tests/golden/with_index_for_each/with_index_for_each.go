@@ -364,38 +364,27 @@ func main() {
 //line with_index_for_each.kt:70:5
 	i := map[int]struct{}{9: {}}
 	{
-//line with_index_for_each.kt:71:19
-		index_5 := -1
-//line with_index_for_each.kt:71:19
-		for value_5 := range i {
-//line with_index_for_each.kt:71:19
-			index_5++
 //line with_index_for_each.kt:71:30
-			i := index_5
-//line with_index_for_each.kt:71:33
-			x := value_5
+		i_1 := -1
+//line with_index_for_each.kt:71:19
+		for x := range i {
+//line with_index_for_each.kt:71:19
+			i_1++
 //line with_index_for_each.kt:71:39
-			fmt.Println("shadow " + strconv.Itoa(i) + " " + strconv.Itoa(x))
+			fmt.Println("shadow " + strconv.Itoa(i_1) + " " + strconv.Itoa(x))
 		}
 	}
 //line with_index_for_each.kt:72:5
 	x := 2
 	{
-//line with_index_for_each.kt:73:24
-		index_6 := -1
-//line with_index_for_each.kt:73:24
-		for value_6 := 1; value_6 <= x; value_6++ {
-//line with_index_for_each.kt:73:24
-			index_6++
-//line with_index_for_each.kt:73:24
-			{
 //line with_index_for_each.kt:73:35
-				i := index_6
-//line with_index_for_each.kt:73:38
-				x := value_6
+		i := -1
+//line with_index_for_each.kt:73:24
+		for x_1 := 1; x_1 <= x; x_1++ {
+//line with_index_for_each.kt:73:24
+			i++
 //line with_index_for_each.kt:73:44
-				fmt.Println("shadow " + strconv.Itoa(i) + " " + strconv.Itoa(x))
-			}
+			fmt.Println("shadow " + strconv.Itoa(i) + " " + strconv.Itoa(x_1))
 		}
 	}
 //line with_index_for_each.kt:74:5

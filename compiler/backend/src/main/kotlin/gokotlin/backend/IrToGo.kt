@@ -2784,7 +2784,8 @@ class IrToGo(
                 RtAssertion.Kind.AS -> {
                     if (type != a.target) return false
                     var x = a.x
-                    if (!rereadable(x)) {
+                    // P-813: `val s = s as I`: the exception is about the outer `s`, which the declaration hides
+                    if (!rereadable(x) || generateSequence(x) { (it as? Selector)?.x }.last().let { it is Ident && it.name == name }) {
                         val tmp = freshTemp()
                         out += Assign(listOf(Ident(tmp, p)), ":=", listOf(x), p)
                         x = Ident(tmp, p)
@@ -2823,6 +2824,16 @@ class IrToGo(
         private fun convertsToGoAny(t: IrType): Boolean =
             TypeMapper.isBoxed(t) || TypeMapper.isOpt(t) || erasesOperand(t) || t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer || nilCollectionAny(t) != null || isTypedNil(t)
 
+        /** True when [e] reads a local whose Go name is [name]. */
+        private fun readsName(e: IrExpression, name: String): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { if ((loopIterators[expression.symbol] ?: names.local(expression.symbol.owner)) == name) found = true }
+            }, null)
+            return found
+        }
+
         /** The statements of [v] when its initializer is a presence test or a `getOrDefault` that has a statement form (Q67); false when it has none. */
         private fun lookupVariable(v: IrVariable, name: String, out: MutableList<GoStmt>): Boolean {
             val init = v.initializer ?: return false
@@ -2839,6 +2850,8 @@ class IrToGo(
             if (c.symbol.owner.name.asString() != "getOrDefault" || c.arguments.size != 3 || (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") != true) return false
             val (m, key, default) = Triple(c.arguments[0] ?: return false, c.arguments[1] ?: return false, c.arguments[2] ?: return false)
             if (!isMapOrSet(m.type) || !stableOperand(default) || TypeMapper.isOpt(init.type) || TypeMapper.isBoxed(init.type) || TypeMapper.isMutableList(init.type)) return false
+            // P-813: `val k = m.getOrDefault(x, k)`: the default is read after the declaration, which hides it
+            if (readsName(default, name)) return false
             val mapExpr = expr(m) ?: return true
             val k = expr(key)?.let { k -> keyedCollection(m.type)?.let { asKey(k, p, it) } ?: k } ?: return true
             val d = exprAs(default, init.type) ?: return true
