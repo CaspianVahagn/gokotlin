@@ -167,3 +167,9 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - The initializer of a property has no `fileOrNull`: pass the file along.
 - Fixtures are ordinary `.go` files but not main code: test every rule about test files with `fixtureSources` too.
 - Folding a constant hides a wrong reference from `TestBoundary`: run `CliTest` after a change in `ConstReferences`.
+
+## Comparison with JVM Kotlin (P-797)
+
+- `declared and not used` appears whenever a local gets the result of an inlined loop and nothing reads it: test a new inlined function with an unread result too.
+- A fix of a cause in `tests/compare/causes.txt` removes its lines from `known.txt` (`./gradlew compareJvm -PupdateKnown`). A change of `Rules.kt` or `Generator.kt` changes all programs: write `known.txt` again in the same commit.
+- Do not start two Gradle runs of `:tests:runner:test` in one tree: they delete each other's result files.
