@@ -355,7 +355,7 @@ func (n *ExNeg) String() string {
 //line tailrec_loop_closures.kt:19:56
 func (n *ExNeg) HashCode() int {
 //line tailrec_loop_closures.kt:19:56
-	return rt.HashCode(n.E)
+	return int(int32(rt.HashCode(n.E)))
 }
 
 //line tailrec_loop_closures.kt:19:56
