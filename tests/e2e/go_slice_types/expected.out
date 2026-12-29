@@ -1,0 +1,47 @@
+[a, b] [A, B] A-B
+[changed, y, z] [x, y, w]
+l1,l2
+false
+false
+aa,bb
+a,b
+m1,m2
+changed,y,z
+[b] [a, b] 1 false
+[A, B] zero
+6
+[7] 7 1
+[{1 2} {1 2}] [1, 1]
+10 10
+EOF|io: read/write on closed pipe|EOF 3
+14
+16
+Raw 3 Raw
+Raw
+tAB
+[xxx, xxx]
+0 [3, 3]
+hook ok
+hook bad
+true
+true false [1, 2, 3]
+int;string;<nil>;float64;
+3 [s, n, last]
+[p, q]
+top+more
+6 2
+[a, b, a, b]
+[in, apply]
+[in, apply, later, with]
+[new, v2]
+a/b
+4
+true
+a.b
+[2, 0]
+[0, 1] 2
+[inner, outer]
+[3, 4, 4]
+[a, b!?]
+[b1, b2, b3]
+[a, b]

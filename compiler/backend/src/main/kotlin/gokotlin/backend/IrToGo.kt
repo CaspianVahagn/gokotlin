@@ -41,6 +41,7 @@ import gokotlin.backend.codegen.GoArgs
 import gokotlin.backend.codegen.GoCalls
 import gokotlin.backend.codegen.GoNaming
 import gokotlin.backend.codegen.PackageMap
+import gokotlin.backend.codegen.GoSliceValues
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.GoImplements
 import gokotlin.backend.codegen.IntrinsicCodegen
@@ -2394,6 +2395,7 @@ class IrToGo(
             val p = pos(c)
             // the write of a field or variable of a Go binding stub (S5-07)
             c.symbol.owner.takeIf { goCalls.handles(it) && it.correspondingPropertySymbol?.owner?.setter === it }?.let { return goCalls.write(c, it) }
+            GoStub.ofFunction(c.symbol.owner)?.takeIf(GoSliceValues::isAdd)?.let { return goCalls.append(c, c.symbol.owner, it) } // P-799: `b = append(b, x)`
             if (classes.isMember(c.symbol.owner)) classes.defaultSetter(c)?.let { (prop, target) ->
                 val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                 // the declared type of a property of a generic class mentions its type parameters: the instantiated one decides how the value is stored
@@ -8827,7 +8829,7 @@ class IrToGo(
          * or to `[]T(nil)` (`append([]string{}, xs...)`, the copy of `xs.toTypedArray()`; `append` to a new slice is that slice or a newer one). The spread of such a slice
          * needs no copy of its own (Kotlin's spread copies so that the callee cannot change the caller's array; this array is nobody's).
          */
-        private fun newSlice(g: GoExpr): Boolean = when {
+        override fun newSlice(g: GoExpr): Boolean = when {
             g is CompositeLit -> g.type is GoType.Slice
             g !is Call || g.fn !is Ident -> false
             (g.fn as Ident).name == "make" -> g.args.firstOrNull()?.let { it is TypeExpr && it.type is GoType.Slice } == true

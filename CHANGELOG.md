@@ -24,7 +24,12 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 
 ### New
 
+- P-799 (nats-gokt NG-021): a defined Go slice type with methods is made from a Kotlin list, `Buffers(chunks).writeTo(conn)`, `StringSlice(names)`, `ObjectIdentifier(listOf(1, 2, 840))`, from a `ByteArray` for a type over `[]byte` (`IP(bytes)`), read back with `toList()` / `toByteArray()` and grown with `add(x)` (`b = append(b, x)`). The list stays as it is and the elements are not copied. `add` on a copy of the Go slice (a parameter, `val b = a`, an element) is reported. `Buffers` and the types over `[]byte` have `size` and `isEmpty()`. Needs `rt` of the same version.
 - P-514: the forms of Kotlin 2.5 for destructuring, `(val y, val x) = p` by name and `val [a, b] = p` by position, for value classes, data classes, `Pair` and map entries; `val _ = f()`; `inline value class`.
+
+### Fixed
+
+- P-799: an object expression that calls a method with a pointer receiver of a Go value held in a `val` of the function around it (`val e = ErrorList(); object : Sink { override fun put(s: String) { e.add(pos, s) } }`) changed a copy of its own: the function did not see it. The object holds the variable now, as for a `var`.
 
 ## v0.21.0-alpha (2026-12-28)
 

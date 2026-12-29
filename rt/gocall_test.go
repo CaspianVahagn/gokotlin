@@ -1056,3 +1056,19 @@ func TestConvertNums(t *testing.T) {
 		t.Fatalf("signed = %v", got)
 	}
 }
+
+type sliceValue []string
+
+// P-799: the element is evaluated before the slice is read, so an append of the element's own code is kept.
+func TestAppend(t *testing.T) {
+	var s sliceValue
+	inner := func() string {
+		Append(&s, "inner")
+		return "outer"
+	}
+	Append(&s, inner())
+	Append(&s, "last")
+	if got := strings.Join(s, " "); got != "inner outer last" {
+		t.Errorf("got %q", got)
+	}
+}

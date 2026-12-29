@@ -91,6 +91,9 @@ interface ClassHost {
     /** P-348: the Go type of the declaration [d] (a field, parameter, local or the result of a function): `rt.Opt[X]` for a nullable struct value where it is one ([gokotlin.backend.TypeMapper.optField] ...), else [goType] of its type. */
     fun declType(e: IrElement, d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): GoType?
 
+    /** P-308: [g] is a slice that the expression itself makes, which nobody else holds. */
+    fun newSlice(g: GoExpr): Boolean
+
     /** P-380 (ADR-0056): true for the store of a fixed-size table's zero value (`trig = BooleanArray(256)`), which has no Go: the struct is allocated zeroed. */
     fun fixedZeroStore(s: IrSetField): Boolean = false
 
