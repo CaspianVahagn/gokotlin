@@ -943,29 +943,17 @@ func Walks() {
 	}
 //line string_char_functions.kt:66:5
 	fmt.Println(rt.ToString(result_10))
-	_t11 := rt.SliceIterable[rt.IndexedValue[rune]](rt.WithIndex(append([]rune{}, []rune("abc")...)))
+	_t11 := append([]rune{}, []rune("abc")...)
 //line string_char_functions.kt:67:31
-	result_11 := []string{}
+	result_11 := make([]string, 0, len(_t11))
 //line string_char_functions.kt:67:31
-	_t12 := _t11.Iterator()
+	for index_1, value := range _t11 {
 //line string_char_functions.kt:67:31
-	for _t12.HasNext() {
-//line string_char_functions.kt:67:31
-		it := _t12.Next()
-//line string_char_functions.kt:67:31
-		result_11 = append(result_11, strconv.Itoa(it.Index)+string(it.Value))
+		result_11 = append(result_11, strconv.Itoa(index_1)+string(value))
 	}
 //line string_char_functions.kt:67:5
 	fmt.Println(rt.ToString(result_11))
-	_t13 := rt.SliceIterable[rt.IndexedValue[rune]](rt.WithIndex(append([]rune{}, []rune("\u00e4b")...))).Iterator()
-//line string_char_functions.kt:68:5
-	for _t13.HasNext() {
-//line string_char_functions.kt:68:10
-		_t14 := _t13.Next()
-//line string_char_functions.kt:68:11
-		i := _t14.Index
-//line string_char_functions.kt:68:14
-		c := _t14.Value
+	for i, c := range append([]rune{}, []rune("\u00e4b")...) {
 //line string_char_functions.kt:68:38
 		fmt.Print(strconv.Itoa(i) + string(c) + " ")
 	}
@@ -999,15 +987,15 @@ func Walks() {
 	fmt.Println(rt.ToString(result_13))
 	fmt.Println(string([]rune("abc")))
 	fmt.Println(rt.ToString(rt.SeqToList(slices.Values(append([]rune{}, []rune("abc")...)))))
-	_t15 := rt.SliceIterable[rune](append([]rune{}, []rune("abc")...))
+	_t12 := rt.SliceIterable[rune](append([]rune{}, []rune("abc")...))
 //line string_char_functions.kt:75:32
 	result_14 := []rune{}
 //line string_char_functions.kt:75:32
-	_t16 := _t15.Iterator()
+	_t13 := _t12.Iterator()
 //line string_char_functions.kt:75:32
-	for _t16.HasNext() {
+	for _t13.HasNext() {
 //line string_char_functions.kt:75:32
-		element := _t16.Next()
+		element := _t13.Next()
 //line string_char_functions.kt:75:32
 		result_14 = append(result_14, element)
 	}
@@ -1046,30 +1034,30 @@ func Walks() {
 		result_18 = append(result_18, element)
 	}
 //line string_char_functions.kt:79:38
-	_t17 := rt.NewGrouping(result_18, func(it rune) rune {
+	_t14 := rt.NewGrouping(result_18, func(it rune) rune {
 //line string_char_functions.kt:79:35
 		return it
 	})
 //line string_char_functions.kt:79:38
 	result_19 := map[rune]int{}
 //line string_char_functions.kt:79:38
-	for _, element := range _t17.Elements {
+	for _, element := range _t14.Elements {
 //line string_char_functions.kt:79:38
-		key := _t17.KeyOf(element)
+		key := _t14.KeyOf(element)
 //line string_char_functions.kt:79:38
 		result_19[key] = result_19[key] + 1
 	}
 //line string_char_functions.kt:79:5
 	fmt.Println(rt.StrInt(rt.Lookup(result_19, 'a')))
 	fmt.Println(len("abc") - 1)
-	_t18 := []rune{}
+	_t15 := []rune{}
 //line string_char_functions.kt:81:19
 	for _, element := range "abc" {
 //line string_char_functions.kt:81:19
-		_t18 = append(_t18, element)
+		_t15 = append(_t15, element)
 	}
 //line string_char_functions.kt:81:5
-	fmt.Println(len(_t18))
+	fmt.Println(len(_t15))
 	for _, it := range "abc" {
 //line string_char_functions.kt:82:28
 		fmt.Print(string(it))
@@ -1104,11 +1092,11 @@ func Walks() {
 	}
 //line string_char_functions.kt:84:5
 	fmt.Println(rt.ToString(result_21))
-	_t19 := Log("abc")
+	_t16 := Log("abc")
 //line string_char_functions.kt:85:24
 	result_22 := []rune{}
 //line string_char_functions.kt:85:24
-	for _, it := range _t19 {
+	for _, it := range _t16 {
 //line string_char_functions.kt:85:24
 		result_22 = append(result_22, it)
 	}
@@ -1136,7 +1124,7 @@ func Walks() {
 	}
 //line string_char_functions.kt:87:5
 	fmt.Println(n_2)
-	var _t20 bool
+	var _t17 bool
 //line string_char_functions.kt:88:19
 loop:
 //line string_char_functions.kt:88:19
@@ -1146,18 +1134,18 @@ loop:
 //line string_char_functions.kt:88:19
 			if it <= ' ' {
 //line string_char_functions.kt:88:19
-				_t20 = false
+				_t17 = false
 //line string_char_functions.kt:88:19
 				break loop
 			}
 		}
 //line string_char_functions.kt:88:19
-		_t20 = true
+		_t17 = true
 //line string_char_functions.kt:88:19
 		break
 	}
 //line string_char_functions.kt:88:5
-	fmt.Println(_t20)
+	fmt.Println(_t17)
 	result_24 := []rune{}
 //line string_char_functions.kt:89:16
 	for _, it := range "" {

@@ -541,3 +541,39 @@ func TestUnwiden(t *testing.T) {
 		t.Errorf("a view that is the wanted type stays: %v", got)
 	}
 }
+
+// P-815: the iterators of `withIndex()` over a list: the element is read when it is taken, and what is added before the walk is seen through the pointer.
+func TestIndexedIterableOfLists(t *testing.T) {
+	list := []string{"a", "b"}
+	sources := map[string]Iterable[string]{"slice": SliceIterable[string](list), "pointer": PtrIterable(&list), "other": SetIterable(map[string]struct{}{"a": {}})}
+	for name, src := range sources {
+		t.Run(name, func(t *testing.T) {
+			it := IndexedIterable(src).Iterator()
+			for i := 0; it.HasNext(); i++ {
+				if e := it.Next(); e.Index != i || e.Value != []string{"a", "b"}[i] {
+					t.Errorf("element %d: %v", i, e)
+				}
+			}
+			defer func() {
+				if _, ok := recover().(NoSuchElementException); !ok {
+					t.Error("Next at the end must throw NoSuchElementException")
+				}
+			}()
+			it.Next()
+		})
+	}
+	view := IndexedIterable(PtrIterable(&list))
+	list = append(list, "c")
+	it := view.Iterator()
+	it.Next()
+	list[1] = "x"
+	if e := it.Next(); e != (IndexedValue[string]{1, "x"}) {
+		t.Errorf("a write during the walk: %v", e)
+	}
+	if e := it.Next(); e != (IndexedValue[string]{2, "c"}) || it.HasNext() {
+		t.Errorf("an element added before the walk: %v", e)
+	}
+	if s := (IndexedValue[string]{1, "x"}).String(); s != "IndexedValue(index=1, value=x)" {
+		t.Errorf("String: %s", s)
+	}
+}

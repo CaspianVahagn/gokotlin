@@ -56,7 +56,7 @@ func main() {
 	c2 := context.WithValue(context.Background(), "k", rt.FuncOrNil(context.CancelFunc(h)))
 	fmt.Println(c2.Value("k") == nil)
 	cx, cancel := context.WithCancel(context.Background())
-//line null_function_any_go.kt:29:10
+//line null_function_any_go.kt:29:5
 	_ = cx
 	var q any = context.CancelFunc(cancel)
 	fmt.Println(q == nil)

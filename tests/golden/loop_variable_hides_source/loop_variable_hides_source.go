@@ -309,16 +309,8 @@ func Texts(s string) {
 //line loop_variable_hides_source.kt:23:37
 		fmt.Println("text " + string(s))
 	}
-//line loop_variable_hides_source.kt:23:72
-	_t1 := rt.SliceIterable[rt.IndexedValue[rune]](rt.WithIndex(append([]rune{}, []rune(s)...))).Iterator()
 //line loop_variable_hides_source.kt:23:57
-	for _t1.HasNext() {
-//line loop_variable_hides_source.kt:23:62
-		_t2 := _t1.Next()
-//line loop_variable_hides_source.kt:23:63
-		s := _t2.Index
-//line loop_variable_hides_source.kt:23:66
-		c := _t2.Value
+	for s, c := range append([]rune{}, []rune(s)...) {
 //line loop_variable_hides_source.kt:23:87
 		fmt.Println("text " + strconv.Itoa(s) + " " + string(c))
 	}

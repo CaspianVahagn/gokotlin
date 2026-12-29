@@ -497,17 +497,23 @@ func main() {
 	}
 //line set_collection_functions.kt:28:5
 	fmt.Println(len(result_2))
+	_t3 := []int{1, 2, 3}
+//line set_collection_functions.kt:29:15
 	result_11 := []*rt.Pair[int, int]{}
 //line set_collection_functions.kt:29:15
-	others := rt.SliceIterable[int]([]int{1, 2, 3}).Iterator()
+	n := len(_t3)
 //line set_collection_functions.kt:29:15
-	if others.HasNext() {
+	if n > 0 {
+//line set_collection_functions.kt:29:15
+		i_1 := 0
 //line set_collection_functions.kt:29:15
 		for a_1 := range s {
 //line set_collection_functions.kt:29:15
-			result_11 = append(result_11, &rt.Pair[int, int]{First: a_1, Second: others.Next()})
+			result_11 = append(result_11, &rt.Pair[int, int]{First: a_1, Second: _t3[i_1]})
 //line set_collection_functions.kt:29:15
-			if !others.HasNext() {
+			i_1++
+//line set_collection_functions.kt:29:15
+			if i_1 >= n {
 //line set_collection_functions.kt:29:15
 				break
 			}
@@ -542,56 +548,56 @@ func main() {
 	}
 //line set_collection_functions.kt:31:5
 	fmt.Println(total_2)
-	_t3 := []int{1, 2}
+	_t4 := []int{1, 2}
 //line set_collection_functions.kt:32:15
-	var _t4 bool
+	var _t5 bool
 //line set_collection_functions.kt:32:15
 loop:
 //line set_collection_functions.kt:32:15
 	for {
 //line set_collection_functions.kt:32:15
-		for _, x_2 := range _t3 {
+		for _, x_2 := range _t4 {
 //line set_collection_functions.kt:32:15
 			if _, ok := s[x_2]; !ok {
 //line set_collection_functions.kt:32:15
-				_t4 = false
+				_t5 = false
 //line set_collection_functions.kt:32:15
 				break loop
 			}
 		}
 //line set_collection_functions.kt:32:15
-		_t4 = true
+		_t5 = true
 //line set_collection_functions.kt:32:15
 		break
 	}
 //line set_collection_functions.kt:32:5
-	fmt.Println(_t4)
-	_t5 := []int{1, 2}
+	fmt.Println(_t5)
+	_t6 := []int{1, 2}
 //line set_collection_functions.kt:33:26
-	_t6 := map[int]struct{}{1: {}, 4: {}}
+	_t7 := map[int]struct{}{1: {}, 4: {}}
 //line set_collection_functions.kt:33:26
-	var _t7 bool
+	var _t8 bool
 //line set_collection_functions.kt:33:26
 loop2:
 //line set_collection_functions.kt:33:26
 	for {
 //line set_collection_functions.kt:33:26
-		for x_3 := range _t6 {
+		for x_3 := range _t7 {
 //line set_collection_functions.kt:33:26
-			if !slices.Contains(_t5, x_3) {
+			if !slices.Contains(_t6, x_3) {
 //line set_collection_functions.kt:33:26
-				_t7 = false
+				_t8 = false
 //line set_collection_functions.kt:33:26
 				break loop2
 			}
 		}
 //line set_collection_functions.kt:33:26
-		_t7 = true
+		_t8 = true
 //line set_collection_functions.kt:33:26
 		break
 	}
 //line set_collection_functions.kt:33:5
-	fmt.Println(_t7)
+	fmt.Println(_t8)
 	total_3 := 0
 //line set_collection_functions.kt:34:15
 	for it := range s {
@@ -647,15 +653,15 @@ loop2:
 	fmt.Println(joined.String())
 	result_13 := []*rt.Pair[int, int]{}
 //line set_collection_functions.kt:38:22
-	others_1 := rt.RangeIterator[int](1, 3, 1)
+	others := rt.RangeIterator[int](1, 3, 1)
 //line set_collection_functions.kt:38:22
-	if others_1.HasNext() {
+	if others.HasNext() {
 //line set_collection_functions.kt:38:22
 		for a_2 := range map[int]struct{}{5: {}} {
 //line set_collection_functions.kt:38:22
-			result_13 = append(result_13, &rt.Pair[int, int]{First: a_2, Second: others_1.Next()})
+			result_13 = append(result_13, &rt.Pair[int, int]{First: a_2, Second: others.Next()})
 //line set_collection_functions.kt:38:22
-			if !others_1.HasNext() {
+			if !others.HasNext() {
 //line set_collection_functions.kt:38:22
 				break
 			}
@@ -663,15 +669,15 @@ loop2:
 	}
 //line set_collection_functions.kt:38:5
 	fmt.Println(rt.ToString(result_13))
-	_t8 := map[int]struct{}{5: {}}
+	_t9 := map[int]struct{}{5: {}}
 //line set_collection_functions.kt:39:34
-	result_14 := make([]rt.IndexedValue[int], 0, len(_t8))
+	result_14 := make([]rt.IndexedValue[int], 0, len(_t9))
 //line set_collection_functions.kt:39:34
 	{
 //line set_collection_functions.kt:39:34
 		index_1 := -1
 //line set_collection_functions.kt:39:34
-		for value_1 := range _t8 {
+		for value_1 := range _t9 {
 //line set_collection_functions.kt:39:34
 			index_1++
 //line set_collection_functions.kt:39:34
@@ -714,18 +720,18 @@ loop2:
 	}
 //line set_collection_functions.kt:42:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_16)))
-	_t9 := []int{9}
+	_t10 := []int{9}
 //line set_collection_functions.kt:43:14
-	_t10 := map[int]struct{}{8: {}}
+	_t11 := map[int]struct{}{8: {}}
 //line set_collection_functions.kt:43:14
-	result_17 := make([]int, 0, len(_t9)+len(_t10))
+	result_17 := make([]int, 0, len(_t10)+len(_t11))
 //line set_collection_functions.kt:43:14
-	for _, x_6 := range _t9 {
+	for _, x_6 := range _t10 {
 //line set_collection_functions.kt:43:14
 		result_17 = append(result_17, x_6)
 	}
 //line set_collection_functions.kt:43:14
-	for x_7 := range _t10 {
+	for x_7 := range _t11 {
 //line set_collection_functions.kt:43:14
 		result_17 = append(result_17, x_7)
 	}
@@ -774,7 +780,7 @@ loop2:
 	}
 //line set_collection_functions.kt:50:5
 	fmt.Println(best_5.String())
-	var _t11 *Point
+	var _t12 *Point
 //line set_collection_functions.kt:51:20
 loop3:
 //line set_collection_functions.kt:51:20
@@ -786,7 +792,7 @@ loop3:
 //line set_collection_functions.kt:51:20
 			if it.X == 3 {
 //line set_collection_functions.kt:51:20
-				_t11 = it
+				_t12 = it
 //line set_collection_functions.kt:51:20
 				break loop3
 			}
@@ -795,8 +801,8 @@ loop3:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line set_collection_functions.kt:51:5
-	fmt.Println(_t11.String())
-	_t12 := rt.ComparatorFunc[*Point](func(a *Point, b *Point) int {
+	fmt.Println(_t12.String())
+	_t13 := rt.ComparatorFunc[*Point](func(a *Point, b *Point) int {
 //line set_collection_functions.kt:52:28
 		return cmp.Compare(a.Y, b.Y)
 	})
@@ -809,7 +815,7 @@ loop3:
 //line set_collection_functions.kt:52:20
 		element := element.AsValue()
 //line set_collection_functions.kt:52:20
-		if !found_8 || _t12.Compare(best_6, element) > 0 {
+		if !found_8 || _t13.Compare(best_6, element) > 0 {
 //line set_collection_functions.kt:52:20
 			best_6 = element
 //line set_collection_functions.kt:52:20
@@ -882,11 +888,11 @@ loop3:
 	}
 //line set_collection_functions.kt:60:5
 	fmt.Println(len(result_20))
-	_t13 := rt.HashSetOf[float64](2.5, 1.5)
+	_t14 := rt.HashSetOf[float64](2.5, 1.5)
 //line set_collection_functions.kt:61:29
-	result_21 := make([]float64, 0, _t13.Len())
+	result_21 := make([]float64, 0, _t14.Len())
 //line set_collection_functions.kt:61:29
-	for element := range _t13.All() {
+	for element := range _t14.All() {
 //line set_collection_functions.kt:61:29
 		result_21 = append(result_21, element)
 	}
@@ -907,7 +913,7 @@ loop3:
 		absent = map[int]struct{}{4: {}}
 	}
 //line set_collection_functions.kt:65:23
-	var _t14 *int
+	var _t15 *int
 //line set_collection_functions.kt:65:23
 	if maybe != nil {
 //line set_collection_functions.kt:65:23
@@ -925,10 +931,10 @@ loop3:
 			break
 		}
 //line set_collection_functions.kt:65:23
-		_t14 = rt.Ptr(first_1)
+		_t15 = rt.Ptr(first_1)
 	}
 //line set_collection_functions.kt:65:41
-	var _t15 []int
+	var _t16 []int
 //line set_collection_functions.kt:65:41
 	if maybe != nil {
 //line set_collection_functions.kt:65:41
@@ -939,10 +945,10 @@ loop3:
 			result_22 = append(result_22, it+1)
 		}
 //line set_collection_functions.kt:65:41
-		_t15 = result_22
+		_t16 = result_22
 	}
 //line set_collection_functions.kt:65:67
-	var _t16 *int
+	var _t17 *int
 //line set_collection_functions.kt:65:67
 	if absent != nil {
 //line set_collection_functions.kt:65:67
@@ -960,20 +966,20 @@ loop3:
 			break
 		}
 //line set_collection_functions.kt:65:67
-		_t16 = rt.Ptr(first_2)
+		_t17 = rt.Ptr(first_2)
 	}
 //line set_collection_functions.kt:65:85
-	var _t17 map[int]struct{}
+	var _t18 map[int]struct{}
 //line set_collection_functions.kt:65:85
 	if absent == nil {
 //line set_collection_functions.kt:65:85
-		_t17 = map[int]struct{}{}
+		_t18 = map[int]struct{}{}
 	} else {
 //line set_collection_functions.kt:65:85
-		_t17 = absent
+		_t18 = absent
 	}
 //line set_collection_functions.kt:65:5
-	fmt.Println(rt.StrInt(_t14) + " " + rt.ToStringNull(_t15) + " " + rt.StrInt(_t16) + " " + strconv.FormatBool(len(_t17) > 0))
+	fmt.Println(rt.StrInt(_t15) + " " + rt.ToStringNull(_t16) + " " + rt.StrInt(_t17) + " " + strconv.FormatBool(len(_t18) > 0))
 	result_23 := []int{}
 //line set_collection_functions.kt:66:43
 	for _, inner := range []map[int]struct{}{map[int]struct{}{1: {}}, map[int]struct{}{2: {}, 1: {}}} {

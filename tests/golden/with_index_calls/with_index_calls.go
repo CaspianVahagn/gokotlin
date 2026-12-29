@@ -202,25 +202,23 @@ func main() {
 	}
 //line with_index_calls.kt:15:5
 	fmt.Println(rt.ToStringNulls(groups, rt.NullsAll&^0b11))
-	_t1 := rt.WithIndex(xs)
+	result_1 := make([]int, 0, len(xs))
 //line with_index_calls.kt:16:28
-	result_1 := make([]int, 0, len(_t1))
-//line with_index_calls.kt:16:28
-	for _, _t2 := range _t1 {
+	for index_8, value_8 := range xs {
 //line with_index_calls.kt:16:35
-		i_7 := _t2.Index
+		i_7 := index_8
 //line with_index_calls.kt:16:38
-		x_6 := _t2.Value
+		x_6 := value_8
 //line with_index_calls.kt:16:28
 		result_1 = append(result_1, Note("map "+strconv.Itoa(i_7))+x_6)
 	}
 //line with_index_calls.kt:16:5
 	fmt.Println(rt.ToString(result_1))
-	_t3 := rt.WithIndex(xs)
-//line with_index_calls.kt:17:28
 	result_2 := []rt.IndexedValue[int]{}
 //line with_index_calls.kt:17:28
-	for _, it := range _t3 {
+	for index_9, value_9 := range xs {
+//line with_index_calls.kt:17:28
+		it := rt.IndexedValue[int]{Index: index_9, Value: value_9}
 //line with_index_calls.kt:17:28
 		if Note("filter "+strconv.Itoa(it.Index)) == it.Value {
 //line with_index_calls.kt:17:28
@@ -229,19 +227,19 @@ func main() {
 	}
 //line with_index_calls.kt:17:5
 	fmt.Println(rt.ToString(result_2))
-	_t4 := rt.WithIndex(xs)
-//line with_index_calls.kt:18:28
-	var _t5 rt.IndexedValue[int]
+	var _t1 rt.IndexedValue[int]
 //line with_index_calls.kt:18:28
 loop:
 //line with_index_calls.kt:18:28
 	for {
 //line with_index_calls.kt:18:28
-		for _, it := range _t4 {
+		for index_10, value_10 := range xs {
+//line with_index_calls.kt:18:28
+			it := rt.IndexedValue[int]{Index: index_10, Value: value_10}
 //line with_index_calls.kt:18:28
 			if Note("first "+strconv.Itoa(it.Index)) == it.Value {
 //line with_index_calls.kt:18:28
-				_t5 = it
+				_t1 = it
 //line with_index_calls.kt:18:28
 				break loop
 			}
@@ -250,20 +248,20 @@ loop:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line with_index_calls.kt:18:5
-	fmt.Println(_t5.Index)
+	fmt.Println(_t1.Index)
 	// `fold` takes the list that the variable has before its argument runs
 	ys := []int{1, 2}
-	_t6 := rt.WithIndex(ys)
+	_t2 := ys
 //line with_index_calls.kt:21:39
 	ys = []int{9}
 //line with_index_calls.kt:21:28
 	accumulator_1 := 0
 //line with_index_calls.kt:21:28
-	for _, _t7 := range _t6 {
+	for index_11, value_11 := range _t2 {
 //line with_index_calls.kt:21:68
-		i_8 := _t7.Index
+		i_8 := index_11
 //line with_index_calls.kt:21:71
-		x_7 := _t7.Value
+		x_7 := value_11
 //line with_index_calls.kt:21:28
 		accumulator_1 = Note(strconv.Itoa(i_8)+" "+strconv.Itoa(x_7)) + accumulator_1
 	}
@@ -282,13 +280,13 @@ loop:
 	}
 //line with_index_calls.kt:23:5
 	fmt.Println(len(result_3))
-	_t8 := rt.WithIndex(xs)
-//line with_index_calls.kt:24:28
 	seen := map[int]struct{}{}
 //line with_index_calls.kt:24:28
 	result_4 := []rt.IndexedValue[int]{}
 //line with_index_calls.kt:24:28
-	for _, it := range _t8 {
+	for index_12, value_12 := range xs {
+//line with_index_calls.kt:24:28
+		it := rt.IndexedValue[int]{Index: index_12, Value: value_12}
 //line with_index_calls.kt:24:28
 		key := it.Value % 2
 //line with_index_calls.kt:24:28

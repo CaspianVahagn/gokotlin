@@ -245,7 +245,7 @@ public inline infix fun <E> LinkedEntries<E>.intersect(other: Iterable<E>): Entr
 
 public inline infix fun <E> LinkedEntries<E>.subtract(other: Iterable<E>): EntrySet<E> = toList().entrySet().subtract(other)
 
-/** The Go struct value `rt.IndexedValue[T]` (P-129): what `xs.withIndex()` of a list yields to `map { }` / `filter { }`, and what the program makes itself (P-812). */
+/** The Go struct value `rt.IndexedValue[T]` (P-129): what a walk of `xs.withIndex()` yields where the element is used as a whole, and what the program makes itself (P-812). */
 public class IndexedValue<out T> @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexedValue[\$T0]{Index: \$0, Value: \$1}") public constructor(index: Int, value: T) {
     @get:GoIntrinsic("\$0.Index")
     public val index: Int
@@ -265,13 +265,9 @@ public class IndexedValue<out T> @GoIntrinsic("`github.com/CaspianVahagn/gokotli
 
 public inline fun <T> IndexedValue<T>.copy(index: Int = this.index, value: T = this.value): IndexedValue<T> = IndexedValue(index, value)
 
-/** `xs.withIndex().map { }`: the list of the pairs; a `for ((i, x) in xs.withIndex())` loop never makes it (ForLoopsLowering reads the receiver). */
-@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WithIndex(\$0)")
-public fun <T> List<T>.withIndex(): List<IndexedValue<T>>
-
 /**
- * `xs.withIndex()` of any other collection: a `for` loop and the inline functions over it (`setOf(1, 2).withIndex().map { }`) count beside the walk (ForLoopsLowering, P-497); anywhere
- * else it is a view, `rt.IndexedIterable`.
+ * `xs.withIndex()`: a `for` loop and the inline functions over it (`xs.withIndex().map { }`) count beside the walk (ForLoopsLowering, P-497); anywhere else it is a view,
+ * `rt.IndexedIterable`, which reads the collection when it is walked, also that of a list (P-815).
  */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexedIterable(\$0)")
 public fun <T> Iterable<T>.withIndex(): Iterable<IndexedValue<T>>
