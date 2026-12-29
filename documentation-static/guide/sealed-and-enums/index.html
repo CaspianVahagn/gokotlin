@@ -209,7 +209,13 @@
 <p>Inside another type it stays the box <code dir="auto">*Segment</code>: <code dir="auto">List&lt;Segment?&gt;</code> is <code dir="auto">[]*Segment</code>, and a non-null element that escapes is one allocation. A value class with one property keeps its box <code dir="auto">*UserId</code>.</p>
 </li>
 <li>
-<p>There is no <code dir="auto">copy</code> and no <code dir="auto">componentN</code>: write <code dir="auto">withStop(...)</code>-style members or <code dir="auto">operator fun component1()</code>. <code dir="auto">===</code> of two values is a Kotlin error.</p>
+<p>There is no <code dir="auto">copy</code> and no <code dir="auto">componentN</code>: write <code dir="auto">withStop(...)</code>-style members. <code dir="auto">===</code> of two values is a Kotlin error.</p>
+</li>
+<li>
+<p><code dir="auto">( )</code> reads the properties by name, in any order: <code dir="auto">val (stop, start) = seg</code> is <code dir="auto">seg.stop</code> and <code dir="auto">seg.start</code>, with a warning because the order differs from the class. <code dir="auto">(val stop, val start) = seg</code> says the same without a warning. <code dir="auto">val [from, to] = seg</code> reads by position and needs <code dir="auto">operator fun component1()</code> and <code dir="auto">component2()</code>.</p>
+</li>
+<li>
+<p>To decide which values are equal, override <code dir="auto">equals(other: Any?)</code> and <code dir="auto">hashCode()</code>. A <code dir="auto">fun equals(other: Segment)</code> is an ordinary function that <code dir="auto">==</code> does not call; the compiler warns.</p>
 </li>
 <li>
 <p>A <code dir="auto">var</code> property of such a value that one goroutine writes and another reads can tear, because the write is several words long. Synchronise it.</p>
@@ -220,7 +226,7 @@
 <ul>
 <li>Enum <code dir="auto">init</code> blocks, body property initializers and secondary-constructor bodies run at program start, before <code dir="auto">main</code>, in entry order. Kotlin runs them when the enum is first used. There is no lazy enum. An effect in a <code dir="auto">this(...)</code> argument that needs statements, or in an entry argument, runs even earlier, while Go initialises the package variables. An entry argument that reads a property of another entry of the same enum (<code dir="auto">B(A.s + "!")</code>) works: the read takes that entry’s value where it runs nothing. A read through a function or a member whose value runs code is a diagnostic at the argument, and so is a property initialiser that needs statements (an <code dir="auto">if</code> / <code dir="auto">when</code> / <code dir="auto">try</code> as a value, an inlined <code dir="auto">map</code>; compute it in a function). Reading the entry itself or its <code dir="auto">name</code> works.</li>
 <li><code dir="auto">Color.values()</code> is a copy of the entries.</li>
-<li><code dir="auto">@JvmInline</code> does not exist; write <code dir="auto">value class</code> without it.</li>
+<li><code dir="auto">@JvmInline</code> has no effect, because there is no JVM. It is allowed, and the compiler warns: write <code dir="auto">value class</code> without it.</li>
 <li>A value class prints as <code dir="auto">UserId(raw=ann)</code>, like a data class.</li>
 <li>A nullable enum <code dir="auto">Color?</code> is <code dir="auto">*Color</code>.</li>
 <li>Sealed hierarchies across Kotlin packages are not part of the supported set, as Kotlin forbids them outside the module anyway.</li>

@@ -36,6 +36,7 @@ import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
 import org.jetbrains.kotlin.fir.analysis.getSourceForImportSegment
 import org.jetbrains.kotlin.fir.declarations.FirFile
 import org.jetbrains.kotlin.fir.declarations.FirImport
+import org.jetbrains.kotlin.fir.expressions.FirAnonymousFunctionExpression
 import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression
 import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression
@@ -83,6 +84,7 @@ import java.util.IdentityHashMap
  *   variables and constants only; when the Go package declares the type, the hint is its import (`import go.encoding.json.Decoder`).
  * - P-643 (GG-015): an unresolved name that the stub of a Go package leaves out (`import go.a.b.rename`, a name of a package imported with `.*` or as a qualifier, a member
  *   of a bound type) says so with the reason ([GoOmissions]).
+ * - P-801: `contextOf<Log>()` and `context(log) { }` say that context parameters are not supported.
  *
  * Fail-safe: an unexpected tree or an exception while reading it leaves the diagnostics that need the tree as Kotlin reports them.
  */
@@ -142,6 +144,9 @@ internal object ImportDiagnostics {
         /** P-240 (GK-071): the source ranges of the calls of `kotlin.select` (with their block). */
         val selects = ArrayList<Pair<Int, Int>>()
 
+        /** P-801: the source ranges of the unresolved name `context` of calls with a lambda (`context(log) { }`). */
+        val contextBlocks = HashSet<Pair<Int, Int>>()
+
         /** P-295: the source ranges of the names selected on an unresolved receiver-less name (`intn` of `rand.intn(1)`), by that name. */
         val selected = HashMap<String, HashSet<Pair<Int, Int>>>()
 
@@ -178,6 +183,9 @@ internal object ImportDiagnostics {
                     rangeOf(e.source)?.let { selects += it }
                 }
                 if (e is FirFunctionCall && e.calleeReference.isError()) operands(e)
+                if (e is FirFunctionCall && e.calleeReference.isError() && e.calleeReference.name.asString() == "context" && e.argumentList.arguments.lastOrNull() is FirAnonymousFunctionExpression) {
+                    rangeOf(e.calleeReference.source)?.let { contextBlocks += it }
+                }
                 if (e.explicitReceiver == null && e.calleeReference.isError()) {
                     val name = (e.calleeReference as? FirNamedReference)?.name?.asString()
                     val at = rangeOf(e.calleeReference.source)
@@ -310,7 +318,7 @@ internal object ImportDiagnostics {
                         ?: session?.let { s -> runCatching { omittedMember(s, receiver, name) }.getOrNull() }
                         ?: if (classId == SELECT_SCOPE) selectCase(name) else null
                 } else {
-                    omittedOfStarImport(tree, session, name) ?: libraryImport(name) ?: if (tree != null && insideSelect(d, tree)) selectCase(name) else null
+                    omittedOfStarImport(tree, session, name) ?: libraryImport(name) ?: contextFunction(d, tree, name) ?: if (tree != null && insideSelect(d, tree)) selectCase(name) else null
                 }
             }
             FirErrors.UNRESOLVED_IMPORT -> (tree?.let { defaultImported(d, name, it) }) ?: omittedImport(d, tree, session, name) ?: libraryImport(name)
@@ -448,6 +456,13 @@ internal object ImportDiagnostics {
         if (name != "onTimeout") return null
         val import = imports(LibraryNames.extensionPackagesOf("onAfter", SELECT_SCOPE.shortClassName.asString()), "onAfter")
         return "use onAfter(d) { }, the Go time.After case" + (import?.let { ": $it" } ?: "")
+    }
+
+    /** P-801: `contextOf<Log>()` and `context(log) { }` of Kotlin's stdlib, which gokotlin does not have ([ContextParameters]). */
+    private fun contextFunction(d: KtDiagnostic, tree: Tree?, name: String): String? = when {
+        name == "contextOf" -> "context parameters are not supported: pass the value as an ordinary parameter and use it by name"
+        name == "context" && tree != null && rangeOf(d) in tree.contextBlocks -> "context parameters are not supported: pass the value to the functions that need it, or use with(value) { } for its members"
+        else -> null
     }
 
     /** True when [d] is reported inside a call of `kotlin.select`. */
