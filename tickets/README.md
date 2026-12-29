@@ -5,6 +5,18 @@ Parked or not to be done now (owner, 2026-12-19): `tickets/revisit_refine/`, mar
 Order = index order, respecting `Depends on`. Route is a hint for the implementation-sentinel (`drone` small · `scout` large/core · `research` spike, produces ADR/notes).
 Findings and open questions go to `docs/open-questions.md`; they do not block a ticket.
 
+## Release plan (triage of 2026-12-29, asked for by the owner)
+
+**0.22.0-alpha**, fixed list: P-816, P-814, P-817, P-810. P-810 moves to the next release if it is not ready when the other three are. A bug found from now on joins only if this release caused it (compare with 0.21.0-alpha); every other one gets a ticket for the next release.
+
+| Order after it | Tickets |
+|---|---|
+| 1. next release, first | P-797 (finds old bugs in batches), P-809, P-787 |
+| 2. rare cases with a clear error or a small difference | P-805, P-811, P-812, P-815 |
+| 3. Kotlin 2.5 extras | P-802, P-803, P-804 |
+| 4. tools, docs, showcase, cleanup | P-792, P-793, P-795, P-798, P-800, P-791 |
+| before a beta | P-796 |
+
 ## S0 · Pipeline (M0) — blocks everything
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
