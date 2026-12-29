@@ -1764,7 +1764,7 @@ Go’s rule still wins where Go has one, for example map order (D14).
 * A function with a `try` at its end can have a named result in Go (`(result bool)`).
 * A `return`, `break` or `continue` out of a `finally` block (which cancels the exception in Kotlin) is reported unsupported.
 * A new stdlib exception needs entries in three places by hand: the stdlib declaration, `rt`, and the type mapper.
-* A Go `fatal error` (stack overflow, concurrent map write, deadlock) is not recoverable by any `catch`.
+* A Go `fatal error` (stack overflow of a very deep recursion, which a `tailrec` function does not have, concurrent map write, deadlock) is not recoverable by any `catch`.
 * The stack of a converted Go panic is the recovery site, not the panic site.
 * Every `main` starts with `defer rt.Uncaught()`.
 * Only a `Throwable` can be thrown; Kotlin has no way to panic a plain value.
@@ -2475,6 +2475,8 @@ In `summary`, `bytes` and `copy` keep their names: nothing in the Go function re
 
 A local with the name of a parameter of its own function (`var n = n`) is never a second declaration in Go, which would not compile. The local reuses the parameter’s variable when that is safe, and otherwise gets a name of its own, `n_1`.
 
+A loop variable or a local in an inner block may have the name of a variable that its own source reads: `for (x in 1..x)`. Go would read the new variable in `for x := 1; x <= x; x++`, so the loop variable is `x_1` there.
+
 **Overloads are mangled by parameter types, constructors by arity first.** Go has no overloading. Internal overloads get a deterministic suffix (`parse_Int`). For constructors, a name that differs by parameter count needs no type suffix (`NewMid_2` / `NewMid_1`), types are mangled in only for constructors of the same count ([ADR-0021](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0021-generics-representation-p17.md)). Extension names use the receiver class only (`List_second`), and parameter types are added only on a clash.
 
 **Nested classes use the joined outer chain** (`LookupFound`, not `Lookup_Found`) because `_` already separates the extension and lifted-member names (`Box_map`), and a `Lookup_Found` would be ambiguous with a member of a class `Lookup` ([ADR-0015](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0015-nested-classes.md)). The lowering moves every nested class to file level right after the inliner so that all later passes see only file-level classes.
@@ -2738,7 +2740,7 @@ Output
 
 `big + 1` does not wrap, and `Int.MAX_VALUE` is the largest 64-bit value. The constants keep the form they were written in (`1 << 10`, `KIB << 10`, `25 * MIB`), typed `int64` because they are `Long`.
 
-Code that relies on 32 bit overflow behaves differently from the JVM. This is the best known deliberate difference of the dialect.
+Code that relies on 32 bit overflow behaves differently from the JVM. This is the best known deliberate difference of the dialect. The compiler reports the forms that are hardly ever meant in another way: hashes, random generators, rotations, `1 shl 33`. It stays silent for factorials, powers, sizes, and shifts of a variable by 32 or more.
 
 ## Why
 
@@ -3877,6 +3879,8 @@ func ParseUser(line string) string {
 
 A local with the name of a parameter of its function (`fun f(n: Int) { var n = n }`, or a catch parameter in its own catch block, `val e = e.message`) cannot be a second `n` in Go, which declares the parameters in the function’s outermost block. The compiler reuses the parameter’s variable when the parameter is not read after the local and both have one Go type: `var n = n` writes no statement, and `val n = n * 2` is `n = n * 2`. Otherwise the local gets a name of its own, `n_1`. A local that shadows a local of an enclosing block keeps its name, since Go allows that.
 
+A loop variable or a local in an inner block may have the name of a variable that its own source reads: `for (x in 1..x)`. Kotlin evaluates the source first. Where Go would read the new variable, that one is numbered: `for x_1 := 1; x_1 <= x; x_1++`. Where Go reads the outer one too, as in `for i, x := range x`, both keep the name.
+
 ## Unused locals
 
 [Section titled “Unused locals”](#unused-locals)
@@ -3887,7 +3891,7 @@ Kotlin warns about a local that is never read, Go refuses to compile it. The com
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
-* `Int` is 64-bit and wraps at 2^63 (D1). Code that relies on 32-bit overflow behaves differently. `UInt` is 64-bit too.
+* `Int` is 64-bit and wraps at 2^63 (D1). Code that relies on 32-bit overflow behaves differently. The compiler warns (`INT_HAS_64_BITS`) about the usual forms, such as `h = h * 31 + c.code` in a loop or `h xor (h ushr 16)`. For the number of the JVM write `h = (h * 31 + c.code) shl 32 shr 32`: it keeps the lower 32 bits here and changes nothing on the JVM. `@Suppress("INT_HAS_64_BITS")` turns the warning off. `UInt` is 64-bit too.
 * Shift counts are masked to 64 bits: `1 shl 70` is `1 shl 6`.
 * `const val` is evaluated with 64-bit semantics. An expression the compiler cannot evaluate and that contains an `Int` call is an error (`INT_CONST_64BIT`); use a non-const `val`.
 * `Double` and `Float` constants are IEEE like Kotlin, even where Go would compute them exactly: `0.1 + 0.2` is `0.30000000000000004`.
@@ -4246,12 +4250,106 @@ A builder is often named like the thing it builds. Go has one namespace, so a fu
 
 `StringBuilder()` is a `*strings.Builder`. `sb.append(x)` and `sb.appendLine(x)` are Go statements, so `sb.append(a).append(b)` is two writes on `sb`. `isEmpty()` and `isNotEmpty()` are `sb.Len() == 0` and `sb.Len() != 0`; `clear()` is `sb.Reset()`, a statement like `append`. `setLength(n)` counts bytes (`strutil.SetLength`): `0` empties the builder, a smaller `n` keeps the first `n` bytes, a larger one pads with `'\u0000'` bytes, and a negative one throws `IndexOutOfBoundsException`. `insert`, `delete`, `replace`, `reverse`, `deleteCharAt(i)` and `sb[i] = c` exist too; a Go builder can only append, so each of them builds the text again. Collect with `append` in hot code. A `StringBuilder?` is the same `*strings.Builder`, with `nil` for `null`. A builder is compared by identity, as on the JVM: `==`, `equals`, `hashCode`, sets, map keys and data classes; `is` and `as` of an `Any` work.
 
+## Context parameters
+
+[Section titled “Context parameters”](#context-parameters)
+
+A function can ask for a value that the compiler finds where the function is called. In Go it is an ordinary first parameter.
+
+gokotlin.kt
+
+```kotlin
+package shop
+
+
+class Log(private val tag: String) {
+    fun add(text: String) = println("$tag: $text")
+}
+
+
+context(log: Log)
+fun save(order: Int) {
+    log.add("saved $order")
+}
+
+
+context(_: Log)
+fun saveAll(orders: List<Int>) {
+    for (order in orders) save(order)
+}
+
+
+fun main() {
+    context(Log("shop")) {
+        saveAll(listOf(7, 8))
+    }
+}
+```
+
+result.go
+
+```go
+package main
+
+
+import (
+  "fmt"
+  "strconv"
+
+
+  "github.com/CaspianVahagn/gokotlin/rt"
+)
+
+
+type Log struct {
+  tag string
+}
+
+
+func NewLog(tag string) *Log {
+  return &Log{tag: tag}
+}
+
+
+func (l *Log) Add(text string) {
+  fmt.Println(l.tag + ": " + text)
+}
+
+
+func Save(log *Log, order int) {
+  log.Add("saved " + strconv.Itoa(order))
+}
+
+
+func SaveAll(log *Log, orders []int) {
+  for _, order := range orders {
+    Save(log, order)
+  }
+}
+
+
+func main() {
+  defer rt.Uncaught()
+  SaveAll(NewLog("shop"), []int{7, 8})
+}
+```
+
+Output
+
+```text
+shop: saved 7
+shop: saved 8
+```
+
+The value comes from `context(value) { }`, from `with(value) { }`, or from a context parameter of the function around the call. `contextOf<Log>()` is the value itself. Contexts stand in front of an extension receiver and of the other parameters, and behind Go’s `ctx` in a `suspend` function. They work on functions, properties, operators and interface members, and in function types: `context(Log) (Int) -> Int` is `func(*Log, int) int`.
+
+A reference such as `::save` is not supported. Write a lambda, `{ order -> save(order) }`.
+
 ## Differs from JVM Kotlin
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * `@DslMarker` is declared and checked by the frontend, but an annotation class has no Go form.
-* Context parameters (`context(...)`) are not supported.
 * The Go function type has no parameter names: the `this` of a lambda appears only in its literal.
 
 ## See also
@@ -5550,7 +5648,7 @@ func CircleAreas(shapes []Shape) []int {
 }
 ```
 
-**`joinToString` as the terminal, an index, statements.** `joinToString` writes into a `strings.Builder` in the loop, so it takes linear time. A `List<String>` without a `transform` is `strings.Join`. `withIndex()` is a counter in the loop (no `IndexedValue` is made when the lambda takes `index` and `value` apart). A lambda may have `if` / `when` statements and `var`s of its own. A chain in a class property initializer or an `init` block is fused in the constructor:
+**`joinToString` as the terminal, an index, statements.** `joinToString` writes into a `strings.Builder` in the loop, so it takes linear time. A `List<String>` without a `transform` is `strings.Join`. `withIndex()` is a counter in the loop (no `IndexedValue` is made when the lambda takes `index` and `value` apart). An `IndexedValue` cannot be a set element or a map key: use `distinctBy { it.value }`, or map to a data class of your own before `toSet()`. A lambda may have `if` / `when` statements and `var`s of its own. A chain in a class property initializer or an `init` block is fused in the constructor:
 
 gokotlin.kt
 
@@ -7817,6 +7915,7 @@ A `var` or open property is not smart cast by Kotlin, so its explicit casts stay
 | `for (i in a until b)`, `a..<b`                       | `for i := a; i < b; i++`                           |
 | `for (i in b downTo a step 2)`                        | `for i := b; i >= a; i -= 2`                       |
 | `for (x in list)`, `for ((i, x) in list.withIndex())` | `for _, x := range list`, `for i, x := range list` |
+| `xs.withIndex().forEach { (i, x) -> }`                | `for i, x := range xs`                             |
 | `while (c) { }`                                       | `for c { }`                                        |
 | `do { } while (c)`                                    | `for { ...; if !c { break } }`                     |
 | `outer@ for ...`, `break@outer`                       | label `outer:`, `break outer`                      |
@@ -7931,7 +8030,7 @@ func RetryDelays(attempts int) []int64 {
 
 [Section titled “Labels”](#labels)
 
-A label on a loop is a Go label, and `break@search` / `continue@search` are `break search` / `continue search`. Destructuring `withIndex()` in a `for` is Go’s index and value.
+A label on a loop is a Go label, and `break@search` / `continue@search` are `break search` / `continue search`. Destructuring `withIndex()` in a `for` is Go’s index and value. `forEach` on `withIndex()` is the same loop, with `it.index` and `it.value` too. The pair is made only where you use it as a whole.
 
 gokotlin.kt
 
@@ -8703,7 +8802,7 @@ func (p *Point) String() string {
 func (p *Point) HashCode() int {
   result := rt.HashInt(p.X)
   result = result*31 + rt.HashInt(p.Y)
-  return result
+  return int(int32(result))
 }
 
 
@@ -9121,7 +9220,7 @@ func (b *Board) MarkAt(row int, col int) rune {
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
-* `hashCode` follows Kotlin’s formulas (`31 * h + field hash`), but Kotlin does not promise the values (D21).
+* The generated `hashCode` gives the number of JVM Kotlin: `31 * h + field hash`, cut to 32 bits at the end (`return int(int32(result))`). A `hashCode` that you write yourself computes with the 64-bit `Int`, so `31 * x + y` can give a larger number than on the JVM. Kotlin does not promise the values (D21).
 * The generated `equals` and `hashCode` use the static type of each property: `slices.Equal` for a list of numbers or strings, `rt.HashInt` for an `Int`, no reflection where the type is known.
 * Two instances of a generic data class with different type arguments, such as `Box<Int>(1)` and `Box<Any>(1)`, are equal as in Kotlin. An `equals(other: Any?)` that you write gets the value of a nullable argument, not its box.
 * `Pair` and `Triple` compare by components whatever their type arguments (`Pair<Int, String>(1, "a") == Pair<Any, Any>(1, "a")` is true, with `1L` it is false); `p.hashCode()` and `p.equals(q)` work.
@@ -9637,7 +9736,7 @@ no order: Index 5 out of bounds for length 2
 
 A division that can throw runs before the calls behind it in the same statement, as in Kotlin: in `div(5 / zero, side())` the exception is thrown and `side()` never runs. A division by a constant zero also compiles (with a warning) and throws `ArithmeticException` at run time.
 
-Fatal in Go and not catchable: stack overflow, a concurrent map write, a deadlock.
+Fatal in Go and not catchable: stack overflow (a very deep recursion; a `tailrec` function has none), a concurrent map write, a deadlock.
 
 ## `Result` and `runCatching`
 
@@ -10643,6 +10742,160 @@ func MaxDepth(root *Folder) int {
 }
 ```
 
+## `tailrec` functions
+
+[Section titled “tailrec functions”](#tailrec-functions)
+
+A `tailrec` function is a loop in Go. It needs no stack for its depth, so 50 million rounds are fine.
+
+gokotlin.kt
+
+```kotlin
+package gcd
+
+
+tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+```
+
+result.go
+
+```go
+package gcd
+
+
+func Gcd(a int, b int) int {
+  for {
+    if b == 0 {
+      return a
+    }
+    a, b = b, a%b
+  }
+}
+```
+
+A lambda that captures a parameter keeps the value of its own round. A call that Kotlin does not count as a tail call stays a call, with Kotlin’s warning: in a `try`, in a lambda, `1 + f(n - 1)`, or a member called on another object (`next.last()`). Write the last one as an extension, `tailrec fun Node.last(): Node`. A tail call with other type arguments than the function’s own also stays a call, with a warning.
+
+### Pass plain values to the next round
+
+[Section titled “Pass plain values to the next round”](#pass-plain-values-to-the-next-round)
+
+A new object, a new lambda or an `Int?` that only the next round reads is allocated on the heap in each round, because a loop has no stack for each round. This search is about three times slower than the same function without `tailrec`:
+
+gokotlin.kt
+
+```kotlin
+package searchslow
+
+
+data class Range(val low: Int, val high: Int)
+
+
+// slow: each round makes a new Range
+tailrec fun findSlow(xs: List<Int>, wanted: Int, r: Range): Int {
+    if (r.low > r.high) return -1
+    val mid = (r.low + r.high) / 2
+    if (xs[mid] == wanted) return mid
+    return findSlow(xs, wanted, if (xs[mid] < wanted) Range(mid + 1, r.high) else Range(r.low, mid - 1))
+}
+```
+
+result.go (excerpt)
+
+```go
+package searchslow
+
+
+import (
+  "strconv"
+
+
+  "github.com/CaspianVahagn/gokotlin/rt"
+)
+
+
+func FindSlow(xs []int, wanted int, r *Range) int {
+  for {
+    if xs == nil {
+      xs = []int{}
+    }
+    if r.Low > r.High {
+      return -1
+    }
+    mid := (r.Low + r.High) / 2
+    if xs[mid] == wanted {
+      return mid
+    }
+    var _t1 *Range
+    if xs[mid] < wanted {
+      _t1 = NewRange(mid+1, r.High)
+    } else {
+      _t1 = NewRange(r.Low, mid-1)
+    }
+    r = _t1
+  }
+}
+```
+
+With the two numbers as parameters nothing is allocated, and it is faster than both (about 7 ns instead of 40 ns for a list of 100):
+
+gokotlin.kt
+
+```kotlin
+package search
+
+
+// fast: the two numbers are parameters, nothing is allocated
+tailrec fun find(xs: List<Int>, wanted: Int, low: Int = 0, high: Int = xs.size - 1): Int {
+    if (low > high) return -1
+    val mid = (low + high) / 2
+    if (xs[mid] == wanted) return mid
+    return if (xs[mid] < wanted) find(xs, wanted, mid + 1, high) else find(xs, wanted, low, mid - 1)
+}
+```
+
+result.go
+
+```go
+package search
+
+
+func Find(xs []int, wanted int, low int, high int) int {
+  for {
+    if xs == nil {
+      xs = []int{}
+    }
+    if low > high {
+      return -1
+    }
+    mid := (low + high) / 2
+    if xs[mid] == wanted {
+      return mid
+    }
+    if xs[mid] < wanted {
+      low = mid + 1
+      continue
+    }
+    high = mid - 1
+  }
+}
+```
+
+| Slow in a loop                                                  | Write                                          |
+| --------------------------------------------------------------- | ---------------------------------------------- |
+| an object made for the next round, `f(Range(a, b))`             | its values as parameters, `f(a, b)`            |
+| a lambda that wraps the last one, `sum(n - 1) { then(it + n) }` | the result so far, `sum(n - 1, total + n)`     |
+| `best: Int?` that starts with `null`                            | `best: Int` that starts with the first element |
+
+The compiler warns about such an argument. It names the line, the function and the parameter, and what to write for it:
+
+```text
+Search.kt:10:33: warning: 'findSlow' is slower as a loop: each round puts a new 'Range' for 'r' on the heap. Replace 'r: Range' by 'low: Int, high: Int', or leave out 'tailrec' if the depth is always small
+```
+
+Each affected parameter has one warning. A value that would be on the heap without `tailrec` too gives none, and neither does a value where the compiler is not sure.
+
+If a plain value is not possible and the depth is always small, leave `tailrec` out. The function is an ordinary recursive one then. A value that the function returns or stores in the end is on the heap in both forms, so it costs nothing extra.
+
 ## Function types
 
 [Section titled “Function types”](#function-types)
@@ -10879,6 +11132,8 @@ A `List<Int>` given to `(List<Any>) -> R` is a widened copy, a `ByteArray` given
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * A reference to a suspend function is an error (write a suspend lambda, `{ f(it) }`).
+
+* A `tailrec` call with other type arguments than the function’s own is no loop. The compiler warns.
 
 * A function value is a plain Go `func` with no name. `::f.name` and other reflection on functions are not supported.
 
@@ -15994,7 +16249,7 @@ Main.kt:9:12: error: Unresolved reference 'FileHeader' on receiver of type 'File
 | `type T struct { ... }`                             | `class T` with a zero-value constructor `T()`, fields as properties, methods, `copy()`                                                                                                                                                                  |
 | embedded field                                      | its fields and methods are members of the outer class                                                                                                                                                                                                   |
 | `type Header map[string][]string` with methods      | `class Header` with its methods; `Header()` is an empty, writable `make(http.Header)`; `x[k]` (`V?`), `x[k] = v`, `k in x`, `remove`, `size`, `keys`, `values`, `for ((k, v) in x)` where no Go method has the name (`Header` keeps Go’s `get` / `set`) |
-| `type StringSlice []string` with methods            | `class StringSlice` with its methods; `StringSlice()` is the empty `sort.StringSlice{}`; `x[i]`, `x[i] = v`, `size`, `for (e in x)`                                                                                                                     |
+| `type StringSlice []string` with methods            | `class StringSlice` with its methods; `StringSlice()` is the empty `sort.StringSlice{}`; `x[i]`, `x[i] = v`, `size`, `for (e in x)`; `StringSlice(list)`, `add(x)`, `toList()`; over `[]byte`: `IP(byteArray)`, `toByteArray()`                         |
 | `type I interface { ... }`                          | `interface I`; a type is a subtype of every Go interface its method set satisfies                                                                                                                                                                       |
 | `func(A) R`                                         | `(A) -> R`; trailing lambdas work                                                                                                                                                                                                                       |
 | `...T`                                              | `vararg x: T`                                                                                                                                                                                                                                           |
@@ -16864,7 +17119,7 @@ Output
 [Section titled “Structs, bytes, integers”](#structs-bytes-integers)
 
 * A Go struct is a class that Kotlin holds as a pointer. `T()` creates a zero value. A struct passed or returned by value is copied.
-* A defined Go map or slice type with methods (`http.Header`, `url.Values`, `sort.StringSlice`, golang-jwt’s `MapClaims`) is a class that Kotlin holds as the Go value. `Header()` creates an empty map you can write to (`make(http.Header)`), `StringSlice()` an empty slice (`sort.StringSlice{}`). See `jsonRequest` below. Such a value is also read, written and walked like a map, in place: see [Defined map types](#defined-map-types).
+* A defined Go map or slice type with methods (`http.Header`, `url.Values`, `sort.StringSlice`, golang-jwt’s `MapClaims`) is a class that Kotlin holds as the Go value. `Header()` creates an empty map you can write to (`make(http.Header)`), `StringSlice()` an empty slice (`sort.StringSlice{}`). A slice type is made from a list too, see [Defined slice types](#defined-slice-types). See `jsonRequest` below. Such a value is also read, written and walked like a map, in place: see [Defined map types](#defined-map-types).
 * `[]byte` is `ByteArray` everywhere: parameters, results, fields, function values (`(ByteArray) -> ByteArray`), `[][]byte` (`List<ByteArray>`). It is the same Go slice, so nothing is copied: `json.unmarshal(line.toByteArray(), v)`, `w.write(s.toByteArray())`, `String(json.marshal(x))`, and `r.read(buf)` fills `buf`. A field `m.body` is the Go field’s memory. `ByteArray?` (for example `readFileResult(path).getOrNull()`) is `null` for a nil slice. A `[]byte` parameter of a Go function or struct method is `ByteArray?`, since nil is a valid Go slice: `encodeToString(null)` is `""`, `writeFile(path, null, mode)` writes an empty file, `appendInt(null, 42, 10)` starts a new buffer. The parameters of Go interface methods (`Writer.write(p: ByteArray)`) and of the struct methods that implement them stay `ByteArray` ([bindings](/gokotlin/interop/bindings/#byte-parameters-take-null)).
 * A `ByteArray` that becomes an `any` (a value of type `Any` / `Any?`, an argument of a Go `any` or `...any` parameter, `bytes as Any`, an element of a `List<Any>` or a read-only `List<ByteArray>` / `Map<K, ByteArray>` given to Go) is the Go `[]byte` view of the same memory, not a copy. So Go sees bytes, as it would for its own `[]byte`: `sprintf("%T", b)` is `[]uint8`, `json.marshal(b)` is the base64 string `"eA=="`, `tx.exec("INSERT INTO t VALUES (?)", b)` stores a BLOB. A null `ByteArray?` is the nil interface there.
 * `ptr(b)` of a `var b = ByteArray(0)` is the `*[]byte` of the variable, so `rows.scan(ptr(b))` and `json.unmarshal(data, ptr(b))` assign it. The way back works too: `a is ByteArray`, `a as ByteArray`, `a as? ByteArray`, a `when` branch `is ByteArray` and an unchecked `a as T` read a Go `[]byte` in an `Any` (a BLOB scanned into an `Any?`, a value of a `Map<String, Any?>` that Go filled) as the `ByteArray`, without a copy. The `blobBytes` example below shows each direction.
@@ -16939,6 +17194,16 @@ func JsonRequest(url string, body string, token string) *http.Request {
   return req
 }
 ```
+
+### Defined slice types
+
+[Section titled “Defined slice types”](#defined-slice-types)
+
+A slice type is made from a list: `Buffers(chunks).writeTo(conn)`, `StringSlice(names)`. The value has a slice of its own, so sorting or writing it leaves your list as it is; the elements are not copied. A type over `[]byte` takes a `ByteArray` and shares its memory: `IP(byteArrayOf(10, 0, 0, 1))`.
+
+`s.toList()` (`ip.toByteArray()`) reads it back as a copy, and `s.add(x)` is `s = append(s, x)`. Call `add` on the variable or property that holds the value, also after a null check and inside `with`, `apply` or `let`. On a parameter, on `val b = a` or on a list element only a copy would grow, and the compiler reports an error.
+
+The same holds for the methods of Go that change such a value, `errors.add(pos, "x")` of a `scanner.ErrorList` or `level.unmarshalText(b)` of a `slog.Level`: they change the variable or property that they are called on. Where only a copy would change, the compiler warns. Change the copy and store it back: `val l = h.level; l.unmarshalText(b); h.level = l`.
 
 ### Defined map types
 
@@ -18638,7 +18903,7 @@ func (u *User) String() string {
 func (u *User) HashCode() int {
   result := rt.HashInt(u.Id)
   result = result*31 + rt.HashString(u.Name)
-  return result
+  return int(int32(result))
 }
 
 
@@ -20007,7 +20272,7 @@ func (c *Case) HashCode() int {
   result := rt.HashString(c.Name)
   result = result*31 + rt.HashInt(c.Input)
   result = result*31 + rt.HashInt(c.Want)
-  return result
+  return int(int32(result))
 }
 
 
@@ -20450,7 +20715,7 @@ func (p *Point) String() string {
 func (p *Point) HashCode() int {
   result := rt.HashInt(p.X)
   result = result*31 + rt.HashInt(p.Y)
-  return result
+  return int(int32(result))
 }
 
 
@@ -22391,7 +22656,7 @@ Needs Go 1.26+ on `PATH`. A failed `gokt build` leaves `gen/` as it was. The JDK
 | Go `(T, error)`, `context.Background()`, a functional option, a `bind.nonNull` symbol              | non-null `T` (no `!!`), checked at the call (`rt.NonNil`) except the built-in symbols, which are trusted (still checked: `r.url`, `Listener.Addr`); the twin is `Result<T?>`. Built in, no `!!`: `os.Stdin` / `Stdout` / `Stderr`, `io.Discard`, `net.Listener.Addr` (`listener.addr()`), the `base64` / `base32` encodings, `hmac.New`, `httptest.NewRequest` / `NewRecorder` / `NewServer`, `bufio.New*`, `bytes.NewBuffer` / `NewReader`, `strings.NewReader`, `http.MaxBytesReader`, `slog.New` / `NewJSONHandler` / `NewTextHandler`, `sql.DB.BeginTx` / `Conn.BeginTx`, `DB.QueryRow` / `QueryRowContext` / `Tx.QueryRow` / `Conn.QueryRowContext`, the entries of `os.ReadDir` (`List<DirEntry>`), the field `http.Request.URL` (`r.url`). `bind.nonNull` also takes a field: `<path>.<Type>.<Field>`, and a method of a Go interface. A Kotlin `override` of such a checked result may declare `T?` and return `null` (Go gets nil); a call through the interface stays `T`, checked; IntelliJ shows that override red, the build accepts it; a bare `= null` override needs the type written |
 | Go multiple results                                                                                | `Pair`, `Triple` (`val (a, b) = f()`); a function returning `Pair` / `Triple` is Go’s results `(A, B)`, a nullable one is niche `nil` or a trailing `bool`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Go defined func type (`tea.Cmd`, `http.HandlerFunc`)                                               | nullable in results, parameters, fields (`init(): Cmd?`); a `vararg` of func / interface / pointer elements takes nulls (`vararg cmds: Cmd?`); `List<Cmd>` elements stay non-null                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Go defined map / slice type (`http.Header`, `url.Values`, `sort.StringSlice`, `jwt.MapClaims`)     | constructible: `Header()` is `make(http.Header)`, `StringSlice()` is `sort.StringSlice{}`; map members `c[k]` (`V?`), `c[k] = v`, `k in c`, `remove` (returns Unit), `clear`, `size`, `keys`, `values`, `for ((k, v) in c)`; slice `s[i]`, `s[i] = v`, `size`, `for (e in s)`. Not a Kotlin `Map`/`List` (no `filter`/`forEach`); a Go method’s name wins (`Header.get` / `set` are Go’s `Get` / `Set`, so no `h[k]`); none for generic or converted types; `x as MapClaims` from a Go interface value works                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Go defined map / slice type (`http.Header`, `url.Values`, `sort.StringSlice`, `jwt.MapClaims`)     | constructible: `Header()` is `make(http.Header)`, `StringSlice()` is `sort.StringSlice{}`; map members `c[k]` (`V?`), `c[k] = v`, `k in c`, `remove` (returns Unit), `clear`, `size`, `keys`, `values`, `for ((k, v) in c)`; slice `s[i]`, `s[i] = v`, `size`, `for (e in s)`; slice from a list `Buffers(chunks)` (own slice, elements shared), from a `ByteArray` for `[]byte` types (same memory), `toList()` / `toByteArray()` copy, `add(x)` is `s = append(s, x)`, only on the variable or final property itself, an error on a parameter, copy or element. Not a Kotlin `Map`/`List` (no `filter`/`forEach`); a Go method’s name wins (`Header.get` / `set` are Go’s `Get` / `Set`, so no `h[k]`); no index, `for` or map members for generic or converted types; `x as MapClaims` from a Go interface value works                                                                                                                                                                                                                                                                             |
 | Go `[]byte`                                                                                        | `ByteArray` (`s.toByteArray()` in, `String(b)` / `b.decodeToString()` out); a parameter of a call is `ByteArray?` (`null` is the nil slice), except in Go interface methods and their implementations (`override fun write(p: ByteArray)`); the exception is `additionalData` of `cipher.AEAD.Seal` / `Open`, `ByteArray?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `b.view(from, to)`, `b.view(from)`; `b.decodeToString(from, to)`                                   | Go `b[from:to:to]` over the same memory (no copy; Go fills it, `bytes.equal(k, b.view(a, c))`); `string(b[from:to])`, so `m[b.decodeToString(a, c)]` reads a map without an allocation. `copyOfRange` is the copy                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `s.unsafeBytes()`, `b.unsafeString()`, `b.unsafeString(from, to)`                                  | Go `unsafe.Slice` / `unsafe.String`: no copy. Never write to the bytes of a string (a literal’s bytes crash the program); a write to the array after `unsafeString()` changes the string                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -22507,6 +22772,7 @@ Write chains so they fuse:
 * An existing `Result<Int>` is accepted as `Result<Int?>` / `Result<Any?>`, also in a `Pair` or a list (`rt.WidenResult`). A `Result` of a tuple, collection or function with other element types is reported: use `r.map<Wider, Narrower> { it }`.
 * Iterators: `for (x in iterator)`, `iterator.asSequence()`, `iterator.withIndex()`, `(1..9).iterator()` kept as a value (`Iterator<T>`, no `IntIterator`), `arr.iterator()` / `arr.withIndex()` as values. `sortWith` / `sortBy` sort an `Array<T>` in place; every array, `Iterable` and `Sequence` has `isSorted*` and `allEqual*` (the latter need `@OptIn(ExperimentalStdlibApi::class)`). `a zip b`, `then`, `compareTo` are `infix`. `iterator()` of your own `Iterable<E>` may return your own iterator class or a `ListIterator` / `MutableIterator` / `MutableListIterator` (`bag::iterator` of it is a diagnostic, write `{ bag.iterator() }`).
 * Objects and companions start where the JVM starts them: an object passed to an `inline fun` at the call, a companion used as a value (`take(Config)`) at that point, also of a library. A read of an unset `lateinit` (also top level, companion) throws even when its value is not used.
+* Context parameters: `context(l: Log) fun work(n: Int)` is `func Work(l *Log, n int)`; call it inside `context(log) { work(1) }` or `with(log) { }`. Contexts come first in Go, after `ctx` of a `suspend` function. No `::work`, write `{ n -> work(n) }`. To add or reorder a context of a public function changes its Go API.
 * Trailing lambdas, default and named arguments, `vararg` and spread `*arr` (also on `inline` functions), local functions, closures by reference. A default that names a private declaration of another package is passed as that package’s exported `<Fun>Default<Param>()` helper.
 * `buildList`, `buildMap`, `generateSequence`, `sequence { yield(x); yieldAll(xs) }` with helpers `suspend fun SequenceScope<T>.walk(n: Node?)` (`finally` and `use { }` in the block also run when the consumer stops early, unlike on the JVM), `repeat(n) { }`, labels (`break@outer`).
 * `lazy`, `lateinit`, `companion object`, `object : Interface { }`, `by` delegation of interfaces, `fun interface` (also with a `T?` or a `vararg` in its method), operator overloading, `@GoName`.
@@ -22618,7 +22884,7 @@ Durations (`5.seconds`, `7.days`) come from `gokotlin.concurrent`, and so do `At
 
 | Topic                                                                                                                      | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Int` size                                                                                                                 | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `Int` size                                                                                                                 | 64-bit; wraps at 2^63. Hash, checksum and random code from the JVM: cut each step with `shl 32 shr 32`, write `x shl 32 ushr (32 + k)` for `x ushr k`; warning `INT_HAS_64_BITS`. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                                                                                                                                                                                                                                               |
 | Generic equality of `Double` / `Float`                                                                                     | `a == b` of two `T` is `equals` (`NaN == NaN`, `0.0 != -0.0`), also in an inlined body; two declared `Double` are IEEE; `==` of a `T : Double` in a function that is not `inline` is an error                                                                                                                                                                                                                                                                                                                                                              |
 | `==` of two function values                                                                                                | compile error (`f == g`, `===`); `g in listOf(f)` or `val x: Any = f; x == g` compare identity                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `coerceIn(min, max)` with `min > max`                                                                                      | throws `IllegalArgumentException` as in Kotlin (breaking in 0.19.0-alpha): `i.coerceIn(0, xs.size - 1)` of an empty list throws; `coerceAtLeast(0).coerceAtMost(n)` never does                                                                                                                                                                                                                                                                                                                                                                             |
@@ -22678,6 +22944,8 @@ Durations (`5.seconds`, `7.days`) come from `gokotlin.concurrent`, and so do `At
 
 | Do not write                                                                                                                                                                                                                                         | Write                                                                                                                                                                    |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tailrec fun last(): Node = if (next == null) this else next.last()` as a member (stays recursive, as on the JVM)                                                                                                                                    | an extension, `tailrec fun Node.last(): Node = ...`, which is a loop                                                                                                     |
+| a new object, lambda or `Int?` in a `tailrec` call: `find(xs, w, Range(mid + 1, r.high))`, `sum(n - 1) { then(it + n) }` (allocates in each round)                                                                                                   | plain values: `find(xs, w, mid + 1, high)`, `sum(n - 1, total + n)`; or no `tailrec` where the depth is always small                                                     |
 | `import go.example_com.shop.Item` where the Go module is `example.com/shop` (an unresolved `go.` import with the words of a `go.mod` module)                                                                                                         | the hint names the module’s Kotlin package, `go.example.com.shop`: import that package                                                                                   |
 | `val l: MutableList<Attr> = s.attr` or `s.attr.sortBy { }` for a Go slice of structs                                                                                                                                                                 | `s.attr = s.attr.sortedBy { ... }.toMutableList()`; `s.attr.add(v)` and `s.attr[i].f = v` work on the field                                                              |
 | a test package whose name ends in `_test`                                                                                                                                                                                                            | `@file:GoExternalTest` on a test file of package `a`                                                                                                                     |
@@ -22756,30 +23024,30 @@ Several programs (one `fun main` each) live in one Gradle build as one project p
 
 The rules are fixed. Changing one requires an architecture decision record. Where Kotlin and Go semantics differ, the Go semantics win. Where Go has no rule, Kotlin’s documented contract holds, its exceptions included ([ADR-0059](/gokotlin/decisions/exceptions/#where-go-has-no-rule-kotlins-contract-holds)).
 
-| #   | Kotlin                                | Go                                                                                       | Notes                                                                                                                                                                                                              | Guide                                                                                              | Why                                                                                                      |
-| --- | ------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| D1  | `Int`                                 | `int`                                                                                    | 64-bit on 64-bit targets. Deliberately differs from the JVM, avoids conversions at every Go call. Constant folding assumes 32-bit in the frontend, so the compiler re-evaluates `const val` with 64-bit semantics. | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
-| D2  | `Long` / `Short` / `Byte`             | `int64` / `int16` / `int8`                                                               |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
-| D3  | `UByte` / `UShort` / `UInt` / `ULong` | `byte` / `uint16` / `uint` / `uint64`                                                    | `UInt` is 64-bit like `Int` (D1).                                                                                                                                                                                  | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
-| D4  | `Float` / `Double`                    | `float32` / `float64`                                                                    |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
-| D5  | `Boolean`                             | `bool`                                                                                   |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
-| D6  | `Char`                                | `rune`                                                                                   |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Strings](/gokotlin/decisions/strings/)                                                                  |
-| D7  | `String`                              | `string` (UTF-8)                                                                         | `length` is the byte length (`len`). `.runeCount()`, `.runes()`, `.bytes()` exist. `s[i]` returns the `Char` that starts at byte `i`.                                                                              | [Strings](/gokotlin/guide/strings/)                                                                | [Strings](/gokotlin/decisions/strings/)                                                                  |
-| D8  | `Any` / `Any?`                        | `any`                                                                                    |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Casts](/gokotlin/decisions/casts/)                                                                      |
-| D9  | `Unit`                                | no return value                                                                          | `struct{}` only where a value is required (a type argument, a list element, a lambda whose result is a type parameter).                                                                                            | [Functions and lambdas](/gokotlin/guide/functions-and-lambdas/)                                    | [Generics](/gokotlin/decisions/generics/)                                                                |
-| D10 | `Nothing`                             | function ends with `panic`                                                               |                                                                                                                                                                                                                    | [Exceptions](/gokotlin/guide/exceptions/)                                                          | [Exceptions](/gokotlin/decisions/exceptions/)                                                            |
-| D11 | `T?` (reference)                      | `*T` or interface value, `nil`                                                           |                                                                                                                                                                                                                    | [Null safety](/gokotlin/guide/null-safety/)                                                        | [Nullability](/gokotlin/decisions/nullability/)                                                          |
-| D12 | `T?` (primitive)                      | `*T`                                                                                     | `Int?` is `*int`.                                                                                                                                                                                                  | [Null safety](/gokotlin/guide/null-safety/)                                                        | [Nullability](/gokotlin/decisions/nullability/)                                                          |
-| D13 | `List<T>` / `MutableList<T>`          | `[]T` / `*[]T` (a bare `[]T` for a local nobody else can reach)                          | Mutability is enforced by the Kotlin type checker only. A `MutableList` is a pointer to a slice so that `add` is seen by every holder.                                                                             | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
-| D14 | `Map<K,V>` / `MutableMap<K,V>`        | `map[K]V`                                                                                | Iteration order is not insertion order (Go semantics); `LinkedHashMap` / `LinkedHashSet` keep it (ADR-0060). Printing and `keys.sorted()` are ordered.                                                             | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
-| D15 | `Set<T>`                              | `map[T]struct{}`                                                                         |                                                                                                                                                                                                                    | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
-| D16 | class                                 | `struct` plus pointer receiver; reference is `*T`                                        |                                                                                                                                                                                                                    | [Classes](/gokotlin/guide/classes/)                                                                | [Classes and inheritance](/gokotlin/decisions/classes-and-inheritance/)                                  |
-| D17 | Exceptions                            | `panic` carrying `*rt.Throwable`; `try` is `defer` and `recover`                         | Go `error` returns convert at the boundary.                                                                                                                                                                        | [Exceptions](/gokotlin/guide/exceptions/)                                                          | [Exceptions](/gokotlin/decisions/exceptions/)                                                            |
-| D18 | `suspend` / coroutines                | blocking functions on goroutines; cancellation through `context.Context`                 | No continuation-passing transform. The Go-native way (goroutines, `group`, `select`, explicit `ctx`) comes first; coroutines are the Kotlin track.                                                                 | [Concurrency (Go-native)](/gokotlin/guide/concurrency/), [Coroutines](/gokotlin/guide/coroutines/) | [Go-native concurrency](/gokotlin/decisions/concurrency/), [Coroutines](/gokotlin/decisions/coroutines/) |
-| D19 | Reflection                            | not supported beyond `::class.simpleName` and `is` checks                                |                                                                                                                                                                                                                    | [Not supported](/gokotlin/reference/not-supported/)                                                | [Reflection](/gokotlin/decisions/reflection/)                                                            |
-| D20 | `==`                                  | primitives and strings: `==`; classes: `Equals` method; data classes: generated          | `===` is pointer equality. A type parameter that is a `Double` or `Float` compares as `equals` (`NaN == NaN`).                                                                                                     | [Data classes](/gokotlin/guide/data-classes/)                                                      | [Equality](/gokotlin/decisions/equality/)                                                                |
-| D21 | `hashCode` identity semantics         | not guaranteed                                                                           | The identity hash of a class without an override differs per run.                                                                                                                                                  | [Classes](/gokotlin/guide/classes/)                                                                | [Equality](/gokotlin/decisions/equality/)                                                                |
-| D22 | Visibility                            | `public` is exported (capitalized); `internal`, `protected` and `private` are unexported | `internal` and `protected` are exported when the project has several Kotlin packages.                                                                                                                              | [Basics](/gokotlin/guide/basics/)                                                                  | [Names and visibility](/gokotlin/decisions/names-and-visibility/)                                        |
+| #   | Kotlin                                | Go                                                                                       | Notes                                                                                                                                                                                                                                                                           | Guide                                                                                              | Why                                                                                                      |
+| --- | ------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| D1  | `Int`                                 | `int`                                                                                    | 64-bit on 64-bit targets. Deliberately differs from the JVM, avoids conversions at every Go call. Constant folding assumes 32-bit in the frontend, so the compiler re-evaluates `const val` with 64-bit semantics. Code that needs 32 bits gives the warning `INT_HAS_64_BITS`. | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D2  | `Long` / `Short` / `Byte`             | `int64` / `int16` / `int8`                                                               |                                                                                                                                                                                                                                                                                 | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D3  | `UByte` / `UShort` / `UInt` / `ULong` | `byte` / `uint16` / `uint` / `uint64`                                                    | `UInt` is 64-bit like `Int` (D1).                                                                                                                                                                                                                                               | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D4  | `Float` / `Double`                    | `float32` / `float64`                                                                    |                                                                                                                                                                                                                                                                                 | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D5  | `Boolean`                             | `bool`                                                                                   |                                                                                                                                                                                                                                                                                 | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D6  | `Char`                                | `rune`                                                                                   |                                                                                                                                                                                                                                                                                 | [Basics](/gokotlin/guide/basics/)                                                                  | [Strings](/gokotlin/decisions/strings/)                                                                  |
+| D7  | `String`                              | `string` (UTF-8)                                                                         | `length` is the byte length (`len`). `.runeCount()`, `.runes()`, `.bytes()` exist. `s[i]` returns the `Char` that starts at byte `i`.                                                                                                                                           | [Strings](/gokotlin/guide/strings/)                                                                | [Strings](/gokotlin/decisions/strings/)                                                                  |
+| D8  | `Any` / `Any?`                        | `any`                                                                                    |                                                                                                                                                                                                                                                                                 | [Basics](/gokotlin/guide/basics/)                                                                  | [Casts](/gokotlin/decisions/casts/)                                                                      |
+| D9  | `Unit`                                | no return value                                                                          | `struct{}` only where a value is required (a type argument, a list element, a lambda whose result is a type parameter).                                                                                                                                                         | [Functions and lambdas](/gokotlin/guide/functions-and-lambdas/)                                    | [Generics](/gokotlin/decisions/generics/)                                                                |
+| D10 | `Nothing`                             | function ends with `panic`                                                               |                                                                                                                                                                                                                                                                                 | [Exceptions](/gokotlin/guide/exceptions/)                                                          | [Exceptions](/gokotlin/decisions/exceptions/)                                                            |
+| D11 | `T?` (reference)                      | `*T` or interface value, `nil`                                                           |                                                                                                                                                                                                                                                                                 | [Null safety](/gokotlin/guide/null-safety/)                                                        | [Nullability](/gokotlin/decisions/nullability/)                                                          |
+| D12 | `T?` (primitive)                      | `*T`                                                                                     | `Int?` is `*int`.                                                                                                                                                                                                                                                               | [Null safety](/gokotlin/guide/null-safety/)                                                        | [Nullability](/gokotlin/decisions/nullability/)                                                          |
+| D13 | `List<T>` / `MutableList<T>`          | `[]T` / `*[]T` (a bare `[]T` for a local nobody else can reach)                          | Mutability is enforced by the Kotlin type checker only. A `MutableList` is a pointer to a slice so that `add` is seen by every holder.                                                                                                                                          | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
+| D14 | `Map<K,V>` / `MutableMap<K,V>`        | `map[K]V`                                                                                | Iteration order is not insertion order (Go semantics); `LinkedHashMap` / `LinkedHashSet` keep it (ADR-0060). Printing and `keys.sorted()` are ordered.                                                                                                                          | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
+| D15 | `Set<T>`                              | `map[T]struct{}`                                                                         |                                                                                                                                                                                                                                                                                 | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
+| D16 | class                                 | `struct` plus pointer receiver; reference is `*T`                                        |                                                                                                                                                                                                                                                                                 | [Classes](/gokotlin/guide/classes/)                                                                | [Classes and inheritance](/gokotlin/decisions/classes-and-inheritance/)                                  |
+| D17 | Exceptions                            | `panic` carrying `*rt.Throwable`; `try` is `defer` and `recover`                         | Go `error` returns convert at the boundary.                                                                                                                                                                                                                                     | [Exceptions](/gokotlin/guide/exceptions/)                                                          | [Exceptions](/gokotlin/decisions/exceptions/)                                                            |
+| D18 | `suspend` / coroutines                | blocking functions on goroutines; cancellation through `context.Context`                 | No continuation-passing transform. The Go-native way (goroutines, `group`, `select`, explicit `ctx`) comes first; coroutines are the Kotlin track.                                                                                                                              | [Concurrency (Go-native)](/gokotlin/guide/concurrency/), [Coroutines](/gokotlin/guide/coroutines/) | [Go-native concurrency](/gokotlin/decisions/concurrency/), [Coroutines](/gokotlin/decisions/coroutines/) |
+| D19 | Reflection                            | not supported beyond `::class.simpleName` and `is` checks                                |                                                                                                                                                                                                                                                                                 | [Not supported](/gokotlin/reference/not-supported/)                                                | [Reflection](/gokotlin/decisions/reflection/)                                                            |
+| D20 | `==`                                  | primitives and strings: `==`; classes: `Equals` method; data classes: generated          | `===` is pointer equality. A type parameter that is a `Double` or `Float` compares as `equals` (`NaN == NaN`).                                                                                                                                                                  | [Data classes](/gokotlin/guide/data-classes/)                                                      | [Equality](/gokotlin/decisions/equality/)                                                                |
+| D21 | `hashCode` identity semantics         | not guaranteed                                                                           | The identity hash of a class without an override differs per run.                                                                                                                                                                                                               | [Classes](/gokotlin/guide/classes/)                                                                | [Equality](/gokotlin/decisions/equality/)                                                                |
+| D22 | Visibility                            | `public` is exported (capitalized); `internal`, `protected` and `private` are unexported | `internal` and `protected` are exported when the project has several Kotlin packages.                                                                                                                                                                                           | [Basics](/gokotlin/guide/basics/)                                                                  | [Names and visibility](/gokotlin/decisions/names-and-visibility/)                                        |
 
 # Not supported
 
@@ -22884,6 +23152,7 @@ These rare cases compile and answer differently from Kotlin/JVM. They will not b
 
 * Collections: no writable `subList` (it is a read-only view), `toSortedMap`, no nullable, array, `Set`, `Map` or `MutableList` keys, no insertion order of `Map` and `Set` (use `LinkedHashMap`, `LinkedHashSet`), no `ConcurrentModificationException`.
 * Arrays in an `Any`, a `Pair`, a value of a type parameter or a list inside a list: `==` compares the elements (Kotlin: identity), and such an array equals a `List` of the same elements. No diagnostic; accepted, see [Arrays](/gokotlin/guide/collections/#arrays).
+* Context parameters: no callable reference (`::work`) to a declaration that has one, write `{ work() }`; no `x[i] += v` where `get` or `set` has one, write `x[i] = x[i] + v`; none on a `@Test` function, a test hook or `main`.
 * Strings: no display width, no Unicode normalisation and no language-specific rules for graphemes; no lookaround or back references in a `Regex`, no `find(input, startIndex)` / `matchAt`, no `format` with a run-time format or `%g %t %S`, no `toByteArray(charset)`.
 * Sequences: no `iterator { }`, `seq.iterator()`, `ifEmpty` or `asIterable()` (use `sequence { yield(x) }` with `for`, `zip` or `toList()`), no custom `Sequence` classes.
 * `java.util` members: no `removeIf`, `replaceAll`, `merge`, `compute`, `computeIfAbsent`, `computeIfPresent` (the error names what to write instead); no `asReversed()` of a `MutableList`, `removeAll { }` of `m.keys` / `values` / `entries`, `entry.setValue` or iterator `remove()` of a set or map. An `ArrayDeque` is no `List`: give `toList()`.

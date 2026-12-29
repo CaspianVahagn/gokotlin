@@ -73,7 +73,7 @@
 <td>D1</td>
 <td><code dir="auto">Int</code></td>
 <td><code dir="auto">int</code></td>
-<td>64-bit on 64-bit targets. Deliberately differs from the JVM, avoids conversions at every Go call. Constant folding assumes 32-bit in the frontend, so the compiler re-evaluates <code dir="auto">const val</code> with 64-bit semantics.</td>
+<td>64-bit on 64-bit targets. Deliberately differs from the JVM, avoids conversions at every Go call. Constant folding assumes 32-bit in the frontend, so the compiler re-evaluates <code dir="auto">const val</code> with 64-bit semantics. Code that needs 32 bits gives the warning <code dir="auto">INT_HAS_64_BITS</code>.</td>
 <td><a href="/gokotlin/guide/basics/">Basics</a></td>
 <td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
 </tr>

@@ -140,7 +140,7 @@
 <li>A function with a <code dir="auto">try</code> at its end can have a named result in Go (<code dir="auto">(result bool)</code>).</li>
 <li>A <code dir="auto">return</code>, <code dir="auto">break</code> or <code dir="auto">continue</code> out of a <code dir="auto">finally</code> block (which cancels the exception in Kotlin) is reported unsupported.</li>
 <li>A new stdlib exception needs entries in three places by hand: the stdlib declaration, <code dir="auto">rt</code>, and the type mapper.</li>
-<li>A Go <code dir="auto">fatal error</code> (stack overflow, concurrent map write, deadlock) is not recoverable by any <code dir="auto">catch</code>.</li>
+<li>A Go <code dir="auto">fatal error</code> (stack overflow of a very deep recursion, which a <code dir="auto">tailrec</code> function does not have, concurrent map write, deadlock) is not recoverable by any <code dir="auto">catch</code>.</li>
 <li>The stack of a converted Go panic is the recovery site, not the panic site.</li>
 <li>Every <code dir="auto">main</code> starts with <code dir="auto">defer rt.Uncaught()</code>.</li>
 <li>Only a <code dir="auto">Throwable</code> can be thrown; Kotlin has no way to panic a plain value.</li>
