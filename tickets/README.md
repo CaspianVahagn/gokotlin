@@ -7,15 +7,17 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 
 ## Release plan (triage of 2026-12-29, asked for by the owner)
 
-**0.22.0-alpha**, fixed list: P-816, P-814, P-817, P-810. P-810 moves to the next release if it is not ready when the other three are. A bug found from now on joins only if this release caused it (compare with 0.21.0-alpha); every other one gets a ticket for the next release.
+Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bugfix releases, 0.22.x-alpha. New features and breaking changes wait for 0.23.0-alpha.
 
-| Order after it | Tickets |
+| Release | Tickets |
 |---|---|
-| 1. next release, first | P-797 (finds old bugs in batches), P-809, P-787 |
-| 2. rare cases with a clear error or a small difference | P-805, P-811, P-812, P-815 |
-| 3. Kotlin 2.5 extras | P-802, P-803, P-804 |
-| 4. tools, docs, showcase, cleanup | P-792, P-793, P-795, P-798, P-800, P-791 |
-| before a beta | P-796 |
+| **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
+| **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-787, P-809, P-797 (finds old bugs in batches) |
+| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-805, P-811, P-812, P-815, P-798, P-800, P-792, P-791 |
+| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
+| before a beta (breaking) | P-796 |
+
+A bug found from now on joins 0.22.0 only if that release caused it (compare with 0.21.0-alpha); every other one gets a ticket for 0.22.x.
 
 ## S0 · Pipeline (M0) — blocks everything
 | ✓ | ID | Title | Depends on | Route |
