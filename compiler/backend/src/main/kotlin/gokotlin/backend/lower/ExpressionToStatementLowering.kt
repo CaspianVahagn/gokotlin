@@ -456,37 +456,7 @@ private class FunctionLowering(
         val shared = effects.isShared(source.symbol) // P-476 (Q1172): also a `val` or a parameter that a pointer may write
         val stable = !shared && ((source is IrVariable && !source.isVar) || (source !is IrVariable && source.symbol !in assigned))
         if (stable) return true
-        return !written && !inLiteral && (!shared || !readAfterCall(v.symbol, later))
-    }
-
-    /** True when [v] is read in [stmts] (not in a literal) after something that may run code of the program: a branch that does not complete (`tmp ?: throw e()`) is no such place for what follows it. */
-    private fun readAfterCall(v: IrValueSymbol, stmts: List<IrStatement>): Boolean {
-        var called = false
-        var found = false
-        val visitor = object : IrVisitorVoid() {
-            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-            override fun visitGetValue(expression: IrGetValue) { if (called && expression.symbol == v) found = true }
-            override fun visitFunction(declaration: IrFunction) {}
-            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
-            override fun visitWhen(expression: IrWhen) {
-                var after = false
-                for (b in expression.branches) {
-                    b.condition.accept(this, null)
-                    val before = called
-                    b.result.accept(this, null)
-                    if (!cannotComplete(b.result)) after = after || called
-                    called = before
-                }
-                called = called || after
-            }
-            override fun visitLoop(loop: IrLoop) { if (effects.runsCode(loop)) called = true; super.visitLoop(loop) }
-            override fun visitTry(aTry: IrTry) { if (effects.runsCode(aTry)) called = true; super.visitTry(aTry) }
-            override fun visitGetObjectValue(expression: IrGetObjectValue) { if (effects.runsCode(expression)) called = true }
-            override fun visitStringConcatenation(expression: IrStringConcatenation) { super.visitStringConcatenation(expression); if (effects.runsCode(expression)) called = true }
-            override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) { super.visitMemberAccess(expression); if (if (expression is IrCall) !effects.isPlainMapAccess(expression) && effects.callRuns(expression) else effects.runsCode(expression)) called = true }
-        }
-        for (st in stmts) st.accept(visitor, null)
-        return found
+        return !written && !inLiteral && (!shared || !effects.readAfterChange(v.symbol, source.symbol, later))
     }
 
     /**
