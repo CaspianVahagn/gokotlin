@@ -284,7 +284,8 @@ object Driver {
         // P-296 (ADR-0052): a test fixture is an ordinary file that only a test build has; main sources must not use it, and it must not use a test
         val fixtureNames = fixtureSources.map { it.toString() }.toSet()
         if (packages != null || fixtureNames.isNotEmpty()) {
-            gokotlin.backend.TestBoundary.check(fe.userFiles, testNames, { f -> packages?.invoke(f.packageFqName.asString())?.importPath ?: "" }, diagnostics, fixtureNames)
+            gokotlin.backend.TestBoundary.check(fe.userFiles, testNames, { f -> packages?.invoke(f.packageFqName.asString())?.importPath ?: "" }, diagnostics, fixtureNames,
+                fe.constReads.map { gokotlin.backend.TestBoundary.ConstRead(it.file, it.offset, it.home, it.name) })
             if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
         }
         // P-293: a Kotlin Pair where a slog key-value function expects a key is a warning, at the Pair, before the inliner moves it

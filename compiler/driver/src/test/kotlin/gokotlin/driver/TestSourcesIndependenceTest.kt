@@ -137,6 +137,32 @@ class TestSourcesIndependenceTest {
         for (place in listOf("3:20", "5:27")) assertTrue(r.diagnostics.any { "Main.kt:$place: error: 'LIMIT' is declared in the test fixtures of lib" in it }, "$place: ${r.diagnostics}")
     }
 
+    /** P-827: functions, properties, constants and classes, in the package of the main source and in another one. */
+    @Test
+    fun `a use of a test declaration from a main source or a fixture and of a fixture from a main source is an error`(@TempDir dir: Path) {
+        fun declarations(pkg: String) = "package $pkg\n\nfun helper(): Int = 4\nval shared = 1\nvar level = 1\nconst val LIMIT = 3\nconst val MARK = 'x'\nclass Fake(val n: Int) { companion object { const val MAX = 9; fun twice(n: Int) = 2 * n } }\nobject Kit { const val NAME = \"kit\"; fun go() {} }\ntypealias Fakes = List<Fake>\n"
+        val uses = listOf("println(helper())" to "helper", "println(shared)" to "shared", "level = 2" to "level", "println(LIMIT + 1)" to "LIMIT", "println(MARK)" to "MARK", "println(Fake(1).n)" to "Fake",
+            "println(Fake.MAX)" to "Fake.MAX", "println(Kit.NAME)" to "Kit.NAME", "Kit.go()" to "Kit.go", "val f: () -> Int = ::helper" to "helper", "val xs: List<Fake> = listOf()" to "Fake", "val any: Any = 1; println(any is Fake)" to "Fake", "println(\"a\" + LIMIT)" to "LIMIT", "println(Fake.twice(1))" to "Fake.twice")
+        for (pkg in listOf("lib", "kit")) for ((user, declarer) in listOf("main" to "tests", "main" to "fixtures", "fixtures" to "tests")) {
+            val src = Files.createDirectories(dir.resolve("$pkg-$user-$declarer"))
+            val main = Files.writeString(src.resolve("Lib.kt"), "package lib\n\n" + (if (pkg == "lib") "" else "import kit.*\n") + "fun main() {\n" + uses.joinToString("") { "    run { ${it.first} }\n" } + "}\n\nconst val MORE = LIMIT + 1\n")
+            val t = Files.writeString(src.resolve("Helpers.kt"), declarations(pkg))
+            val packages = { k: String -> PackageTarget("m/gen/$k", if (k == "lib") "main" else k, src.resolve("gen/$k")) }
+            val r = Driver.compile(listOf(main, t), src.resolve("gen"), src, packages = packages, testSources = if (declarer == "tests") setOf(t) else emptySet(),
+                fixtureSources = if (user == "fixtures") setOf(main) else if (declarer == "fixtures") setOf(t) else emptySet())
+            assertTrue(r.exitCode != 0 && r.internalError == null, r.diagnostics.toString())
+            val where = when {
+                user == "fixtures" -> "is declared in the tests of $pkg; a test fixture is an ordinary Go file"
+                declarer == "fixtures" -> "is declared in the test fixtures of $pkg (src/testFixtures/kotlin), which only `gokt test` builds; main sources cannot use it"
+                else -> "is declared in the tests of $pkg, which only `gokt test` builds; main sources cannot use it"
+            }
+            val first = if (pkg == "lib") 4 else 5
+            assertTrue(r.diagnostics.any { it.startsWith("Lib.kt:${first + uses.size + 2}:18: error: 'LIMIT' $where") }, r.diagnostics.joinToString("\n"))
+            assertEquals(r.diagnostics.distinct(), r.diagnostics)
+            for ((i, use) in uses.withIndex()) assertTrue(r.diagnostics.any { it.startsWith("Lib.kt:${first + i}:") && "error: '${use.second}' $where" in it }, "${use.first}: ${r.diagnostics.joinToString("\n")}")
+        }
+    }
+
     @Test
     fun `a top-level property of a test renames no local of the main code`(@TempDir dir: Path) {
         val main = mapOf(
