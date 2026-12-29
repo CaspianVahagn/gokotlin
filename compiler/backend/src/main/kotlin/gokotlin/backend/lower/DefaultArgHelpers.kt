@@ -167,15 +167,6 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
         return callee.parameters.indices.filter { j -> callee.parameters[j].symbol in read && objectReceiver(callee.parameters[j]) == null }
     }
 
-    /** The object (or companion) whose member has the dispatch receiver [p], or null. */
-    private fun objectReceiver(p: IrValueParameter): IrClass? =
-        if (p.kind == IrParameterKind.DispatchReceiver) p.type.classOrNull?.owner?.takeIf { it.kind == ClassKind.OBJECT } else null
-
-    private fun classTypeParameters(callee: IrFunction): List<IrTypeParameter> {
-        val owner = callee.parent as? IrClass ?: return emptyList()
-        return if (callee is IrConstructor || callee.parameters.any { it.kind == IrParameterKind.DispatchReceiver }) owner.typeParameters else emptyList()
-    }
-
     private fun make(callee: IrFunction, i: Int, lower: (IrFile, IrSimpleFunction) -> Unit): IrSimpleFunction? {
         val param = callee.parameters[i]
         val default = param.defaultValue!!.expression
@@ -242,11 +233,6 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
         return helper
     }
 
-    private fun topLevel(d: IrDeclaration): IrDeclaration {
-        var cur = d
-        while (true) cur = cur.parent as? IrDeclaration ?: return cur
-    }
-
     /** `greetDefaultGreeting`, `Cart_bookDefaultPages` (extension), `Cart_addDefaultQty` (member), `newCartDefaultOwner` (constructor); exported by its visibility. */
     private fun helperName(callee: IrFunction, p: IrValueParameter): String {
         val suffix = "Default" + p.name.asString().replaceFirstChar { it.uppercaseChar() }
@@ -259,21 +245,6 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
                 (if (ext != null) className(ext) + "_" else "") + callee.name.asString() + suffix
             }
         }
-    }
-
-    private fun className(c: IrClass): String {
-        val outer = c.parent as? IrClass
-        if (c.isCompanion && outer != null) return className(outer) + "Companion"
-        return NestedClasses.path(c).joinToString("") { n -> n.replaceFirstChar { it.uppercaseChar() } }
-    }
-
-    /** A receiver becomes a parameter named after its class (`c` for a `Cart`), not one of the other parameters' names. */
-    private fun receiverName(p: IrValueParameter, taken: MutableSet<String>): String {
-        val base = p.type.classOrNull?.owner?.name?.asString()?.firstOrNull { it.isLetter() }?.lowercase() ?: "receiver"
-        var n = base
-        var k = 2
-        while (!taken.add(n)) n = base + k++
-        return n
     }
 
     private fun collectTypeParameters(t: IrType, into: MutableSet<IrTypeParameterSymbol>) {
@@ -361,4 +332,38 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
             }
         }
     }
+}
+
+// what [InlineAccessLowering] (P-826) needs too
+
+/** The object (or companion) whose member has the dispatch receiver [p], or null. */
+internal fun objectReceiver(p: IrValueParameter): IrClass? =
+    if (p.kind == IrParameterKind.DispatchReceiver) p.type.classOrNull?.owner?.takeIf { it.kind == ClassKind.OBJECT } else null
+
+/** The type parameters of the class of [callee] that a function outside of the class needs to call it. */
+internal fun classTypeParameters(callee: IrFunction): List<IrTypeParameter> {
+    val owner = callee.parent as? IrClass ?: return emptyList()
+    return if (callee is IrConstructor || callee.parameters.any { it.kind == IrParameterKind.DispatchReceiver }) owner.typeParameters else emptyList()
+}
+
+/** The declaration of the file that [d] is in, or [d]. */
+internal fun topLevel(d: IrDeclaration): IrDeclaration {
+    var cur = d
+    while (true) cur = cur.parent as? IrDeclaration ?: return cur
+}
+
+/** The name of [c] in the name of a generated top-level function: `Outer.Item` is `OuterItem`, a companion `CounterCompanion`. */
+internal fun className(c: IrClass): String {
+    val outer = c.parent as? IrClass
+    if (c.isCompanion && outer != null) return className(outer) + "Companion"
+    return NestedClasses.path(c).joinToString("") { n -> n.replaceFirstChar { it.uppercaseChar() } }
+}
+
+/** A receiver becomes a parameter named after its class (`c` for a `Cart`), not one of the other parameters' names. */
+internal fun receiverName(p: IrValueParameter, taken: MutableSet<String>): String {
+    val base = p.type.classOrNull?.owner?.name?.asString()?.firstOrNull { it.isLetter() }?.lowercase() ?: "receiver"
+    var n = base
+    var k = 2
+    while (!taken.add(n)) n = base + k++
+    return n
 }

@@ -310,6 +310,7 @@ object Driver {
             collect.keyClasses += toGo.needed.keyClasses
             collect.erasedClasses += toGo.needed.erasedClasses
             collect.defaults += toGo.needed.defaults
+            collect.inlineAccess += ctx.inlineAccess
             collect.varargWrites += toGo.neededVarargWrites()
             collect.companionStarts += toGo.needed.companionStarts
             collect.memberEffects += ctx.memberEffects.records()

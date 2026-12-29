@@ -295,6 +295,29 @@ class TestSourcesIndependenceTest {
         for (l in lines) assertTrue(rest.asSequence().any { it == l }, "$l is gone or moved")
     }
 
+    /** P-826: the same for the accessor of a private declaration, which `gokt api-dump` shows as internal when the main code needs it. */
+    @Test
+    fun `an accessor for an inlined body that only a test needs is added to the main file`(@TempDir dir: Path) {
+        val main = mapOf("Lib.kt" to """
+            package lib
+
+            private fun make(): Int = 5
+            internal fun secret(): Int = make()
+            internal inline fun v(f: (Int) -> Unit) { f(make()) }
+            fun local() { v { println(it) } }
+        """)
+        val use = "package use\n\nimport lib.v\n\nfun three(): Int { var s = 0; v { s += it }; return s }"
+        val (built, tested) = both(dir, main, mapOf("UseTest.kt" to use))
+        val lines = built.getValue("lib/Lib.go").lines()
+        val withTests = tested.getValue("lib/Lib.go").lines()
+        assertTrue("func MakeForInline() int {" in withTests && lines.none { "ForInline" in it }, withTests.toString())
+        assertTrue("func secret() int {" in withTests, "the test needs no internal name: $withTests")
+        val rest = withTests.iterator()
+        for (l in lines) assertTrue(rest.asSequence().any { it == l }, "$l is gone or moved")
+        val shipped = both(dir.resolve("main"), main + ("Use.kt" to use), emptyMap()).first
+        assertTrue("internal lib MakeForInline" in shipped.getValue(Driver.MARKS_FILE), shipped.toString())
+    }
+
     /** The main code stays correct in the test build: a class of the test that keeps its array gets one of its own. */
     @Test
     fun `a test class that keeps a vararg array makes the main code copy it`(@TempDir dir: Path) {
