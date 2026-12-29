@@ -16,6 +16,11 @@ The owner can decide which Go type a `ByteArray` has in the API of a library tha
 - in: for each: what it breaks, copies or not, speed in goktmark and gokt-1brc, readability of the generated Go, `List<ByteArray>`, function types, interfaces
 - out: the implementation (a ticket after the decision)
 
+## Decision (owner, 2026-12-29)
+`[]byte` in the signatures that Go callers see, `[]int8` stays inside; both are views of the same memory, nothing is copied. This breaks Go callers of exported functions, which is fine in alpha: on 2026-12-29 the only hand-written Go that depends on it is `tests/e2e/gin_sqlite/app_test.go` and `tests/interop/export_nil_prologue/nil_test.go`; the showcase has none.
+- The comparison is short: this variant against `[]byte` everywhere, with the rules for interfaces, function types, `List<ByteArray>` and nullable arrays. If it finds a reason against the decision, it goes back to the owner.
+- An ADR and an implementation ticket follow.
+
 ## Deliverables
 - `docs/research/` – the comparison with a recommendation; an ADR after the decision
 
