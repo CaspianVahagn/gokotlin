@@ -5,6 +5,20 @@ Parked or not to be done now (owner, 2026-12-19): `tickets/revisit_refine/`, mar
 Order = index order, respecting `Depends on`. Route is a hint for the implementation-sentinel (`drone` small · `scout` large/core · `research` spike, produces ADR/notes).
 Findings and open questions go to `docs/open-questions.md`; they do not block a ticket.
 
+## Release plan (triage of 2026-12-29, asked for by the owner)
+
+Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bugfix releases, 0.22.x-alpha. New features and breaking changes wait for 0.23.0-alpha.
+
+| Release | Tickets |
+|---|---|
+| **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
+| **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches) |
+| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-805, P-811, P-812, P-815, P-818, P-820, P-798, P-800, P-792, P-791 |
+| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
+| before a beta (breaking) | P-796 |
+
+A bug found from now on joins 0.22.0 only if that release caused it (compare with 0.21.0-alpha); every other one gets a ticket for 0.22.x.
+
 ## S0 · Pipeline (M0) — blocks everything
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
@@ -848,7 +862,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-791 | The launcher tests leave their temporary directories behind (7048 in `/tmp`, 1840 in `/var/tmp`; after 0.21.0-alpha) | — | scout |
 | [ ] | P-792 | Showcase: the accept loops of nats-gokt and gokt-mqqt use a full CPU core when the process has no file descriptors left; two scripts are not executable (viability review; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-793 | `gokotlin.concurrent`: an accept loop with a growing pause after a failure; API proposal first (viability review; after 0.21.0-alpha) | P-792 | scout |
-| [ ] | P-794 | **Silently different.** A warning for code that relies on a 32-bit `Int`: `h = h * 31 + c.code`, `1 shl 33` (viability review; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-794 | **Silently different.** A warning for code that relies on a 32-bit `Int`: `h = h * 31 + c.code`, `1 shl 33` (viability review; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-795 | An option that reports collection chains that do not fuse and the call that prevents it (viability review; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-796 | Research, owner decision: `ByteArray` in the Go API of an exported library is `[]int8`; `[]byte` at the boundary or everywhere? (viability review; after 0.21.0-alpha) | P-514 | research |
 | [ ] | P-797 | Generated programs compared with JVM Kotlin: a runner, a stage of the release rehearsal and a count per release (viability review; after 0.21.0-alpha) | P-514 | major |
@@ -864,7 +878,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-807 | `tailrec` is no loop in Go: a depth of 50 million ends in a fatal stack overflow (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-810 | Support context parameters as ordinary first parameters (owner, 2026-12-29: yes; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
+| [x] | P-810 | Support context parameters as ordinary first parameters (owner, 2026-12-29: yes; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
 | [ ] | P-811 | A data class with a `Comparable<Int>` property is refused at `1:1` without a way out (found by P-806; after 0.21.0-alpha) | P-806 | major |
 | [ ] | P-812 | `IndexedValue(3, "a")` does not compile (found by P-806; after 0.21.0-alpha) | P-808 | major |
 | [x] | P-813 | **Silently wrong, endless loop.** A loop variable that hides a name of its source: `for (x in 1..x)` is `for x := 1; x <= x; x++` (found by P-808; also in 0.21.0-alpha) | P-808 | major |
@@ -872,6 +886,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-815 | `withIndex()` of a list is a list and not a lazy `Iterable`: writes during a walk, `==`, `last { }` (found by P-808; also in 0.21.0-alpha) | P-812, P-814 | major |
 | [ ] | P-816 | **Silently wrong.** A Go method with a pointer receiver on a named slice changes a copy after a smart cast or inside `with`: `if (n != null) n.add(..)` of an `ErrorList?` (found by P-799; also in 0.21.0-alpha) | P-799 | major |
 | [ ] | P-817 | A warning for a `tailrec` call that makes a lambda, an object or an `Int?` new in each round, with the way out (owner, 2026-12-29) | P-807 | major |
+| [ ] | P-818 | The nil checks of an exported `tailrec` function run in each round of the loop (0.22.x) | P-807 | major |
+| [ ] | P-819 | **Accepted by mistake.** An anonymous object or local class in a function that misses an abstract member, overrides a `final` one or hides one without `override` (found by P-810; also in 0.21.0-alpha) | P-810 | major |
+| [ ] | P-820 | `for (i in a..b)` with an own `operator fun rangeTo` that returns `IntRange` is refused (found by P-810) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
