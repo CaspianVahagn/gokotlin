@@ -705,7 +705,7 @@ class TryShapes(
          * True when [stmts] have a `break` that refers to the statement around them: an unlabelled one outside of a nested `for` / `switch` / `select`, or one
          * with [label] anywhere (function literals are functions of their own).
          */
-        private fun breaks(stmts: List<GoStmt>, label: String?): Boolean = stmts.any { breaks(it, label, nested = false) }
+        fun breaks(stmts: List<GoStmt>, label: String?): Boolean = stmts.any { breaks(it, label, nested = false) }
 
         private fun breaks(s: GoStmt, label: String?, nested: Boolean): Boolean = when (s) {
             is Break -> (s.label == null && !nested) || (label != null && s.label == label)

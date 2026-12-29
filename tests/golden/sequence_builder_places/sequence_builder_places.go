@@ -31,37 +31,42 @@ func SequenceScope_ends(yield func(int) bool) bool {
 
 //line sequence_builder_places.kt:7:17
 func SequenceScope_down(yield func(int) bool, n int) bool {
+//line sequence_builder_places.kt:7:17
+	for {
 //line sequence_builder_places.kt:7:59
-	if n > 0 {
+		if n > 0 {
 //line sequence_builder_places.kt:7:68
-		if !yield(n) {
+			if !yield(n) {
 //line sequence_builder_places.kt:7:68
-			return false
-		}
+				return false
+			}
 //line sequence_builder_places.kt:7:78
-		if !SequenceScope_down(yield, n-1) {
+			n--
 //line sequence_builder_places.kt:7:78
-			return false
+			continue
 		}
-	}
 //line sequence_builder_places.kt:7:55
-	return true
+		return true
+	}
 }
 
 //line sequence_builder_places.kt:8:17
 func SequenceScope_downv(yield func(int) bool, n int, acc int) (int, bool) {
+//line sequence_builder_places.kt:8:17
+	for {
 //line sequence_builder_places.kt:8:75
-	if n == 0 {
+		if n == 0 {
 //line sequence_builder_places.kt:8:83
-		return acc, true
-	}
+			return acc, true
+		}
 //line sequence_builder_places.kt:8:95
-	if !yield(n) {
+		if !yield(n) {
 //line sequence_builder_places.kt:8:95
-		return 0, false
+			return 0, false
+		}
+//line sequence_builder_places.kt:8:112
+		n, acc = n-1, acc+n
 	}
-//line sequence_builder_places.kt:8:105
-	return SequenceScope_downv(yield, n-1, acc+n)
 }
 
 //line sequence_builder_places.kt:9:15

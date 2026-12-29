@@ -445,6 +445,8 @@ class SequenceScopeLowering : GoktLowering {
             val at = s.call
             if (s.nothing) return IrBlockImpl(at.startOffset, at.endOffset, b.nothingType, null, listOf(discarded(at), stop(f, at)))
             if (s.value == null) {
+                // P-807: nothing but the end of the function is behind a tail call, which stays one so: `return down(n - 1)`
+                if (at is IrCall && at.isTailCall == true && at.symbol == f.function.symbol && f.result == Result.GO_ON) return giveBack(f, at, at)
                 val exit = exit(f, at, at)
                 return IrBlockImpl(at.startOffset, at.endOffset, b.unitType, null, if (used) listOf(exit, IrGetObjectValueImpl(at.startOffset, at.endOffset, b.unitType, b.unitClass)) else listOf(exit))
             }
