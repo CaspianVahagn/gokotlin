@@ -2,9 +2,7 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased
-
-For 0.22.1-alpha.
+## Unreleased (0.22.1-alpha)
 
 ### Changed (breaking first)
 
@@ -16,10 +14,19 @@ For 0.22.1-alpha.
   - an `internal inline` function that uses a `private` type of its file or class (Kotlin 2.5). It worked inside one package and was an internal error when another package called it. Make the type `internal`, or the function `private` or not `inline`.
   - an annotation on an expression that does not have the target `EXPRESSION`, for example `println(@OnClass 5)`.
 - P-819: the warnings of kotlinc for such code appear too: an extension that a member shadows, a type parameter with a final bound, a member that `by` hides, `(x) = 1`, a DSL marker on a function.
+- **Breaking** (P-787): the channel of a **cancelled** `produce` is closed with the `CancellationException`, as in Kotlin. A consumer in another scope saw a normal end (**silently wrong**): it took the elements that had arrived for all of them. Catch the exception where an early end is expected.
+- P-787: a `supervisorScope` does not print the failure of a `produce` any more: as in Kotlin the consumer gets it from the channel. It is still printed when the block had closed the channel before it failed.
+- P-787: `val f = ch::close` without a declared type is a `(Throwable?) -> Boolean`, as in Kotlin. Write `val f: () -> Boolean = ch::close` for the form without an argument.
 
 ### New
 
 - P-819: `@Suppress` and `@OptIn` have the target `EXPRESSION`, as in Kotlin, and `@Retention` and `AnnotationRetention` exist, so a program can declare an annotation for expressions.
+- P-787: `ch.close(cause)`: receivers get the buffered elements, then that very exception, and so does `send`. `ChannelResult.exceptionOrNull()` is the cause of a closed channel. A closed result of `trySend` throws `ClosedSendChannelException` from `getOrThrow()` (was `ClosedReceiveChannelException`).
+
+### Fixed
+
+- P-787: **a failing `produce` closes its channel with its exception.** A consumer in a scope that the failure does not cancel waited for ever; now it gets the buffered elements, then the exception, from `receive`, `for`, `consumeEach` and `receiveCatching`. The same for a producer in a scope that was cancelled before it started. A consumer in the scope of the producer is cancelled with it, as before.
+- P-814: a view or a range that is the receiver of a collection function reads its `var` before the other arguments run. **Silently wrong:** `s.withIndex().fold(run { s = setOf(9); 0 }) { a, (_, x) -> a + x }` walked the new `s`. The same for `arr.withIndex()`, `m.values`, `m.keys`, `m.entries` (also of a `linkedMapOf`), for ranges with a `var` bound (`(1..n).zip(f())`, `n downTo 1`, `xs.indices`), for `n..next()` where `next()` changes `n`, and for the `Iterable` parameter of an `inline` function of the program whose lambda assigns the variable; also when a lambda or an object that is called in between makes the change. A property (`b.m.values`) was right. A temporary stands only where something may change the variable before the loop; no other golden changed.
 
 ## v0.22.0-alpha (2026-12-29)
 

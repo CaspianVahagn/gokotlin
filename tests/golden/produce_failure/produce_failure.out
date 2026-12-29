@@ -1,0 +1,41 @@
+got 1
+got 2
+for: after 2
+got 1
+receive: after 1
+got 1
+consumeEach: after 1
+got 1
+closed true, after 1
+receiveCatching: after 1
+got 1
+got 2
+got 3
+buffered: after 3
+got 1
+closed true, after 1
+tryReceive: ended
+counted 420
+four consumers: ended
+got 10
+got 20
+second stage: after 2
+pipeline: ended
+got 1
+failing child: child
+got 1
+cancelled by a sibling: cancelled, cause sibling
+got 1
+cancelled by itself: cancelled, cause null
+in a cancelled scope: cancelled, cause null
+got 1
+consumer in the scope: cancelled, cause after the first
+scope: after the first
+got 1
+supervised: after 1
+got 2
+next: ended
+got 1
+closed, then failed: ended
+got 1
+closed with a cause: first

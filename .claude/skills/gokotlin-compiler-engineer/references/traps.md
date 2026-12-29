@@ -124,7 +124,9 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 
 ## Context parameters and checkers (P-810, P-817)
 
-- A Kotlin checker of the kind `Platform` never sees a function body in `gokt` (fir2ir dropped it). Test a refused form inside a function, not only at the top level.
+- Kotlin checkers of the kind `Platform` run before fir2ir on the user's files (P-819). A report that is no rule of the dialect is dropped in `DialectCollector` (`Session.kt`), never from the output: with one error in the collector fir2ir leaves calls of inherited members unlinked.
+- A checker that is newly switched on also judges the declarations of our stdlib, such as annotation targets. Compare those with Kotlin's before you trust a new error.
+- `gokt test` takes Go flags only after `--`. Without it the command ends with 2 and compiles nothing, which looks like "0 errors".
 - Later checkers wait until earlier errors are fixed, so one run can report fewer errors than kotlinc. Test each refused form alone.
 - After `ContextParameterLowering` recognise a context by the origin `CONTEXT_PARAMETER`, not by its kind. An extension receiver may stand behind `Regular` parameters.
 
@@ -140,3 +142,17 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - To test an allocation rule, compile the same function in both forms and compare `go.testing.allocsPerRun`. `--prod` changes what escapes: a golden that relies on an interface call needs two implementations.
 - A probe project outside of Gradle takes its stubs from `build/gokt-native/gokt`: run `./gradlew nativeGokt` and set `GOKT_NATIVE`, else you test against old stubs.
 - Regenerate `.err` and `.warn` files after every change of a message. Goldens of a lane that is older than another merged ticket are made again with `-PupdateGolden`, not edited by hand.
+
+## Reads that move (P-814)
+
+- "May this local change before it is read again?" has one answer for all passes: `Effects.readAfterChange`. Do not write a second walk.
+- Build `Effects(fn)` before a pass rewrites the tree, with a `memo`: a lambda that assigns a local may be detached while its call is rewritten.
+- A branch that ends in `return@run` cannot complete, yet the code after the inlined block runs; the same after a `try`. Count the change at the end of the block.
+- When one operand of a range moves into a temporary, check the operands to its left too (`n..next()`).
+
+## Channels and hot generic code in `rt` (P-787)
+
+- A call to a generic helper on the cold path makes the hot path keep the type dictionary: pass a value that is not generic (`channelPointer`). `defer f(x)` with an argument adds a wrapper call, a deferred closure does not.
+- The cause of a `*ChannelResult` is behind the struct (`closedResult`): never copy one by value.
+- Goldens: do not `send` a channel out of a scope that may have failed, use `trySend` (P-823).
+- `compare-jvm.sh` needs a file name with a capital first letter: the JVM class of `foo.kt` is `FooKt`.

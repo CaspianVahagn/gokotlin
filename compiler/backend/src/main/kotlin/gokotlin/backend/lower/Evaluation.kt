@@ -476,6 +476,60 @@ internal class Effects(private val root: IrElement, private val body: Boolean = 
     /** True when a lambda, a local function or an object makes the list [s] another Go slice, so a call may (Q1173). */
     fun isChangedInside(s: IrValueSymbol): Boolean = s in changedInside || s.owner.changedInObject == true
 
+    /**
+     * True when [v] is read in [stmts] (not in a literal) after something that may change the local [x]: an assignment of it, or, when any call may change it ([isShared]), something that may run
+     * code of the program. A branch that does not complete (`tmp ?: throw e()`) changes nothing for what follows it.
+     */
+    fun readAfterChange(v: IrValueSymbol, x: IrValueSymbol, stmts: List<IrStatement>): Boolean {
+        val shared = isShared(x)
+        if (!shared && !isAssigned(x)) return false
+        var changed = false
+        var found = false
+        val visitor = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (changed && expression.symbol == v) found = true }
+            override fun visitSetValue(expression: IrSetValue) { super.visitSetValue(expression); if (expression.symbol == x) changed = true }
+            override fun visitFunction(declaration: IrFunction) {}
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+            override fun visitWhen(expression: IrWhen) {
+                var after = false
+                for (b in expression.branches) {
+                    b.condition.accept(this, null)
+                    val before = changed
+                    b.result.accept(this, null)
+                    if (!cannotComplete(b.result)) after = after || changed
+                    changed = before
+                }
+                changed = changed || after
+            }
+            // a read in the loop may be one of a later round
+            override fun visitLoop(loop: IrLoop) { if (assigns(loop, x) || runs(loop)) changed = true; super.visitLoop(loop) }
+            // a failure or a `return@label` in a branch goes on after the `try` or the inlined block
+            override fun visitTry(aTry: IrTry) { if (assigns(aTry, x) || runs(aTry)) changed = true; super.visitTry(aTry) }
+            override fun visitContainerExpression(expression: IrContainerExpression) { super.visitContainerExpression(expression); if (expression is IrReturnableBlock && (assigns(expression, x) || runs(expression))) changed = true }
+            override fun visitGetObjectValue(expression: IrGetObjectValue) { if (runs(expression)) changed = true }
+            override fun visitStringConcatenation(expression: IrStringConcatenation) { super.visitStringConcatenation(expression); if (runs(expression)) changed = true }
+            override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
+                super.visitMemberAccess(expression)
+                if (shared && if (expression is IrCall) !isPlainMapAccess(expression) && callRuns(expression) else runsCode(expression)) changed = true
+            }
+            private fun runs(e: IrExpression) = shared && runsCode(e)
+        }
+        for (st in stmts) st.accept(visitor, null)
+        return found
+    }
+
+    /** [e] assigns the local [x], outside of the literals in it. */
+    private fun assigns(e: IrElement, x: IrValueSymbol): Boolean {
+        var found = false
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitFunction(declaration: IrFunction) {}
+            override fun visitSetValue(expression: IrSetValue) { if (expression.symbol == x) found = true else super.visitSetValue(expression) }
+        }, null)
+        return found
+    }
+
     /** The bits of [e]: of everything that is evaluated when [e] is, also of what may be evaluated (a branch). */
     fun of(e: IrStatement?): Int = when (e) {
         null, is IrConst, is IrGetEnumValue -> 0

@@ -81,6 +81,13 @@ func (s *Scope) childFailed(t Throwable, async bool) {
 		return
 	}
 	if !async {
+		s.unhandled(t)
+	}
+}
+
+// unhandled reports a failure t of a child that nobody else gets: a supervisor scope prints it as an uncaught exception, any other scope has failed with it.
+func (s *Scope) unhandled(t Throwable) {
+	if s.supervisor && !isCancellation(t) {
 		fmt.Fprintln(os.Stderr, uncaughtText(t))
 	}
 }
