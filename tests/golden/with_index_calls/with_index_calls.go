@@ -48,7 +48,7 @@ func (a *At) HashCode() int {
 //line with_index_calls.kt:4:1
 	result = result*31 + rt.HashInt(a.Value)
 //line with_index_calls.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line with_index_calls.kt:4:1
