@@ -43,6 +43,7 @@ object HashedCollections {
         "add" to IntrinsicSpec("\$0.Add(\$1)", null),
         "remove" to IntrinsicSpec("\$0.Remove(\$1)", null),
         "clear" to IntrinsicSpec("\$0.Clear()", null, statement = true),
+        "withIndex" to IntrinsicSpec("`github.com/CaspianVahagn/gokotlin/rt`.IndexedIterable[\$T0](\$0)", null), // P-821: the set is an rt.Iterable itself
     )
 
     private val MAP = mapOf(

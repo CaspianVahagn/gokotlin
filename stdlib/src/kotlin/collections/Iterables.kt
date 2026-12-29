@@ -387,7 +387,6 @@ public inline fun Iterable<Double>.average(): Double {
     return total / count.toDouble()
 }
 
-@OverloadResolutionByLambdaReturnType
 public inline fun <T> Iterable<T>.sumOf(selector: (T) -> Int): Int {
     var total = 0
     for (element in this) {
@@ -1650,7 +1649,6 @@ public inline fun Iterable<Float>.average(): Double {
     return total / count.toDouble()
 }
 
-@OverloadResolutionByLambdaReturnType
 public inline fun <T> Iterable<T>.sumOf(selector: (T) -> UInt): UInt {
     var total = 0u
     for (element in this) {

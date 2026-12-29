@@ -54,7 +54,7 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * - where a value of the declared Go type is expected, in a comparison and in a text, a list also where an `Any` is expected, the variable itself;
  * - a member whose result is no type argument (`q.size`) of the variable itself; one whose result is a type argument (`q.second`, `xs[0]`, the call of a function value) too, and the result has
  *   the smart cast (`*q.Second`);
- * - a `Pair`, `Triple` or `Map.Entry` that goes anywhere else is built again from its components, each with its smart cast.
+ * - a `Pair`, `Triple`, `Map.Entry` or `IndexedValue` (P-812) that goes anywhere else is built again from its components, each with its smart cast.
  *
  * A temporary of fir2ir (`q?.second`, `val (a, b) = q`) that is made of such a smart cast is declared as the variable is, and its reads have the smart cast.
  *
@@ -127,7 +127,7 @@ class SmartCastReads : GoktLowering {
         override fun IrExpression.useAs(type: IrType): IrExpression {
             val c = narrowing.of(this) ?: return this
             // a list that is printed or compared as an `Any` is not copied; a tuple is, as `x as Pair<String, Int>` of the `Any` would fail
-            val asAny = TypeMapper.isAny(type) && !TypeMapper.isTuple(c.typeOperand) && !TypeMapper.isEntry(c.typeOperand.makeNotNull())
+            val asAny = TypeMapper.isAny(type) && !TypeMapper.isTuple(c.typeOperand) && c.typeOperand.makeNotNull().let { !TypeMapper.isEntry(it) && !TypeMapper.isIndexedValue(it) }
             return if (asAny || narrowing.sameGo(c.argument.type, type)) c.argument else this
         }
 
@@ -181,7 +181,7 @@ class SmartCastReads : GoktLowering {
             c.typeParameters.any { it.symbol == t.classifierOrNull } || (t as? IrSimpleType)?.arguments.orEmpty().any { it is IrTypeProjection && mentions(it.type, c) }
     }
 
-    /** The smart casts of a `Pair`, a `Triple` or a `Map.Entry` that [Reads] leaves: the value is built again. */
+    /** The smart casts of a `Pair`, a `Triple`, a `Map.Entry` or an `IndexedValue` that [Reads] leaves: the value is built again. */
     private class Rebuild(private val ctx: GoktContext, private val narrowing: Narrowing, private val mapEntry: IrSimpleFunctionSymbol?) : IrElementTransformerVoid() {
         override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
             expression.transformChildrenVoid(this)
@@ -198,10 +198,13 @@ class SmartCastReads : GoktLowering {
                 "kotlin.Pair" -> listOf("first", "second")
                 "kotlin.Triple" -> listOf("first", "second", "third")
                 "kotlin.collections.Map.Entry" -> listOf("key", "value")
+                INDEXED -> listOf("index", "value")
                 else -> return null
             }
-            val wide = args(from) ?: return null
-            val narrow = args(to) ?: return null
+            // the index has the type `Int`, which is no type argument
+            val fixed = if (c.kotlinFqName.asString() == INDEXED) listOf(ctx.irBuiltIns.intType) else emptyList()
+            val wide = fixed + (args(from) ?: return null)
+            val narrow = fixed + (args(to) ?: return null)
             val (start, end) = read.startOffset to read.endOffset
             val parts = names.mapIndexed { i, n ->
                 val get = c.declarations.filterIsInstance<org.jetbrains.kotlin.ir.declarations.IrProperty>().firstOrNull { it.name.asString() == n }?.getter ?: return null
@@ -213,7 +216,7 @@ class SmartCastReads : GoktLowering {
             }
             val made: IrFunctionAccessExpression = if (c.kotlinFqName.asString() == "kotlin.collections.Map.Entry") IrCallImpl.fromSymbolOwner(start, end, to.makeNotNull(), mapEntry ?: return null)
                 else IrConstructorCallImpl.fromSymbolOwner(start, end, to.makeNotNull(), c.constructors.first().symbol)
-            narrow.forEachIndexed { i, t -> made.typeArguments[i] = t }
+            narrow.drop(fixed.size).forEachIndexed { i, t -> made.typeArguments[i] = t }
             parts.forEachIndexed { i, p -> made.arguments[i] = p }
             if (!from.isMarkedNullable() || !to.isMarkedNullable()) return made
             val b = ctx.irBuiltIns
@@ -238,20 +241,22 @@ class SmartCastReads : GoktLowering {
     }
 
     companion object {
+        private const val INDEXED = "kotlin.collections.IndexedValue"
+
         private val COVARIANT = setOf(
-            "kotlin.Pair", "kotlin.Triple", "kotlin.collections.Map.Entry", "kotlin.collections.List", "kotlin.collections.Collection", "kotlin.collections.Set", "kotlin.collections.Map",
+            "kotlin.Pair", "kotlin.Triple", "kotlin.collections.Map.Entry", INDEXED, "kotlin.collections.List", "kotlin.collections.Collection", "kotlin.collections.Set", "kotlin.collections.Map",
             "kotlin.sequences.Sequence",
         )
 
         private fun cast(e: IrExpression, to: IrType): IrTypeOperatorCallImpl = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, to, IrTypeOperator.IMPLICIT_CAST, to, e)
 
-        /** The number of the component of a tuple or an entry that [f] reads (`first`, `component1()`, `key`), null for any other function. */
+        /** The number of the component of a tuple, an entry or an `IndexedValue` that [f] reads (`first`, `component1()`, `key`), null for any other function. It is also the number of the type argument, but for an `IndexedValue`, whose value is 1. */
         internal fun component(f: IrSimpleFunction): Int? {
             val c = f.parent as? IrClass ?: return null
-            if (c.kotlinFqName.asString().let { it != "kotlin.Pair" && it != "kotlin.Triple" && it != "kotlin.collections.Map.Entry" }) return null
+            if (c.kotlinFqName.asString().let { it != "kotlin.Pair" && it != "kotlin.Triple" && it != "kotlin.collections.Map.Entry" && it != INDEXED }) return null
             return COMPONENTS[f.name.asString()]
         }
 
-        private val COMPONENTS = mapOf("<get-first>" to 0, "component1" to 0, "<get-key>" to 0, "<get-second>" to 1, "component2" to 1, "<get-value>" to 1, "<get-third>" to 2, "component3" to 2)
+        private val COMPONENTS = mapOf("<get-index>" to 0, "<get-first>" to 0, "component1" to 0, "<get-key>" to 0, "<get-second>" to 1, "component2" to 1, "<get-value>" to 1, "<get-third>" to 2, "component3" to 2)
     }
 }

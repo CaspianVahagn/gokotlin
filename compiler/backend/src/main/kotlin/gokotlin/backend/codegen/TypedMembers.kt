@@ -231,7 +231,7 @@ object NullableHash {
     private val BOXED = setOf("kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.Boolean", "kotlin.String", "kotlin.Double", "kotlin.Float", "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte")
 
     private val STRUCTURAL = setOf("kotlin.Pair", "kotlin.Triple") +
-        listOf("List", "MutableList", "Collection", "EntrySet", "Set", "MutableSet", "Map", "MutableMap").map { "kotlin.collections.$it" }
+        listOf("List", "MutableList", "Collection", "EntrySet", "Set", "MutableSet", "Map", "MutableMap", "IndexedValue").map { "kotlin.collections.$it" }
 
     private val LIBRARY = STRUCTURAL + "kotlin.Any"
 

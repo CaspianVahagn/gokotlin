@@ -498,7 +498,7 @@ public inline fun String.trimEnd(predicate: (Char) -> Boolean): String {
 }
 
 /** The valid indices of the string: `0 until length`, in bytes (D7), as `s[i]` and `substring` index it (EV-017). */
-public inline val String.indices: kotlin.ranges.IntRange get() = 0..length - 1
+public val String.indices: kotlin.ranges.IntRange get() = 0..length - 1
 
 @GoIntrinsic("strings.HasPrefix(\$0, string(\$1))")
 public fun String.startsWith(char: Char): Boolean

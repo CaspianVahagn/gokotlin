@@ -38,7 +38,6 @@ public inline fun ArraySource<Double>.sum(): Double = asList().sum()
 public inline fun ArraySource<Int>.average(): Double = asList().average()
 public inline fun ArraySource<Long>.average(): Double = asList().average()
 public inline fun ArraySource<Double>.average(): Double = asList().average()
-@OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.sumOf(selector: (T) -> Int): Int = asList().sumOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.sumOf(selector: (T) -> Long): Long = asList().sumOf(selector)
@@ -161,7 +160,6 @@ public inline fun ArraySource<Float>.sum(): Float = asList().sum()
 public inline fun ArraySource<Byte>.average(): Double = asList().average()
 public inline fun ArraySource<Short>.average(): Double = asList().average()
 public inline fun ArraySource<Float>.average(): Double = asList().average()
-@OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.sumOf(selector: (T) -> UInt): UInt = asList().sumOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> ArraySource<T>.sumOf(selector: (T) -> ULong): ULong = asList().sumOf(selector)

@@ -1,0 +1,20 @@
+2
+values 2 2 [0:2]
+keys 1 1 [0:1]
+entries 12 [0:1=2]
+0 1 2
+set 7 [0:7] then [0:8]
+arrays [0:a, 1:b] 2 10 10
+linked [0:1, 1:2] [0:a, 1:b]
+collection [0:1, 1:2] [IndexedValue(index=0, value=1), IndexedValue(index=1, value=2)] IndexedValue(index=1, value=2)
+nullable elements [0:1, 1:null]
+var [0:2] [0:9]
+result 2 [0:1] [0:3] [0:h]
+bag [0:7, 1:8] deque [0:5]
+null true [0:1]
+stored [[0:2], [0:8], [0:2]]
+iterator true 2 false
+data class [0:Id(n=1)] 1
+keys [0:Id(n=2)]
+lists [0:[1, 2]]
+list keys [0:[4]]

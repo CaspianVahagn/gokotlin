@@ -3,10 +3,10 @@
 # It works in a clone of HEAD below ${TMPDIR:-/tmp}, sets the version there as the release pipeline does (.genki/src/main/kotlin/Pipeline.kt) and runs the same tests. Nothing is published,
 # this checkout stays as it is. It finds what a run with the old number hides: that version of `rt` is on GitHub, the new one is not yet, so a test that does not take `rt` from the
 # checkout passes before the release and fails in it. The IntelliJ plugin is tested with the IDE of `platformVersion`, not with an installed one.
-# Stages (default: all but cli, which is a part of check): intellij gradle-plugin check cli e2e go dry-run assets. Logs: <clone>/../<stage>.log. KEEP=1 keeps the clone of a run without a failure.
+# Stages (default: all but cli, which is a part of check): intellij gradle-plugin check cli e2e go compare dry-run assets. Logs: <clone>/../<stage>.log. KEEP=1 keeps the clone of a run without a failure.
 set -euo pipefail
 version=${1:?usage: scripts/release-rehearsal.sh X.Y.Z [stage ...]}; version=${version#v}; shift
-stages=${*:-intellij gradle-plugin check e2e go dry-run assets}
+stages=${*:-intellij gradle-plugin check e2e go compare dry-run assets}
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/gokt-rehearsal.XXXXXX"); tree=$work/gokotlin; failed=()
 [ -z "$(git -C "$repo" status --porcelain)" ] || echo "release-rehearsal: uncommitted changes are not part of it"
@@ -40,6 +40,8 @@ for s in $stages; do
     cli) run cli gradle :cli:test ;;
     e2e) run e2e gradle e2eTest ;;
     go) run go gomodules ;;
+    # generated programs against JVM Kotlin (docs/release.md); its count is for the release notes
+    compare) run compare gradle compareJvm -Pseed=1 -Pprograms=1000; grep -hE '^(release notes:|NEW )' "$work/compare.log" | cut -c1-400 || true ;;
     dry-run) run dry-run gradle releaseDryRun ;;
     assets) run assets scripts/github-release.sh "$version" --dry-run ;;
     *) echo "release-rehearsal: no stage '$s'" >&2; exit 2 ;;

@@ -351,6 +351,20 @@ project(":tests:runner") {
     }
     tasks.named("check") { dependsOn(goldenProdTest) }
 
+    // P-797: generated programs compared with JVM Kotlin: `./gradlew compareJvm [-Pseed=1] [-Pprograms=1000] [-Pfrom=0] [-Ponly=3,17] [-PreduceFindings] [-PupdateKnown]` (docs/release.md)
+    tasks.register<JavaExec>("compareJvm") {
+        group = "verification"
+        description = "Compares generated programs with JVM Kotlin, normal and --prod; fails for a difference that tests/compare does not list (-Pseed, -Pprograms, -Pfrom, -Ponly, -PreduceFindings, -PupdateKnown)"
+        classpath = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()["main"].runtimeClasspath
+        mainClass.set("gokotlin.tests.compare.CompareJvmKt")
+        workingDir = rootProject.projectDir
+        jvmArgs("-Xmx1g", "-Xss16m")
+        args = listOf("--work", "build/compare-jvm", "--rt", "rt", "--known", "tests/compare") +
+            listOf("seed", "programs", "from", "only").flatMap { p -> providers.gradleProperty(p).orNull?.let { listOf("--$p", it) } ?: emptyList() } +
+            (if (providers.gradleProperty("reduceFindings").isPresent) listOf("--reduce") else emptyList()) + (if (providers.gradleProperty("updateKnown").isPresent) listOf("--update-known") else emptyList())
+        outputs.upToDateWhen { false }
+    }
+
     // P-252c: `gokt build` / `gokt run` of the runner run the native gokt of this checkout, which compiles its requests in the runner's JVM; the toolchain it fingerprints
     // and reads the request format from is the distribution of installDist (built from the same sources)
     fun JavaExec.nativeGokt() {

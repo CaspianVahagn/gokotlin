@@ -270,18 +270,18 @@ func Loops(a []int, s *string) {
 		return
 	}
 //line nullable_range.kt:44:18
-	_t2 := *s
-//line nullable_range.kt:44:18
-	_t3 := len(_t2) - 1
+	_t2 := len(*s)
 //line nullable_range.kt:44:5
-	for i := 0; i <= _t3; i++ {
+	for i := 0; i < _t2; i++ {
 //line nullable_range.kt:44:58
 		fmt.Println(string(strutil.CharAt(*s, i)))
 	}
 //line nullable_range.kt:45:16
-	_t4 := *s
+	_t3 := *s
+//line nullable_range.kt:45:29
+	_t4 := len(_t3) - 1
 //line nullable_range.kt:45:5
-	for i := len(_t4) - 1; i >= 0; i-- {
+	for i := _t4; i >= 0; i-- {
 //line nullable_range.kt:45:49
 		fmt.Print(string(strutil.CharAt(*s, i)))
 	}

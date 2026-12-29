@@ -1,0 +1,7 @@
+# P-797: refusals that docs/dialect.md promises, `heading ::: pattern for the message`. A program that is refused only with such messages is counted and is no finding. How to work with it: docs/release.md.
+Collections, "Keys of a Map or a Set" (ADR-0024) ::: ^\d+: unsupported: \S+ on a Set or Map whose keys are data classes
+Collections, "Keys of a Map or a Set" (ADR-0024) ::: ^\d+: unsupported: (in a call of `\w+`: )?(map key|set element) type .*(a nullable key is a Go pointer|declares its own equals / hashCode)
+Generics, "Go has no variance" ::: ^\d+: unsupported: an? .* as .* \(the Go map types differ; copy it
+Generics, "Go has no variance" ::: ^\d+: unsupported: an? .* as .* \(Go has no variance
+Casts, "A nullable primitive target stays reported" ::: ^\d+: unsupported: `smart cast to (Int|Long|String|Char|Boolean|Double)\?` of a value of type `Any\?`
+Casts, "a map has no type of its own at run time in Go" ::: ^\d+: unsupported: `is (List|Set|Map)<.*` of a value of type `Any\??`: a (list|set|map) has no type of its own
