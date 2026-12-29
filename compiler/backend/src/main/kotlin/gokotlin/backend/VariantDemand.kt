@@ -36,7 +36,10 @@ class VariantDemand {
     /** P-784: the interfaces that are used as a type ([gokotlin.backend.lower.InterfaceUses]): the signature of an override in a file that every selection has depends on it. */
     val usedInterfaces: MutableSet<String> = java.util.TreeSet()
 
-    val isEmpty: Boolean get() = usedInterfaces.isEmpty() && keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty() && memberEffects.isEmpty() && nullEquals.isEmpty() && catchingFunctions.isEmpty()
+    /** P-826: the private functions ([function]) that an inlined body in a file of another Go package calls ([gokotlin.backend.lower.InlineAccessLowering]). */
+    val inlineAccess: MutableSet<String> = java.util.TreeSet()
+
+    val isEmpty: Boolean get() = inlineAccess.isEmpty() && usedInterfaces.isEmpty() && keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty() && companionStarts.isEmpty() && memberEffects.isEmpty() && nullEquals.isEmpty() && catchingFunctions.isEmpty()
 
     companion object {
         fun name(c: IrClass): String = c.kotlinFqName.asString()

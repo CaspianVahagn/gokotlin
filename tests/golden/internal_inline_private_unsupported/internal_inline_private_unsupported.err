@@ -1,0 +1,6 @@
+App.kt:5:46: error: the `internal inline` function called here uses the private `errors` of package `lib`, which holds a Go value that another package can only copy; make `errors` internal
+App.kt:9:7: error: the `internal inline` function called here uses the private `v` of `Box`, which it uses with a `Box<*>`; make `v` internal
+App.kt:9:7: error: the `internal inline` function called here uses the private `size` of `Box`, which it uses with a `Box<*>`; make `size` internal
+App.kt:10:5: error: the `internal inline` function called here uses the private `errors` of package `lib`, which holds a Go value that another package can only copy; make `errors` internal
+App.kt:11:5: error: the `internal inline` function called here uses the private `errors` of package `lib`, which holds a Go value that another package can only copy; make `errors` internal
+App.kt:12:14: error: the `internal inline` function called here uses the private `list` of `Checks`, which holds a Go value that another package can only copy; make `list` internal

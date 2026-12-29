@@ -30,6 +30,20 @@ class BuildVariantsTest {
     }
 
     @Test
+    fun `the accessors of private declarations that only a later variant inlines are made (P-826)`(@TempDir dir: Path) {
+        val lib = write(dir, "lib/Lib.kt", "package lib\n\nprivate var n = 3\n\nclass Holder {\n    private fun f(x: Int): Int = x\n    private fun f(s: String): String = s\n    internal inline fun run(b: (Int) -> Unit) { b(f(n)) }\n}\n\ninternal inline fun bump(b: () -> Unit) { n = 4; b() }\n")
+        val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    println(extra())\n}\n")
+        val first = variant(dir, "app/A.kt", "windows", "fun extra(): String = \"\"")
+        val later = variant(dir, "app/B.kt", "!windows", "fun extra(): String {\n    var s = 0\n    Holder().run { s += it }\n    bump { s++ }\n    return \"\" + s\n}")
+        val r = compile(dir, listOf(lib, main, first, later))
+        assertTrue(r.ok, r.diagnostics.joinToString("\n") + r.internalError.orEmpty())
+        val go = Files.readString(dir.resolve("gen/lib/Lib.go"))
+        val use = Files.readString(dir.resolve("gen/app/B.go"))
+        for (name in listOf("NForInline()", "SetNForInline(", "Holder_fForInline(")) assertTrue("func $name" in go && "lib.$name" in use, "$name in $go and $use")
+        assertTrue("Holder_fForInline_2" !in go, go)
+    }
+
+    @Test
     fun `the start of a companion that only a later variant uses as a value is made (P-654)`(@TempDir dir: Path) {
         val lib = write(dir, "lib/Lib.kt", "package lib\n\ninterface Named {\n    val name: String\n}\n\nclass L {\n    companion object : Named {\n        init { println(\"L\") }\n        override val name = \"l\"\n    }\n}\n")
         val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    println(extra())\n}\n")

@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOriginImpl
 import org.jetbrains.kotlin.ir.expressions.IrStatementOriginImpl
 
@@ -153,4 +154,13 @@ object GoktOrigins {
      * that the default reads. The naming pass gives it the last say on a clash and lists it as `// internal` for `gokt api-dump`.
      */
     val DEFAULT_ARGUMENT = IrDeclarationOriginImpl("GOKT_DEFAULT_ARGUMENT")
+
+    /**
+     * The exported function that calls a `private` declaration for the body of an `internal inline` function that was copied to another Kotlin package (P-826), made by
+     * [gokotlin.backend.lower.InlineAccessLowering]: `MakeForInline()`, `Counter_stepForInline(c, by)`. Named and listed like a [DEFAULT_ARGUMENT].
+     */
+    val INLINE_ACCESS = IrDeclarationOriginImpl("GOKT_INLINE_ACCESS")
+
+    /** True for a function that the compiler exports only because the Go of another package of the project calls it: it yields its name to every declaration of the source, without a warning. */
+    fun isPackageHelper(d: IrDeclaration?): Boolean = d?.origin == DEFAULT_ARGUMENT || d?.origin == INLINE_ACCESS
 }

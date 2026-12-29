@@ -1,0 +1,44 @@
+counter 4
+counter 9
+counter 19
+counter 38
+counter 1
+counter 105
+counter not set
+counter set
+counter c1:s
+counter c
+counter c1c2
+counter c1
+counter read 19
+c2
+10
+3
+node false
+node x
+node null
+node (1, 3)
+node 1
+node true
+node 1
+node null
+node (k, 3)
+node k
+base 2
+base 2
+base 3
+sub 11
+sub 11
+sub 80
+base 12
+base 12
+base 80
+1 d
+1 d
+level 2
+level 4
+i!
+I!
+false
+shut
+closed

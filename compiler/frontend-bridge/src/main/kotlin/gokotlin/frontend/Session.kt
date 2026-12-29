@@ -200,7 +200,7 @@ internal object Pipeline {
             val tests = options.testSources.mapTo(HashSet()) { it.toFile().path }
             val fixtures = options.fixtureSources.mapTo(HashSet()) { it.toFile().path }
             val layer = { path: String -> if (path in tests) 2 else if (path in fixtures) 1 else 0 }
-            val laterConsts = if (tests.isEmpty() && fixtures.isEmpty()) emptyMap() else ConstReferences.laterReads(firFiles, layer)
+            val constReads = ConstReferences.readsAcrossFiles(firFiles) // P-827
 
             val ir = AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
@@ -221,11 +221,11 @@ internal object Pipeline {
             PlainReferences.run(ir.irModuleFragment) // P-514
             SmartCastReceivers.mark(userFiles + headerIrFiles, narrowed, ir.irBuiltIns)
             // P-125: a read of a top-level `const val` is its name again, not the folded value; P-198c: also in the inline bodies of a library header, as in its sources
-            ConstReferences.run(userFiles + headerIrFiles, laterConsts, layer)
+            ConstReferences.run(userFiles + headerIrFiles, layer)
             LiteralSpellings.mark(userFiles, spellings)
             val forms = SourceFormsCollector.collect(userFiles, constDrafts).withComments(comments) // P-247: KDoc and constants as written
             val header = headerDraft?.let { HeaderWriter.finish(it, userFiles) }
-            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles, goCasts = goCasts), forms, header, headerIrFiles)
+            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles, goCasts = goCasts), forms, header, headerIrFiles, constReads)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             return fail(listOf(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL")))

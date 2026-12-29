@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.functions
@@ -960,12 +961,29 @@ class ForLoopsLowering : GoktLowering {
             val like = source.type.classOrNull?.owner?.kotlinFqName?.asString() in LikeReceivers.LIKE
             if (like && file.fileEntry.name.startsWith("<stdlib>")) return null
             if ((rangeType || source.type.classOrNull == null) && source is IrGetValue && file.fileEntry.name.startsWith("<stdlib>")) return null
+            if (rangeType) returnedRange(source)?.let { report(block, it); return null }
             if (rangeType && source is IrGetValue) {
                 report(block, "for loop over ${if (source.type.classOrNull == null) typeParameter(source.type) else TypeMapper.typeText(source.type)}: a range that is a parameter, a property, a `var`, or a `val` that is also passed on (a range is never an object: write it at the call, `(a..b).map { }`, or keep it in a local `val` that is only read)")
                 return null
             }
             report(block, "for loop over ${if (source.type.classOrNull == null) typeParameter(source.type) else TypeMapper.typeText(source.type)} (supported: ranges `a..b`, `until`, `downTo`, `step`, List / Set / Map / Array / String, `withIndex()`, `indices`, `keys`, `values`)")
             return null
+        }
+
+        /**
+         * P-820: the message for a loop over the range that a function or property of the program gives, also an own `operator fun rangeTo`, whose loop looks like one over a range that is
+         * written there: itself, in a `val`, or as the receiver of `step` / `reversed()`. Null for any other [source].
+         */
+        private fun returnedRange(source: IrExpression): String? {
+            var e: IrExpression = (source as? IrGetValue)?.let { (it.symbol.owner as? IrVariable)?.initializer } ?: source
+            while (e is IrCall && (e.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.ranges") e = e.arguments.firstOrNull() ?: return null
+            val callee = (e as? IrCall)?.symbol?.owner ?: return null
+            if (callee.fileOrNull?.let(UserCode::isUser) != true) return null
+            val range = TypeMapper.typeText(callee.returnType)
+            val element = range.removeSuffix("?").removeSuffix("Range").removeSuffix("Progression")
+            val property = callee.correspondingPropertySymbol?.owner
+            return if (property != null) "for loop over the $range `${property.name.asString()}`: a range is no Go value, so a property cannot hold one; make it a List<$element>, `(first..last).toList()`, or write the two bounds in the loop, `for (i in first..last)`"
+            else "for loop over the $range that `${callee.name.asString()}` returns: a range is no Go value, so a function cannot return one; return a List<$element>, `(first..last).toList()`, or write the two bounds in the loop, `for (i in first..last)`"
         }
 
         private fun componentIndex(c: IrCall): Int? = (c.origin as? IrStatementOrigin.COMPONENT_N)?.index
