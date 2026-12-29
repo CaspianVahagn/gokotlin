@@ -2,6 +2,22 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased (0.22.1-alpha)
+
+### Changed (breaking first)
+
+- **Breaking** (P-787): the channel of a **cancelled** `produce` is closed with the `CancellationException`, as in Kotlin. A consumer in another scope saw a normal end (**silently wrong**): it took the elements that had arrived for all of them. Catch the exception where an early end is expected.
+- P-787: a `supervisorScope` does not print the failure of a `produce` any more: as in Kotlin the consumer gets it from the channel. It is still printed when the block had closed the channel before it failed.
+- P-787: `val f = ch::close` without a declared type is a `(Throwable?) -> Boolean`, as in Kotlin. Write `val f: () -> Boolean = ch::close` for the form without an argument.
+
+### New
+
+- P-787: `ch.close(cause)`: receivers get the buffered elements, then that very exception, and so does `send`. `ChannelResult.exceptionOrNull()` is the cause of a closed channel. A closed result of `trySend` throws `ClosedSendChannelException` from `getOrThrow()` (was `ClosedReceiveChannelException`).
+
+### Fixed
+
+- P-787: **a failing `produce` closes its channel with its exception.** A consumer in a scope that the failure does not cancel waited for ever; now it gets the buffered elements, then the exception, from `receive`, `for`, `consumeEach` and `receiveCatching`. The same for a producer in a scope that was cancelled before it started. A consumer in the scope of the producer is cancelled with it, as before.
+
 ## v0.22.0-alpha (2026-12-29)
 
 The compiler is Kotlin 2.5.0 now (was 2.4.21). New are context parameters, `tailrec` functions as real loops, and warnings for code that needs a 32-bit `Int` and for `tailrec` calls that allocate in each round. The next releases, 0.22.x-alpha, are for corrections.

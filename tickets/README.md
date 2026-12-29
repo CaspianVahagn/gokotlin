@@ -855,7 +855,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-784 | An `Array<Sq>` given as an `Array<out Shape>` (`f(arrayOf(Sq(3)))`): Go that does not type-check (found by P-781; 0.21.0-alpha) | — | scout |
 | [x] | P-785 | `if (c !is IntCell) return` of a `Cell<Any>` with `class IntCell : Cell<Int>`: Go says "impossible type assertion" (found by P-781; 0.21.0-alpha) | P-781 | scout |
 | [x] | P-786 | `class AnyCell(k: String) : Cell<Any>(k)`: the super constructor call `initCell(k)` has no type argument, Go that does not type-check (found by P-785; 0.21.0-alpha) | — | drone |
-| [ ] | P-787 | A failing `produce` leaves its channel open: a consumer in a scope that is not cancelled with it waits for ever, Kotlin closes the channel with the cause (Q273; after 0.21.0-alpha) | — | major |
+| [x] | P-787 | A failing `produce` leaves its channel open: a consumer in a scope that is not cancelled with it waits for ever, Kotlin closes the channel with the cause (Q273; after 0.21.0-alpha) | — | major |
 | [x] | P-788 | A `String?` given to a parameter `T?` with `T` = `Any` (`Box<Any>(k)` of `class Box<T>(val v: T?)`, `show<Any>(k)`): Go that does not type-check, `cannot infer T` of `rt.OptBox` (found by P-786; 0.21.0-alpha) | — | drone |
 | [x] | P-789 | A `List`, `Map`, `Lazy` or `ArrayDeque` of `() -> T` in an override with `T` = `Unit` whose interface is used as a type: a diagnostic for every read, an internal error for `Lazy` and `ArrayDeque` (found by P-784) | — | drone |
 | [x] | P-790 | **Silently wrong.** `===` of two references to one `ArrayDeque` was always false (found by P-789; 0.21.0-alpha) | P-499 | sentinel |

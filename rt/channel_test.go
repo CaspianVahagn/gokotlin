@@ -166,7 +166,7 @@ func TestProduce(t *testing.T) {
 	settle(t, before)
 }
 
-// A failing producer does not close its channel: the failure cancels the scope, which wakes the consumer, and the scope throws the failure.
+// A failing producer cancels the scope before it closes its channel: the consumer in the scope sees the cancellation, and the scope throws the failure.
 func TestProduceFailureCancelsTheScope(t *testing.T) {
 	before := runtime.NumGoroutine()
 	boom := NewRuntimeException(Ptr("boom"), nil)
