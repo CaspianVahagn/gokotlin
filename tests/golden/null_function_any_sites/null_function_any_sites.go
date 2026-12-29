@@ -417,13 +417,16 @@ func Rec(n func(), d int) any {
 
 //line null_function_any_sites.kt:23:9
 func Tr(n any, d int) any {
+//line null_function_any_sites.kt:23:9
+	for {
 //line null_function_any_sites.kt:23:45
-	if d == 0 {
+		if d == 0 {
 //line null_function_any_sites.kt:23:53
-		return n
-	}
+			return n
+		}
 //line null_function_any_sites.kt:23:60
-	return Tr(rt.FuncOrNil(None()), d-1)
+		n, d = rt.FuncOrNil(None()), d-1
+	}
 }
 
 //line null_function_any_sites.kt:24:1

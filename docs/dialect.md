@@ -229,6 +229,32 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - A local function that is never used is followed by `_ = name` (Go refuses unused locals, S1-11). Temporaries `_t<n>` restart at 1 in every func literal.
 - Not supported yet (reported with a position): generic lambdas and local functions (a Go function literal cannot have type parameters; declare a top-level function, [Generics](#generics-s3-13-adr-0003)), lambdas with receiver (S3-15), bound and member references (S3), and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
 
+### `tailrec` functions (P-807)
+
+A `tailrec` function is a loop in Go, so it needs no stack for its depth, as in Kotlin:
+
+```kotlin
+tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+```
+
+```go
+func Gcd(a int, b int) int {
+	for {
+		if b == 0 {
+			return a
+		}
+		a, b = b, a%b
+	}
+}
+```
+
+- The tail calls are those that Kotlin counts: as the value of a `return` or of the body, in a branch of `if` / `when`, on the right of `?:`, `&&` and `||`, from inside a loop. The arguments (also named ones and defaults) are evaluated in Kotlin's order, before a parameter gets its new value.
+- A call that is no tail call stays a call, with Kotlin's warning: in a `try`, in a lambda, `1 + f(n - 1)`, and a member called on **another object** (`next.last()`). Write the last one as an extension, `tailrec fun Node.last(): Node = if (next == null) this else next.last()`, which is a loop.
+- A lambda, an object or a goroutine that keeps a parameter keeps the one of its own round. The generated Go has a variable for each round then: `_t1 := n; for { n := _t1; ...; _t1 = n - 1 }`.
+- `defer { }` in a `tailrec` function runs at the end of the function, for all rounds, the last round first; as it did with the calls.
+- A tail call with **other type arguments** than the function's own (`flip(b, a, n - 1)` of a `fun <A, B> flip(a: A, b: B, n: Int)`) stays a call, with a warning: a Go variable has one type. It takes stack for each call.
+- A value that a tail call makes new (a lambda, an object, an `Int?`) is allocated on the heap in each round. For a small depth that can be slower than the calls were, whose stack held it.
+
 ### String templates (S1-05)
 
 `"x=$x"` is Go string concatenation, with each non-`String` part converted by its Kotlin type; adjacent literals (also constants such as `'c'`, `1.5` or `7` inside a template) are merged at compile time and `strconv` / `rt` are imported only when used.
@@ -2117,7 +2143,7 @@ A Go runtime panic that a `catch` sees is converted by `rt.ToThrowable` (rt/conv
   `runtimeErrorException` reads the text. A `try` / `catch` of one of these is the same as of a `throw`: a `catch (e: ArithmeticException)` matches a division by zero.
 - The stack of a converted exception is the one of the recovery site (the `catch`), not of the panic.
 - A nil map write and a close of a closed channel are recoverable panics of Go: they are `GoError`s (the ticket expected them fatal; the test is in
-  rt/convert_test.go). Fatal in Go, not recovered at all, so no `catch` sees them and the program ends: a stack overflow, a concurrent map write,
+  rt/convert_test.go). Fatal in Go, not recovered at all, so no `catch` sees them and the program ends: a stack overflow (a recursion some million calls deep; a [`tailrec`](#tailrec-functions-p-807) function has none), a concurrent map write,
   a deadlock (`all goroutines are asleep`).
 - A Go `error` value reaches Kotlin only through a `panic` of the runtime or of a Go library that a program calls (the stdlib panics with messages, Q135),
   or through a bound Go function that returns an `error` (golden `go_errors`).

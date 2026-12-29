@@ -24,6 +24,7 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 ### New
 
 - P-514: the forms of Kotlin 2.5 for destructuring, `(val y, val x) = p` by name and `val [a, b] = p` by position, for value classes, data classes, `Pair` and map entries; `val _ = f()`; `inline value class`.
+- P-807: a `tailrec` function is a loop in the generated Go (`for { ...; a, b = b, a%b }`). It was an ordinary recursive function: a depth of 50 million ended in Go's fatal stack overflow, which no `catch` sees. Calls that Kotlin does not count as tail calls, and warns about, stay calls. So does a tail call with other type arguments than the function's own, with a new warning.
 
 ## v0.21.0-alpha (2026-12-28)
 
