@@ -14,7 +14,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792; also P-826, P-827, P-820 when they are ready |
-| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791 |
+| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-838 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
 | before a beta (breaking) | P-796 |
 
@@ -907,6 +907,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-835 | `xs.flatMap { sequenceOf(it) }` is refused: the overload for a `Sequence` is missing (found by P-832) | P-832 | scout |
 | [ ] | P-836 | `return select<Int> { onReceive(ch) { return it } }`: a `select` as a value whose cases all return is refused (found by P-832) | P-832 | scout |
 | [ ] | P-837 | `f(sh is Sq)` as an argument of an inline function whose parameter is `Any?` is refused with a wrong message (found by P-826) | — | major |
+| [ ] | P-838 | A driver test looks up the newest `rt` on the network and fails in the hour after a release | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
