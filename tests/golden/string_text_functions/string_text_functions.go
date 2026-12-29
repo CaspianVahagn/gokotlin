@@ -116,9 +116,9 @@ func main() {
 	fmt.Println(strutil.ReplaceRange(s, 1, 3, "XY"))
 	fmt.Println(strutil.ReplaceRange(s, 1, Two()+1, "-"))
 	fmt.Println(strconv.Itoa(len(s)-1) + " " + strconv.Itoa(len("")-1))
-	_t5 := len("ab") - 1
+	_t5 := len("ab")
 //line string_text_functions.kt:53:5
-	for i := 0; i <= _t5; i++ {
+	for i := 0; i < _t5; i++ {
 //line string_text_functions.kt:53:29
 		fmt.Println(i)
 	}

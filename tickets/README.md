@@ -890,7 +890,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-819 | **Accepted by mistake.** An anonymous object or local class in a function that misses an abstract member, overrides a `final` one or hides one without `override` (found by P-810; also in 0.21.0-alpha) | P-810 | major |
 | [ ] | P-820 | `for (i in a..b)` with an own `operator fun rangeTo` that returns `IntRange` is refused (found by P-810) | — | scout |
 | [x] | P-821 | Internal error: `withIndex()` of a `val` that holds a map view, `val vs = m.values; vs.withIndex()` (found by P-814) | P-814 | major |
-| [ ] | P-822 | `u.indices` of a `String` in a `var` is refused with a message about `rangeTo` (found by P-814) | P-814 | major |
+| [x] | P-822 | `u.indices` of a `String` in a `var` is refused with a message about `rangeTo` (found by P-814) | P-814 | major |
 | [x] | P-823 | **Silently random.** In a cancelled coroutine a `send` or `receive` that need not wait fails in half the runs (found by P-787) | P-787 | major |
 | [ ] | P-824 | **Silently wrong.** `close()` while a sender waits loses its element (found by P-787; analysed and documented, the owner chooses an option) | P-787 | major |
 | [ ] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |

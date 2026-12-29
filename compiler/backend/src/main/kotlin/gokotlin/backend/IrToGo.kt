@@ -3,7 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.AnonymousObjects
-import gokotlin.backend.lower.simpleRange
+import gokotlin.backend.lower.boundsAtCall
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.BaseReads
@@ -5992,7 +5992,7 @@ class IrToGo(
                 else -> return null
             }
             if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text" || c.arguments.getOrNull(1)?.type?.let(TypeMapper::fqName) != "kotlin.ranges.IntRange") return null
-            val range = simpleRange(c.arguments[1]!!) ?: run {
+            val range = boundsAtCall(c.arguments[1]!!) ?: run {
                 unsupported(c, "${callee.name}() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the two bounds)")
                 return Unit to null
             }
@@ -6037,7 +6037,7 @@ class IrToGo(
             // P-146 (Q493): `a.slice(1..2)` / `a.slice(0 until n)` read the two bounds of the range written at the call (a range is no value): `rt.SliceRange(a, 1, 2)`
             if ((callee.name.asString() == "slice" || callee.name.asString() == "sliceArray") && args.size == 2 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin" &&
                 TypeMapper.fqName(args[1]?.type ?: return null) == "kotlin.ranges.IntRange") {
-                val range = args[1]?.let { simpleRange(it) } ?: run { unsupported(c, "slice() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the bounds, or use `drop` / `take`)"); return null }
+                val range = args[1]?.let { boundsAtCall(it) } ?: run { unsupported(c, "slice() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the bounds, or use `drop` / `take`)"); return null }
                 val recv = expr(args[0] ?: return null) ?: return null
                 val first = expr(range.first) ?: return null
                 val last = expr(range.last) ?: return null
@@ -6047,7 +6047,7 @@ class IrToGo(
             // P-06: `(a..b).asSequence()` / `(a until b).asSequence()` read the range expression (a range is no value): `rt.SeqRange(a, b)`
             if (callee.name.asString() == "asSequence" && args.size == 1 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" &&
                 TypeMapper.fqName(args[0]?.type ?: return null).let { it == "kotlin.ranges.IntRange" || it == "kotlin.ranges.LongRange" }) {
-                val range = args[0]?.let { simpleRange(it) } ?: run { unsupported(c, "asSequence() of a range that is not written `a..b`, `a until b` or `a..<b` (a range is not a value; for `step` and `downTo` use a loop)"); return null }
+                val range = args[0]?.let { boundsAtCall(it) } ?: run { unsupported(c, "asSequence() of a range that is not written `a..b`, `a until b` or `a..<b` (a range is not a value; for `step` and `downTo` use a loop)"); return null }
                 // an untyped constant bound of a `Long` range is typed, so that the Go function is instantiated with int64
                 val bounds = listOf(range.first, range.last).map { b -> (expr(b) ?: return null).let { g -> if (TypeMapper.fqName(b.type) == "kotlin.Long" && !GoTyping.isTyped(g)) Conversion(GoType.Named(null, "int64"), g, p) else g } }
                 return Call(Selector(Ident(imports.use(Templates.RT)), if (range.exclusive) "SeqRangeUntil" else "SeqRange"), bounds, pos = p)
