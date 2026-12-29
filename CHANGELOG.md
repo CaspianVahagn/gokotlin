@@ -2,14 +2,20 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased
+## v0.22.0-alpha (2026-12-29)
 
-The compiler is Kotlin 2.5.0 now (was 2.4.21).
+The compiler is Kotlin 2.5.0 now (was 2.4.21). New are context parameters, `tailrec` functions as real loops, and warnings for code that needs a 32-bit `Int` and for `tailrec` calls that allocate in each round. The next releases, 0.22.x-alpha, are for corrections.
 
 **Before you update:**
 
 - **`val (b, a) = p` of a value class with several properties reads the properties `b` and `a`** (Kotlin 2.5), not the first and the second one. The compiler warns where the order differs. Write `val [b, a] = p` to read by position. A name that is no property is an error.
 - **A `fun equals(other: Id)` in a value class does not decide `==` any more** (Kotlin 2.5): sets, maps and `==` compare the properties. The compiler warns. Override `equals(other: Any?)` and `hashCode()` instead.
+- A lambda parameter `{ (r, h) -> }` of such a value class goes by name too: write `{ [r, h] -> }` to read by position.
+- The generated `hashCode()` of a data class or value class is the 32-bit number of JVM Kotlin (P-806). A number that an older version computed and stored does not match any more.
+- `add` or another changing method of a Go value on a copy, for example on a parameter, gives a warning (P-816). The change was lost before, without a word.
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again. Gradle builds need Gradle 8.14 to 9.8.
+
+**Known limits of this release** (also in 0.21.0-alpha, planned for 0.22.1): a view such as `s.withIndex()` or `m.values` reads a `var` after the arguments ran (P-814); a class or object inside a function that misses an abstract member or overrides a `final` one is accepted (P-819); a failing `produce` leaves its channel open for a consumer in an unrelated scope (P-787); `gokt test` can write other Go for the main code than `gokt build` (P-809).
 
 ### Changed (breaking first)
 
@@ -20,7 +26,6 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 - P-514: `gokt doctor` and the Gradle plugin support Gradle 8.14 to 9.8 (was 8 to 9.5), the range of the Kotlin Gradle plugin 2.5.0.
 - P-514: the IDE model and `-PideProbe` switch Kotlin's `IntrinsicConstEvaluation` off, as the compiler does, so the IDE refuses the same `const val` expressions as `gokt`.
 - P-514: some messages of the Kotlin frontend have other words or another column, for example "Unresolved reference 'x' on receiver of type 'Int'", and a type mismatch is reported at the value and not at the `=`.
-
 - P-813: a local that hides a variable which its own value reads. **Silently wrong:** `fun f(x: Int) { for (x in 1..x) println(x) }` was `for x := 1; x <= x; x++`, an endless loop (also `forEach`, `map` and `sumOf` on such a range, `downTo`, `step`; `0 until x` ran no time); `for ((i, x) in i.withIndex())` over a set parameter `i` ran no time; in an inner block, `val x = if (x > 1) x + 1 else x`, and the same with `when` and `?:`, read the new `x`, which was 0; `val d = m.getOrDefault("w", d)` gave the empty value; a failing `val o = o as Sized` said that `null` cannot be cast. Internal errors: the same `withIndex()` loop over a local set, `k.entries.forEach { (k, v) -> }` with a write of the map, `is String -> { val s = s.length }` in a `when (s)`. The nearer variable has another name in Go there (`x_1`); every other program keeps its Go.
 - P-806: the generated `hashCode()` of a data class or value class is the 32-bit number of the JVM (was **silently another number**: `D(1.0, 2.0).hashCode()` gave 34327232512, not -32505856). It is also the number of a `Pair` of the same values. The hash of a map entry and of a `Result` is cut to 32 bits too. A `hashCode` that the program writes keeps the 64 bits of `Int`. Do not compare with hashes that an older version stored.
 

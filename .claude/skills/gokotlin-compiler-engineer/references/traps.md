@@ -121,3 +121,22 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A check of annotations belongs in `ExpressionCheckers.annotationCheckers`: it reaches files, accessors and local declarations, `@Suppress` works, and `toAnnotationClassId(session)` resolves aliases.
 - Removing an annotation on its own line moves the `//line` of the class even when the line count stays.
 - `compiler/*/build/libs` keeps jars of older versions: copy an install by exact file names, never `frontend-bridge-*.jar` (`NoSuchMethodError`).
+
+## Context parameters and checkers (P-810, P-817)
+
+- A Kotlin checker of the kind `Platform` never sees a function body in `gokt` (fir2ir dropped it). Test a refused form inside a function, not only at the top level.
+- Later checkers wait until earlier errors are fixed, so one run can report fewer errors than kotlinc. Test each refused form alone.
+- After `ContextParameterLowering` recognise a context by the origin `CONTEXT_PARAMETER`, not by its kind. An extension receiver may stand behind `Regular` parameters.
+
+## Values of defined Go types (P-816)
+
+- The `T?` of a stub value class is a box: the smart cast `n as T` is `*n` and addressable, a temporary of the type `T` is a copy, one of the type `T?` is the same pointer. Use `boxRead` / `asPlace`; `asPlace` changes the tree, so call it on receivers only, never in an analysis.
+- An inlined function with several `return`s gives a `var _t` without a useful initialiser. Ask `valuesOf(v)`, not `v.initializer`.
+- `DEFAULT_PROPERTY_ACCESSOR` does not mean that Go reads a field: an open class, `lateinit`, an enum and a value class have methods. Use `isFieldPlace`.
+
+## Allocations and parallel lanes (P-807, P-817)
+
+- Go puts a new value on the heap when it is passed to the function itself from inside a loop, also in plain recursion.
+- To test an allocation rule, compile the same function in both forms and compare `go.testing.allocsPerRun`. `--prod` changes what escapes: a golden that relies on an interface call needs two implementations.
+- A probe project outside of Gradle takes its stubs from `build/gokt-native/gokt`: run `./gradlew nativeGokt` and set `GOKT_NATIVE`, else you test against old stubs.
+- Regenerate `.err` and `.warn` files after every change of a message. Goldens of a lane that is older than another merged ticket are made again with `-PupdateGolden`, not edited by hand.
