@@ -1,5 +1,6 @@
 tailrec_loop_types.kt:7:5: warning: A function is marked as tail-recursive but no tail calls are found.
 tailrec_loop_types.kt:7:67: warning: Recursive call is not a tail call.
 tailrec_loop_types.kt:47:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+tailrec_loop_types.kt:50:105: warning: 'safe' is slower as a loop: each round puts a box of 'Int?' for 'n' on the heap. Replace 'n: Int?' by 'n: Int' with a start value instead of null, or leave out 'tailrec' if the depth is always small
 tailrec_loop_types.kt:53:80: warning: this tail call of flip has other type arguments than the function, so it is no loop in Go: each call takes stack, and a depth of some million ends the program; call it with the type parameters of flip themselves, or write a loop
 tailrec_loop_types.kt:54:69: warning: this tail call of widen has other type arguments than the function, so it is no loop in Go: each call takes stack, and a depth of some million ends the program; call it with the type parameters of widen themselves, or write a loop

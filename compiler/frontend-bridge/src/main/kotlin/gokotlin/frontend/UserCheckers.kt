@@ -73,6 +73,7 @@ import org.jetbrains.kotlin.util.getChildren
  * - [TypedEquals]: `fun equals(other: Id)` of a value class `Id` decided `==` until 2.4 and does not since 2.5.
  * - [JvmAnnotations]: `@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName` do nothing here (owner, 2026-12-29: gokotlin is a dialect, not a target for JVM code).
  * - [IntWidth] (P-794): code that needs the overflow of a 32-bit `Int`.
+ * - [TailrecAllocations] (P-817): a tail call whose argument is a new value on the heap in each round.
  */
 internal object UserCheckers : DeclarationCheckers() {
     override val basicDeclarationCheckers: Set<FirBasicDeclarationChecker> = setOf(FirContextParametersDeclarationChecker)
@@ -81,8 +82,9 @@ internal object UserCheckers : DeclarationCheckers() {
     override val namedFunctionCheckers: Set<FirNamedFunctionChecker> = setOf(TypedEquals)
 
     fun run(session: FirSession, scopeSession: ScopeSession, files: List<FirFile>, into: BaseDiagnosticsCollector) {
+        val rounds = object : DeclarationCheckers() { override val namedFunctionCheckers: Set<FirNamedFunctionChecker> = setOf(TailrecAllocations(files.toSet())) }
         val collector = CliDiagnosticsCollector(session, scopeSession) { reporter ->
-            DiagnosticCollectorComponents(arrayOf(DeclarationCheckersDiagnosticComponent(session, reporter, this), ExpressionCheckersDiagnosticComponent(session, reporter, JvmAnnotations), ExpressionCheckersDiagnosticComponent(session, reporter, IntWidth), TypeCheckersDiagnosticComponent(session, reporter, ContextualTypes)), ReportCommitterDiagnosticComponent(session, reporter))
+            DiagnosticCollectorComponents(arrayOf(DeclarationCheckersDiagnosticComponent(session, reporter, this), ExpressionCheckersDiagnosticComponent(session, reporter, JvmAnnotations), ExpressionCheckersDiagnosticComponent(session, reporter, IntWidth), TypeCheckersDiagnosticComponent(session, reporter, ContextualTypes), DeclarationCheckersDiagnosticComponent(session, reporter, rounds)), ReportCommitterDiagnosticComponent(session, reporter))
         }
         val reporter = PendingDiagnosticsReporterImpl(into)
         for (f in files) collector.collectDiagnostics(f, reporter)
@@ -180,6 +182,7 @@ internal object GoktWarnings : KtDiagnosticsContainer() {
     val VALUE_CLASS_READ_BY_NAME by warning1<PsiElement, String>()
     val JVM_ANNOTATION_WITHOUT_EFFECT by warning1<PsiElement, String>()
     val INT_HAS_64_BITS by warning1<PsiElement, String>()
+    val TAILREC_ALLOCATES by warning1<PsiElement, String>()
     val TYPED_EQUALS_NOT_USED by warning0<PsiElement>(SourceElementPositioningStrategies.DECLARATION_NAME)
 
     override fun getRendererFactory(): BaseDiagnosticRendererFactory = Messages
@@ -189,6 +192,7 @@ internal object GoktWarnings : KtDiagnosticsContainer() {
             map.put(VALUE_CLASS_READ_BY_NAME, "{0}", CommonRenderers.STRING)
             map.put(JVM_ANNOTATION_WITHOUT_EFFECT, "{0}", CommonRenderers.STRING)
             map.put(INT_HAS_64_BITS, "{0}", CommonRenderers.STRING)
+            map.put(TAILREC_ALLOCATES, "{0}", CommonRenderers.STRING)
             map.put(TYPED_EQUALS_NOT_USED, "'==' does not call this function: it compares the properties of the value class. Override 'equals(other: Any?)' and 'hashCode()' to decide which values are equal")
         }
     }

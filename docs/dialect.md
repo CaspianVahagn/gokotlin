@@ -288,6 +288,23 @@ func Gcd(a int, b int) int {
   ```
 
   Instead of a lambda that grows (`sum(n - 1) { then(it + n) }`), pass the result so far (`sum(n - 1, total + n)`); instead of `best: Int?` that starts with `null`, start with the first element. Where that is not possible and the depth is always small, leave `tailrec` out: the function is a recursive one again.
+- **The compiler warns about it and says what to change (P-817, `TAILREC_ALLOCATES`)**, for each parameter that slows the loop down, at its argument in the tail call. For `findSlow` above:
+
+  ```text
+  Find.kt:8:33: warning: 'findSlow' is slower as a loop: each round puts a new 'Range' for 'r' on the heap. Replace 'r: Range' by 'low: Int, high: Int', or leave out 'tailrec' if the depth is always small
+  ```
+
+  | New in each round | The suggestion, for example |
+  |---|---|
+  | an object of a final class, also by `copy`, `Pair(a, b)`, `a to b` or a default value | Replace 'p: Pair<Int, Int>' by 'first: Int, second: Int' |
+  | a lambda that calls the one of the round before | Replace 'then: (Int) -> Int' by the result so far, 'result: Int' |
+  | a lambda without parameters that captures something | Replace 'next: () -> Int' by its value, 'next: Int' |
+  | the box of a nullable number, `Boolean`, `Char` or `String` | Replace 'best: Int?' by 'best: Int' with a start value instead of null |
+
+  Where such a replacement is not mechanical, the text is general: `Pass its properties 'low', 'high' as parameters instead` when the function also calls members of the object, `Pass it as 'Int' instead, with a 'Boolean' parameter that says whether there is a value` when a round passes `null`.
+  - Silent where the loop is as fast as the calls: the value is returned (`best: Int?` that is the result, `Cons(x, acc)`), stored, captured by something that is stored, or given to an interface member or a library function, all of which need the heap either way; a class with a superclass or an `init` block that checks something; a tail call inside a `for` or `while`; a lambda that captures nothing.
+  - Not found: objects that another function makes, or whose class computes a property (`val twice = low * 2`) or has any `init` block, `x::f`, values for a parameter of the type `Any` or of an interface, list and array literals, `suspend` and local functions, a list of objects that is only read, an interface with one implementation, which `--prod` calls directly, and any use of the parameter that the compiler cannot follow (`println(r)`, `"$r"`).
+  - `@Suppress("TAILREC_ALLOCATES")` on the function, the file or the statement silences it.
 
 ### String templates (S1-05)
 
