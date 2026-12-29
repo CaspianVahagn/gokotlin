@@ -220,3 +220,7 @@ public inline fun <T> minusAsked(list: List<T>, element: T): List<T> {
 /** `rt.Unwiden`: the iterator of a type `T` behind the view that an `iterator()` with a narrower result returns (P-722, CovariantIteratorLowering). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Unwiden[\$T0](\$0)")
 public fun <T, V> unwiden(iterator: V): T
+
+/** P-832: the list [xs] of `Nothing`, which is always empty (or null, as the result then), as the list of `T` that a call expects; the compiler puts it there (NothingElements). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WidenList[\$T0](\$0)")
+public fun <T> emptyAs(xs: List<Nothing>?): List<T>

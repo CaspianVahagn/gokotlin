@@ -185,3 +185,18 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 ## Go build cache
 
 - `go run` keeps each finished program in `~/.cache/go-build` (since Go 1.24), and every state of `rt` adds its own entries: 134 GB in two days. `heavy.sh` starts `trim-go-cache.sh` once an hour. In scripts use `go build -o` into your scratch folder and start the program, not `go run`.
+
+## `List<Nothing>` and value blocks (P-829, P-832)
+
+- A helper that transforms all statements of a block has done the last one too: once more doubles the work per level, and the compiler does not end. `NestedLambdasCompileTimeTest` finds it.
+- The `Int` and `UInt` overloads of `sumOf` must stay without `@OverloadResolutionByLambdaReturnType`: Kotlin then takes them for a literal.
+- A `select` whose cases all return has the type `Nothing` too: only `ExprStmt` and `Assign` go into `nothingCalls`.
+- For Go the `append` is what uses an unread list: a list to which nothing is ever added needs `_ = u` (`IrToGo.declaredOnly`).
+- Convert a `List<Nothing>` argument before the inliners: an inlined parameter is its argument.
+
+## Inlined bodies from another package (P-826, P-827)
+
+- The nodes of an inlined body carry offsets of the file of the function. Report at the start of the outermost `IrInlinedFunctionBlock`.
+- A forwarded `vararg` is an `IrVararg` with a spread element; a plain read is refused.
+- Uses of a `const val` are gone in the IR: a check of who may see what needs `ConstReferences.readsAcrossFiles`.
+- Do not redirect a golden run into the `.err` of the case that it reads: the file is emptied first.

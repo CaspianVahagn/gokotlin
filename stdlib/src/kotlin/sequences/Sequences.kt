@@ -537,7 +537,6 @@ public inline fun Sequence<Double>.average(): Double {
     return total / count.toDouble()
 }
 
-@OverloadResolutionByLambdaReturnType
 public inline fun <T> Sequence<T>.sumOf(selector: (T) -> Int): Int {
     var total = 0
     for (element in this) {
@@ -774,7 +773,6 @@ public inline fun Sequence<Short>.average(): Double = walk().average()
 
 public inline fun Sequence<Float>.average(): Double = walk().average()
 
-@OverloadResolutionByLambdaReturnType
 public inline fun <T> Sequence<T>.sumOf(selector: (T) -> UInt): UInt = walk().sumOf(selector)
 
 @OverloadResolutionByLambdaReturnType

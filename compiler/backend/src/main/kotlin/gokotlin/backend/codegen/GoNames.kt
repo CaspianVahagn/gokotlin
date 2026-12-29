@@ -1302,8 +1302,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         val mains = if (!packageLevel || earlier.any { it.isMain }) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
         (mains.singleOrNull() ?: mains.singleOrNull { it.params.isEmpty() })?.isMain = true
         val byCased = LinkedHashMap<String, MutableList<Entry>>()
-        // the helper of a default argument (P-230) is no overload: a user function of its name keeps its name, the helper gets the number below
-        for (e in entries) if (e.isFunction && (e.decl as? IrDeclaration)?.origin != GoktOrigins.DEFAULT_ARGUMENT) byCased.getOrPut(e.cased) { ArrayList() } += e
+        // the helper of a default argument (P-230) or of an inlined body (P-826) is no overload: a user function of its name keeps its name, the helper gets the number below
+        for (e in entries) if (e.isFunction && !GoktOrigins.isPackageHelper(e.decl as? IrDeclaration)) byCased.getOrPut(e.cased) { ArrayList() } += e
         // overloads: every function of a shared name is mangled by its parameter types
         val overloads = ArrayList<List<Entry>>()
         // P-454: the overloads of a library method are mangled already ([nameMembers]); the export check says the same of them as of any others
@@ -1340,8 +1340,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val holder = all.firstOrNull { it !== e && it.goName == e.desired }
             val rename = Rename(e.decl, e.desired, e.goName, kindAndName(e), holder?.let(::kindAndName), holder in earlier)
             renamed += rename
-            // the helper of a default argument (P-230) has no source of its own to put a @GoName on: it yields without a warning
-            if (e.decl.origin == GoktOrigins.DEFAULT_ARGUMENT) { rename.reported = true; continue }
+            // the helper of a default argument (P-230) or of an inlined body (P-826) has no source of its own to put a @GoName on: it yields without a warning
+            if (GoktOrigins.isPackageHelper(e.decl)) { rename.reported = true; continue }
             // P-446 (NG-004, ADR-0047): the builder of a Kotlin DSL (`inline fun limits(block)` next to `val limits`, `inline fun options(block)` next to `class Options`) yields
             // silently in a program: Kotlin inlines its calls, and a program has no Go consumer that would call it by name
             if (!isLibrary && !exportCheck && !e.builderTaken && isInlineBuilder(e.decl)) { rename.reported = true; continue }
@@ -1374,7 +1374,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             if (e.fixed != null || e.desired !in types && e.desired !in values || !isBuilder(f)) continue
             if (f.parent is IrFile && f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) continue
             val name = e.desired
-            if (entries.any { o -> o !== e && o.desired == name && (o.decl as? IrSimpleFunction)?.let { it.correspondingPropertySymbol == null && it.origin != GoktOrigins.DEFAULT_ARGUMENT } == true }) continue
+            if (entries.any { o -> o !== e && o.desired == name && (o.decl as? IrSimpleFunction)?.let { it.correspondingPropertySymbol == null && !GoktOrigins.isPackageHelper(it) } == true }) continue
             val exported = name.first().isUpperCase()
             val renamed = (if (exported) prefix else prefix.lowercase()) + name.replaceFirstChar { it.uppercaseChar() }
             if (taken(renamed) || all.any { o -> o !== e && (o.fixed == renamed || o.desired == renamed) }) { e.builderTaken = true; continue }
@@ -1443,7 +1443,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         is IrClass -> 0
         // P-198d (ADR-0045 B'): in library mode the key struct, made only on demand, yields like a default-argument helper, so a demand never renames a declaration of the source
         is ObjectPart -> when (d.part) { "key" -> if (libraryMode) 3 else 0; "base", "samfunc", "wtype" -> 0; "setself", "clinitfn" -> 2; START -> 3; else -> 1 }
-        is IrSimpleFunction -> if (d.origin == GoktOrigins.DEFAULT_ARGUMENT) 3 else 2 // the helper of a default argument (P-230) yields to every declaration of the source
+        is IrSimpleFunction -> if (GoktOrigins.isPackageHelper(d)) 3 else 2 // the helper of a default argument (P-230) or of an inlined body (P-826) yields to every declaration of the source
         is IrConstructor, is ThrowsBody, is InitKey -> 2
         else -> if (e.isFunction) 2 else 1
     }
@@ -1530,8 +1530,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         val d = e.decl as? IrDeclarationWithVisibility ?: return
         if (exportsInternal(d) && d.visibility == DescriptorVisibilities.INTERNAL && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
         if (exportsInternal(d) && d.visibility == DescriptorVisibilities.PROTECTED && d !is IrConstructor && e.goName.firstOrNull()?.isUpperCase() == true) protectedMemberList += InternalExport(d, e.goName)
-        // the helper of a default argument (P-230) is exported only because a call of another package needs it
-        if (d.origin == GoktOrigins.DEFAULT_ARGUMENT && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
+        // the helper of a default argument (P-230) or of an inlined body (P-826) is exported only because a call of another package needs it
+        if (GoktOrigins.isPackageHelper(d) && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
     }
 
     private fun problem(decl: Any, message: String, warning: Boolean = false, offset: Int? = null) {

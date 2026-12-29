@@ -25,7 +25,8 @@ public annotation class DslMarker
 
 /**
  * The frontend picks among overloads that differ only in the return type of a lambda argument (`sumOf { }` with an `Int`, `Long` or `Double`
- * selector) by the type of the lambda's last expression (P-10, Q78). K2 looks the annotation up by its class id, `kotlin.OverloadResolutionByLambdaReturnType`.
+ * selector) by the type of the lambda's last expression (P-10, Q78). Where a literal fits several (`sumOf { 2 }`), an overload without the annotation wins: as in Kotlin the ones for
+ * `Int` and `UInt` have none (P-832). K2 looks the annotation up by its class id, `kotlin.OverloadResolutionByLambdaReturnType`.
  */
 @Target(AnnotationTarget.FUNCTION)
 public annotation class OverloadResolutionByLambdaReturnType

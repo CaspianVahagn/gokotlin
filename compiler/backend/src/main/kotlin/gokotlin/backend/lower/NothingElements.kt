@@ -1,0 +1,53 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktLowering
+import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.ir.InternalSymbolFinderAPI
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
+import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.util.substitute
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.name.CallableId
+import org.jetbrains.kotlin.name.FqName
+import org.jetbrains.kotlin.name.Name
+
+/**
+ * P-832: a `List<Nothing>`, the result of `xs.mapNotNull { null }`, is a list of every type in Kotlin and a `[]struct{}` in Go. Where it is the argument (or the receiver) of a call
+ * whose parameter is a list of something else, it becomes that list, `gokotlin.internal.emptyAs<String>(e)`, before the inliners: they put an argument in the place of the parameter, and the
+ * loop of `e + listOf("a")` would append the elements of a `[]struct{}`. Go could not infer the `T` of a generic function from it either. Every other place (a variable, a result, an
+ * element) is converted where the Go is made, as any list with another element type.
+ */
+class NothingElements : GoktLowering {
+    @OptIn(InternalSymbolFinderAPI::class)
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        val helper by lazy { ctx.irBuiltIns.symbolFinder.findFunctions(CallableId(FqName("gokotlin.internal"), Name.identifier("emptyAs"))).single() }
+        val calls = WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))
+        for (file in module.files) file.transformChildrenVoid(object : IrElementTransformerVoid() {
+            override fun visitFunctionAccess(expression: IrFunctionAccessExpression): IrExpression {
+                expression.transformChildrenVoid(this)
+                if (expression.arguments.none { it != null && ofNothing(it.type) }) return expression
+                val types = calls.substitution(expression) ?: return expression
+                for ((i, p) in expression.symbol.owner.parameters.withIndex()) {
+                    val a = expression.arguments[i]?.takeIf { ofNothing(it.type) && p.kind != IrParameterKind.DispatchReceiver } ?: continue
+                    val element = IterableSources.elementType(p.type.substitute(types))?.takeIf { !it.isNothing() } ?: continue
+                    val list = ctx.irBuiltIns.listClass.typeWith(element).let { if (a.type.isMarkedNullable()) it.makeNullable() else it }
+                    expression.arguments[i] = IrCallImpl(a.startOffset, a.endOffset, list, helper, 1).also { it.typeArguments[0] = element; it.arguments[0] = a }
+                }
+                return expression
+            }
+        })
+    }
+
+    private fun ofNothing(t: IrType): Boolean = TypeMapper.isSliceViewOrNullable(t) && IterableSources.elementType(t)?.isNothing() == true
+}

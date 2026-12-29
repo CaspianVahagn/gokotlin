@@ -32,40 +32,41 @@ import java.io.File
  * initializer, a qualified `Obj.NAME`, a name that is not unique) stays folded; the value is the same either way.
  *
  * P-809: unique among the files that the file with the read can see. `layer` is 0 for the main sources, 1 for the test fixtures, 2 for the tests: a constant of a test does not make the main
- * code print the value of its own. A read that names a constant of a later layer is an error, which needs the reference and not the value ([laterReads]).
+ * code print the value of its own. A read that names a constant of a later layer is an error, which is found in [readsAcrossFiles] (P-827).
  */
 internal object ConstReferences {
     private val TYPES = setOf("kotlin.String", "kotlin.Int", "kotlin.Long", "kotlin.Boolean", "kotlin.Double", "kotlin.Float")
 
     /** Never fails the build: whatever goes wrong (an unreadable source, a compiler without the `wasInlined` marker) leaves the constants folded, which is correct Go. */
-    fun run(files: List<IrFile>, later: Map<String, Set<Int>>, layer: (String) -> Int) {
-        try { rewrite(files, later, layer) } catch (e: Exception) { /* folded */ } catch (e: LinkageError) { /* the marker is gone in this Kotlin version: folded */ }
+    fun run(files: List<IrFile>, layer: (String) -> Int) {
+        try { rewrite(files, layer) } catch (e: Exception) { /* folded */ } catch (e: LinkageError) { /* the marker is gone in this Kotlin version: folded */ }
     }
 
     /**
-     * The reads in [files] of a constant of a later layer, by file and end offset (of `q.TEST_IMAGE` the IR has the place of the name): a constant of the fixtures in a main source. The IR has only the value left, and the name alone may
-     * be another constant's (`kotlin.math.PI` in main code next to a `const val PI` of a test). Read from the FIR, before fir2ir. Lookups only.
+     * The reads in [files] of a constant that another file of the program declares, as they are written: at the top level or in an object, also where the value is part of a constant or an
+     * annotation. The IR has only the value left. Read from the FIR, before fir2ir; in the order of the files and the text.
      */
-    fun laterReads(files: List<FirFile>, layer: (String) -> Int): Map<String, Set<Int>> {
-        val out = HashMap<String, Set<Int>>()
-        for (f in files) {
+    fun readsAcrossFiles(files: List<FirFile>): List<ConstRead> {
+        val out = LinkedHashSet<ConstRead>()
+        if (files.size > 1) for (f in files) {
             val path = f.sourceFile?.path ?: continue
-            if (layer(path) == 2) continue
-            val session = f.moduleData.session
-            val found = HashSet<Int>()
             f.accept(object : FirVisitorVoid() {
                 override fun visitElement(element: FirElement) {
-                    val p = (element as? FirPropertyAccessExpression)?.calleeReference?.toResolvedPropertySymbol()
-                    if (p != null && p.isConst && session.firProvider.getFirCallableContainerFile(p)?.sourceFile?.path.let { it != null && layer(it) > layer(path) }) element.source?.endOffset?.let { found += it }
+                    val callee = (element as? FirPropertyAccessExpression)?.calleeReference
+                    val p = callee?.toResolvedPropertySymbol()
+                    if (p != null && p.isConst) {
+                        val home = f.moduleData.session.firProvider.getFirCallableContainerFile(p)?.sourceFile?.path
+                        val at = callee.source?.startOffset
+                        if (home != null && home != path && at != null) out += ConstRead(path, at, home, (p.callableId?.className?.pathSegments().orEmpty() + p.name).map { it.asString() }.filter { it != "Companion" }.joinToString("."))
+                    }
                     element.acceptChildren(this)
                 }
             })
-            if (found.isNotEmpty()) out[path] = found
         }
-        return out
+        return out.toList()
     }
 
-    private fun rewrite(files: List<IrFile>, later: Map<String, Set<Int>>, layer: (String) -> Int) {
+    private fun rewrite(files: List<IrFile>, layer: (String) -> Int) {
         val consts = HashMap<String, MutableList<Pair<IrProperty, Int>>>()
         for (f in files) for (d in f.declarations) {
             if (d is IrProperty && d.isConst && d.getter != null && d.backingField?.type?.classFqName?.asString() in TYPES && d.backingField?.initializer?.expression is IrConst)
@@ -74,12 +75,12 @@ internal object ConstReferences {
         if (consts.isEmpty()) return
         for (f in files) {
             val text = runCatching { File(f.fileEntry.name).readText() }.getOrNull() ?: continue
-            val t = Rewriter(text, layer(f.fileEntry.name), later[f.fileEntry.name].orEmpty(), consts)
+            val t = Rewriter(text, layer(f.fileEntry.name), consts)
             for (d in f.declarations) if (!(d is IrProperty && d.isConst)) d.transformChildrenVoid(t)
         }
     }
 
-    private class Rewriter(val text: String, val layer: Int, val later: Set<Int>, val consts: Map<String, List<Pair<IrProperty, Int>>>) : IrElementTransformerVoid() {
+    private class Rewriter(val text: String, val layer: Int, val consts: Map<String, List<Pair<IrProperty, Int>>>) : IrElementTransformerVoid() {
         override fun visitConstructorCall(expression: IrConstructorCall): IrExpression =
             if (expression.type.classOrNull?.owner?.isAnnotationClass == true) expression else super.visitConstructorCall(expression)
 
@@ -87,7 +88,7 @@ internal object ConstReferences {
             if (expression.wasInlined != true || expression.startOffset < 0 || expression.endOffset > text.length || expression.startOffset >= expression.endOffset) return expression
             // P-645 (GG-010): the text is only a key of the constants' names (Kotlin names have all letters: `π`; or are in backticks), never parsed
             val name = text.substring(expression.startOffset, expression.endOffset).trim().removeSurrounding("`")
-            val p = consts[name]?.singleOrNull { it.second <= layer || expression.endOffset in later }?.first ?: return expression
+            val p = consts[name]?.singleOrNull { it.second <= layer }?.first ?: return expression
             val same = (p.backingField?.initializer?.expression as? IrConst)?.let { it.value == expression.value && it.type.classFqName == expression.type.classFqName } == true
             if (!same) return expression
             return IrCallImpl(expression.startOffset, expression.endOffset, expression.type, p.getter!!.symbol, 0, IrStatementOrigin.GET_PROPERTY, null)

@@ -234,8 +234,11 @@ object TypeMapper {
     /** `Unit` as a type argument is `struct{}` (D9), `Nothing` too (P-135, Q279: a `Deferred<Nothing>` never produces its value); anything else as the plain mapping. */
     fun typeArgument(type: IrType): GoType? = if (isUnit(type) || isNothing(type)) GoType.Struct() else map(type)
 
-    /** The Go type of an element of a list: as [map], and `struct{}` for `Unit` (P-648), of which `xs.map { println(it) }` makes a list. Not of a value of a map: `map[K]struct{}` is a set. */
-    private fun element(type: IrType): GoType? = if (isUnit(type)) GoType.Struct() else map(type)
+    /**
+     * The Go type of an element of a list: as [map], and `struct{}` for `Unit` (P-648), of which `xs.map { println(it) }` makes a list, and for `Nothing` (P-832: the
+     * list of `xs.mapNotNull { null }`, always empty), as [typeArgument] has it. Not of a value of a map: `map[K]struct{}` is a set.
+     */
+    private fun element(type: IrType): GoType? = if (isUnit(type) || isNothing(type)) GoType.Struct() else map(type)
 
     /**
      * True for a use of a generic class of the user's code that has no Go instantiation: a star projection (`Box<*>`) or a use-site variance that the class
@@ -641,8 +644,8 @@ object TypeMapper {
     fun genericProblem(type: IrType): String? {
         for (a in (type as? IrSimpleType)?.arguments.orEmpty()) (a as? IrTypeProjection)?.type?.let { t -> genericProblem(t)?.let { return it } }
         if (isCollection(type) || isNullableCollection(type)) for (a in (type as IrSimpleType).arguments) (a as? IrTypeProjection)?.type?.let { t ->
-            // P-648: `xs.map { error("") }`
-            if (isNothing(t)) return "a collection of `Nothing`, whose elements no code ever makes (use `forEach` for a lambda without a value, or give the type: `map<_, String> { }`)"
+            // P-648: `xs.associateWith { error("") }`; a list of them is a `[]struct{}` ([element]), a set has the problem of its key
+            if (isNothing(t) && isMap(type.makeNotNull())) return "a map with `Nothing` values, which no code ever makes (use `forEach` for a lambda without a value, or give the type: `associateWith<Int, String> { }`)"
             if (isUnit(t) && isMap(type)) return "a map with `Unit` values (its Go type `map[K]struct{}` is the one of a set: use a `Set`)"
             if (isUnit(t) && isSet(type)) return "a set of `Unit`"
             if (isUnit(t.makeNotNull())) return "a collection of `Unit?` (`Unit?` has no Go type; use `forEach` for a lambda without a value)"

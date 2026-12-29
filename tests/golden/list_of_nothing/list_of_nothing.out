@@ -1,0 +1,29 @@
+[]
+at 1
+at 2
+[]
+top and members: [][][][]
+argument: []00[]s[]12.[]
+inline argument: d
+typed variable: [][][]
+with another list: [a][a][[], [1]][1]
+branches: [][b]
+nullable: [][][]
+stored: {k=[]}[a]
+pair: ([], 1)
+equality: truetruetruetrue
+inlined functions: [][]00[]
+loop: 0
+or else: nonenonenullnull
+compared with null: true2z
+a list of nulls: nonetrue
+not read: ok
+not read, throws: state
+not read, copied: ok
+results: nonenullnulls5
+first: no element
+index: no index
+early return: left 5[]
+lambda that throws: state
+nested: [][]
+other receivers: [][][][]

@@ -37,7 +37,7 @@ enum class SourceLayer {
  *
  * Not what the main code has to be *correct* in the test build: an analysis that proves something of every caller or implementation (no class overrides this member, nothing writes to
  * this array, no `toString` prints) counts the tests too, and a helper that only a test needs of a main declaration (the key struct of a data class, `BoxAny`, the helper of a default argument
- * for another package) is in the main declaration's file.
+ * or the accessor of a private declaration for another package) is in the main declaration's file.
  */
 class SourceLayers(private val tests: Set<IrFile> = emptySet(), private val fixtures: Set<IrFile> = emptySet()) {
     fun of(file: IrFile?): SourceLayer = if (file in tests) SourceLayer.TESTS else if (file in fixtures) SourceLayer.FIXTURES else SourceLayer.MAIN

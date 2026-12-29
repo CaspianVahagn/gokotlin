@@ -1,0 +1,8 @@
+sum_of_literal_unsupported.kt:4:22: error: Initializer type mismatch: expected 'Long', actual 'Int'.
+sum_of_literal_unsupported.kt:5:22: error: Initializer type mismatch: expected 'UInt', actual 'Int'.
+sum_of_literal_unsupported.kt:6:16: error: Overload resolution ambiguity between candidates:
+fun <T> Iterable<T>.sumOf(selector: (T) -> Int): Int  (kotlin.collections.sumOf)
+fun <T> Iterable<T>.sumOf(selector: (T) -> UInt): UInt  (kotlin.collections.sumOf)
+sum_of_literal_unsupported.kt:7:16: error: Overload resolution ambiguity between candidates:
+fun <T> Iterable<T>.sumOf(selector: (T) -> Int): Int  (kotlin.collections.sumOf)
+fun <T> Iterable<T>.sumOf(selector: (T) -> UInt): UInt  (kotlin.collections.sumOf)

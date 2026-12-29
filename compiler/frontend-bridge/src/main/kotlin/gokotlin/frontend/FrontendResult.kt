@@ -32,6 +32,8 @@ sealed interface FrontendResult {
         val header: LibraryHeader? = null,
         /** P-198c: the IR files of [FrontendOptions.libraryHeaders], in that order: reachable from the program, no Go is generated for them. */
         val headerFiles: List<IrFile> = emptyList(),
+        /** P-827: the reads of a `const val` of another file of the program, which the IR has as values. */
+        val constReads: List<ConstRead> = emptyList(),
     ) : FrontendResult {
         val stdlibFiles: List<IrFile> get() = irModule.files.filter { f -> userFiles.none { it === f } && headerFiles.none { it === f } }
     }
@@ -40,3 +42,6 @@ sealed interface FrontendResult {
         val errors: List<Diagnostic> get() = diagnostics.filter { it.severity == Severity.ERROR }
     }
 }
+
+/** A read of the `const val` [name] (`LIMIT`, `Kit.NAME`), which the file [home] declares, at [offset] of [file]; the files as the frontend names them. */
+data class ConstRead(val file: String, val offset: Int, val home: String, val name: String)

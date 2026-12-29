@@ -186,9 +186,8 @@ class SelectValueLowering : GoktLowering {
         }
 
         override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+            // [list] transforms the last statement, the value, too. P-829: once more here doubled the work for every block around an expression
             list(expression.statements, expression.statements.size - if (expression.type.isUnit()) 0 else 1)
-            val last = expression.statements.lastIndex
-            if (!expression.type.isUnit() && last >= 0) (expression.statements[last] as? IrExpression)?.let { expression.statements[last] = it.transform(this, null) }
             return expression
         }
 

@@ -4,7 +4,5 @@ constant-max P-831 `val n: Long = maxOf(1L, 2L)` is an `int` in Go ::: cannot us
 constant-overflow P-831 a constant expression with `maxOf` overflows in Go instead of at run time ::: \(constant -?\d+ of type int64\) overflows int64
 constant-index P-831 an index that Go can compute is out of the constant or literal it reads: an error of the Go compiler instead of an exception ::: invalid argument: index
 elvis-condition P-833 `if (b?.. ?: run { .. })`: the `Boolean?` before the `?:` is the condition ::: non-boolean condition in if statement
-sumof-literal P-832 `xs.sumOf { 2 }`: the overloads for Int and Long are ambiguous ::: Overload resolution ambiguity between candidates:
 destruct-name P-833 two destructuring lambdas in one inlined call ::: name '<destruct>' is not a valid Go identifier
-endless-compile P-829 `xs.map { a -> a?.let { it.map { b -> b?.let { it.map { 1 } } } } }`: the compiler does not end ::: the compiler does not end
 in-order - `c in 'c'..run { c = 'x'; c }`: the range is evaluated first and changes the left side, which the JVM has read before; Q1491 (by design) names only the other direction
