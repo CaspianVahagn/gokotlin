@@ -310,7 +310,7 @@ object FusionGate {
             val ctor = c.symbol.owner
             val cls = ctor.parent as? IrClass ?: return no("a constructor call")
             val fq = cls.kotlinFqName.asString()
-            if (fq == "kotlin.Pair" || fq == "kotlin.Triple") return arguments(c)
+            if (fq == "kotlin.Pair" || fq == "kotlin.Triple" || fq == "kotlin.collections.IndexedValue") return arguments(c)
             if (!cls.isData || !ctor.isPrimary) return no("a call of the constructor of ${cls.name}")
             if (c.arguments.any { it == null }) return no("a data class constructor that leaves out an argument")
             if (cls.declarations.any { it is IrAnonymousInitializer }) return no("a data class with init code")

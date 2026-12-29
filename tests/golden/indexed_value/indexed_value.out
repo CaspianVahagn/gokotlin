@@ -1,0 +1,27 @@
+IndexedValue(index=3, value=a) 3 a 30
+true false false false true
+true true false true false true true false
+190 -26 71 32505856 1056
+IndexedValue(index=3, value=a) IndexedValue(index=9, value=a) IndexedValue(index=3, value=z)
+3 a 5 Square(side=6)
+<2><1>IndexedValue(index=1, value=2)
+IndexedValue(index=1, value=null) IndexedValue(index=1, value=null) IndexedValue(index=1, value=2.0) IndexedValue(index=1, value=c) IndexedValue(index=1, value=(1, 2)) IndexedValue(index=1, value=kotlin.Unit)
+true
+true true 1
+[IndexedValue(index=1, value=y), IndexedValue(index=2, value=x)] IndexedValue(index=2, value=x)
+[IndexedValue(index=2, value=x)]
+{k=IndexedValue(index=1, value=1)} true null
+Best(at=IndexedValue(index=3, value=a), other=IndexedValue(index=1, value=Square(side=1))) true false 5922 5890
+IndexedValue(index=2, value=d) IndexedValue(index=3, value=e)
+IndexedValue(index=3, value=a) true 190
+IndexedValue(index=2, value=4) null null true false IndexedValue(index=4, value=0)
+[IndexedValue(index=0, value=a), IndexedValue(index=1, value=b)]
+IndexedValue(index=1, value=9)
+5 2 4/Square(side=5) 1/2 1/null
+5 2 null 8
+IndexedValue(index=4, value=Square(side=5)) true 5
+31 31 30 54
+[IndexedValue(index=1, value=s), IndexedValue(index=2, value=3)] true false
+4 IndexedValue(index=2, value=text)
+1
+2

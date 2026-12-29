@@ -880,7 +880,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-810 | Support context parameters as ordinary first parameters (owner, 2026-12-29: yes; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
 | [ ] | P-811 | A data class with a `Comparable<Int>` property is refused at `1:1` without a way out (found by P-806; after 0.21.0-alpha) | P-806 | major |
-| [ ] | P-812 | `IndexedValue(3, "a")` does not compile (found by P-806; after 0.21.0-alpha) | P-808 | major |
+| [x] | P-812 | `IndexedValue(3, "a")` does not compile (found by P-806; after 0.21.0-alpha) | P-808 | major |
 | [x] | P-813 | **Silently wrong, endless loop.** A loop variable that hides a name of its source: `for (x in 1..x)` is `for x := 1; x <= x; x++` (found by P-808; also in 0.21.0-alpha) | P-808 | major |
 | [x] | P-814 | **Silently wrong.** `s.withIndex()`, `m.values` and other views read a `var` receiver after the arguments ran (found by P-808; also in 0.21.0-alpha) | P-808 | major |
 | [ ] | P-815 | `withIndex()` of a list is a list and not a lazy `Iterable`: writes during a walk, `==`, `last { }` (found by P-808; also in 0.21.0-alpha) | P-812, P-814 | major |
