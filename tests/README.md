@@ -6,6 +6,7 @@
 | `debug/` | Delve cases (S0-07) |
 | `e2e/` | Go modules + Kotlin sources built via `gokt` (S5-10) |
 | `interop/` | Go-library interop fixtures |
+| `compare/` | what `./gradlew compareJvm` knows: differences of generated programs from JVM Kotlin (P-797, `docs/release.md`) |
 | `runner/` | the golden runner (`gokotlin.tests.GoldenRunner`) and its own negative fixtures (`runner/src/test/resources/fixtures`, not golden cases) |
 
 ## Golden case files

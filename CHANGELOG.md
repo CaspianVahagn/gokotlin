@@ -2,7 +2,17 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased (0.22.1-alpha)
+## v0.22.1-alpha (2026-12-29)
+
+A bugfix release. It corrects results that were silently wrong or random (channels, views and ranges, classes inside functions), a consumer that waited for ever, and generated files that `gokt test` changed.
+
+**Before you update:**
+
+- Code that Kotlin refuses inside a function is refused here too now (P-819, the list is below). The message is the one of kotlinc.
+- A loop over the channel of a `produce` that is **cancelled** throws the `CancellationException` in a consumer of another scope (P-787). It ended before as if everything had arrived.
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+
+**Known limits of this release** (older, planned for 0.22.2): `xs.sumOf { 2 }` with a literal as the result is refused as ambiguous, write `sumOf { 2 as Int }` (P-832); a `val` that takes the result of `fold` or `reduce` and is never read gives Go that does not compile (P-830); the compiler does not end for some deeply nested `map` with `?.let` on nullable lists (P-829); `close()` of a channel loses the element of a `send` that is still waiting, close it when the senders have ended (P-824).
 
 ### Changed (breaking first)
 
@@ -22,6 +32,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-819: `@Suppress` and `@OptIn` have the target `EXPRESSION`, as in Kotlin, and `@Retention` and `AnnotationRetention` exist, so a program can declare an annotation for expressions.
 - P-787: `ch.close(cause)`: receivers get the buffered elements, then that very exception, and so does `send`. `ChannelResult.exceptionOrNull()` is the cause of a closed channel. A closed result of `trySend` throws `ClosedSendChannelException` from `getOrThrow()` (was `ClosedReceiveChannelException`).
+- P-797: `./gradlew compareJvm`: generated Kotlin programs run on the JVM and as Go, normal and `--prod`, and their output is compared; a stage `compare` of the release rehearsal. The release notes say from now on how many programs were compared and how many differ (`docs/release.md`).
 
 ### Fixed
 

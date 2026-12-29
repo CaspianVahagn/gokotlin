@@ -175,3 +175,9 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A new intrinsic on sets also needs an entry in `MapKeys.KNOWN_OPERATIONS` and `HashedCollections`, or sets of data classes and lists are refused.
 - A struct value of `rt` without `Equals` falls back to Go's `==` inside `rt.Equals`: identity for class components, silently wrong.
 - `SmartCastReads.component` is the number of the component, not of the type argument (they differ for `IndexedValue`).
+
+## Comparison with JVM Kotlin (P-797)
+
+- `declared and not used` appears whenever a local gets the result of an inlined loop and nothing reads it: test a new inlined function with an unread result too.
+- A fix of a cause in `tests/compare/causes.txt` removes its lines from `known.txt` (`./gradlew compareJvm -PupdateKnown`). A change of `Rules.kt` or `Generator.kt` changes all programs: write `known.txt` again in the same commit.
+- Do not start two Gradle runs of `:tests:runner:test` in one tree: they delete each other's result files.
