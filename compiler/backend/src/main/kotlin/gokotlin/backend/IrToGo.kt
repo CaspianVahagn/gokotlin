@@ -6954,6 +6954,8 @@ class IrToGo(
             // the template uses it as the `[]Shape` of `$T0`, and a Go slice is invariant, so the list is widened first (Q88, ADR-0021)
             param != null && at is IrFunctionAccessExpression && TypeMapper.isSliceView(param.type) && mentionsTypeParam(param.type) &&
                 param.type.substitute(substitution(at, callee)).let { listWidens(a.type, it) || elementsConvert(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-821: a list, a `Collection` or a set given to an `Iterable` receiver or parameter that Go holds as the interface (`rt.IndexedIterable` of a `val vs = m.values`): its view, as anywhere else
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isIterable(param.type) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
             param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-662: `seq.map { println(it) }`: the Go function has a `func(T) R`; where Go has no result for `Unit` ([IntrinsicSpec.unitTarget]), the template takes the `func()`
