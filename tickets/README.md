@@ -899,7 +899,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-827 | Internal error under `gokt test`: a main source that uses a test declaration of its own package (found by P-809) | P-809 | scout |
 | [ ] | P-828 | `==` of two map entries is refused without a way out (found by P-812) | P-812 | major |
 | [ ] | P-829 | **The compiler does not end** for nested `map` with `?.let` (found by P-797) | P-797 | major |
-| [ ] | P-830 | Invalid Go: a result, a variable or a `when` subject that nothing reads (`declared and not used`; found by P-797) | P-797 | major |
+| [x] | P-830 | Invalid Go: a result, a variable or a `when` subject that nothing reads (`declared and not used`; found by P-797) | P-797 | major |
 | [ ] | P-831 | Invalid Go: constants that Go folds itself, `val x: Long = maxOf(1L, 2L)` (found by P-797) | P-797 | major |
 | [ ] | P-832 | `xs.sumOf { 2 }` and `mapNotNull { null }` are refused: common Kotlin (found by P-797) | P-797 | major |
 | [ ] | P-833 | Small findings of P-797: `orEmpty` gives a `*string`, `?:` as a condition, two destructuring lambdas, `subList` of an empty list | P-797 | major |

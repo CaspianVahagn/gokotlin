@@ -241,7 +241,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - **A pointer to a local makes it changeable by any call (P-476).** After `ptr(n)` or a pointer-receiver method of a Go value (`level.unmarshalText(b)`) somewhere in the function, `n` is treated like a `var` that a lambda assigns, a `val` or a parameter too: `f(n, sscan("42", ptr(n)))` passes the old `n` (`_t1 := n`), and an inline function's parameter is the value at the call (`late(n) { sscan("42", ptr(n)) }`). A parameter whose own address the inline function takes stays the caller's variable (P-309). The receiver of a pointer-receiver method is an address and is never copied: `c.level.unmarshalText(if (loud) a else b)` changes `c.level`.
 - **`xs.add(g())` where a lambda or local function changes `xs` (P-476):** `g()` is a statement of its own (`_t1 := g()`, `xs = append(xs, _t1)`), because Go does not define whether `xs` is read before the call.
 - **Arguments before one that needs statements (P-232, P-450).** In `Message(p.topic, p.qos, p.extra?.let { stamp() + it })` the last argument becomes statements before the call. Kotlin evaluates the first two before it, so an argument that could change or fail goes into a temporary first. One that cannot is read in place, `NewMessage(p.Topic, p.Qos, _t2)`: a constant, a parameter, a local `val`, a top-level `val`, and a `val` property that is a plain field of a class of the program, read through one of these. A `var` (the property or the receiver), a property with a getter, of an interface or an open class, a delegated one, a field of a Go struct and `p!!.qos` keep the temporary.
-- A local function that is never used is followed by `_ = name` (Go refuses unused locals, S1-11). Temporaries `_t<n>` restart at 1 in every func literal.
+- A local function that is never used is followed by `_ = name` (Go refuses unused locals, S1-11). Temporaries `_t<n>` restart at 1 in every func literal; one of the function around it that the literal reads has a number that the literal does not use (P-830).
 - Not supported yet (reported with a position): generic lambdas and local functions (a Go function literal cannot have type parameters; declare a top-level function, [Generics](#generics-s3-13-adr-0003)), lambdas with receiver (S3-15), bound and member references (S3), and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
 
 ### `tailrec` functions (P-807)
@@ -451,7 +451,9 @@ c := sideEffect()
 _ = c
 ```
 
-Locals that are read, assigned and then read, or incremented get no extra line (`x++` and `x += 1` count as a use in Go). Parameters and the compiler's `_t<n>` temporaries are never touched.
+Locals that are read, assigned and then read, or incremented get no extra line (`x++` and `x += 1` count as a use in Go). Parameters are never touched.
+
+What counts is whether the **Go** uses the local (P-830), so the same line is there for one that Kotlin reads only where no Go is made: in a branch that a constant decides (`if (DEBUG_OFF) println(k)` whose `println` is left out), or as a value that nothing takes. The variable of a `for` loop is `_` or left out then (`for range xs`), and `when (val r = f()) { is Ok -> .. }` is `switch r.(type)`. A temporary `_t<n>` that nothing uses is not declared: what it was given is a statement if that runs something (`f()`, `_ = xs[0]`), else nothing. A discarded value of any kind can stand as a statement (`(if (c) Op.A else Op.B).let { 5 }`).
 
 ## Stage S2 · Standard library
 

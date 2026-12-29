@@ -13,6 +13,8 @@ import gokotlin.backend.GoktOrigins
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.TempNames
+import org.jetbrains.kotlin.ir.expressions.IrValueAccessExpression
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
@@ -72,8 +74,8 @@ import org.jetbrains.kotlin.name.Name
  * - Trees that need none of this are returned untouched, so the output of simple code does not change.
  *
  * - Lambdas and local functions are Go func literals with a body of their own: each is lowered as a function of its own, with
- *   its own temporary counter (`_t1` restarts inside every literal; a literal never sees the temporaries of the function around it,
- *   so the names cannot collide). The enclosing function's statement list is not touched by them.
+ *   its own temporary counter (`_t1` restarts inside every literal; a temporary of the function around it that a literal reads, the
+ *   element of an inlined `forEach`, gets a number that the literal does not have, P-830). The enclosing function's statement list is not touched by them.
  * - A `var` that some lambda or local function assigns is not stable: a call between two operands may change it (S1-07, Q41), so
  *   such a read is spilled like a call result when a later operand contains a call. The same holds for a `var` top-level property, an array element and a
  *   `var` field (P-274), a local whose address the program takes (P-476), and the elements of a vararg literal (`listOf(n, inc())`, the key and value of a `mapOf` entry) are operands like call arguments.
@@ -592,11 +594,15 @@ private class FunctionLowering(
      * (P-232) are printed before the Go `select`, in this function: they go on from its numbers instead of starting a second `_t1`.
      */
     private fun numberTemporaries(body: IrBlockBody) {
+        val inLiterals = namesInReaders(body)
         body.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
 
             override fun visitVariable(declaration: IrVariable) {
-                if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) declaration.name = Name.identifier(temps.next())
+                if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) {
+                    val taken = inLiterals[declaration.symbol].orEmpty()
+                    declaration.name = Name.identifier(generateSequence { temps.next() }.first { it !in taken })
+                }
                 super.visitVariable(declaration)
             }
 
@@ -604,6 +610,34 @@ private class FunctionLowering(
                 if (declaration in selectBlocks) declaration.body?.acceptChildren(this, null)
             }
         }, null)
+    }
+
+    /** P-830: the variables that the literals in [body] take from outside, each with the names of the temporaries those literals declare: `_t1` in the literal would hide a `_t1` it reads. */
+    private fun namesInReaders(body: IrBlockBody): Map<IrValueSymbol, Set<String>> {
+        val found = HashMap<IrValueSymbol, MutableSet<String>>() // lookups only
+        body.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+
+            override fun visitFunction(declaration: IrFunction) {
+                if (declaration in selectBlocks) { declaration.body?.acceptChildren(this, null); return }
+                val names = HashSet<String>()
+                val used = HashSet<IrValueSymbol>()
+                declaration.acceptChildren(object : IrVisitorVoid() {
+                    override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                    override fun visitVariable(declaration: IrVariable) {
+                        if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) names += declaration.name.asString()
+                        super.visitVariable(declaration)
+                    }
+                    override fun visitValueParameter(declaration: IrValueParameter) {
+                        if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) names += declaration.name.asString()
+                        super.visitValueParameter(declaration)
+                    }
+                    override fun visitValueAccess(expression: IrValueAccessExpression) { used += expression.symbol; super.visitValueAccess(expression) }
+                }, null)
+                if (names.isNotEmpty()) for (v in used) found.getOrPut(v) { HashSet() } += names
+            }
+        }, null)
+        return found
     }
 
     // ------------------------------------------------------------ detection

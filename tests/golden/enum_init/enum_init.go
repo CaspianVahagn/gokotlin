@@ -106,16 +106,12 @@ func init() {
 	{
 //line enum_init.kt:23:9
 		doubled := QuietA.Code() * 2
-//line enum_init.kt:23:9
-		_ = doubled
 		fmt.Println("quiet " + QuietA.String() + " " + strconv.Itoa(doubled))
 	}
 //line enum_init.kt:20:11
 	{
 //line enum_init.kt:23:9
 		doubled := QuietB.Code() * 2
-//line enum_init.kt:23:9
-		_ = doubled
 		fmt.Println("quiet " + QuietB.String() + " " + strconv.Itoa(doubled))
 	}
 }

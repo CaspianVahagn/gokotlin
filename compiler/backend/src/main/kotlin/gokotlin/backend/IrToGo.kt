@@ -2,6 +2,7 @@ package gokotlin.backend
 
 import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
+import gokotlin.backend.codegen.UnusedLocals
 import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.lower.boundsAtCall
 import gokotlin.backend.lower.InlinedPointers
@@ -643,7 +644,7 @@ class IrToGo(
         private var deferList: String? = null
         /** Set by [discarded] when a statement was left out on purpose: a pure value that nothing reads. */
         private var dropped = false
-        /** Variables read and local functions called or referenced anywhere in the current top-level function (lambdas included); a local not in here needs `_ = x` (S1-11). */
+        /** Variables read and local functions called or referenced anywhere in the current top-level function (lambdas included); what Go sees used is [UnusedLocals]' question. */
         private var reads: Set<IrSymbol> = emptySet()
         /** P-328 (MK-12): how often each symbol of [reads] is read (by the rules of [readsOf]); lookups only. */
         private var readCounts: Map<IrSymbol, Int> = emptyMap()
@@ -693,7 +694,7 @@ class IrToGo(
             // P-348: the box of an `rt.Opt[X]` read goes where the use reads the Opt itself (before the imports: a rewrite may drop the last use of rt)
             if (optPtrs.isNotEmpty()) OptReads.decls(decls, optPtrs, imports.use(Templates.RT), optWrappers, splitOptReads, optBoxes).let { decls.clear(); decls.addAll(it) }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
-            val tidy = GoTidy.decls(decls, imports.use(Templates.RT)) // before the imports as well: it may drop the last use of rt
+            val tidy = GoTidy.decls(UnusedLocals.decls(decls, imports.use(Templates.RT)), imports.use(Templates.RT)) // before the imports as well: it may drop the last use of rt
             val named = imports.toImports(Qualifiers.used(tidy))
             // `@file:GoBlankImport("path")`: `import _ "path"` for the side effects of the package's `init` (ADR-0013)
             // a String or ByteArray `//go:embed` needs `import _ "embed"`
@@ -1983,8 +1984,6 @@ class IrToGo(
             } else {
                 out += Assign(listOf(Ident(name)), ":=", listOf(lit), p)
             }
-            // Go rejects an unused local, Kotlin only warns (S1-11)
-            if (f.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
         }
 
         private fun callsItself(f: IrSimpleFunction): Boolean {
@@ -2291,6 +2290,9 @@ class IrToGo(
                 is IrFunctionReference -> { e.arguments.forEach { a -> if (a != null) statement(a, out) }; dropped = true }
                 // P-294: `Unit` as a statement (what a store into a `Unit` local is after UnitLocalsLowering, `if (c) u = Unit`): nothing to emit
                 is IrGetObjectValue -> classes.objectStatement(e)?.let { out += it } ?: run { dropped = true }
+                // P-830: a value that nothing takes: `Op.A` of `(if (c) Op.A else Op.B).let { 5 }`
+                is IrClassReference -> dropped = true
+                is IrGetEnumValue, is IrGetField, is IrGetClass, is IrVararg -> expr(e)?.let { v -> discarded(v, p)?.let { out += it } }
                 is IrClass -> localClass(e)
                 is IrLocalDelegatedProperty -> unsupported(e, "a local delegated property (`val x by ...` inside a function). For `by lazy` write `val x = lazy { ... }` and read `x.value`")
                 else -> unsupported(e, "${describe(e)} as a statement has no Go translation")
@@ -2322,7 +2324,6 @@ class IrToGo(
                 val name = local(v, v) ?: continue
                 out += nilToEmpty(name, goType(v, v.type) ?: continue, pos(v))
             }
-            for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
         }
 
         /**
@@ -2346,7 +2347,6 @@ class IrToGo(
                 val cond = if (shape.ok) Unary("!", Ident(lhs.last(), at), at) else Binary("==", Ident(lhs[shape.niche], at), Ident("nil", at), at)
                 out += If(cond = cond, then = block(check.branches.single().result), pos = at)
             }
-            for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
         }
 
         /** P-366: the result temporaries of [pairBranches] being generated; lookups only, never iterated. */
@@ -2380,7 +2380,6 @@ class IrToGo(
             for (k in 0 until form.arity) if (lhs[k] != "_") byType.getOrPut(goTypes[k]) { ArrayList() } += lhs[k]
             for ((type, names) in byType) out += VarStmt(names[0], type, null, p, more = names.drop(1))
             flag?.let { out += VarStmt(it, GoType.Named(null, "bool"), null, p) }
-            for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
             pairTargets[tmp.symbol] = PairTargets(lhs, flag, form, types)
             try { statement(w, out) } finally { pairTargets.remove(tmp.symbol) }
             if (check != null) {
@@ -2546,13 +2545,13 @@ class IrToGo(
             // P-776: nor the window that a `transform` does not read (`chunked(2) { 5 }`), `go vet` rejects a `slices.Clone` whose result is not used
             if (e is Call && (e.fn as? Selector)?.let { it.sel == "Clone" && (it.x as? Ident)?.name == imports.use("slices") } == true) {
                 val source = e.args.singleOrNull()
-                if (source is Slice && pure(source.x) && listOfNotNull(source.lo, source.hi).all { pure(it) }) { dropped = true; return null }
+                if (source != null && (GoTidy.pure(source) || source is Slice && GoTidy.pure(source.x) && listOfNotNull(source.lo, source.hi).all { GoTidy.pure(it) })) { dropped = true; return null }
             }
             val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
             // P-240: `go vet` (unusedresult) rejects a `String()` / `Error()` method call whose result is not used: `_ = b.String()`
             val stringMethod = e is Call && e.args.isEmpty() && (e.fn as? Selector)?.sel.let { it == "String" || it == "Error" }
             if ((isCall && !stringMethod) || (e is Unary && e.op == "<-")) return ExprStmt(e, p)
-            if (pure(e)) { dropped = true; return null }
+            if (GoTidy.pure(e)) { dropped = true; return null }
             return Assign(listOf(Ident("_", p)), "=", listOf(e), p)
         }
 
@@ -2569,18 +2568,6 @@ class IrToGo(
             // P-341: `rt.ResultOf(rt.EOFLater(r.Read(buf)))` only filters the results as well: `_, _ = r.Read(buf)`
             val read = inner.takeIf { inner.targs.isEmpty() && (inner.fn as? Selector)?.let { it.sel == "EOFLater" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true }
             return ((read?.args?.singleOrNull() as? Call) ?: inner) to n
-        }
-
-        /** True when evaluating [e] can neither have an effect nor panic: names, literals, field reads, `len` and arithmetic other than a division. */
-        private fun pure(e: GoExpr): Boolean = when (e) {
-            is Ident, is BasicLit -> true
-            is Selector -> pure(e.x)
-            is Paren -> pure(e.x)
-            is Conversion -> pure(e.x)
-            is Unary -> e.op != "<-" && pure(e.x)
-            is Binary -> e.op != "/" && e.op != "%" && pure(e.l) && pure(e.r)
-            is Call -> ((e.fn as? Ident)?.name.let { it == "len" || it == "cap" }) && e.args.all { pure(it) }
-            else -> false
         }
 
         /** `field = v`: inside a custom accessor of a top-level property the package variable of the property, in a class the field of the receiver. */
@@ -2638,13 +2625,11 @@ class IrToGo(
             // P-304: a local that holds a func value that Go made and goes only back to Go: Go's value itself, `opt := optlib.WithHost("h1")`
             goFuncLocals[v.symbol]?.let { producer ->
                 out += Assign(listOf(Ident(name)), ":=", listOf(goCalls.goFuncValue(producer) ?: return), pos(v))
-                if (v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
                 return
             }
             // a local `lateinit var` is the holder `rt.Lateinit[T]` (P-21, Q193)
             if (v.isLateinit) {
                 out += VarStmt(name, lateinitType(goType(v, v.type) ?: return), null, pos(v))
-                if (v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
                 return
             }
             // P-244: `val v = m[k]` read only by null tests and smart casts: `v, ok := m[k]`
@@ -2664,7 +2649,6 @@ class IrToGo(
                 val t = z.typeArguments.singleOrNull()
                 if (t != null && ZeroValues.classify(t) == ZeroValues.Zero.Declared && TypeMapper.map(v.type) == TypeMapper.map(t)) {
                     out += VarStmt(name, goType(v, v.type) ?: return, null, pos(v))
-                    if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
                     return
                 }
             }
@@ -2699,14 +2683,12 @@ class IrToGo(
                 // P-392: an operand that is no Go interface (`(3 as Any) as? Circle`) is asserted as `any(3)` ([assertOperand])
                 val operand = assertOperand((v.initializer as IrTypeOperatorCall).argument, init.args[0])
                 out += Assign(listOf(Ident(name, p), Ident("_", p)), ":=", listOf(TypeAssert(operand, type, p)), p)
-                if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
                 return
             }
             // P-377: `val b = x is I`, `val i = x as I`, `val i = x as? I` of an interface `I` (also the temporaries of ExpressionToStatementLowering.hoistSites)
             // declare the variable by the assertion of the site, which Go caches: `_, b := x.(I)`, `i, ok := x.(I)` and `if !ok { rt.CastFail(x, "I") }`
             val test = v.initializer as? IrTypeOperatorCall
             if (init != null && !private && !zeroOpt && test != null && siteCandidate(test) && siteDeclaration(test, init, name, type, p, out)) {
-                if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
                 return
             }
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
@@ -2718,9 +2700,6 @@ class IrToGo(
                 natural -> { if (own) ownTyped += v.symbol; Assign(listOf(Ident(name)), ":=", listOf(init), p) }
                 else -> VarStmt(name, type, init, p)
             }
-            // Go rejects a local that is never read (Kotlin only warns): `_ = x` right after the declaration counts as a use (S1-11).
-            // Compiler temporaries are always read, so a missing read there would be a bug that Go should report.
-            if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
         }
 
         /**
@@ -2924,7 +2903,6 @@ class IrToGo(
             presenceCall(init)?.let { test ->
                 val index = presenceIndex(test) ?: return true
                 out += Assign(listOf(Ident("_", p), Ident(name, p)), ":=", listOf(index), p)
-                if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
                 return true
             }
             val c = init as? IrCall ?: return false
@@ -2939,7 +2917,6 @@ class IrToGo(
             val flag = Ident(freeName("ok"), p)
             out += Assign(listOf(Ident(name, p), flag), ":=", listOf(Index(mapExpr, listOf(k), p)), p)
             out += If(cond = Unary("!", flag, p), then = Block(listOf(Assign(listOf(Ident(name, p)), "=", listOf(d), p)), p), pos = p)
-            if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
             return true
         }
 
@@ -3462,7 +3439,7 @@ class IrToGo(
                     turned?.let { return If(cond = it, then = els, pos = pos(b)) }
                 }
                 // `if i > 0 { }` with nothing in it and no else (the separator of `joinToString("")` was an empty string): the test has no effect, nothing to emit
-                if (cond != null && then.stmts.isEmpty() && els == null && pure(cond)) { if (i == 0) dropped = true; return null }
+                if (cond != null && then.stmts.isEmpty() && els == null && GoTidy.pure(cond)) { if (i == 0) dropped = true; return null }
                 return cond?.let { If(cond = it, then = then, els = els as? Block ?: els as? If, pos = pos(b)) }
             }
             return chain(0)
