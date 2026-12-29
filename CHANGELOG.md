@@ -25,6 +25,7 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 ### New
 
 - P-514: the forms of Kotlin 2.5 for destructuring, `(val y, val x) = p` by name and `val [a, b] = p` by position, for value classes, data classes, `Pair` and map entries; `val _ = f()`; `inline value class`.
+- P-808: `xs.withIndex().forEach { (i, x) -> }` of a list compiles to the loop of `for ((i, x) in xs.withIndex())`, `for i, x := range xs`, also with `it.index` / `it.value` and after a chain (`xs.map { }.withIndex().forEach { }`). `for (e in xs.withIndex())` compiles, and so do `any`, `all`, `none`, `count`, `sumOf`, `fold`, `associate` and `groupBy` on `withIndex()` of a list with a lambda that has effects. All of them were refused. For arrays, sets and other collections `forEach { (i, x) -> }` has your names in the loop now (`for i, x := range`, was `for index, value := range` with `i := index`).
 
 ## v0.21.0-alpha (2026-12-28)
 
