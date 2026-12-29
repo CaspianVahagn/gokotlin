@@ -75,8 +75,10 @@ class GoCalls(private val host: ClassHost) {
             if (property.setter === callee) { host.unsupported(c, "assignment to the Go ${describe(callee, stub)} used as a value"); return null }
             return read(c, callee, stub, raw)
         }
+        if (GoSliceValues.isAdd(stub)) return appended(c, callee, stub)?.let { (place, element) -> rtCall("Append", Unary("&", place, host.pos(c)), element, pos = host.pos(c)) }
         val p = host.pos(c)
         val receiver = receiver(c, callee) ?: if (hasReceiver(callee)) return null else null
+        if (stub.recv == "elements") return elementsOf(c, stub, receiver ?: return null)
         if (stub.recv == "convert" || stub.recv == "operator") return integerMember(c, callee, stub, receiver ?: return null)
         if (stub.recv == "copy") {
             val x = receiver ?: return null
@@ -92,6 +94,57 @@ class GoCalls(private val host: ClassHost) {
         val args = arguments(c, callee, stub) ?: return null
         val goCall = Call(fn, args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
         return results(c, callee, stub, goCall, raw)
+    }
+
+    /**
+     * P-799: the statement `b.add(x)` of a defined Go slice type: `b = append(b, x)`, or `rt.Append(&b, x)` when evaluating `x` may change `b` or `b` is behind a call
+     * (Go leaves open whether it reads the operand `b` before or after a call in `x`). Null after a diagnostic.
+     */
+    fun append(c: IrCall, callee: IrSimpleFunction, stub: GoStub): GoStmt? {
+        val (place, element) = appended(c, callee, stub) ?: return null
+        val p = host.pos(c)
+        if (GoSliceValues.addsInPlace(c) && GoSliceValues.isPlace(place)) return Assign(listOf(place), "=", listOf(Call(Ident("append", p), listOf(place, element), pos = p)), p)
+        return gokotlin.goast.ExprStmt(rtCall("Append", Unary("&", place, p), element, pos = p), p)
+    }
+
+    /** The variable or field that the `add` [c] appends to, and the Go element. */
+    private fun appended(c: IrCall, callee: IrSimpleFunction, stub: GoStub): Pair<GoExpr, GoExpr>? {
+        val place = receiver(c, callee) ?: return null
+        val type = GoStub.of(callee.parent as IrClass)?.name
+        if (place !is Ident && place !is Selector && place !is Star) { host.unsupported(c, "`add` on a $type that is not read from a variable or a final property: the element would be lost, a $type is a Go slice; store it first: val x = ...; x.add(...)"); return null }
+        return place to (arguments(c, callee, stub)?.args?.single() ?: return null)
+    }
+
+    /** P-799: `b.toList()` / `ip.toByteArray()` of a defined Go slice type: what Kotlin holds for the elements in a new slice. */
+    private fun elementsOf(c: IrCall, stub: GoStub, receiver: GoExpr): GoExpr? {
+        val token = stub.returns.firstOrNull().orEmpty()
+        if (token.isNotEmpty() && token != "bytes") return convertResult(receiver, token, c.type, c, stub)
+        val p = host.pos(c)
+        return Call(Ident("append", p), listOf(CompositeLit(host.goType(c, c.type) ?: return null, pos = p), convertResult(receiver, token, c.type, c, stub) ?: return null), ellipsis = true, pos = p)
+    }
+
+    /**
+     * P-799 (NG-021): a defined Go slice type made from what Kotlin holds for its elements. The value may change its slice (`sort.StringSlice.Sort`, `net.Buffers.WriteTo` consumes
+     * it) and Kotlin's `List` does not change, so the slice is a new one: `append(sort.StringSlice{}, xs...)`, or the one that the conversion of the elements made
+     * (`net.Buffers(rt.BytesList(xs))`), or the one that the argument itself is (`sort.StringSlice{"a", "b"}`). A `ByteArray` is the same memory, as wherever it goes to Go (P-166).
+     */
+    private fun ofElements(c: IrConstructorCall, stub: GoStub): GoExpr? {
+        val p = host.pos(c)
+        val named = host.goType(c, c.type) ?: return null
+        val arg = c.arguments.firstOrNull() ?: run { host.unsupported(c, "constructor of ${(c.symbol.owner.parent as IrClass).name} without its elements"); return null }
+        val cls = c.symbol.owner.parent as IrClass
+        val given = (c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments.orEmpty()
+        val subst = cls.typeParameters.withIndex().mapNotNull { (i, tp) -> (given.getOrNull(i) as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.let { tp.symbol to it.type } }.toMap()
+        val declared = c.symbol.owner.parameters.single().type
+        val type = if (subst.isEmpty()) declared else declared.substitute(subst)
+        val value = host.exprAs(arg, type) ?: return null
+        val token = stub.params.firstOrNull().orEmpty()
+        return when {
+            token.isNotEmpty() -> Conversion(named, convertArgument(value, token, c, stub, type) ?: return null, p)
+            value is CompositeLit -> CompositeLit(named, value.elts, p)
+            host.newSlice(value) -> Conversion(named, value, p)
+            else -> Call(Ident("append", p), listOf(CompositeLit(named, pos = p), value), ellipsis = true, pos = p)
+        }
     }
 
     /**
@@ -335,7 +388,7 @@ class GoCalls(private val host: ClassHost) {
         return BasicLit(LitKind.INT, "0o" + v.toString(8), host.pos(arg))
     }
 
-    /** `&pkg.T{}`: the zero value of a Go struct (`T()` in Kotlin); `make(pkg.M)` / `pkg.S{}` for a defined map / slice type (P-158). */
+    /** `&pkg.T{}`: the zero value of a Go struct (`T()` in Kotlin); `make(pkg.M)` / `pkg.S{}` for a defined map / slice type (P-158), [ofElements] for a slice type with elements (P-799). */
     fun constructor(c: IrConstructorCall): GoExpr? {
         val cls = c.symbol.owner.parent as IrClass
         val stub = GoStub.of(c.symbol.owner)
@@ -349,7 +402,7 @@ class GoCalls(private val host: ClassHost) {
             val fitting = if (constant != null && !fitsIn(GoStub.of(cls)?.underlying.orEmpty(), constant)) variable(value, host.pos(c)) else value
             return Conversion(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name), fitting, host.pos(c))
         }
-        if (stub == null || (stub.recv != "zero" && stub.recv != "make" && stub.recv != "empty")) { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
+        if (stub == null || (stub.recv != "zero" && stub.recv != "make" && stub.recv != "empty" && stub.recv != "elements")) { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
         val tokens = GoStub.of(cls)?.typeParams.orEmpty()
         for ((i, t) in (c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments.orEmpty().withIndex()) {
             val arg = (t as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: run { host.unsupported(c, "the zero value of the generic Go type ${cls.name} with a star projection"); return null }
@@ -360,6 +413,7 @@ class GoCalls(private val host: ClassHost) {
                 host.unsupported(c, "the type argument ${TypeMapper.typeText(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} both as a pointer and as a bare value, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface)"); return null
             }
         }
+        if (stub.recv == "elements") return ofElements(c, stub)
         // P-158 (GK-019): a defined map type is `make(T)` (its zero value, a nil map, panics on a write), a defined slice type the empty `T{}`; Kotlin holds both as the Go value
         if (stub.recv == "make" || stub.recv == "empty") {
             val type = host.goType(c, c.type) ?: return null

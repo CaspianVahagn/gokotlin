@@ -28,18 +28,23 @@ func Part(n int) int {
 
 //line tailrec_warnings.kt:4:9
 func Both(n int) int {
+//line tailrec_warnings.kt:4:9
+	for {
 //line tailrec_warnings.kt:4:40
-	if n == 0 {
+		if n == 0 {
 //line tailrec_warnings.kt:4:50
-		return 0
-	}
+			return 0
+		}
 //line tailrec_warnings.kt:4:53
-	if n%2 == 0 {
+		if n%2 == 0 {
 //line tailrec_warnings.kt:4:67
-		return Both(n - 1)
-	}
+			n--
+//line tailrec_warnings.kt:4:67
+			continue
+		}
 //line tailrec_warnings.kt:4:88
-	return 1 + Both(n-1)
+		return 1 + Both(n-1)
+	}
 }
 
 //line tailrec_warnings.kt:5:9

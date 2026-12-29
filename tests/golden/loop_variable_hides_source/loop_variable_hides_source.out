@@ -1,0 +1,66 @@
+upTo 1
+upTo 2
+upTo 3
+3
+until 0
+until 1
+downTo 3
+downTo 2
+step 1
+step 3
+chars a
+chars b
+fromIt 5
+fromIt 6
+toLimit 9223372036854775806
+toLimit 9223372036854775807
+each 1
+each 2
+repeat 0
+repeat 1
+[2, 4, 6]
+5
+[0, 1]
+[0, 1]
+[1, 2]
+nested 1 1
+nested 1 2
+nested 2 2
+twice 1
+twice 1
+twice 2
+[1, 2]
+ofLocal 1
+ofLocal 2
+inBody 10
+inBody 20
+2
+list 7
+list 8
+index 0
+index 1
+both 0 7
+both 1 8
+set 0 4
+forEach 0 4
+range 0 1
+range 1 2
+forEach 0 1
+forEach 1 2
+text a
+text b
+text 0 a
+text 1 b
+seq 5
+seq 0 5
+iterable 6
+iterable 0 6
+key m
+value 2
+m 2
+live z 1 2
+live z 2 3
+local 0 4
+[3]
+member 0 9
+member 1

@@ -632,6 +632,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             body.addAll(floatConversions(t, scope))
             body.addAll(textConversions(t, scope))
             body.addAll(containerMembers(t, scope))
+            body.addAll(sliceConversions(t, scope))
         }
         val structural = structuralSupertypes(t, supers.map { it.second })
         if (!isInterface) body.addAll(interfaceForms(t, structural.map { it.second }, superMethods, scope))
@@ -676,11 +677,14 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
      * Go map: `x[k]` (`V?`, null for a missing key), `x[k] = v`, `k in x`, `containsKey`, `remove`, `clear()`, `size`, `isEmpty()`, `keys`, `values`, `for ((k, v) in x)`. A defined
      * slice type the same way by index: `x[i]`, `x[i] = v`, `size`, `isEmpty()`, `for (e in x)`. The members are `@GoIntrinsic` templates (the ones of `Map` / `List`), the
      * `iterator()` is `recv = "range"` (only a `for` loop walks it). Only for a type that is not generic and whose keys and values Kotlin holds as Go does (no conversion: not
-     * `map[string]int32`, not `[]byte`); a member whose name a Go method of the type has is left out, the Go method keeps its name (`Header.get` is Go's `Get`).
+     * `map[string]int32`, not `[]byte`; a slice type with such elements has `size` and `isEmpty()`, P-799); a member whose name a Go method of the type has is left out, the Go method
+     * keeps its name (`Header.get` is Go's `Get`).
      */
     fun containerMembers(t: BindType, scope: NameScope): List<String> {
         val u = t.underlying ?: return emptyList()
-        if (t.typeParams.isNotEmpty() || (u.kind != "map" && u.kind != "slice") || types.conv(u).isNotEmpty()) return emptyList()
+        if (t.typeParams.isNotEmpty() || (u.kind != "map" && u.kind != "slice")) return emptyList()
+        val converted = types.conv(u).isNotEmpty()
+        if (converted && u.kind == "map") return emptyList()
         val kv = try {
             Pair(if (u.kind == "map") types.map(u.key!!, POS_ELEMENT) else types.std("Int"), types.map(u.elem!!, POS_ELEMENT))
         } catch (e: Unmappable) {
@@ -705,7 +709,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             add("containsKey", "/** True when the $self has [key]. */\n$intrinsic(\"$rt.HasKey(${d}0, ${d}1)\")\npublic fun containsKey(key: $key): ${types.std("Boolean")}")
             add("remove", "/** Removes [key] and its value (Go's `delete(x, key)`); nothing happens when the $self does not have it. */\n$intrinsic(\"delete(${d}0, ${d}1)\", statement = true)\npublic fun remove(key: $key)")
             add("clear", "/** Removes every key (Go's `clear(x)`). */\n$intrinsic(\"clear(${d}0)\", statement = true)\npublic fun clear()")
-        } else {
+        } else if (!converted) {
             add("get", "/** The element at [index] (Go's `x[index]`). */\n$intrinsic(\"${d}0[${d}1]\")\npublic operator fun get(index: $key): $value")
             add("set", "/** Replaces the element at [index] (Go's `x[index] = value`). */\n$intrinsic(\"${d}2\", into = \"${d}0[${d}1]\")\npublic operator fun set(index: $key, value: $value)")
         }
@@ -715,8 +719,43 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             add("keys", "/** The keys as a new set (a copy), as unordered as the map: `keys.sorted()` is the keys in order. */\n@get:gokotlin.internal.GoIntrinsic(\"$rt.Keys(${d}0)\")\npublic val keys: ${types.std("Set", collections)}<$key>")
             add("values", "/** The values as a new list (a copy), in the unspecified order of the map. */\n@get:gokotlin.internal.GoIntrinsic(\"$rt.Values(${d}0)\")\npublic val values: ${types.std("Collection", collections)}<$value>")
             add("iterator", "/** Only the source of a `for` loop, `for ((k, v) in x)`: Go's `for k, v := range x`, in the unspecified order of the map. */\n@gokotlin.GoName(recv = \"range\")\npublic operator fun iterator(): ${types.std("Iterator", collections)}<${types.std("Map", collections)}.Entry<$key, $value>>")
-        } else {
+        } else if (!converted) {
             add("iterator", "/** Only the source of a `for` loop, `for (e in x)`: Go's `for _, e := range x`. */\n@gokotlin.GoName(recv = \"range\")\npublic operator fun iterator(): ${types.std("Iterator", collections)}<$value>")
+        }
+        return out
+    }
+
+    /**
+     * P-799 (NG-021): a defined slice type is made from what Kotlin holds for its underlying type, `Buffers(chunks)` of a `List<ByteArray>`, `IP(bytes)` of a `ByteArray`
+     * (`recv = "elements"`), and read back by `toList()` / `toByteArray()`; `add` appends to the variable that holds it, as a pointer-receiver method of the type would
+     * (`recv = "pointer"`, the name `append`, which no Go method has). None when the elements have no conversion.
+     */
+    fun sliceConversions(t: BindType, scope: NameScope): List<String> {
+        val u = t.underlying ?: return emptyList()
+        if (u.kind != "slice" || types.namesUnexported(u)) return emptyList()
+        val token = types.conv(u)
+        if (token.startsWith("!")) return emptyList()
+        val list: String
+        val element: String
+        try {
+            list = types.map(u, POS_PARAM)
+            element = types.map(u.elem!!, POS_ELEMENT)
+        } catch (e: Unmappable) {
+            return emptyList()
+        }
+        val self = t.name
+        val bytes = types.isByte(u.elem)
+        val params = if (token.isEmpty()) "" else ", params = \"$token\""
+        val returns = if (token.isEmpty()) "" else ", returns = \"$token\""
+        val out = ArrayList<String>()
+        val made = if (bytes) "The $self of [elements], the same memory: Go's `$self(elements)`." else "A new $self with the elements of [elements]; the elements themselves are not copied."
+        out.add("/** $made */\n@gokotlin.GoName(recv = \"elements\"$params)\npublic constructor(elements: $list)")
+        val back = if (bytes) "toByteArray" else "toList"
+        if (scope.claim(back, back) == back) out.add("/** ${if (bytes) "The bytes, a copy." else "The elements as a new list."} */\n@gokotlin.GoName(recv = \"elements\"$returns)\npublic fun $back(): $list")
+        val conv = types.conv(u.elem)
+        if (!bytes && !conv.startsWith("!") && scope.claim("add", "add") == "add") {
+            out.add("/** Appends [element]: Go's `x = append(x, element)`. Only on the variable or property that holds the $self; a copy of the value does not see it. */\n" +
+                "@gokotlin.GoName(name = \"append\", recv = \"pointer\"${if (conv.isEmpty()) "" else ", params = \"$conv\""})\npublic fun add(element: $element)")
         }
         return out
     }

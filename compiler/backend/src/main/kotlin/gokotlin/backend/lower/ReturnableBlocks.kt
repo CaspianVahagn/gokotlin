@@ -1174,7 +1174,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         while (i < stmts.size) {
             val v = stmts[i] as? IrVariable
             // P-291: the blocks of one expression around an argument (an inlined `3.seconds` in the argument container of `attr(..)`) are that expression
-            v?.initializer?.let { e -> singleExpression(e)?.let { if (it !== e && (goValue(it, stmts.subList(i + 1, stmts.size)) || IterableSources.isRange(it.type) || IterableSources.isView(it))) v.initializer = it } }
+            v?.initializer?.let { e -> singleExpression(e)?.let { if (it !== e && (goValue(it, stmts.subList(i + 1, stmts.size)) || IterableSources.isRange(it.type) || IterableSources.isView(it) || IterableSources.walkedAtOnce(stmts.subList(i + 1, stmts.size), v.symbol, it))) v.initializer = it } }
             val init = v?.initializer
             if (v == null || init == null || v.isVar || !(inlinedParam(v) || eligible(v)) || v in keepsType) { i++; continue }
             // P-309: the copy of an argument that only `ptr` reads is that argument at each `ptr`: `&xs[1]`, `&s.Hits` ([pointersToArguments])
@@ -1229,7 +1229,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 // P-123: a range / progression expression (`(1..5)` of `(1..5).map { }`) is that expression wherever the callee reads the parameter (its `for`, the size hint of its result):
                 // a range is never a value. P-497 (ADR-0064): so is a view of a map (`m.values`, `m.keys`, `m.entries`) or `withIndex()` that the callee only walks, which needs no copy
                 // of the elements then. An operand that is not pure is evaluated once, in place, into a temporary (so no read repeats an effect).
-                init is IrCall && (IterableSources.isRange(init.type) || IterableSources.isView(init) && IterableSources.onlyWalked(rest, v.symbol, init)) -> {
+                init is IrCall && (IterableSources.isRange(init.type) || IterableSources.isView(init) && IterableSources.onlyWalked(rest, v.symbol, init) || IterableSources.walkedAtOnce(rest, v.symbol, init)) -> {
                     stmts.removeAt(i)
                     val spilled = ArrayList<IrStatement>()
                     spillOperands(init, spilled, everyVar = IterableSources.uses(stmts.subList(i, stmts.size), v.symbol) > 1)

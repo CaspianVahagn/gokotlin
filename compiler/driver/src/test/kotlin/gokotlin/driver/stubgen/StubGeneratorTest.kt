@@ -954,10 +954,32 @@ class StubGeneratorTest {
             "public operator fun set(index: Int, value: String)", "public val size: Int", "@gokotlin.GoName(recv = \"range\")\n    public operator fun iterator(): Iterator<String>")
         assertLacks(scopes, "containsKey", "keys")
         // values that Kotlin holds as another Go type (int32 as Int, []byte as ByteArray) get none: the Go map would hold what Kotlin did not write
-        for (name in listOf("Sizes", "Raw")) {
-            val cls = text.substringAfter("public external class $name {").substringBefore("\n}\n")
-            assertLacks(cls, "GoIntrinsic", "recv = \"range\"")
-        }
+        assertLacks(text.substringAfter("public external class Sizes {").substringBefore("\n}\n"), "GoIntrinsic", "recv = \"range\"")
+        val raw = text.substringAfter("public external class Raw {").substringBefore("\n}\n")
+        assertHas(raw, "public val size: Int", "public fun isEmpty(): Boolean") // P-799
+        assertLacks(raw, "fun get(", "fun set(", "recv = \"range\"")
+    }
+
+    @Test fun `P-799 a defined slice type is made from a list, read back by toList and grown by add`() {
+        fun cls(text: String, name: String) = text.substringAfter("public external class $name").substringBefore("\n}\n")
+        val m = method("Len", results = p("", int))
+        val text = one("s", types = namedType("Names", slice(string), methods = m) + "," + namedType("Buffers", slice(slice(basic("uint8"))), methods = m) + "," +
+            namedType("IP", slice(basic("uint8")), methods = m) + "," + namedType("Codes", slice(basic("uint32")), methods = m) + "," +
+            namedType("Errs", slice(error), methods = method("Add", params = p("e", error)) + "," + m) + "," +
+            namedType("Odd", slice(map(string, basic("int32"))), methods = m) + "," + namedType("Header", map(string, string), methods = m))
+        assertHas(cls(text, "Names"), "@gokotlin.GoName(recv = \"elements\")\n    public constructor(elements: List<String>)", "@gokotlin.GoName(recv = \"elements\")\n    public fun toList(): List<String>",
+            "@gokotlin.GoName(name = \"append\", recv = \"pointer\")\n    public fun add(element: String)")
+        assertHas(cls(text, "Buffers"), "@gokotlin.GoName(recv = \"elements\", params = \"bytes2\")\n    public constructor(elements: List<ByteArray>)",
+            "@gokotlin.GoName(recv = \"elements\", returns = \"bytes2\")\n    public fun toList(): List<ByteArray>",
+            "@gokotlin.GoName(name = \"append\", recv = \"pointer\", params = \"bytes\")\n    public fun add(element: ByteArray)", "public val size: Int")
+        assertHas(cls(text, "IP"), "@gokotlin.GoName(recv = \"elements\", params = \"bytes\")\n    public constructor(elements: ByteArray)", "public fun toByteArray(): ByteArray")
+        assertLacks(cls(text, "IP"), "fun add(", "toList")
+        assertHas(cls(text, "Codes"), "public constructor(elements: List<UInt>)", "public fun add(element: UInt)")
+        // Go's Add keeps its name
+        assertHas(cls(text, "Errs"), "public constructor(elements: List<GoError?>)", "name = \"Add\"")
+        assertLacks(cls(text, "Errs"), "name = \"append\"")
+        // elements without a conversion, and a map: only the empty constructor
+        for (name in listOf("Odd", "Header")) assertLacks(cls(text, name), "recv = \"elements\"", "fun add(")
     }
 
     @Test fun `a type with Close returning an error gets a use extension, another Close does not (Q145)`() {

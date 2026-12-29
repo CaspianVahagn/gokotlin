@@ -522,9 +522,9 @@ class ForLoopsLowering : GoktLowering {
             fun blank(i: Int) = vars.getOrNull(i) ?: dummy(owner, first, "_")
             when {
                 call != null && call.symbol.owner.name.asString() == "withIndex" && call.arguments.size == 1 && isCollectionsFunction(call) -> {
-                    if (!destructured) { report(block, "for loop over withIndex() without destructuring (an IndexedValue object does not exist; write `for ((i, x) in xs.withIndex())`)"); return null }
                     coll = call.arguments[0]!!
-                    if (byName) return indexedByName(block, owner, loop, body, coll) ?: notSupported(block, source)
+                    // P-808: the element of an inlined `xs.withIndex().forEach { (i, x) -> }`, or of `for (e in xs.withIndex())`, is read by name too
+                    if (!destructured || byName) return indexedByName(block, owner, loop, body, coll) ?: notSupported(block, source)
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
@@ -735,7 +735,9 @@ class ForLoopsLowering : GoktLowering {
             val user = body.statements.drop(1)
             // the components of a destructured element stand before the block of the body
             val last = user.lastOrNull()
-            return if (last is IrBlock && last.origin == null && user.dropLast(1).all { it is IrVariable }) user.dropLast(1) + last.statements else user
+            var statements = if (last is IrBlock && last.origin == null && user.dropLast(1).all { it is IrVariable }) user.dropLast(1) + last.statements else user
+            // P-808: the inlined lambda of `forEach { (i, x) -> }` is a block of its own in the block of the loop
+            while (true) statements = (statements.singleOrNull() as? IrBlock)?.takeIf { it.origin == null }?.statements ?: return statements
         }
 
         private fun typeParameter(t: IrType): String = "a value of the type parameter " + ((t.classifierOrNull?.owner as? org.jetbrains.kotlin.ir.declarations.IrTypeParameter)?.name ?: "?")

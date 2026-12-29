@@ -853,7 +853,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-796 | Research, owner decision: `ByteArray` in the Go API of an exported library is `[]int8`; `[]byte` at the boundary or everywhere? (viability review; after 0.21.0-alpha) | P-514 | research |
 | [ ] | P-797 | Generated programs compared with JVM Kotlin: a runner, a stage of the release rehearsal and a count per release (viability review; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-798 | Docs: `"Grüße".uppercase()` is `GRÜßE`, and other letters whose case differs from Kotlin's (viability review; after 0.21.0-alpha) | — | drone |
-| [ ] | P-799 | Go interop: a named Go slice type with methods (`net.Buffers`) cannot be made from a list (NG-021; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-799 | Go interop: a named Go slice type with methods (`net.Buffers`) cannot be made from a list (NG-021; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-800 | Docs: one page with all silent differences for code that comes from JVM Kotlin, and what is slow (viability review; after 0.21.0-alpha) | P-794, P-798 | drone |
 | [x] | P-801 | **Internal error.** `context(l: Log) fun` is Go that does not type-check, the dialect says it is reported (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-802 | Kotlin 2.5 value classes: `value object`; `sealed` / `abstract value class` stay refused with a way out (spike of P-514; after 0.21.0-alpha) | P-514 | major |
@@ -861,12 +861,17 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-804 | Kotlin 2.5: switch the new constant evaluation on without wrong values for unsigned numbers and text (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-805 | Diagnostics that recommend `-X` flags gokt does not have (spike of P-514; after 0.21.0-alpha) | P-514 | drone |
 | [x] | P-806 | **Silently wrong.** `hashCode()` of a data class is not cut to 32 bits: `D(1.0, 2.0).hashCode()` is 34327232512, Kotlin's is -32505856 (spike of P-514; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-807 | `tailrec` is no loop in Go: a depth of 50 million ends in a fatal stack overflow (found by P-514; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-807 | `tailrec` is no loop in Go: a depth of 50 million ends in a fatal stack overflow (found by P-514; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-810 | Support context parameters as ordinary first parameters (owner decision; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
+| [ ] | P-810 | Support context parameters as ordinary first parameters (owner, 2026-12-29: yes; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
 | [ ] | P-811 | A data class with a `Comparable<Int>` property is refused at `1:1` without a way out (found by P-806; after 0.21.0-alpha) | P-806 | major |
 | [ ] | P-812 | `IndexedValue(3, "a")` does not compile (found by P-806; after 0.21.0-alpha) | P-808 | major |
+| [x] | P-813 | **Silently wrong, endless loop.** A loop variable that hides a name of its source: `for (x in 1..x)` is `for x := 1; x <= x; x++` (found by P-808; also in 0.21.0-alpha) | P-808 | major |
+| [ ] | P-814 | **Silently wrong.** `s.withIndex()`, `m.values` and other views read a `var` receiver after the arguments ran (found by P-808; also in 0.21.0-alpha) | P-808 | major |
+| [ ] | P-815 | `withIndex()` of a list is a list and not a lazy `Iterable`: writes during a walk, `==`, `last { }` (found by P-808; also in 0.21.0-alpha) | P-812, P-814 | major |
+| [ ] | P-816 | **Silently wrong.** A Go method with a pointer receiver on a named slice changes a copy after a smart cast or inside `with`: `if (n != null) n.add(..)` of an `ErrorList?` (found by P-799; also in 0.21.0-alpha) | P-799 | major |
+| [ ] | P-817 | A warning for a `tailrec` call that makes a lambda, an object or an `Int?` new in each round, with the way out (owner, 2026-12-29) | P-807 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

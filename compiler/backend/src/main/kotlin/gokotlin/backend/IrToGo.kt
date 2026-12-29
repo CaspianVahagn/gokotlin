@@ -23,6 +23,8 @@ import gokotlin.backend.codegen.isGeneratedMember
 import gokotlin.backend.codegen.GoMethodSets
 import gokotlin.backend.codegen.TestedClasses
 import gokotlin.backend.codegen.WidenedClasses
+import gokotlin.backend.codegen.TailLoop
+import gokotlin.backend.codegen.callOf
 import gokotlin.backend.codegen.receiverAs
 import gokotlin.backend.codegen.supertypeAs
 import gokotlin.backend.codegen.InterfaceSites
@@ -42,6 +44,7 @@ import gokotlin.backend.codegen.GoArgs
 import gokotlin.backend.codegen.GoCalls
 import gokotlin.backend.codegen.GoNaming
 import gokotlin.backend.codegen.PackageMap
+import gokotlin.backend.codegen.GoSliceValues
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.GoImplements
 import gokotlin.backend.codegen.IntrinsicCodegen
@@ -63,6 +66,7 @@ import gokotlin.backend.lower.runsForNull
 import gokotlin.backend.lower.isAddressed
 import gokotlin.backend.lower.isLateinitRead
 import gokotlin.backend.lower.isPlainRead
+import gokotlin.backend.lower.isTailCall
 import gokotlin.backend.lower.CollectionBounds
 import gokotlin.backend.lower.HoistedNames
 import gokotlin.backend.lower.SelectCalls
@@ -1203,7 +1207,53 @@ class IrToGo(
 
         /** The statements of [f]'s body in a function context of their own: breakables, loop labels (Go labels are per function) and `return` target. */
         private fun functionBody0(f: IrFunction, body: IrBlockBody): Block = enter(f) {
-            generatedEquals(f, body)?.let { return@enter it }
+            tailLoop(f)?.let { return@enter tailLoopBody(f, body, it) }
+            functionStatements(f, body, null)
+        }
+
+        /** The loop of a `tailrec` function (P-807), asked once per function. */
+        private fun tailLoop(f: IrFunction): TailLoop? = tailLoops.getOrPut(f) { java.util.Optional.ofNullable(TailLoop.of(f)) }.orElse(null)
+        private val tailLoops = java.util.IdentityHashMap<IrFunction, java.util.Optional<TailLoop>>() // lookups only
+
+        private fun tailLoopBody(f: IrFunction, body: IrBlockBody, loop: TailLoop): Block {
+            val p = pos(f)
+            val stmts = within(loop.target) { functionStatements(f, body, loop) }.stmts
+            val params = f.parameters.filter { it.kind != IrParameterKind.DispatchReceiver }.mapNotNull { d -> local(d, d)?.let { d to it } }
+            val end = if (hasNoResult(f) && f !in unitResults) Return(emptyList(), p) else null
+            return Block(loop.loop(stmts, params, ::freshTemp, end, if (labels.isUsed(loop.target)) labels.nameFor(loop.target) else null, p), p)
+        }
+
+        /** Writes [e] into [out] as a round of the loop of the function being generated: false, and nothing written, when it is no tail call of it (P-807, [TailLoop]). */
+        private fun tailJump(e: IrExpression, out: MutableList<GoStmt>): Boolean {
+            val c = callOf(e) ?: return false
+            val f = currentFn as? IrSimpleFunction ?: return false
+            val loop = tailLoop(f)?.takeIf { c in it.calls } ?: return false
+            val p = pos(c)
+            val args = callArgs(c, f, p) ?: return true
+            val targets = ArrayList<GoExpr>()
+            val values = ArrayList<GoExpr>()
+            var next = firstValueArg(f)
+            for ((i, d) in f.parameters.withIndex()) {
+                if (d.kind == IrParameterKind.DispatchReceiver) continue
+                // `main(args)` that never reads them has no variable for them ([programArgs])
+                val unread = d.symbol !in reads && names.top(f)?.let { isProgramEntry(f, it) } == true
+                targets += Ident(if (unread) "_" else local(d, d) ?: return true, p)
+                val elem = d.varargElementType?.takeIf { i == f.parameters.lastIndex && !args.ellipsis }
+                values += if (elem == null) args.args[next++] else args.args.drop(next).let { if (it.isEmpty()) Ident("nil", p) else CompositeLit(GoType.Slice(goType(d, elem) ?: return true), it, p) }
+            }
+            out += loop.jump(targets, values, p)
+            jump(loop.next(c), isBreak = false, out)
+            return true
+        }
+
+        /** The statements of [f]'s body, which are those of one round when it is a [loop]. */
+        private fun functionStatements(f: IrFunction, body: IrBlockBody, loop: TailLoop?): Block {
+            for (c in TailLoop.refused(f, loop)) {
+                val other = f is IrSimpleFunction && !TailLoop.sameTypes(f, c)
+                warn(c, "this tail call of ${f.name} ${if (other) "has other type arguments than the function, so it " else ""}is no loop in Go: each call takes stack, and a depth of some million ends the program" +
+                    if (other) "; call it with the type parameters of ${f.name} themselves, or write a loop" else "; write a loop if it can get that deep")
+            }
+            generatedEquals(f, body)?.let { return it }
             val stmts = ArrayList<GoStmt>(varargEntry(f))
             stmts += equalsEntry(f)
             if (defersInTry(body)) {
@@ -1229,8 +1279,8 @@ class IrToGo(
                 if (tail != null && !TryShapes.terminating(stmts.lastOrNull())) stmts += unreachable(pos(tail.t))
             } else if (f in unitResults) {
                 if (!TryShapes.terminating(stmts.lastOrNull())) stmts += Return(listOf(unitValue(pos(f))), pos(f))
-            } else dropTrailingReturn(stmts) // falling off the end is the bare `return` (Q255)
-            Block(stmts, pos(f))
+            } else if (loop == null) dropTrailingReturn(stmts) // falling off the end is the bare `return` (Q255)
+            return Block(stmts, pos(f))
         }
 
         /**
@@ -1816,7 +1866,8 @@ class IrToGo(
                 override fun visitCall(expression: IrCall) {
                     // P-302: `x::class.simpleName` is a constant: Go sees no use of `x`, so `_ = x` follows its declaration
                     if (expression.symbol.owner.name.asString() == "<get-simpleName>" && (expression.arguments.getOrNull(0) as? IrGetClass)?.argument is IrGetValue) return
-                    found(expression.symbol)
+                    // P-807: a round of the loop does not name the function
+                    if (expression.isTailCall != true || tailLoop(expression.symbol.owner)?.calls?.contains(expression) != true) found(expression.symbol)
                     // P-667: `a == null` of a local whose Go type has no nil is `false`, so `_ = a` follows its declaration (see [variable])
                     nullTestOperand(expression)?.let { if (isPlainRead(it) && neverNil(it)) return }
                     if (unitFold(expression)) return // P-662
@@ -1911,7 +1962,7 @@ class IrToGo(
             var found = false
             f.body?.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-                override fun visitCall(expression: IrCall) { if (expression.symbol == f.symbol) found = true else super.visitCall(expression) }
+                override fun visitCall(expression: IrCall) { if (expression.symbol == f.symbol && tailLoop(f)?.calls?.contains(expression) != true) found = true else super.visitCall(expression) }
                 override fun visitFunctionReference(expression: IrFunctionReference) { if (expression.symbol == f.symbol) found = true else super.visitFunctionReference(expression) }
             }, null)
             return found
@@ -2194,7 +2245,7 @@ class IrToGo(
                     else -> unsupported(e, "this block of statements has no Go translation")
                 }
                 is IrSetField -> setField(e)?.let { out += it }
-                is IrCall -> {
+                is IrCall -> if (!tailJump(e, out)) {
                     // P-131 (Q440): a Go function whose `error` is a value (`rows.err()`, an `Err()` accessor) used to throw it; as a statement its result is dropped
                     if (goCalls.handles(e.symbol.owner) && e.type.isMarkedNullable() && e.type.classFqName?.asString() == "kotlin.GoError") {
                         warn(e, "result of `${e.symbol.owner.name.asString()}()` is discarded: it returns the Go error as a value, it no longer throws; check it (`${e.symbol.owner.name.asString()}()?.let { throw it }`)")
@@ -2395,6 +2446,7 @@ class IrToGo(
             val p = pos(c)
             // the write of a field or variable of a Go binding stub (S5-07)
             c.symbol.owner.takeIf { goCalls.handles(it) && it.correspondingPropertySymbol?.owner?.setter === it }?.let { return goCalls.write(c, it) }
+            GoStub.ofFunction(c.symbol.owner)?.takeIf(GoSliceValues::isAdd)?.let { return goCalls.append(c, c.symbol.owner, it) } // P-799: `b = append(b, x)`
             if (classes.isMember(c.symbol.owner)) classes.defaultSetter(c)?.let { (prop, target) ->
                 val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                 // the declared type of a property of a generic class mentions its type parameters: the instantiated one decides how the value is stored
@@ -2784,7 +2836,8 @@ class IrToGo(
                 RtAssertion.Kind.AS -> {
                     if (type != a.target) return false
                     var x = a.x
-                    if (!rereadable(x)) {
+                    // P-813: `val s = s as I`: the exception is about the outer `s`, which the declaration hides
+                    if (!rereadable(x) || generateSequence(x) { (it as? Selector)?.x }.last().let { it is Ident && it.name == name }) {
                         val tmp = freshTemp()
                         out += Assign(listOf(Ident(tmp, p)), ":=", listOf(x), p)
                         x = Ident(tmp, p)
@@ -2823,6 +2876,16 @@ class IrToGo(
         private fun convertsToGoAny(t: IrType): Boolean =
             TypeMapper.isBoxed(t) || TypeMapper.isOpt(t) || erasesOperand(t) || t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer || nilCollectionAny(t) != null || isTypedNil(t)
 
+        /** True when [e] reads a local whose Go name is [name]. */
+        private fun readsName(e: IrExpression, name: String): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { if ((loopIterators[expression.symbol] ?: names.local(expression.symbol.owner)) == name) found = true }
+            }, null)
+            return found
+        }
+
         /** The statements of [v] when its initializer is a presence test or a `getOrDefault` that has a statement form (Q67); false when it has none. */
         private fun lookupVariable(v: IrVariable, name: String, out: MutableList<GoStmt>): Boolean {
             val init = v.initializer ?: return false
@@ -2839,6 +2902,8 @@ class IrToGo(
             if (c.symbol.owner.name.asString() != "getOrDefault" || c.arguments.size != 3 || (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") != true) return false
             val (m, key, default) = Triple(c.arguments[0] ?: return false, c.arguments[1] ?: return false, c.arguments[2] ?: return false)
             if (!isMapOrSet(m.type) || !stableOperand(default) || TypeMapper.isOpt(init.type) || TypeMapper.isBoxed(init.type) || TypeMapper.isMutableList(init.type)) return false
+            // P-813: `val k = m.getOrDefault(x, k)`: the default is read after the declaration, which hides it
+            if (readsName(default, name)) return false
             val mapExpr = expr(m) ?: return true
             val k = expr(key)?.let { k -> keyedCollection(m.type)?.let { asKey(k, p, it) } ?: k } ?: return true
             val d = exprAs(default, init.type) ?: return true
@@ -2869,6 +2934,7 @@ class IrToGo(
                 constructorReturn(r, out)
                 return
             }
+            if (tailJump(v, out)) return
             // P-113: the member that is the Go method with several results returns them as they are
             if (target is IrSimpleFunction && GoImplements.stubMethod(target)?.let { GoImplements.directMulti(target, it) } == true) { multiReturn(r, target, out); return }
             returnOf(target, v, r, out)
@@ -8834,7 +8900,7 @@ class IrToGo(
          * or to `[]T(nil)` (`append([]string{}, xs...)`, the copy of `xs.toTypedArray()`; `append` to a new slice is that slice or a newer one). The spread of such a slice
          * needs no copy of its own (Kotlin's spread copies so that the callee cannot change the caller's array; this array is nobody's).
          */
-        private fun newSlice(g: GoExpr): Boolean = when {
+        override fun newSlice(g: GoExpr): Boolean = when {
             g is CompositeLit -> g.type is GoType.Slice
             g !is Call || g.fn !is Ident -> false
             (g.fn as Ident).name == "make" -> g.args.firstOrNull()?.let { it is TypeExpr && it.type is GoType.Slice } == true

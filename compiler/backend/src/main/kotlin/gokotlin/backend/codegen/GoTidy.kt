@@ -498,6 +498,9 @@ object GoTidy {
         return mentioned == selected
     }
 
+    /** P-807: calls [onName] with every name in [node], those that it declares too, before it [onDeclare] with the latter and [onAddress] with the one in `&x`. */
+    internal fun names(node: GoNode, onDeclare: (String) -> Unit = {}, onAddress: (String) -> Unit = {}, onName: (String) -> Unit = {}) = Walk(onAddress = onAddress, onDeclare = onDeclare, onName = onName).node(node)
+
     /** Calls [onName] with every identifier, declared name and type-switch binding under a node (and [FUNC_LIT] for a function literal), in source order; before it [onSelected] with the name in `x.sel`
      * [onRead] with the one in `*x`, [onAddress] with the one in `&x` and [onDeclare] with a variable that is declared there. */
     private class Walk(val onGoto: () -> Unit = {}, val onSelected: (String) -> Unit = {}, val onRead: (String) -> Unit = {}, val onAddress: (String) -> Unit = {}, val onDeclare: (String) -> Unit = {}, val onName: (String) -> Unit) {

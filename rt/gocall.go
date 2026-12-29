@@ -765,6 +765,10 @@ func ConvertEach[From, To any](xs []From, convert func(From) To) []To {
 	return out
 }
 
+// Append is `b.add(x)` of a variable or field of a defined Go slice type (`net.Buffers`, P-799) where `*s = append(*s, x)` written in place could read the slice before
+// the call in x that changes it: the element is evaluated before Append reads *s.
+func Append[S ~[]E, E any](s *S, x E) { *s = append(*s, x) }
+
 // ConvertPtr is a pointer to a new variable that holds *p converted to [To], nil for nil (P-442): a Go field or result `*uint32` is the Kotlin `UInt?`, a `*uint` (Q213), and
 // back. A copy: neither side sees what the other writes through its pointer later.
 func ConvertPtr[To, From Integer](p *From) *To {

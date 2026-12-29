@@ -3,6 +3,7 @@ package gokotlin.backend.codegen
 import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.lower.isAddressed
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -100,8 +101,11 @@ object AnonymousObjects {
     /** True for one of [c] itself; an object that [c] makes captures it as any other value. */
     fun isPassed(d: IrDeclaration, c: IrClass): Boolean = isPassed(d) && (d.parent as? IrConstructor)?.parent === c
 
-    /** True for a captured `var`: the object holds a pointer to the variable of the enclosing function. */
-    fun isShared(d: IrDeclaration): Boolean = d is IrVariable && d.isVar
+    /**
+     * True for a captured `var`: the object holds a pointer to the variable of the enclosing function. P-799: also for a `val` whose address the program takes, a Go slice that a
+     * method with a pointer receiver grows or consumes (`val out = Buffers()`, `out.add(x)` in the object): a copy in the object would be what changes.
+     */
+    fun isShared(d: IrDeclaration): Boolean = d is IrVariable && (d.isVar || d.isAddressed)
 
     /** The reads and calls of one class's tree, its declarations, and the anonymous objects it makes (their trees are lifted, so they are listed). */
     private class Scan(c: IrClass) {

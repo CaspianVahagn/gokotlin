@@ -8,7 +8,7 @@
 | Spec | docs/dialect.md ("Lambdas with receiver"), ADR-0029 |
 
 ## Goal
-`context(l: Log) fun work(n: Int)` is `func Work(l *Log, n int)` in Go, and a call passes the value. Needs a decision of the owner: P-801 reports every context parameter with the declaration to write instead, which is a safe state.
+`context(l: Log) fun work(n: Int)` is `func Work(l *Log, n int)` in Go, and a call passes the value. Decision of the owner (2026-12-29): build it. Until then P-801 reports every context parameter with the declaration to write instead, which is a safe state.
 
 ## What the spike of P-801 showed (2026-12-29)
 - A pass placed first in `Phases.kt` turns `IrParameterKind.Context` into `Regular` and names the unnamed ones (`_`). fir2ir already puts the contexts first in parameters and arguments, so calls need no change:
@@ -34,7 +34,7 @@ override fun visitFunction(declaration: IrFunction) {
 - in: `ContextParameters.kt` and its goldens shrink to what is still refused
 
 ## Acceptance criteria
-- [ ] Decision of the owner
+- [x] Decision of the owner (2026-12-29: yes)
 - [ ] The output of JVM Kotlin 2.5.0 for all forms of the golden `context_parameters_unsupported` that Kotlin allows
 - [ ] Definition of Done (CLAUDE.md) satisfied
 

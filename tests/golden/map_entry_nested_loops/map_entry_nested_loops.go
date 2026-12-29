@@ -211,19 +211,13 @@ func main() {
 		}
 	}
 //line map_entry_nested_loops.kt:24:15
-	for key_6 := range m {
-//line map_entry_nested_loops.kt:24:26
-		k := key_6
+	for k := range m {
 //line map_entry_nested_loops.kt:24:29
-		v := m[key_6]
+		v := m[k]
 //line map_entry_nested_loops.kt:24:35
 		m[k] = 14
 //line map_entry_nested_loops.kt:24:56
-		for key_5, value_4 := range n {
-//line map_entry_nested_loops.kt:24:67
-			a := key_5
-//line map_entry_nested_loops.kt:24:70
-			b := value_4
+		for a, b := range n {
 //line map_entry_nested_loops.kt:24:76
 			fmt.Println(k + v + a + b)
 		}
@@ -231,15 +225,15 @@ func main() {
 //line map_entry_nested_loops.kt:25:23
 	result_7 := make([][]int, 0, len(m))
 //line map_entry_nested_loops.kt:25:23
-	for key_7 := range m {
+	for key_5 := range m {
 //line map_entry_nested_loops.kt:25:34
-		m[key_7] = 15
+		m[key_5] = 15
 //line map_entry_nested_loops.kt:25:51
 		result_6 := make([]int, 0, len(n))
 //line map_entry_nested_loops.kt:25:51
 		for _, value := range n {
 //line map_entry_nested_loops.kt:25:51
-			result_6 = append(result_6, value+m[key_7])
+			result_6 = append(result_6, value+m[key_5])
 		}
 //line map_entry_nested_loops.kt:25:23
 		result_7 = append(result_7, result_6)
@@ -248,9 +242,9 @@ func main() {
 	fmt.Println(rt.ToStringNulls(result_7, rt.NullsAll&^0b11))
 	result_9 := make([][]int, 0, len(m))
 //line map_entry_nested_loops.kt:26:23
-	for key_8 := range m {
+	for key_6 := range m {
 //line map_entry_nested_loops.kt:26:34
-		m[key_8] = 16
+		m[key_6] = 16
 //line map_entry_nested_loops.kt:26:51
 		result_8 := make([]int, 0, len(m))
 //line map_entry_nested_loops.kt:26:51
@@ -258,7 +252,7 @@ func main() {
 //line map_entry_nested_loops.kt:26:62
 			m[key] = value + 1
 //line map_entry_nested_loops.kt:26:51
-			result_8 = append(result_8, m[key]+m[key_8])
+			result_8 = append(result_8, m[key]+m[key_6])
 		}
 //line map_entry_nested_loops.kt:26:23
 		result_9 = append(result_9, result_8)
