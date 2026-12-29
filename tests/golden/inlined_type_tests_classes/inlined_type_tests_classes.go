@@ -90,15 +90,15 @@ func NewF2(k int) *F2 {
 //line inlined_type_tests_classes.kt:9:1
 type M int
 
-//line inlined_type_tests_classes.kt:9:25
+//line inlined_type_tests_classes.kt:9:14
 func NewM(v int) M {
-//line inlined_type_tests_classes.kt:9:26
+//line inlined_type_tests_classes.kt:9:15
 	return M(v)
 }
 
-//line inlined_type_tests_classes.kt:9:26
+//line inlined_type_tests_classes.kt:9:15
 func (m M) V() int {
-//line inlined_type_tests_classes.kt:9:26
+//line inlined_type_tests_classes.kt:9:15
 	return int(m)
 }
 

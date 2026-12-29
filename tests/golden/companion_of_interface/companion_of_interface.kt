@@ -19,7 +19,7 @@ interface Mod {
             return Doubler(name.length)
         }
 
-        @JvmStatic
+
         fun count(): Int = uses
     }
 }

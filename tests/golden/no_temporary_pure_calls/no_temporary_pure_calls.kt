@@ -1,4 +1,4 @@
-@JvmInline value class V1(val x: Double)
+value class V1(val x: Double)
 class V(val x: Double, val y: Double) { infix fun dot(o: V): Double = x * o.x + y * o.y }
 class P { var a: Double = 0.0; var b: Double = 0.0 }
 fun gap(p: P, m: V, n: V): Double = p.a + (m dot n) + p.b * (n dot n)

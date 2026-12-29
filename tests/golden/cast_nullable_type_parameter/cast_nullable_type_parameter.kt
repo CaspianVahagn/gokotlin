@@ -2,7 +2,7 @@
 interface P<T> { fun next(): T }
 data class D(val n: Int)
 enum class E { A, B }
-@JvmInline value class V(val s: String)
+value class V(val s: String)
 open class Base(val k: Int) { override fun toString() = "Base$k" }
 class Sub(k: Int) : Base(k)
 interface Sh { fun a(): Int }

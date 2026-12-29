@@ -12,7 +12,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 type Id string
 
 //line equality_boxes.kt:4:15
@@ -27,23 +27,23 @@ func (i Id) V() string {
 	return string(i)
 }
 
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 func (i Id) String() string {
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 	return "Id(v=" + string(i) + ")"
 }
 
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 func (i Id) HashCode() int {
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 	return rt.HashString(string(i))
 }
 
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 func (i Id) Equals(other any) bool {
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 	o, ok := rt.Unboxed[Id](other)
-//line equality_boxes.kt:3:1
+//line equality_boxes.kt:4:1
 	return ok && string(i) == string(o)
 }
 
@@ -61,23 +61,23 @@ func (n Num) V() int {
 	return int(n)
 }
 
-//line equality_boxes.kt:6:1
+//line equality_boxes.kt:7:1
 func (n Num) String() string {
-//line equality_boxes.kt:6:1
+//line equality_boxes.kt:7:1
 	return "Num(v=" + strconv.Itoa(int(n)) + ")"
 }
 
-//line equality_boxes.kt:6:1
+//line equality_boxes.kt:7:1
 func (n Num) HashCode() int {
-//line equality_boxes.kt:6:1
+//line equality_boxes.kt:7:1
 	return rt.HashInt(int(n))
 }
 
-//line equality_boxes.kt:6:1
+//line equality_boxes.kt:7:1
 func (n Num) Equals(other any) bool {
-//line equality_boxes.kt:6:1
+//line equality_boxes.kt:7:1
 	o, ok := rt.Unboxed[Num](other)
-//line equality_boxes.kt:6:1
+//line equality_boxes.kt:7:1
 	return ok && int(n) == int(o)
 }
 
@@ -95,26 +95,27 @@ func (i Ids) V() []int {
 	return []int(i)
 }
 
-//line equality_boxes.kt:9:1
+//line equality_boxes.kt:10:1
 func (i Ids) String() string {
-//line equality_boxes.kt:9:1
+//line equality_boxes.kt:10:1
 	return "Ids(v=" + rt.ToString([]int(i)) + ")"
 }
 
-//line equality_boxes.kt:9:1
+//line equality_boxes.kt:10:1
 func (i Ids) HashCode() int {
-//line equality_boxes.kt:9:1
+//line equality_boxes.kt:10:1
 	return rt.HashCode([]int(i))
 }
 
-//line equality_boxes.kt:9:1
+//line equality_boxes.kt:10:1
 func (i Ids) Equals(other any) bool {
-//line equality_boxes.kt:9:1
+//line equality_boxes.kt:10:1
 	o, ok := rt.Unboxed[Ids](other)
-//line equality_boxes.kt:9:1
+//line equality_boxes.kt:10:1
 	return ok && slices.Equal([]int(i), []int(o))
 }
 
+//line equality_boxes.kt:12:1
 type D struct {
 	D *float64
 	F *float32

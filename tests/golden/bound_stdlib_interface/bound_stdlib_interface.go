@@ -153,21 +153,21 @@ func (h *H) IsG_() {}
 //line bound_stdlib_interface.kt:10:1
 type V string
 
-//line bound_stdlib_interface.kt:10:25
+//line bound_stdlib_interface.kt:10:14
 func NewV(s string) V {
-//line bound_stdlib_interface.kt:10:26
+//line bound_stdlib_interface.kt:10:15
 	return V(s)
 }
 
-//line bound_stdlib_interface.kt:10:26
+//line bound_stdlib_interface.kt:10:15
 func (v V) S() string {
-//line bound_stdlib_interface.kt:10:26
+//line bound_stdlib_interface.kt:10:15
 	return string(v)
 }
 
-//line bound_stdlib_interface.kt:10:68
+//line bound_stdlib_interface.kt:10:57
 func (v V) Close() {
-//line bound_stdlib_interface.kt:10:82
+//line bound_stdlib_interface.kt:10:71
 	fmt.Println("closed " + v.S())
 }
 

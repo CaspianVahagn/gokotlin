@@ -19,21 +19,21 @@ type Shape interface {
 //line nullable_box_as_nullable_any.kt:3:1
 type Side int
 
-//line nullable_box_as_nullable_any.kt:3:28
+//line nullable_box_as_nullable_any.kt:3:17
 func NewSide(s int) Side {
-//line nullable_box_as_nullable_any.kt:3:29
+//line nullable_box_as_nullable_any.kt:3:18
 	return Side(s)
 }
 
-//line nullable_box_as_nullable_any.kt:3:29
+//line nullable_box_as_nullable_any.kt:3:18
 func (s Side) S() int {
-//line nullable_box_as_nullable_any.kt:3:29
+//line nullable_box_as_nullable_any.kt:3:18
 	return int(s)
 }
 
-//line nullable_box_as_nullable_any.kt:3:60
+//line nullable_box_as_nullable_any.kt:3:49
 func (s Side) Area() int {
-//line nullable_box_as_nullable_any.kt:3:78
+//line nullable_box_as_nullable_any.kt:3:67
 	return s.S() * s.S()
 }
 

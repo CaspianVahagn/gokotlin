@@ -6,7 +6,7 @@ class Sq(val s: Int) : Shape {
     override fun toString() = "Sq($s)"
 }
 
-@JvmInline value class Label(val text: String)
+value class Label(val text: String)
 
 enum class Color { RED }
 

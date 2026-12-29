@@ -4,7 +4,7 @@ import kotlinx.coroutines.*
 sealed interface Sh
 class Ci(val r: Int) : Sh
 enum class E { A }
-@JvmInline value class V(val x: Int)
+value class V(val x: Int)
 typealias F = (Int) -> Int
 class C { val f: F = { it }; var g: F? = null; lateinit var h: F
   fun a() = f == null

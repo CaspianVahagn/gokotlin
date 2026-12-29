@@ -7,7 +7,7 @@ val NUM = 3
 
 enum class Color { RED, BLUE }
 
-@JvmInline
+
 value class Id(val n: Int)
 
 class P(val n: Int) {

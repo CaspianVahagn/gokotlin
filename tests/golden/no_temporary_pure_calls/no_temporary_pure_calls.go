@@ -14,15 +14,15 @@ import (
 //line no_temporary_pure_calls.kt:1:1
 type V1 float64
 
-//line no_temporary_pure_calls.kt:1:26
+//line no_temporary_pure_calls.kt:1:15
 func NewV1(x float64) V1 {
-//line no_temporary_pure_calls.kt:1:27
+//line no_temporary_pure_calls.kt:1:16
 	return V1(x)
 }
 
-//line no_temporary_pure_calls.kt:1:27
+//line no_temporary_pure_calls.kt:1:16
 func (v V1) X() float64 {
-//line no_temporary_pure_calls.kt:1:27
+//line no_temporary_pure_calls.kt:1:16
 	return float64(v)
 }
 

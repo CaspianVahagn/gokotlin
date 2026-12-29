@@ -6,7 +6,7 @@ Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` /
 
 Phase 1 implemented in P-347 (2026-12-16): goldens `value_class_multi_field`, `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
 Phase 2 implemented in P-348 (2026-12-16), with the follow-up P-374 (2026-12-17, end of section 1); phase 3 in P-349 (2026-12-17, see the end of section 2), with the follow-ups P-366, P-363 and P-375 (2026-12-17, same place).
-Amended in P-514 (2026-12-29, Kotlin 2.5): destructuring by name, the typed `equals`, `@JvmInline` (before section 2).
+Amended in P-514 (2026-12-29, Kotlin 2.5): destructuring by name, the typed `equals` (before section 2). `@JvmInline` has no effect: ADR-0069.
 Amended in P-399 (2026-12-19, end of section 3): `ptr(v)` of a Go struct variable stays `&v` (a `**T`); a Go destination that fills a struct takes the struct itself.
 
 ## Date
@@ -150,14 +150,14 @@ comma-ok machinery: a null test reads `ok`, a smart cast `b`), and any other rea
 
 #### Amended in P-514 (2026-12-29): what Kotlin 2.5 changes for value classes
 
-Measured with `kotlinc` 2.5.0 and `-Xfull-value-classes` on the JVM; gokotlin follows it in each point.
+Measured with `kotlinc` 2.5.0 and `-Xfull-value-classes` on the JVM; gokotlin follows it, except for `@JvmInline`.
 
 - **`( )` reads by name** (owner, 2026-12-28). `val (stop, start) = a` is `a.stop` and `a.start`; `componentN` is not called. `val [x, y] = a` is by position and needs `componentN`. The Go is a field
   read per name. The meaning of an existing line can change without an error, so the compiler warns where a name is a property at another position (`VALUE_CLASS_READ_BY_NAME`, a warning that
   Kotlin does not have). The explicit form `(val stop, val start) = a` is silent.
 - **The typed `equals(other: Segment)`** no longer decides `==`: a warning (`TYPED_EQUALS_NOT_USED`), unless `equals(other: Any?)` is overridden too.
-- **`@JvmInline`** makes an inline class for the frontend, as on the JVM (`JvmInlineSupport`): `( )` calls `componentN()`, and a second property or a typed `equals` is an error. Before, the annotation
-  changed nothing, and with 2.5 such a class would have been read by name, unlike on the JVM. The Go type does not depend on it.
+- **`@JvmInline`** changes nothing: there is one kind of value class, and the compiler warns that the annotation has no effect (ADR-0069). On the JVM such a class is an inline class (one property,
+  `( )` calls `componentN()`, no typed `equals`); this is the one point of this list where gokotlin differs.
 
 Rejected: reading by position as before, because the same source would mean different things on the JVM and here; an error instead of the warning, because the line is valid Kotlin.
 

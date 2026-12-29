@@ -6,7 +6,7 @@ inline fun <T> once(x: T): Int { var n = 0; do { n++ } while (x is Int); return 
 inline fun <T> late(f: () -> T): String = if (f() is String) "s" else "o"
 open class O(val k: Int) { override fun equals(other: Any?) = other is Int && other == k; override fun hashCode() = k }
 class F2(k: Int) : O(k)
-@JvmInline value class M(val v: Int)
+value class M(val v: Int)
 enum class Co { A, B }
 inline fun <T> which(x: T) = when (x) { is M -> "M"; is Co -> "Co ${x.name}"; is F2 -> "F2 ${x.k}"; is O -> "O ${x.k}"; is Map<*, *> -> "Map"; is Set<*> -> "Set"; is Collection<*> -> "Coll"; is Throwable -> "Thr ${x.message}"; is Int -> "Int"; is Pair<*, *> -> "Pair"; else -> "else" }
 inline fun <T> eq(a: T, b: T) = a == b

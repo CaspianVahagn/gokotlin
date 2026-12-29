@@ -1820,7 +1820,7 @@ func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Paddi
   The same holds in `for ((stop, start) in segs)` and `segs.forEach { (stop, start) -> }`. Up to 0.21.0-alpha `( )` read a value class by position, through `componentN`. So a name
   that is a property at another position gets a warning, once per destructuring: *(stop, start) reads the properties of 'Segment' by name, and 'stop' is number 2 of them, not 1.*
   `@Suppress("VALUE_CLASS_READ_BY_NAME")` turns it off. A name that is no property is an error (`Unresolved reference 'from'`), and so is `_`: leave the entry out, the order does not
-  matter. A data class, a `Pair`, a map entry and a `@JvmInline` class are read by position with `( )`, as before. Goldens `value_class_destructuring_by_name`, `value_class_read_by_name`.
+  matter. A data class, a `Pair` and a map entry are read by position with `( )`, as before. Goldens `value_class_destructuring_by_name`, `value_class_read_by_name`.
 - **Costs.** A value is copied at every call, assignment and element read (Go passes small structs in registers; keep a value class to a few words, a big one is
   better a class). Given as `Any` or an interface (`val v: Sized = label`), the value is copied into the interface, on the heap when it escapes, where a class
   allocated once. `Segment?` is free as an `rt.Opt[Segment]` (above, a value one word bigger than `Segment`); where it is a box (`List<Segment?>`, a type
@@ -1831,7 +1831,11 @@ func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Paddi
   `Segment?`, with a `.escape` file) and `value_class_multi_field_nullable_members`.
 - `require` in `init` (a failing precondition) needs the exception and precondition work (S4-02, S2-09); the golden has the passing case only.
 
-- **`@JvmInline` and the other `kotlin.jvm` names (P-411, Q801; P-422, Q1048).** `@JvmInline value class X(val v: Int)` compiles unchanged, as on the JVM: the Go type is the same with and without the annotation (golden `jvm_inline_value_class`). For Kotlin the class is an *inline class*, with the rules of the JVM (P-514): `val (x) = v` calls `component1()` and does not look for a property `x`, and a second property or a `fun equals(other: X)` is an error. Leave the annotation out for a class with several properties. Goldens `jvm_inline_value_class_components`, `jvm_inline_value_class_errors`. `kotlin.jvm.*` is a default import, as in Kotlin/JVM, so `@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName("x")` resolve without an import; the last four are no-ops too (golden `stdlib_followups_q1047`). The `kotlin.JvmInline` alias of P-411 is gone (`kotlin.jvm.JvmInline` is the name). Other `kotlin.jvm` APIs (`@Synchronized`, `@Volatile`) do not exist.
+- **`@JvmInline` and the other annotations of `kotlin.jvm` have no effect (P-411, P-422, P-514, ADR-0069).** gokotlin is a dialect without a JVM. `@JvmInline`, `@JvmStatic`, `@JvmField`,
+  `@JvmOverloads` and `@JvmName("x")` are allowed, resolve without an import and do nothing; the compiler warns at each use: "'@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class'
+  is a Go value without it; remove the annotation". `value class` is the feature: with and without the annotation the class may have several properties, and `( )` reads them by name. Code that Go calls
+  has `@GoOverloads` and `@GoName`. `@Suppress("JVM_ANNOTATION_WITHOUT_EFFECT")` turns the warning off; the files of a library do not give it to their users. Other `kotlin.jvm` APIs (`@Synchronized`,
+  `@Volatile`) do not exist. Goldens `jvm_annotations_no_effect`, `jvm_inline_no_effect`, `jvm_inline_value_class`, `stdlib_followups_q1047`.
 
 ### Lambdas with receiver and builders (S3-15)
 

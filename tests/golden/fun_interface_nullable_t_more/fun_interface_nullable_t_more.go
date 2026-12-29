@@ -135,15 +135,15 @@ func (f named2Func[T]) IsBase_() {}
 //line fun_interface_nullable_t_more.kt:7:1
 type Id int
 
-//line fun_interface_nullable_t_more.kt:7:26
+//line fun_interface_nullable_t_more.kt:7:15
 func NewId(v int) Id {
-//line fun_interface_nullable_t_more.kt:7:27
+//line fun_interface_nullable_t_more.kt:7:16
 	return Id(v)
 }
 
-//line fun_interface_nullable_t_more.kt:7:27
+//line fun_interface_nullable_t_more.kt:7:16
 func (i Id) V() int {
-//line fun_interface_nullable_t_more.kt:7:27
+//line fun_interface_nullable_t_more.kt:7:16
 	return int(i)
 }
 

@@ -1,6 +1,6 @@
 // P-583: a `T?` that Kotlin has narrowed as an operand of a comparison and as an argument; the expected output is that of JVM Kotlin
 class D(val n: Int) : Comparable<D> { override fun compareTo(other: D) = n - other.n; override fun toString() = "D$n" }
-@JvmInline value class V(val n: Int) : Comparable<V> { override fun compareTo(other: V) = n - other.n }
+value class V(val n: Int) : Comparable<V> { override fun compareTo(other: V) = n - other.n }
 enum class E { A, B }
 interface Cmp<T> { fun lt(a: T, b: T): Boolean; fun eat(t: T): String }
 class CI<T : Comparable<T>> : Cmp<T> { override fun lt(a: T, b: T) = a < b; override fun eat(t: T) = "eat $t" }

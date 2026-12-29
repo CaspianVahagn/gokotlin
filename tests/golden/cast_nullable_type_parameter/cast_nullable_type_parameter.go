@@ -82,15 +82,15 @@ func EValueOf(name string) E {
 //line cast_nullable_type_parameter.kt:5:1
 type V string
 
-//line cast_nullable_type_parameter.kt:5:25
+//line cast_nullable_type_parameter.kt:5:14
 func NewV(s string) V {
-//line cast_nullable_type_parameter.kt:5:26
+//line cast_nullable_type_parameter.kt:5:15
 	return V(s)
 }
 
-//line cast_nullable_type_parameter.kt:5:26
+//line cast_nullable_type_parameter.kt:5:15
 func (v V) S() string {
-//line cast_nullable_type_parameter.kt:5:26
+//line cast_nullable_type_parameter.kt:5:15
 	return string(v)
 }
 

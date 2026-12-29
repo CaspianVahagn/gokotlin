@@ -42,15 +42,15 @@ func (q *Q) String() string {
 //line hashed_map_factories.kt:3:1
 type V int
 
-//line hashed_map_factories.kt:3:25
+//line hashed_map_factories.kt:3:14
 func NewV(n int) V {
-//line hashed_map_factories.kt:3:26
+//line hashed_map_factories.kt:3:15
 	return V(n)
 }
 
-//line hashed_map_factories.kt:3:26
+//line hashed_map_factories.kt:3:15
 func (v V) N() int {
-//line hashed_map_factories.kt:3:26
+//line hashed_map_factories.kt:3:15
 	return int(v)
 }
 
@@ -79,15 +79,15 @@ type VQ struct {
 	q *Q
 }
 
-//line hashed_map_factories.kt:4:26
+//line hashed_map_factories.kt:4:15
 func NewVQ(q *Q) VQ {
-//line hashed_map_factories.kt:4:27
+//line hashed_map_factories.kt:4:16
 	return VQ{q: q}
 }
 
-//line hashed_map_factories.kt:4:27
+//line hashed_map_factories.kt:4:16
 func (v VQ) Q() *Q {
-//line hashed_map_factories.kt:4:27
+//line hashed_map_factories.kt:4:16
 	return v.q
 }
 

@@ -3,7 +3,7 @@ package app
 import lib.*
 
 fun main() {
-    val (cm) = Meters(2)
+    val [cm] = Meters(2)
     println(cm)
     for ((value) in listOf(Meters(3))) println(value)
     val (stop, start) = Span(1, 4) // warning

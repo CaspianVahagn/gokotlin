@@ -20,7 +20,7 @@ import go.example.com.lib.level.join
 const val LOW = "low"
 
 data class Row(val name: Name, val on: On, val level: Level)
-@JvmInline value class Wrapped(val name: Name)
+value class Wrapped(val name: Name)
 
 fun named(s: String): Name = Name(s)
 fun <T> show(x: T): String = "<$x>"

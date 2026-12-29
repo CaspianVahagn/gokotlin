@@ -22,7 +22,7 @@ class Loud : Words() {
     override val peek: String? get() = if (n > 1) null else super.peek
 }
 
-@JvmInline value class Id(val v: Int)
+value class Id(val v: Int)
 data class P(val x: Int, val y: Double?)
 enum class E { A, B }
 

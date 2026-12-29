@@ -57,15 +57,15 @@ func EValueOf(name string) E {
 //line default_arg_type_parameters_nullable.kt:4:1
 type V string
 
-//line default_arg_type_parameters_nullable.kt:4:25
+//line default_arg_type_parameters_nullable.kt:4:14
 func NewV(s string) V {
-//line default_arg_type_parameters_nullable.kt:4:26
+//line default_arg_type_parameters_nullable.kt:4:15
 	return V(s)
 }
 
-//line default_arg_type_parameters_nullable.kt:4:26
+//line default_arg_type_parameters_nullable.kt:4:15
 func (v V) S() string {
-//line default_arg_type_parameters_nullable.kt:4:26
+//line default_arg_type_parameters_nullable.kt:4:15
 	return string(v)
 }
 
@@ -92,15 +92,15 @@ func (v V) Equals(other any) bool {
 //line default_arg_type_parameters_nullable.kt:5:1
 type V2 []int
 
-//line default_arg_type_parameters_nullable.kt:5:26
+//line default_arg_type_parameters_nullable.kt:5:15
 func NewV2(s []int) V2 {
-//line default_arg_type_parameters_nullable.kt:5:27
+//line default_arg_type_parameters_nullable.kt:5:16
 	return V2(s)
 }
 
-//line default_arg_type_parameters_nullable.kt:5:27
+//line default_arg_type_parameters_nullable.kt:5:16
 func (v V2) S() []int {
-//line default_arg_type_parameters_nullable.kt:5:27
+//line default_arg_type_parameters_nullable.kt:5:16
 	return []int(v)
 }
 

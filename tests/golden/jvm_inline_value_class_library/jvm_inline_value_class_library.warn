@@ -1,1 +1,2 @@
 App.kt:9:10: warning: (stop, start) reads the properties of 'Span' by name, and 'stop' is number 2 of them, not 1. Write [stop, start] to read by position, or (val stop, val start) to read by name without this warning
+Lib.kt:4:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation

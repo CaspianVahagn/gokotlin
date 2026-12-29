@@ -12,7 +12,7 @@ fun main() {
     println(out); println(o2); it(a); more(); even(); println(coll<Int?>(a)); println(coll2(a, listOf<Int?>(3)))
 }
 data class Sg(val a: Int)
-@JvmInline value class Vx(val n: Int)
+value class Vx(val n: Int)
 open class An { open fun s() = "an" }
 class Do : An() { override fun s() = "do"; fun bark() = "wau" }
 fun <T : Any> nul(xs: List<T>): String { var r = ""; for (x: T? in xs) { if (x != null) r += x.toString() + opt(x) }; return r }

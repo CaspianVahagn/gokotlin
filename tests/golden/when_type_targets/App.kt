@@ -13,7 +13,7 @@ class Square : Shape
 interface Source<T> { fun next(): T }
 class Ones : Source<Int> { override fun next() = 1 }
 class Res : AutoCloseable { override fun close() {} }
-@JvmInline value class Name(val s: String)
+value class Name(val s: String)
 
 fun kind(x: Any) = when (x) {
     is Color -> "color ${x.name}"

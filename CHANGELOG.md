@@ -13,10 +13,10 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 
 ### Changed (breaking first)
 
-- **Breaking** (P-514): destructuring of a value class with several properties goes by name, see above; also in `for` loops and lambda parameters. `( )` used to call `component1()`, `component2()`. Data classes, `Pair`, `Triple`, map entries and `@JvmInline` classes are read by position as before. `val (_, b) = p` of such a class is an error; write `val (b) = p`.
+- **Breaking** (P-514): destructuring of a value class with several properties goes by name, see above; also in `for` loops and lambda parameters. `( )` used to call `component1()`, `component2()`. Data classes, `Pair`, `Triple` and map entries are read by position as before. `val (_, b) = p` of such a class is an error; write `val (b) = p`.
 - **Breaking** (P-514): the typed `equals` of a value class, see above.
-- **Breaking** (P-514): `@JvmInline value class` has the rules of the JVM: a second property and a `fun equals(other: X)` are errors. Leave the annotation out for a class with several properties.
 - **Breaking** (P-514): `super.f()` that leaves out an argument with a default value is an error, as on the JVM. Write the argument.
+- P-514: `@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName` give a warning at each use: they are allowed and have no effect, there is no JVM (ADR-0069). A `value class` is the same with and without `@JvmInline`. Remove the annotation, or write `@Suppress("JVM_ANNOTATION_WITHOUT_EFFECT")`.
 - P-514: `gokt doctor` and the Gradle plugin support Gradle 8.14 to 9.8 (was 8 to 9.5), the range of the Kotlin Gradle plugin 2.5.0.
 - P-514: the IDE model and `-PideProbe` switch Kotlin's `IntrinsicConstEvaluation` off, as the compiler does, so the IDE refuses the same `const val` expressions as `gokt`.
 - P-514: some messages of the Kotlin frontend have other words or another column, for example "Unresolved reference 'x' on receiver of type 'Int'", and a type mismatch is reported at the value and not at the `=`.

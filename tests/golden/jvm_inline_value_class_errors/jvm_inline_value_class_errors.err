@@ -1,2 +1,0 @@
-jvm_inline_value_class_errors.kt:3:16: error: @JvmInline value class must have exactly one primary constructor parameter.
-jvm_inline_value_class_errors.kt:7:9: error: Member name 'equals' is reserved for future releases.

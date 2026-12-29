@@ -47,21 +47,21 @@ func ColorValueOf(name string) Color {
 //line override_nullable_t_types.kt:4:1
 type Id string
 
-//line override_nullable_t_types.kt:4:26
+//line override_nullable_t_types.kt:4:15
 func NewId(raw string) Id {
-//line override_nullable_t_types.kt:4:27
+//line override_nullable_t_types.kt:4:16
 	return Id(raw)
 }
 
-//line override_nullable_t_types.kt:4:27
+//line override_nullable_t_types.kt:4:16
 func (i Id) Raw() string {
-//line override_nullable_t_types.kt:4:27
+//line override_nullable_t_types.kt:4:16
 	return string(i)
 }
 
-//line override_nullable_t_types.kt:4:46
+//line override_nullable_t_types.kt:4:35
 func (i Id) Len() int {
-//line override_nullable_t_types.kt:4:68
+//line override_nullable_t_types.kt:4:57
 	return len(i.Raw())
 }
 

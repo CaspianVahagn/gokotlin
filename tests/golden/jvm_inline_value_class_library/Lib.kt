@@ -1,6 +1,6 @@
 package lib
 
-// P-514: another Go package reads value classes through the header: `( )` on the `@JvmInline` one calls `componentN()`, on the other one it reads the properties by name
+// P-514: another Go package reads value classes through the header: `( )` reads the properties by name, also of a class with `@JvmInline`. The warning about that annotation is the library's
 @JvmInline
 value class Meters(val value: Int) {
     operator fun component1() = value * 100

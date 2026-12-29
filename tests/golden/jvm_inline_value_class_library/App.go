@@ -20,7 +20,7 @@ func main() {
 	fmt.Println(cm)
 	for _, _t2 := range []lib.Meters{lib.NewMeters(3)} {
 //line App.kt:8:11
-		value := _t2.Component1()
+		value := _t2.Value()
 //line App.kt:8:40
 		fmt.Println(value)
 	}

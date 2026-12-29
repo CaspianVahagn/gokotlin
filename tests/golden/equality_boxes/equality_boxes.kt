@@ -1,12 +1,12 @@
 // P-475: equality of boxed values: a nullable value class in a list, a map or an Any, Double? / Float? properties of a data class, a type parameter spelled
 // like the receiver of its class.
-@JvmInline
+
 value class Id(val v: String)
 
-@JvmInline
+
 value class Num(val v: Int)
 
-@JvmInline
+
 value class Ids(val v: List<Int>)
 
 data class D(val d: Double?, val f: Float?)

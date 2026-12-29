@@ -3,7 +3,7 @@
 Input for the go or no-go of the owner; the baseline is commit 5ef57379 on 2.4.21. **The owner said yes on 2026-12-28.** The migration (P-514) changed these points of the spike:
 
 - The 4 goldens with other Go have their old Go again (`SmartCastReceivers`). The 5 with Kotlin's own texts are updated.
-- Found after the spike, all silent: the checks of `tailrec` were gone (`UserCheckers`), a typed `equals` of a value class no longer decides `==` (as on the JVM, now with a warning), a `@JvmInline` class was read by name, unlike on the JVM (`JvmInlineSupport`), and `for ((val value, val key) in map)` was a wrong error message (now supported).
+- Found after the spike, all silent: the checks of `tailrec` were gone (`UserCheckers`), a typed `equals` of a value class no longer decides `==` (as on the JVM, now with a warning), and `for ((val value, val key) in map)` was a wrong error message (now supported). A `@JvmInline` class is read by name too: the annotation has no effect and gives a warning (ADR-0069).
 - The guard of S0-09c is `ConstEvaluationTableTest`.
 
 ## Verdict

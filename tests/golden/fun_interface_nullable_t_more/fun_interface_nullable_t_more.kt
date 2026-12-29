@@ -4,7 +4,7 @@ fun interface Cb<T> { fun on(x: T?): Boolean; fun both(a: T?, b: T?): Boolean = 
 interface Base<T> { fun go(x: T?, n: Int): T? }
 fun interface IntOp : Base<Int>
 fun interface Named2<T> : Base<T> { fun twice(x: T?): T? = go(go(x, 1), 2) }
-@JvmInline value class Id(val v: Int)
+value class Id(val v: Int)
 enum class E { A, B }
 class Dog(val n: String)
 fun <T> gen(x: T?): Src<T> = Src { x }

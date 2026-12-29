@@ -3,7 +3,7 @@ interface Shape { val area: Int }
 class Circle(override val area: Int) : Shape
 data class P(val x: Int, val y: Int)
 enum class Color { RED, GREEN }
-@JvmInline value class Id(val n: Int)
+value class Id(val n: Int)
 
 val squares: Sequence<Int> = sequence { var i = 1; while (true) { yield(i * i); i++ } }
 object Reg { val names = sequence { yield("a"); yield("b") }; val lazyNames by lazy { sequence { yield("l") }.toList() } }

@@ -158,15 +158,15 @@ func (r *Res) Close() {}
 //line App.kt:16:1
 type Name string
 
-//line App.kt:16:28
+//line App.kt:16:17
 func NewName(s string) Name {
-//line App.kt:16:29
+//line App.kt:16:18
 	return Name(s)
 }
 
-//line App.kt:16:29
+//line App.kt:16:18
 func (n Name) S() string {
-//line App.kt:16:29
+//line App.kt:16:18
 	return string(n)
 }
 

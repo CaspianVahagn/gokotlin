@@ -15,7 +15,7 @@ class Dump(val n: Int) { fun goString(): String = "go $n" }
 class Both(val n: Int) { fun string(): String = "member"; override fun toString(): String = "both $n" }
 class Radix(val n: Int) { fun string(radix: Int): String = n.toString(radix); override fun toString(): String = "radix $n" }
 data class Tag(val string: String, val n: Int)
-@JvmInline value class Name(val string: String)
+value class Name(val string: String)
 enum class Mode { ON, OFF; fun string(): String = "mode " + name }
 
 // an implementer or a subclass may have the toString

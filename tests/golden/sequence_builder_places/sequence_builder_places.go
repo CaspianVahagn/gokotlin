@@ -239,15 +239,15 @@ func ColorValueOf(name string) Color {
 //line sequence_builder_places.kt:19:1
 type Id int
 
-//line sequence_builder_places.kt:19:26
+//line sequence_builder_places.kt:19:15
 func NewId(v int) Id {
-//line sequence_builder_places.kt:19:27
+//line sequence_builder_places.kt:19:16
 	return Id(v)
 }
 
-//line sequence_builder_places.kt:19:27
+//line sequence_builder_places.kt:19:16
 func (i Id) V() int {
-//line sequence_builder_places.kt:19:27
+//line sequence_builder_places.kt:19:16
 	return int(i)
 }
 

@@ -1,7 +1,7 @@
 // P-481: `x.hashCode()` of a nullable value is 0 for null and the hash of the value otherwise.
 enum class Co { RED }
 data class P(val x: Int)
-@JvmInline value class Vid(val n: Int)
+value class Vid(val n: Int)
 fun <T> h(x: T): Int = x.hashCode()
 fun <T> hn(x: T?): Int = x.hashCode()
 class W(val a: Int?, val b: String?, val l: List<Int?>?, val p: P?) { override fun hashCode(): Int = 31 * (31 * (31 * a.hashCode() + b.hashCode()) + l.hashCode()) + p.hashCode(); override fun equals(other: Any?) = false }
@@ -17,7 +17,7 @@ fun main() {
     more()
     println(listOf(i, i0, 3).map { it.hashCode() }); println(5.hashCode() + "a".hashCode() + P(1).hashCode())
 }
-@JvmInline value class Seg(val s: String)
+value class Seg(val s: String)
 data class Two(val a: Int, val b: Short?)
 interface Ifc
 class Im(val n: Int) : Ifc { override fun hashCode() = n; override fun equals(other: Any?) = other is Im && other.n == n }

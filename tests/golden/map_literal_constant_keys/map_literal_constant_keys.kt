@@ -5,7 +5,7 @@ val TOP = 1
 var counter = 1
 
 enum class Color { RED, GREEN }
-@JvmInline
+
 value class Id(val v: Int)
 data class P(val x: Int, val y: String)
 interface Shape

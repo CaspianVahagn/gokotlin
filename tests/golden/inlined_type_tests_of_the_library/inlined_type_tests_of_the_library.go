@@ -78,15 +78,15 @@ func NewF() *F {
 //line inlined_type_tests_of_the_library.kt:31:1
 type V int
 
-//line inlined_type_tests_of_the_library.kt:31:25
+//line inlined_type_tests_of_the_library.kt:31:14
 func NewV(n int) V {
-//line inlined_type_tests_of_the_library.kt:31:26
+//line inlined_type_tests_of_the_library.kt:31:15
 	return V(n)
 }
 
-//line inlined_type_tests_of_the_library.kt:31:26
+//line inlined_type_tests_of_the_library.kt:31:15
 func (v V) N() int {
-//line inlined_type_tests_of_the_library.kt:31:26
+//line inlined_type_tests_of_the_library.kt:31:15
 	return int(v)
 }
 

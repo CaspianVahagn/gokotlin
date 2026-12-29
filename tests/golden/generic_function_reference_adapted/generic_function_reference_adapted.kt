@@ -34,7 +34,7 @@ fun main() {
 }
 fun <T> two(t: T): Pair<T, T> = Pair(t, t)
 data class Seg(val a: Int)
-@JvmInline value class V(val a: Int)
+value class V(val a: Int)
 fun <T> tw(t: T, s: Seg?): Int = if (s == null) 0 else 1
 fun <T> o(t: T): V? = V(1)
 fun pairs() {

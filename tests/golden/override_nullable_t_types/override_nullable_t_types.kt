@@ -1,7 +1,7 @@
 // P-487: the type arguments of an overridden `T?`: String, numbers, Boolean, Char, enum, value class, classes, interface, collections, arrays, Any, Pair, `Int?`, exception.
 interface Source<T> { fun next(): T?; fun put(x: T?): String }
 enum class Color { RED, GREEN }
-@JvmInline value class Id(val raw: String) { fun len() = raw.length }
+value class Id(val raw: String) { fun len() = raw.length }
 class Dog(val n: String) { override fun toString() = "Dog($n)" }
 data class P(val a: Int, val b: String)
 interface Shape { fun area(): Int }

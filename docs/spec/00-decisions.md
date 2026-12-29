@@ -59,8 +59,8 @@ flowchart LR
 | T24 | Version model | lockstep: one version for compiler, stdlib, rt, bind, Gradle and IntelliJ plugin; Go tags `rt/vX.Y.Z`, `bind/vX.Y.Z`; pinned Kotlin version as release metadata (ADR-0022) | DECIDED |
 
 **T2 with Kotlin 2.5 (P-514, owner, 2026-12-28).** Language level 2.5 with two differences to Kotlin's defaults: `FullValueClasses` is on (ADR-0055) and `IntrinsicConstEvaluation` is off (it computes
-unsigned constants with 32 bits, P-804). A value class with several properties is read by name with `( )`, as in Kotlin 2.5, with a warning of ours where the order differs. `@JvmInline` makes an inline
-class with the JVM's rules. Changed internals: ADR-0001, amendment P-514.
+unsigned constants with 32 bits, P-804). A value class with several properties is read by name with `( )`, as in Kotlin 2.5, with a warning of ours where the order differs. `@JvmInline` and
+the other annotations of `kotlin.jvm` are allowed, have no effect and give a warning (ADR-0069). Changed internals: ADR-0001, amendment P-514.
 
 ## Rejected alternatives
 

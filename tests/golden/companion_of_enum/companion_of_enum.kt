@@ -13,7 +13,7 @@ enum class Preset(val id: String, val level: Int) {
             return null
         }
 
-        @JvmStatic
+
         fun parse(id: String): Preset = byId(id) ?: fallback
 
         fun lookupCount(): Int = lookups

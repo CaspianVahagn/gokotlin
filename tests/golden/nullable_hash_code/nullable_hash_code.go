@@ -75,15 +75,15 @@ func (p *P) Equals(other any) bool {
 //line nullable_hash_code.kt:4:1
 type Vid int
 
-//line nullable_hash_code.kt:4:27
+//line nullable_hash_code.kt:4:16
 func NewVid(n int) Vid {
-//line nullable_hash_code.kt:4:28
+//line nullable_hash_code.kt:4:17
 	return Vid(n)
 }
 
-//line nullable_hash_code.kt:4:28
+//line nullable_hash_code.kt:4:17
 func (v Vid) N() int {
-//line nullable_hash_code.kt:4:28
+//line nullable_hash_code.kt:4:17
 	return int(v)
 }
 
@@ -239,15 +239,15 @@ func main() {
 //line nullable_hash_code.kt:20:1
 type Seg string
 
-//line nullable_hash_code.kt:20:27
+//line nullable_hash_code.kt:20:16
 func NewSeg(s string) Seg {
-//line nullable_hash_code.kt:20:28
+//line nullable_hash_code.kt:20:17
 	return Seg(s)
 }
 
-//line nullable_hash_code.kt:20:28
+//line nullable_hash_code.kt:20:17
 func (s Seg) S() string {
-//line nullable_hash_code.kt:20:28
+//line nullable_hash_code.kt:20:17
 	return string(s)
 }
 

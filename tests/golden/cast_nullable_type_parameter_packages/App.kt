@@ -8,7 +8,7 @@ import lib.isOf
 import lib.largest
 import lib.source
 
-@JvmInline
+
 value class Id(val n: Int)
 
 data class Point(val x: Int)

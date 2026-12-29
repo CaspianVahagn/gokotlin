@@ -10,7 +10,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 type UserId string
 
 //line zero_value_of_value_class_way_out.kt:5:19
@@ -31,23 +31,23 @@ func (u UserId) Raw() string {
 	return string(u)
 }
 
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 func (u UserId) String() string {
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 	return "UserId(raw=" + string(u) + ")"
 }
 
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 func (u UserId) HashCode() int {
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 	return rt.HashString(string(u))
 }
 
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 func (u UserId) Equals(other any) bool {
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 	o, ok := rt.Unboxed[UserId](other)
-//line zero_value_of_value_class_way_out.kt:4:1
+//line zero_value_of_value_class_way_out.kt:5:1
 	return ok && string(u) == string(o)
 }
 

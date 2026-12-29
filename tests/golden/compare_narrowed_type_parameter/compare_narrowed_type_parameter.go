@@ -38,21 +38,21 @@ func (d *D) String() string {
 //line compare_narrowed_type_parameter.kt:3:1
 type V int
 
-//line compare_narrowed_type_parameter.kt:3:25
+//line compare_narrowed_type_parameter.kt:3:14
 func NewV(n int) V {
-//line compare_narrowed_type_parameter.kt:3:26
+//line compare_narrowed_type_parameter.kt:3:15
 	return V(n)
 }
 
-//line compare_narrowed_type_parameter.kt:3:26
+//line compare_narrowed_type_parameter.kt:3:15
 func (v V) N() int {
-//line compare_narrowed_type_parameter.kt:3:26
+//line compare_narrowed_type_parameter.kt:3:15
 	return int(v)
 }
 
-//line compare_narrowed_type_parameter.kt:3:65
+//line compare_narrowed_type_parameter.kt:3:54
 func (v V) CompareTo(other V) int {
-//line compare_narrowed_type_parameter.kt:3:102
+//line compare_narrowed_type_parameter.kt:3:91
 	return v.N() - other.N()
 }
 

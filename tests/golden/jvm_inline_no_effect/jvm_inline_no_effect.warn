@@ -1,0 +1,5 @@
+jvm_inline_no_effect.kt:2:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+jvm_inline_no_effect.kt:8:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+jvm_inline_no_effect.kt:10:9: warning: '==' does not call this function: it compares the properties of the value class. Override 'equals(other: Any?)' and 'hashCode()' to decide which values are equal
+jvm_inline_no_effect.kt:13:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+jvm_inline_no_effect.kt:21:10: warning: (b, a) reads the properties of 'Two' by name, and 'b' is number 2 of them, not 1. Write [b, a] to read by position, or (val b, val a) to read by name without this warning

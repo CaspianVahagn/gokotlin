@@ -1,7 +1,7 @@
 // P-731: a null collection in a Result is not the empty one; the output is that of JVM Kotlin.
 data class D(val r: Result<List<Int>?>)
 data class M(val r: Result<Map<String, Int>?>)
-@JvmInline value class Ids(val xs: List<Int>?) 
+value class Ids(val xs: List<Int>?)
 fun <T> ok(x: T): Result<T> = Result.success(x)
 fun none(): List<Int>? = null
 fun main() {

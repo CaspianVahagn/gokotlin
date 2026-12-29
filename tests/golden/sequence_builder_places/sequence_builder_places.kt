@@ -16,7 +16,7 @@ class Name(val n: String) : AutoCloseable { override fun close() { } }
 object Help { suspend fun SequenceScope<Int>.obj(n: Int) { yield(n); yield(n + 1) } }
 class WithC { private suspend fun SequenceScope<Int>.priv() { yield(42) }; fun s() = sequence { priv(); ends() } }
 enum class Color { RED, BLUE }
-@JvmInline value class Id(val v: Int)
+value class Id(val v: Int)
 fun opt(xs: List<Int?>): Sequence<Int?> = sequence { for (x in xs) { yield(x); yield(null) } }
 fun <T> show(n: String, s: Sequence<T>) { println("$n ${s.toList()} ${s.take(1).toList()} ${s.take(2).toList()}") }
 class Holder(val xs: List<Int>, val s: Sequence<Int> = sequence { yieldAll(xs); yield(xs.size) }) { val t: Sequence<Int>; init { t = sequence { yield(xs.size); s.forEach { yield(it) } } } }

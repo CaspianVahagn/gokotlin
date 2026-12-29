@@ -3,7 +3,7 @@
 @file:gokotlin.internal.GoHeader
 package lib
 
-// P-514: another Go package reads value classes through the header: `( )` on the `@JvmInline` one calls `componentN()`, on the other one it reads the properties by name
+// P-514: another Go package reads value classes through the header: `( )` reads the properties by name, also of a class with `@JvmInline`. The warning about that annotation is the library's
 @gokotlin.internal.GoHeaderNames("type=Meters", "toString.method=String", "hashCode.method=HashCode", "equals.method=Equals", "new=NewMeters") @JvmInline
 value class Meters(@gokotlin.internal.GoHeaderNames("field=value", "get=Value") val value: Int) {
     @gokotlin.internal.GoHeaderNames("method=Component1") operator fun component1(): kotlin.Int

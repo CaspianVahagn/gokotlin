@@ -40,15 +40,15 @@ func CoValueOf(name string) Co {
 //line equals_argument_box.kt:3:1
 type Vid int
 
-//line equals_argument_box.kt:3:27
+//line equals_argument_box.kt:3:16
 func NewVid(n int) Vid {
-//line equals_argument_box.kt:3:28
+//line equals_argument_box.kt:3:17
 	return Vid(n)
 }
 
-//line equals_argument_box.kt:3:28
+//line equals_argument_box.kt:3:17
 func (v Vid) N() int {
-//line equals_argument_box.kt:3:28
+//line equals_argument_box.kt:3:17
 	return int(v)
 }
 

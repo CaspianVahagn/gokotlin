@@ -1,8 +1,8 @@
 // P-582: null, the other forms of one value (a MutableList as a List, a value class, a function) and casts of a `T?`; the expected output is that of JVM Kotlin
 interface P<T> { fun next(): T }
 class D(val n: Int) { override fun toString() = "D$n" }
-@JvmInline value class V(val s: String)
-@JvmInline value class V2(val s: List<Int>)
+value class V(val s: String)
+value class V2(val s: List<Int>)
 enum class E { A, B }
 fun t(s: String, f: () -> Any?) { println(s + ": " + try { f().toString() } catch (e: ClassCastException) { "cce" } catch (e: NullPointerException) { "npe" }) }
 fun <T> nn(a: T?): T = a as T

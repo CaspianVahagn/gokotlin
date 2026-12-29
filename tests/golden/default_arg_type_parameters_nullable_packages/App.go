@@ -57,15 +57,15 @@ func EValueOf(name string) E {
 //line App.kt:11:1
 type V string
 
-//line App.kt:11:25
+//line App.kt:11:14
 func NewV(s string) V {
-//line App.kt:11:26
+//line App.kt:11:15
 	return V(s)
 }
 
-//line App.kt:11:26
+//line App.kt:11:15
 func (v V) S() string {
-//line App.kt:11:26
+//line App.kt:11:15
 	return string(v)
 }
 

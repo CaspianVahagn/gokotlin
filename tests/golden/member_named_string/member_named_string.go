@@ -188,15 +188,15 @@ func (t *Tag) Equals(other any) bool {
 //line member_named_string.kt:18:1
 type Name string
 
-//line member_named_string.kt:18:28
+//line member_named_string.kt:18:17
 func NewName(string_ string) Name {
-//line member_named_string.kt:18:29
+//line member_named_string.kt:18:18
 	return Name(string_)
 }
 
-//line member_named_string.kt:18:29
+//line member_named_string.kt:18:18
 func (n Name) String_() string {
-//line member_named_string.kt:18:29
+//line member_named_string.kt:18:18
 	return string(n)
 }
 

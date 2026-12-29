@@ -8,7 +8,7 @@ import lib.fn
 
 class C(val n: Int) { override fun toString() = "C$n" }
 enum class E { A, B }
-@JvmInline value class V(val s: String)
+value class V(val s: String)
 class Sub(v: Int?) : Src<Int>(v, 7)
 class SubG<K>(v: K?, d: K) : Src<K>(v, d)
 fun <T> all(q: Q<T>, h: Hid<T>, v: T?): String = "${q.copy(a = v)} ${q.copy(b = null)} ${h.copy(b = v).text()}"

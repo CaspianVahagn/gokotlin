@@ -118,3 +118,6 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A pass that matches FIR and IR by source offset must keep a member and its implicit `this` apart: both have the same range (`SmartCastReceivers`).
 - Take `.warn` files from the output of the golden runner: a second incremental build prints no warnings.
 - The language switches of `Session.kt` are repeated in the Gradle plugin (`ANALYSIS_ARGUMENTS`) and the IntelliJ plugin (`GoktWorkspaceModule.ARGUMENTS`).
+- A check of annotations belongs in `ExpressionCheckers.annotationCheckers`: it reaches files, accessors and local declarations, `@Suppress` works, and `toAnnotationClassId(session)` resolves aliases.
+- Removing an annotation on its own line moves the `//line` of the class even when the line count stays.
+- `compiler/*/build/libs` keeps jars of older versions: copy an install by exact file names, never `frontend-bridge-*.jar` (`NoSuchMethodError`).

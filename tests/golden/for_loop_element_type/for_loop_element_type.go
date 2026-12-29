@@ -125,15 +125,15 @@ func (s *Sg) Equals(other any) bool {
 //line for_loop_element_type.kt:15:1
 type Vx int
 
-//line for_loop_element_type.kt:15:26
+//line for_loop_element_type.kt:15:15
 func NewVx(n int) Vx {
-//line for_loop_element_type.kt:15:27
+//line for_loop_element_type.kt:15:16
 	return Vx(n)
 }
 
-//line for_loop_element_type.kt:15:27
+//line for_loop_element_type.kt:15:16
 func (v Vx) N() int {
-//line for_loop_element_type.kt:15:27
+//line for_loop_element_type.kt:15:16
 	return int(v)
 }
 

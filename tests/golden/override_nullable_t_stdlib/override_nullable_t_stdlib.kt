@@ -1,8 +1,8 @@
 // P-487: results of stdlib functions (`find`, `minOrNull`, `reduceOrNull`, ...) as the `T?` of an override; default and named arguments, data class copy.
 interface Src<T> { fun next(): T? ; fun put(x: T?, y: T?): Int = if (x == y) 1 else 0 }
 enum class E { A, B }
-@JvmInline value class Id(val v: Int)
-@JvmInline value class Seg2(val v: String)
+value class Id(val v: Int)
+value class Seg2(val v: String)
 class P<T>(val a: T?, val b: T? = null) { override fun toString() = "$a/$b" }
 data class Q<T>(val a: T?, var b: T?)
 sealed interface R<out T> { fun orNull(): T? }

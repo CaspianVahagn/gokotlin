@@ -58,15 +58,15 @@ func EValueOf(name string) E {
 //line function_compared_with_null_places.kt:7:1
 type V int
 
-//line function_compared_with_null_places.kt:7:25
+//line function_compared_with_null_places.kt:7:14
 func NewV(x int) V {
-//line function_compared_with_null_places.kt:7:26
+//line function_compared_with_null_places.kt:7:15
 	return V(x)
 }
 
-//line function_compared_with_null_places.kt:7:26
+//line function_compared_with_null_places.kt:7:15
 func (v V) X() int {
-//line function_compared_with_null_places.kt:7:26
+//line function_compared_with_null_places.kt:7:15
 	return int(v)
 }
 

@@ -1,6 +1,6 @@
 // P-788: a nullable value that is a box in Go (`String?`, `Int?`, an enum, a value class) given to a `T?` whose `T` is `Any` or an interface: `rt.OptNil(rt.AnyOrNil(k))`
 interface Shape { fun area(): Int }
-@JvmInline value class Side(val s: Int) : Shape { override fun area() = s * s }
+value class Side(val s: Int) : Shape { override fun area() = s * s }
 enum class Tile : Shape { ONE, TWO; override fun area() = ordinal + 1 }
 
 class Box<T>(val v: T?)

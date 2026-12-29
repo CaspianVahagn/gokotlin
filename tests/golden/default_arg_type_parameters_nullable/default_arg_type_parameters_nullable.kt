@@ -1,8 +1,8 @@
 // P-585: a default argument that reads a `T?` field or parameter of the declaration, at a call that has the type argument (`q.copy(a = 1)` of a `q: Q<Int>`)
 class C(val n: Int) { override fun toString() = "C$n" }
 enum class E { A, B }
-@JvmInline value class V(val s: String)
-@JvmInline value class V2(val s: List<Int>)
+value class V(val s: String)
+value class V2(val s: List<Int>)
 data class Q<T>(val a: T?, var b: T?, val s: String = "$b", val l: List<Any?> = listOf<Any?>(b), val e: Boolean = b == null)
 data class Two<A, B>(val a: A?, val b: B?, val c: A)
 open class Src<T>(val v: T?, val d: T) {

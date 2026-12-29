@@ -44,15 +44,15 @@ func (s *Sq) IsShape_() {}
 //line result_widened.kt:9:1
 type Label string
 
-//line result_widened.kt:9:29
+//line result_widened.kt:9:18
 func NewLabel(text string) Label {
-//line result_widened.kt:9:30
+//line result_widened.kt:9:19
 	return Label(text)
 }
 
-//line result_widened.kt:9:30
+//line result_widened.kt:9:19
 func (l Label) Text() string {
-//line result_widened.kt:9:30
+//line result_widened.kt:9:19
 	return string(l)
 }
 

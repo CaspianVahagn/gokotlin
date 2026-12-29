@@ -36,7 +36,6 @@ func ColorValueOf(name string) Color {
 	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
-//line nullable_assign_boxes.kt:4:1
 type Id int
 
 //line nullable_assign_boxes.kt:5:15
@@ -51,26 +50,27 @@ func (i Id) N() int {
 	return int(i)
 }
 
-//line nullable_assign_boxes.kt:4:1
+//line nullable_assign_boxes.kt:5:1
 func (i Id) String() string {
-//line nullable_assign_boxes.kt:4:1
+//line nullable_assign_boxes.kt:5:1
 	return "Id(n=" + strconv.Itoa(int(i)) + ")"
 }
 
-//line nullable_assign_boxes.kt:4:1
+//line nullable_assign_boxes.kt:5:1
 func (i Id) HashCode() int {
-//line nullable_assign_boxes.kt:4:1
+//line nullable_assign_boxes.kt:5:1
 	return rt.HashInt(int(i))
 }
 
-//line nullable_assign_boxes.kt:4:1
+//line nullable_assign_boxes.kt:5:1
 func (i Id) Equals(other any) bool {
-//line nullable_assign_boxes.kt:4:1
+//line nullable_assign_boxes.kt:5:1
 	o, ok := rt.Unboxed[Id](other)
-//line nullable_assign_boxes.kt:4:1
+//line nullable_assign_boxes.kt:5:1
 	return ok && int(i) == int(o)
 }
 
+//line nullable_assign_boxes.kt:7:1
 type Holder struct {
 	I  *int
 	S  *string

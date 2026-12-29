@@ -152,15 +152,15 @@ func (d *D) Equals(other any) bool {
 //line type_test_final_class.kt:10:1
 type L string
 
-//line type_test_final_class.kt:10:25
+//line type_test_final_class.kt:10:14
 func NewL(s string) L {
-//line type_test_final_class.kt:10:26
+//line type_test_final_class.kt:10:15
 	return L(s)
 }
 
-//line type_test_final_class.kt:10:26
+//line type_test_final_class.kt:10:15
 func (l L) S() string {
-//line type_test_final_class.kt:10:26
+//line type_test_final_class.kt:10:15
 	return string(l)
 }
 

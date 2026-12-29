@@ -7,7 +7,7 @@ class Box<T>(val v: T)
 object Ob
 enum class E { A, B }
 data class D(val a: Int)
-@JvmInline value class L(val s: String)
+value class L(val s: String)
 value class Segment(val start: Int, val stop: Int)
 class MyEx(val n: Int) : Exception("my")
 class H(var p: F?, val q: StringBuilder?)

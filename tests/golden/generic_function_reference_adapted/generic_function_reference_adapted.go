@@ -181,15 +181,15 @@ func (s *Seg) Equals(other any) bool {
 //line generic_function_reference_adapted.kt:37:1
 type V int
 
-//line generic_function_reference_adapted.kt:37:25
+//line generic_function_reference_adapted.kt:37:14
 func NewV(a int) V {
-//line generic_function_reference_adapted.kt:37:26
+//line generic_function_reference_adapted.kt:37:15
 	return V(a)
 }
 
-//line generic_function_reference_adapted.kt:37:26
+//line generic_function_reference_adapted.kt:37:15
 func (v V) A() int {
-//line generic_function_reference_adapted.kt:37:26
+//line generic_function_reference_adapted.kt:37:15
 	return int(v)
 }
 

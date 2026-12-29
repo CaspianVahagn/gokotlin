@@ -86,15 +86,15 @@ func (m *M) Equals(other any) bool {
 //line result_null_collection.kt:4:1
 type Ids []int
 
-//line result_null_collection.kt:4:27
+//line result_null_collection.kt:4:16
 func NewIds(xs []int) Ids {
-//line result_null_collection.kt:4:28
+//line result_null_collection.kt:4:17
 	return Ids(xs)
 }
 
-//line result_null_collection.kt:4:28
+//line result_null_collection.kt:4:17
 func (i Ids) Xs() []int {
-//line result_null_collection.kt:4:28
+//line result_null_collection.kt:4:17
 	return []int(i)
 }
 

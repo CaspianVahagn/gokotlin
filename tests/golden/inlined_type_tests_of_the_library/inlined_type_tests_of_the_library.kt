@@ -28,7 +28,7 @@ inline fun <T> named(x: T) = x is Named
 interface I
 open class O : I
 class F : O()
-@JvmInline value class V(val n: Int) : I
+value class V(val n: Int) : I
 fun make(): ArrayDeque<Int> { println("make"); return ArrayDeque<Int>() }
 
 fun main() {

@@ -11,7 +11,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line App.kt:11:1
+//line App.kt:12:1
 type Id int
 
 //line App.kt:12:15
@@ -26,26 +26,27 @@ func (i Id) N() int {
 	return int(i)
 }
 
-//line App.kt:11:1
+//line App.kt:12:1
 func (i Id) String() string {
-//line App.kt:11:1
+//line App.kt:12:1
 	return "Id(n=" + strconv.Itoa(int(i)) + ")"
 }
 
-//line App.kt:11:1
+//line App.kt:12:1
 func (i Id) HashCode() int {
-//line App.kt:11:1
+//line App.kt:12:1
 	return rt.HashInt(int(i))
 }
 
-//line App.kt:11:1
+//line App.kt:12:1
 func (i Id) Equals(other any) bool {
-//line App.kt:11:1
+//line App.kt:12:1
 	o, ok := rt.Unboxed[Id](other)
-//line App.kt:11:1
+//line App.kt:12:1
 	return ok && int(i) == int(o)
 }
 
+//line App.kt:14:1
 type Point struct {
 	X int
 }

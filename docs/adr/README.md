@@ -81,3 +81,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0066 | structural-go-interfaces-in-stubs | Accepted | P-540 |
 | 0067 | ide-model-without-gradle | Accepted (amended by P-683: the entity source) | P-465, P-683 |
 | 0068 | any-pass-through-not-type-guessing | Accepted (owner 2026-12-27) | P-743 |
+| 0069 | jvm-only-annotations | Accepted (owner 2026-12-29) | P-514 |

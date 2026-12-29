@@ -1,0 +1,4 @@
+stdlib_followups_q1047.kt:7:5: warning: '@JvmStatic' has no effect in gokotlin: there is no JVM. Go has no static members; remove the annotation
+stdlib_followups_q1047.kt:10:5: warning: '@JvmField' has no effect in gokotlin: there is no JVM. The compiler decides where a property is a Go field; remove the annotation
+stdlib_followups_q1047.kt:14:1: warning: '@JvmName' has no effect in gokotlin: there is no JVM. Remove it, or write '@GoName' to choose the name in Go
+stdlib_followups_q1047.kt:17:1: warning: '@JvmOverloads' has no effect in gokotlin: there is no JVM. Remove it, or write '@GoOverloads' for Go code that leaves arguments out

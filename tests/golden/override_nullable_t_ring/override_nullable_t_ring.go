@@ -244,15 +244,15 @@ func (l *Loud) Peek() rt.Opt[string] {
 
 type Id int
 
-//line override_nullable_t_ring.kt:25:26
+//line override_nullable_t_ring.kt:25:15
 func NewId(v int) Id {
-//line override_nullable_t_ring.kt:25:27
+//line override_nullable_t_ring.kt:25:16
 	return Id(v)
 }
 
-//line override_nullable_t_ring.kt:25:27
+//line override_nullable_t_ring.kt:25:16
 func (i Id) V() int {
-//line override_nullable_t_ring.kt:25:27
+//line override_nullable_t_ring.kt:25:16
 	return int(i)
 }
 

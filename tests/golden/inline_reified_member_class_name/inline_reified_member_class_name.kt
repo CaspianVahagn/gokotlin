@@ -39,7 +39,7 @@ enum class Mode {
     inline fun <reified T> kind(): String = name + T::class.simpleName
 }
 
-@JvmInline
+
 value class Id(val n: Int) {
     inline fun <reified T> kind(): String = "$n" + T::class.simpleName
 }

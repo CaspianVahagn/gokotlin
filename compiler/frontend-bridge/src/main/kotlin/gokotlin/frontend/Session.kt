@@ -151,7 +151,6 @@ internal object Pipeline {
             )
             // P-422 (Q1048): `kotlin.jvm.*` is a default import, as in Kotlin/JVM (before any file is resolved)
             sessions.forEach { it.session.register(FirDefaultImportsProviderHolder::class, (FirDefaultImportsProviderHolder.of(JvmAwareDefaultImports) as org.jetbrains.kotlin.fir.FirSessionComponent)) }
-            sessions.forEach { JvmInlineSupport.register(it.session) } // P-514
             // `buildResolveAndCheckFirViaLightTree`, without the checkers on the stdlib (P-255). The stubs and headers keep them: [StubRepair] reads what they report.
             val outputs = sessions.map {
                 val (scopeSession, fir) = it.session.runResolution(it.session.buildFirViaLightTree(it.files, reporter, useMultiplatformParsing = false, reportFilesAndLines = null))
@@ -219,7 +218,6 @@ internal object Pipeline {
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
             val headerIrFiles = headerFiles.mapNotNull { h -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == h.path } }
             PlainReferences.run(ir.irModuleFragment) // P-514
-            JvmInlineSupport.sameOrigin(ir.irModuleFragment)
             SmartCastReceivers.mark(userFiles + headerIrFiles, narrowed, ir.irBuiltIns)
             // P-125: a read of a top-level `const val` is its name again, not the folded value; P-198c: also in the inline bodies of a library header, as in its sources
             ConstReferences.run(userFiles + headerIrFiles)

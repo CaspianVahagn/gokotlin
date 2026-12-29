@@ -228,7 +228,7 @@ func ModeValueOf(name string) Mode {
 	return Mode(rt.EnumOrdinal(modeNames[:], name, "Mode"))
 }
 
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 type Id int
 
 //line inline_reified_member_class_name.kt:43:15
@@ -243,23 +243,23 @@ func (i Id) N() int {
 	return int(i)
 }
 
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 func (i Id) String() string {
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 	return "Id(n=" + strconv.Itoa(int(i)) + ")"
 }
 
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 func (i Id) HashCode() int {
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 	return rt.HashInt(int(i))
 }
 
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 func (i Id) Equals(other any) bool {
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 	o, ok := rt.Unboxed[Id](other)
-//line inline_reified_member_class_name.kt:42:1
+//line inline_reified_member_class_name.kt:43:1
 	return ok && int(i) == int(o)
 }
 

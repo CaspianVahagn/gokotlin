@@ -49,7 +49,7 @@ func ColorValueOf(name string) Color {
 	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 type Id int
 
 //line map_literal_constant_keys.kt:9:15
@@ -64,23 +64,23 @@ func (i Id) V() int {
 	return int(i)
 }
 
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 func (i Id) String() string {
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 	return "Id(v=" + strconv.Itoa(int(i)) + ")"
 }
 
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 func (i Id) HashCode() int {
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 	return rt.HashInt(int(i))
 }
 
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 func (i Id) Equals(other any) bool {
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 	o, ok := rt.Unboxed[Id](other)
-//line map_literal_constant_keys.kt:8:1
+//line map_literal_constant_keys.kt:9:1
 	return ok && int(i) == int(o)
 }
 

@@ -1,7 +1,7 @@
 // P-478: `x!!` assigned to a nullable variable, property, field or element is boxed
 enum class Color { RED, GREEN }
 
-@JvmInline
+
 value class Id(val n: Int)
 
 class Holder {

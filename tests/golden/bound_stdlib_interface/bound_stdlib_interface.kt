@@ -7,7 +7,7 @@ interface Named { val name: String }
 class Both(override val name: String) : AutoCloseable, Named { override fun close() { println("closed $name") } }
 interface G : AutoCloseable
 class H : G { override fun close() { println("closed H") } }
-@JvmInline value class V(val s: String) : AutoCloseable { override fun close() { println("closed $s") } }
+value class V(val s: String) : AutoCloseable { override fun close() { println("closed $s") } }
 
 fun <T : AutoCloseable> a(t: T): T { t.close(); return t }
 

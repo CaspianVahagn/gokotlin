@@ -1,7 +1,7 @@
 // P-786 (Q824): what the message of `zeroValue<UserId>()` names: the constructor of the value class, which runs `init`
 import gokotlin.json.decodeJson
 
-@JvmInline
+
 value class UserId(val raw: String) {
     init { require(raw != "root") { "no root" } }
 }

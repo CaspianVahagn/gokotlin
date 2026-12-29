@@ -1,7 +1,7 @@
 // P-717: every map and set factory with keys that a Go map cannot compare, and with data class keys (key structs)
 class Q(val n: Int) { override fun equals(other: Any?) = other is Q && other.n == n; override fun hashCode() = n; override fun toString() = "Q$n" }
-@JvmInline value class V(val n: Int)
-@JvmInline value class VQ(val q: Q)
+value class V(val n: Int)
+value class VQ(val q: Q)
 enum class E { A, B }
 interface I
 data class Imp(val n: Int) : I

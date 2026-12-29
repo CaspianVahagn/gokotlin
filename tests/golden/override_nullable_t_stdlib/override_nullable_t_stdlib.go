@@ -58,15 +58,15 @@ func EValueOf(name string) E {
 //line override_nullable_t_stdlib.kt:4:1
 type Id int
 
-//line override_nullable_t_stdlib.kt:4:26
+//line override_nullable_t_stdlib.kt:4:15
 func NewId(v int) Id {
-//line override_nullable_t_stdlib.kt:4:27
+//line override_nullable_t_stdlib.kt:4:16
 	return Id(v)
 }
 
-//line override_nullable_t_stdlib.kt:4:27
+//line override_nullable_t_stdlib.kt:4:16
 func (i Id) V() int {
-//line override_nullable_t_stdlib.kt:4:27
+//line override_nullable_t_stdlib.kt:4:16
 	return int(i)
 }
 
@@ -93,15 +93,15 @@ func (i Id) Equals(other any) bool {
 //line override_nullable_t_stdlib.kt:5:1
 type Seg2 string
 
-//line override_nullable_t_stdlib.kt:5:28
+//line override_nullable_t_stdlib.kt:5:17
 func NewSeg2(v string) Seg2 {
-//line override_nullable_t_stdlib.kt:5:29
+//line override_nullable_t_stdlib.kt:5:18
 	return Seg2(v)
 }
 
-//line override_nullable_t_stdlib.kt:5:29
+//line override_nullable_t_stdlib.kt:5:18
 func (s Seg2) V() string {
-//line override_nullable_t_stdlib.kt:5:29
+//line override_nullable_t_stdlib.kt:5:18
 	return string(s)
 }
 

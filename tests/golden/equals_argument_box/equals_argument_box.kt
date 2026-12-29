@@ -1,6 +1,6 @@
 // P-481 (Q1185): a hand-written `equals` gets the value of a nullable box (`Int?` of a type parameter, of a list), not the box: `is Int`, `==`, `when`, a lambda, a helper.
 enum class Co { RED, BLUE }
-@JvmInline value class Vid(val n: Int)
+value class Vid(val n: Int)
 class A1(val n: Int) { override fun equals(other: Any?): Boolean = other == n; override fun hashCode() = n }
 class A2(val n: Int) {
     override fun equals(other: Any?): Boolean = when (other) { null -> false; is Int -> other == n; is String -> other.length == n; is A2 -> other.n == n; else -> false }
