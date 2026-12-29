@@ -83,7 +83,7 @@ The embedded compiler and the Kotlin Gradle plugin must match (ADR-0001); the Gr
 
 1. `gradle/libs.versions.toml` `kotlin`; `intellij-plugin/build.gradle.kts` has its own `org.jetbrains.kotlin.jvm` version (keep equal); check that the new KGP supports the Gradle version of the wrapper (`mise.toml` comment).
 2. Re-read the compiler API usage listed in ADR-0001 (`compiler/frontend-bridge` only; backend uses the IR API). Fix what changed.
-3. `-XXLanguage:+FullValueClasses` and the other arguments of `Session.kt` still exist; they are repeated in `gradle-plugin/.../GokotlinPlugin.kt` (ADR-0026): keep both lists equal.
+3. `-XXLanguage:+FullValueClasses` and the other arguments of `Session.kt` still exist; the language switches are repeated in `gradle-plugin/.../GokotlinPlugin.kt` (`ANALYSIS_ARGUMENTS`, ADR-0026) and in `intellij-plugin/.../GoktWorkspaceModule.kt` (`ARGUMENTS`, ADR-0067, with its own `KOTLIN_VERSION`): keep the three lists equal.
 4. Full gate (step 1 above) plus the IDE probe (`-PideProbe`) on `:stdlib` and `:ide-e2e-io_writer`: 0 `e: file:` lines.
 5. Update `docs/research/` notes, the version in `CLAUDE.md`, `docs/dev-setup.md`, ADR-0001 amendment if an internal API moved; record the Kotlin version in the release notes.
 

@@ -150,7 +150,7 @@ object NativeGokt {
         return null
     }
 
-    /** The version that `[bin] --version` names (`gokt v0.7.0 (Kotlin 2.4.21)`), or null. */
+    /** The version that `[bin] --version` names (`gokt v0.7.0 (Kotlin 2.5.0)`), or null. */
     private fun versionOf(bin: Path, env: Map<String, String>): String? = try {
         val pb = ProcessBuilder(bin.toString(), "--version").redirectErrorStream(true)
         pb.environment().clear()

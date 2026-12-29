@@ -13,7 +13,7 @@ gokotlin is a Kotlin compiler that runs on the JVM at build time and emits Go so
 | gofmt | ships with Go | Formatting generated Go | included with Go |
 | Delve | 1.27.x (optional) | Debug tests (`tests/debug`) | `go install github.com/go-delve/delve/cmd/dlv@latest` |
 
-The Kotlin compiler (`kotlin-compiler-embeddable`) and the Gradle Kotlin plugin are pinned to 2.4.21 in `gradle/libs.versions.toml`. Gradle 9.5.0 is the newest Gradle version that Kotlin Gradle Plugin 2.4.21 supports, so do not upgrade the wrapper past it.
+The Kotlin compiler (`kotlin-compiler-embeddable`) and the Gradle Kotlin plugin are pinned to 2.5.0 in `gradle/libs.versions.toml`. Kotlin Gradle Plugin 2.5.0 fully supports Gradle 8.14 to 9.8.1 ([compatibility table](https://kotlinlang.org/docs/gradle-configure-project.html)). The wrapper is 9.5.0, the version that the repository is tested with.
 
 ## Setup
 

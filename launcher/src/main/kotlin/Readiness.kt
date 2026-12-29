@@ -21,9 +21,13 @@ const val RT_MODULE = "github.com/CaspianVahagn/gokotlin/rt"
 private const val PLUGIN_ID = "io.github.caspianvahagn.gokotlin"
 private const val CONFIG_CACHE_LINE = "org.gradle.configuration-cache=true"
 
-/** The Gradle versions that Kotlin Gradle Plugin 2.4.21 supports (docs/dev-setup.md: 9.5.0 is the newest). */
-private const val GRADLE_MIN_MAJOR = 8
-private const val GRADLE_MAX = "9.5"
+/**
+ * The Gradle versions that Kotlin Gradle Plugin 2.5.0 fully supports, 8.14 to 9.8.1 (kotlinlang.org/docs/gradle-configure-project.html; docs/dev-setup.md). The hints name
+ * [GRADLE_SUGGESTED], the version of the wrapper of this repository and of `gokt init`, which is the tested one.
+ */
+private const val GRADLE_MIN = "8.14"
+private const val GRADLE_MAX = "9.8"
+private const val GRADLE_SUGGESTED = "9.5.0"
 
 /** The numbers of a version text `25.0.1+9`, `temurin-25`, `go1.26.2`, `v0.2.0-alpha.7` up to the first non-number group: `25.0.1`, `25`, `1.26.2`, `0.2.0`. */
 fun versionNumbers(text: String): String {
@@ -315,7 +319,7 @@ private fun checkGradle(project: String, out: MutableList<Finding>) {
     val root = gradleRootFor(project)
     if (!hasWrapper(root)) {
         // P-266 (GK-097): a project without a Gradle build runs without Gradle on purpose
-        if (hasGradleBuild(root)) out.add(Finding(Level.WARN, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version $GRADLE_MAX (or copy it from a gokt init project)"))
+        if (hasGradleBuild(root)) out.add(Finding(Level.WARN, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version $GRADLE_SUGGESTED (or copy it from a gokt init project)"))
         else out.add(Finding(Level.INFO, "gradle", "no Gradle wrapper (gokt runs without Gradle)"))
         return
     }
@@ -325,9 +329,9 @@ private fun checkGradle(project: String, out: MutableList<Finding>) {
     } else {
         val v = wrapperVersion(root)
         if (v == null) {
-            out.add(Finding(Level.WARN, "gradle", "gradlew is there but gradle/wrapper/gradle-wrapper.properties has no distributionUrl", "./gradlew wrapper --gradle-version $GRADLE_MAX"))
-        } else if (majorOf(v) < GRADLE_MIN_MAJOR || compareVersions(v, "$GRADLE_MAX.99") > 0) {
-            out.add(Finding(Level.WARN, "gradle", "wrapper Gradle $v: the Kotlin Gradle plugin of gokotlin supports Gradle $GRADLE_MIN_MAJOR to $GRADLE_MAX", "./gradlew wrapper --gradle-version $GRADLE_MAX"))
+            out.add(Finding(Level.WARN, "gradle", "gradlew is there but gradle/wrapper/gradle-wrapper.properties has no distributionUrl", "./gradlew wrapper --gradle-version $GRADLE_SUGGESTED"))
+        } else if (compareVersions(v, GRADLE_MIN) < 0 || compareVersions(v, "$GRADLE_MAX.99") > 0) {
+            out.add(Finding(Level.WARN, "gradle", "wrapper Gradle $v: the Kotlin Gradle plugin of gokotlin supports Gradle $GRADLE_MIN to $GRADLE_MAX", "./gradlew wrapper --gradle-version $GRADLE_SUGGESTED"))
         } else {
             out.add(Finding(Level.OK, "gradle", "wrapper Gradle $v"))
         }
