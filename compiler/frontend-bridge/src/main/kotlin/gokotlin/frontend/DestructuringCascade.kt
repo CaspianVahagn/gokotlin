@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.declarations.FirProperty
 import org.jetbrains.kotlin.fir.declarations.FirRegularClass
 import org.jetbrains.kotlin.fir.expressions.FirBlock
+import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess
 import org.jetbrains.kotlin.fir.expressions.FirCatch
 import org.jetbrains.kotlin.fir.expressions.FirComponentCall
 import org.jetbrains.kotlin.fir.expressions.FirDoWhileLoop
@@ -61,18 +62,21 @@ import java.util.IdentityHashMap
  */
 @OptIn(DirectDeclarationsAccess::class)
 internal object DestructuringCascade {
-    /** The diagnostics of [diagnostics] (all reported in [file]) that are consequences of a failed destructured expression; compared by identity. */
-    fun consequences(file: FirFile, diagnostics: List<KtDiagnostic>): Set<KtDiagnostic> {
+    /**
+     * The diagnostics of [diagnostics] (all reported in [file]) that are consequences of a failed destructured expression; compared by identity.
+     * P-801: also the unresolved uses of a reference in [references] (`val f = ::work; f()` and `::work.name`), the errors that [ContextParameters.consequences] drops.
+     */
+    fun consequences(file: FirFile, diagnostics: List<KtDiagnostic>, references: Collection<KtDiagnostic> = emptySet()): Set<KtDiagnostic> {
         val none = emptySet<KtDiagnostic>()
         if (diagnostics.none { it.factory == FirErrors.COMPONENT_FUNCTION_MISSING || it.factory == FirErrors.COMPONENT_FUNCTION_AMBIGUITY || it.factory == FirErrors.UNRESOLVED_REFERENCE }) return none
-        val cascades = runCatching { Walker().also { file.accept(it) }.cascades }.getOrNull() ?: return none
+        val cascades = runCatching { Walker(references.mapNotNullTo(HashSet(), ::range)).also { file.accept(it) }.cascades }.getOrNull() ?: return none
         val result: MutableSet<KtDiagnostic> = Collections.newSetFromMap(IdentityHashMap())
         for (c in cascades) {
             val drops = diagnostics.filter { d -> c.drops(d) }
             if (drops.isEmpty()) continue
             // the root: an error in the destructured expression that this destructuring does not drop (another one may: it is then explained by its own root, and the
             // chain ends, because a destructuring only drops diagnostics at or after its own expression)
-            val rooted = diagnostics.any { d ->
+            val rooted = c.byReference || diagnostics.any { d ->
                 val r = range(d)
                 d.severity == KSeverity.ERROR && r != null && r.first >= c.rootStart && r.second <= c.rootEnd && drops.none { it === d }
             }
@@ -90,6 +94,9 @@ internal object DestructuringCascade {
     private class Cascade(val start: Int, val end: Int, val rootStart: Int, val rootEnd: Int) {
         val uses = ArrayList<Pair<Int, Int>>()
 
+        /** P-801: the failed expression is a callable reference, whose own error is reported at the declaration it names. */
+        var byReference = false
+
         fun drops(d: KtDiagnostic): Boolean {
             val r = range(d) ?: return false
             return when (d.factory) {
@@ -104,7 +111,8 @@ internal object DestructuringCascade {
     /** Marks a name in a scope that is not a failed destructured variable (a parameter, a local function, a class member, any other local). */
     private val OTHER = Any()
 
-    private class Walker : FirVisitorVoid() {
+    /** [references]: the source ranges of the errors of callable references. */
+    private class Walker(private val references: Set<Pair<Int, Int>>) : FirVisitorVoid() {
         val cascades = ArrayList<Cascade>()
 
         /** Innermost last; a value is the symbol of a failed destructured variable's [Cascade] key, or [OTHER]. */
@@ -148,7 +156,7 @@ internal object DestructuringCascade {
                     element.acceptChildren(this)
                     if (element.isLocal) {
                         locals[element.symbol] = element
-                        val cascade = destructuringOf(element)
+                        val cascade = destructuringOf(element) ?: referenceOf(element.initializer)
                         if (cascade != null) failed[element.symbol] = cascade
                         declare(element.name, if (cascade != null) element.symbol else OTHER)
                     }
@@ -192,10 +200,17 @@ internal object DestructuringCascade {
             val ref = e.calleeReference as? FirErrorNamedReference ?: return
             val receiver = e.explicitReceiver
             // with an explicit receiver: a plain read of a failed destructured variable (`ctx.err()`; its `componentN()` may resolve, e.g. `List<T>.component1()`)
-            val cascade = if (receiver == null) lookup(ref.name) else symbolOf(receiver)?.let { failed[it] } ?: return
+            val cascade = if (receiver == null) lookup(ref.name) else symbolOf(receiver)?.let { failed[it] } ?: referenceOf(receiver) ?: return
             if (cascade == null) return
             val src = ref.source ?: return
             cascade.uses += src.startOffset to src.endOffset
+        }
+
+        /** P-801: the cascade of [e] when it is a callable reference with one of the errors of [references]. */
+        private fun referenceOf(e: FirExpression?): Cascade? {
+            val at = (e as? FirCallableReferenceAccess)?.source ?: return null
+            if (references.none { (s, end) -> s >= at.startOffset && end <= at.endOffset }) return null
+            return Cascade(at.startOffset, at.startOffset, at.startOffset, at.endOffset).also { it.byReference = true; cascades += it }
         }
 
         /** The failed destructuring of [p] when it is a destructured variable whose `componentN()` call failed on a failed expression. */

@@ -160,6 +160,7 @@ internal object Pipeline {
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
             for (o in outputs) UserCheckers.run(o.session, o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, reporter) // P-514
+            ContextParameters.check(firFiles, configuration.languageVersionSettings, reporter) // P-801: after the checkers, whose own errors about a `context(...)` come first
             goCasts = GoInterfaceCasts.neverSucceeds(firFiles, diagnostics.diagnosticsByFile) + ConversionNoise.find(firFiles, diagnostics.diagnosticsByFile) // P-610
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
@@ -253,12 +254,13 @@ internal object Pipeline {
         // P-514: the collector of 2.5 files a diagnostic without a source under no file; it is shown with the file of its context, without a line
         val byFile = LinkedHashMap<KtSourceFile?, MutableList<KtDiagnostic>>()
         for ((file, all) in diagnostics.diagnosticsByFile) for (d in all) byFile.getOrPut(file ?: (d.context as? DiagnosticContext)?.containingFile) { ArrayList() } += d
+        val aboutContext = ContextParameters.consequences(diagnostics.diagnostics) // P-801
         for ((file, all) in byFile) {
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
             val header = file?.path in headerPaths
             // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
-            val kept = all.filterNot { isDropped(it) || it in goCasts || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
-            val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
+            val kept = all.filterNot { isDropped(it) || it in goCasts || it in aboutContext || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
+            val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept, aboutContext.filter { it in all }).let { dropped -> kept.filterNot { it in dropped } }
             // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
             val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list) { goModules }
             val text by lazy(LazyThreadSafetyMode.NONE) { runCatching { file!!.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("") }

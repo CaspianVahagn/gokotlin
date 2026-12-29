@@ -855,7 +855,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-798 | Docs: `"Grüße".uppercase()` is `GRÜßE`, and other letters whose case differs from Kotlin's (viability review; after 0.21.0-alpha) | — | drone |
 | [ ] | P-799 | Go interop: a named Go slice type with methods (`net.Buffers`) cannot be made from a list (NG-021; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-800 | Docs: one page with all silent differences for code that comes from JVM Kotlin, and what is slow (viability review; after 0.21.0-alpha) | P-794, P-798 | drone |
-| [ ] | P-801 | **Internal error.** `context(l: Log) fun` is Go that does not type-check, the dialect says it is reported (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
+| [x] | P-801 | **Internal error.** `context(l: Log) fun` is Go that does not type-check, the dialect says it is reported (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-802 | Kotlin 2.5 value classes: `value object`; `sealed` / `abstract value class` stay refused with a way out (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-803 | Kotlin 2.5 stdlib: the missing part of `kotlin.text.unicode`, `ifOrNull`, `onTrue`, `TAU` and others (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-804 | Kotlin 2.5: switch the new constant evaluation on without wrong values for unsigned numbers and text (spike of P-514; after 0.21.0-alpha) | P-514 | major |
