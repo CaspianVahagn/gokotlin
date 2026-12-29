@@ -28,12 +28,15 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.symbols.IrVariableSymbol
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
@@ -442,7 +445,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         private fun after(at: IrExpression, before: List<IrStatement>, value: IrExpression): IrExpression = if (before.isEmpty()) value else block(at, value.type, before + value).also { evaluated += it }
 
         private fun block(at: IrExpression, type: IrType, statements: List<IrStatement>): IrExpression =
-            IrBlockImpl(at.startOffset, at.endOffset, type, null).also { it.statements += flat(statements) }
+            IrBlockImpl(at.startOffset, at.endOffset, type, null).also { it.statements += flat(statements).let { all -> all.dropLast(1).forEach(::dropValue); withoutResults(all) } }
 
         /** A block that this pass made, as the last of [statements], is its statements. */
         private fun flat(statements: List<IrStatement>): List<IrStatement> {
@@ -478,6 +481,47 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 }
                 else -> null
             } ?: if (TypeMapper.isNull(e.type)) listOf(uncast(e)).filterNot(::isPlainRead) else null // P-496: `xs.first() ?: "none"` of a `List<Nothing?>`
+        }
+
+        /** P-832: nothing reads the value of the block [s], which is a statement now, nor the variable that the block fills for it ([withoutResults]). */
+        private fun dropValue(s: IrStatement) {
+            if (s !is IrContainerExpression || s is IrReturnableBlock || s.statements.isEmpty()) return
+            val last = s.statements.last() as? IrExpression
+            val kept = if (last is IrGetValue && isPlainRead(last)) s.statements.dropLast(1) else { last?.let(::dropValue); s.statements.toList() }
+            val without = withoutResults(kept)
+            if (without === kept && kept.size == s.statements.size) return
+            s.statements.clear()
+            s.statements += without
+            s.type = ctx.irBuiltIns.unitType
+        }
+
+        /**
+         * P-832: [statements] without the variables that they only fill (`e.firstOrNull() ?: "none"` of a `List<Nothing>`, whose value is known to be null): Go refuses such a
+         * variable. What was stored there is a statement.
+         */
+        private fun withoutResults(statements: List<IrStatement>): List<IrStatement> {
+            val filled = statements.filterIsInstance<IrVariable>().filter { it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && it.initializer == null }.mapTo(HashSet()) { it.symbol } // lookups only
+            if (filled.isEmpty()) return statements
+            for (s in statements) s.acceptVoid(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+                override fun visitGetValue(expression: IrGetValue) { filled -= expression.symbol as? IrVariableSymbol ?: return }
+            })
+            if (filled.isEmpty()) return statements
+            return statements.filterNot { it is IrVariable && it.symbol in filled }.map { s ->
+                s.transform(object : IrElementTransformerVoid() {
+                    override fun visitSetValue(expression: IrSetValue): IrExpression {
+                        expression.transformChildrenVoid(this)
+                        val x = expression.value
+                        val unit = ctx.irBuiltIns.unitType
+                        return when {
+                            expression.symbol !in filled -> expression
+                            x is IrConst || isPlainRead(x) -> IrBlockImpl(x.startOffset, x.endOffset, unit, null)
+                            x.type.isNothing() || x.type.isUnit() -> x
+                            else -> IrTypeOperatorCallImpl(x.startOffset, x.endOffset, unit, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, unit, x)
+                        }
+                    }
+                }, null) as IrStatement
+            }
         }
 
         /** A value that a smart cast can be of: a variable, or a property of one, whose read runs nothing the program could see. */
@@ -549,7 +593,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == tmp.symbol) read = true }
             })
             if (read) return
-            if (init is IrConst || isPlainRead(init) || isValue(init) || (nulls && literalNull(init)?.isEmpty() == true)) statements.removeAt(0) else statements[0] = init
+            if (init is IrConst || isPlainRead(init) || isValue(init) || (nulls && literalNull(init)?.isEmpty() == true)) statements.removeAt(0) else statements[0] = init.also(::dropValue)
         }
 
         /** A returnable block that something `return`s from completes, whatever its last statement does. */

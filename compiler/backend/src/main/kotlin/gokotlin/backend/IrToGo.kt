@@ -863,11 +863,14 @@ class IrToGo(
             val type = "type `${TypeMapper.typeText(t)}`"
             fun hasRange(x: IrType): Boolean = (x as? IrSimpleType)?.classFqName?.asString().orEmpty().let { it.startsWith("kotlin.ranges.") && (it.endsWith("Range") || it.endsWith("Progression")) } ||
                 (x as? IrSimpleType)?.arguments.orEmpty().any { a -> (a as? IrTypeProjection)?.type?.let(::hasRange) == true }
+            fun hasNothing(x: IrType): Boolean = TypeMapper.isNothing(x) || (x as? IrSimpleType)?.arguments.orEmpty().any { a -> (a as? IrTypeProjection)?.type?.let(::hasNothing) == true }
             return when {
                 t.isMarkedNullable() && TypeMapper.fqName(t.makeNotNull()) == "kotlin.Unit" ->
                     "a value of type `Unit?` (write an `if`: `if (x != null) f(x) else g()` for `x?.let { f(it) } ?: g()`; `isSuccess` or `exceptionOrNull()` of a `Result<Unit>` for `getOrNull()`)"
                 TypeMapper.fqName(t.makeNotNull()) == "kotlin.CharSequence" -> "$type (the only text type here is `String`: write `String`)"
                 hasRange(t) -> "$type: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)"
+                // P-832: a `List<Nothing>` has one; a sequence, a function or a sort of it does not
+                hasNothing(t) -> "$type has no Go type: `Nothing` has no value. Give the type of the elements: `mapNotNull<Int, String> { null }`, `emptyList<String>()`"
                 else -> "$type has no Go type"
             }
         }
@@ -1328,7 +1331,7 @@ class IrToGo(
         private fun endNothingCalls(stmts: MutableList<GoStmt>) {
             val last = stmts.lastOrNull() ?: return
             if (TryShapes.terminating(last)) return
-            if (last is ExprStmt && last in nothingCalls) { stmts += unreachable(last.pos); return }
+            if (last in nothingCalls) { stmts += unreachable(last.pos); return }
             endedByNothingCalls(last)?.let { stmts[stmts.lastIndex] = it }
         }
 
@@ -2279,7 +2282,7 @@ class IrToGo(
                     if (goCalls.handles(e.symbol.owner) && e.type.isMarkedNullable() && e.type.classFqName?.asString() == "kotlin.GoError") {
                         warn(e, "result of `${e.symbol.owner.name.asString()}()` is discarded: it returns the Go error as a value, it no longer throws; check it (`${e.symbol.owner.name.asString()}()?.let { throw it }`)")
                     }
-                    callStatement(e)?.let { out += it; if (it is ExprStmt && TypeMapper.isNothing(e.type)) nothingCalls += it }
+                    callStatement(e)?.let { out += it; if ((it is ExprStmt || it is Assign) && TypeMapper.isNothing(e.type)) nothingCalls += it } // P-832: `_ = e[0]` of a `List<Nothing>` throws; not a `select`, whose cases end
                 }
                 // `Broken()` as a statement (P-130, Q217): the constructor may run code, `_ = NewBroken()` (the Go call, kept for its effect)
                 // `x.toString()` of a nullable value is the template `"$x"` (P-462)
@@ -2608,6 +2611,18 @@ class IrToGo(
             return propertyName(e, property)
         }
 
+        /**
+         * P-832: no Go statement of [out] after the one that declares [name] has the name. So it is with the list of `val u = xs.mapNotNull { null }` or `xs.map { error("m") }`
+         * that nothing reads: no element is ever added, and it is the `append` that uses such a list for Go otherwise.
+         */
+        private fun declaredOnly(name: String, out: List<GoStmt>): Boolean {
+            val at = out.indexOfLast { (it is Assign && it.op == ":=" && it.lhs.any { l -> (l as? Ident)?.name == name }) || (it is VarStmt && it.name == name) }
+            if (at < 0) return false
+            var named = false
+            for (s in out.subList(at + 1, out.size)) GoTidy.names(s, onName = { if (it == name) named = true })
+            return !named
+        }
+
         private fun propertyName(e: IrElement, p: IrProperty): String? =
             names.property(p)?.let { ident(e, it) } ?: run { unsupported(e, "property ${p.name} has no Go name"); null }
 
@@ -2626,8 +2641,10 @@ class IrToGo(
             // P-138: `val titles = xs.filter { }.map { }` copies the hoisted local `titles` of the chain (ExpressionToStatementLowering): the same Go variable, nothing to declare
             if (v.origin == IrDeclarationOrigin.DEFINED && !v.isVar && source != null && source.origin == IrDeclarationOrigin.DEFINED && source.name == v.name && source !== v && optLocal(source) == optLocal(v) &&
                 isOneLocal(source, v, lists)) {
-                loopIterators[v.symbol] = local(source, source) ?: return
+                val same = local(source, source) ?: return
+                loopIterators[v.symbol] = same
                 aliasOwnType(v, source)
+                if (v.symbol !in reads && declaredOnly(same, out)) out += Assign(listOf(Ident("_")), "=", listOf(Ident(same)), pos(v))
                 return
             }
             val name = local(v, v) ?: return
@@ -6995,6 +7012,9 @@ class IrToGo(
 
         // ------------------------------------------------------------ lists (ADR-0004)
 
+        /** P-832: true for a read of a variable declared as `Nothing?` and for a call with that result, whose Go value is an `any`; a smart cast to `Nothing?` keeps the Go type of its variable. */
+        private fun nullAsAny(e: IrExpression): Boolean = TypeMapper.isNull(e.type) && ((e as? IrGetValue)?.symbol?.owner?.type?.let(TypeMapper::isNull) == true || e is IrCall)
+
         /** [e] where a Go value of the Kotlin type [expected] is needed: a `MutableList` (`*[]T`) given to a read-only `List` parameter is its slice. */
         /** P-701: Go calls no value of a type parameter, and a constraint would refuse the function types that Kotlin takes as subtypes of the bound. */
         private fun typeParameterAsFunction(e: IrExpression, use: String): GoExpr? {
@@ -7009,6 +7029,9 @@ class IrToGo(
             if (expected != null && unitSide(e)?.let { TypeMapper.map(it) == TypeMapper.map(expected) } == true) withUnits(e) { expr(e) } else
             // the inliner casts the `null` of an inlined `return null` to the type of the call (`T?`): the cast is no Go operation (S3-23)
             if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && e.argument.let { it is IrConst && it.value == null }) exprAs(e.argument, expected)
+            // P-832: a variable or a call of the type `Nothing?` (`val s: String? = e.firstOrNull()` of a `List<Nothing>`) is an `any` that is nil, not yet the nil of another Go type
+            else if (expected != null && nullAsAny(e) && !TypeMapper.isNull(expected) && TypeMapper.map(expected).let { it != null && it != TypeMapper.map(e.type) }) goType(e, expected)?.let { t ->
+                expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "Widen"), listOf(it), targs = listOf(t), pos = pos(e)) } }
             // P-540: `b as Reader` of a Go class that is one, where the interface is expected: Go assigns the value
             else if (expected != null && goUpcastValue(e) != null && TypeMapper.goClass(expected).let { it != null && it == TypeMapper.goClass((e as IrTypeOperatorCall).typeOperand) }) exprAs(goUpcastValue(e)!!, expected)
             // P-744: the smart cast of a `Result` (after an assignment) that goes where a `Result` or an `Any` is expected is converted once, from the value itself
@@ -7840,6 +7863,7 @@ class IrToGo(
             if (a == b) return false
             // a type parameter of a library function is not a Go type that differs; the ones of the declaration are (P-764: a `MutableList<MutableList<V>>` as a `List<List<V>>`)
             if ((mentionsTypeParam(a) || mentionsTypeParam(b)) && !(sameTypeParams(a, b) && (TypeMapper.isMutableListOrNullable(a) || TypeMapper.isSliceViewOrNullable(a) || TypeMapper.isTuple(a) || mapWidens(a, b)))) return false
+            if (TypeMapper.isNothing(a)) return true // P-832: the empty `[]struct{}` of `xs.mapNotNull { null }`
             val ga = TypeMapper.map(a) ?: return false
             val gb = TypeMapper.map(b) ?: return false
             return ga != gb

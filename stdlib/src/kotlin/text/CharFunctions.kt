@@ -18,7 +18,6 @@ internal fun String.walkChars(): Iterable<Char>
 public inline fun <R> String.fold(initial: R, operation: (acc: R, Char) -> R): R = walkChars().fold(initial, operation)
 public inline fun String.reduce(operation: (acc: Char, Char) -> Char): Char = walkChars().reduce(operation)
 public inline fun String.reduceOrNull(operation: (acc: Char, Char) -> Char): Char? = walkChars().reduceOrNull(operation)
-@OverloadResolutionByLambdaReturnType
 public inline fun String.sumOf(selector: (Char) -> Int): Int = walkChars().sumOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.sumOf(selector: (Char) -> Long): Long = walkChars().sumOf(selector)
@@ -91,7 +90,6 @@ public inline fun String.toMutableList(): MutableList<Char> = walkChars().toMuta
 public inline fun String.toSet(): Set<Char> = walkChars().toSet()
 public inline fun <R : Any> String.firstNotNullOfOrNull(transform: (Char) -> R?): R? = walkChars().firstNotNullOfOrNull(transform)
 public inline fun <R : Any> String.firstNotNullOf(transform: (Char) -> R?): R = walkChars().firstNotNullOf(transform)
-@OverloadResolutionByLambdaReturnType
 public inline fun String.sumOf(selector: (Char) -> UInt): UInt = walkChars().sumOf(selector)
 @OverloadResolutionByLambdaReturnType
 public inline fun String.sumOf(selector: (Char) -> ULong): ULong = walkChars().sumOf(selector)
