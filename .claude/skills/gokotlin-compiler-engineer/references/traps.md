@@ -140,3 +140,10 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - To test an allocation rule, compile the same function in both forms and compare `go.testing.allocsPerRun`. `--prod` changes what escapes: a golden that relies on an interface call needs two implementations.
 - A probe project outside of Gradle takes its stubs from `build/gokt-native/gokt`: run `./gradlew nativeGokt` and set `GOKT_NATIVE`, else you test against old stubs.
 - Regenerate `.err` and `.warn` files after every change of a message. Goldens of a lane that is older than another merged ticket are made again with `-PupdateGolden`, not edited by hand.
+
+## Reads that move (P-814)
+
+- "May this local change before it is read again?" has one answer for all passes: `Effects.readAfterChange`. Do not write a second walk.
+- Build `Effects(fn)` before a pass rewrites the tree, with a `memo`: a lambda that assigns a local may be detached while its call is rewritten.
+- A branch that ends in `return@run` cannot complete, yet the code after the inlined block runs; the same after a `try`. Count the change at the end of the block.
+- When one operand of a range moves into a temporary, check the operands to its left too (`n..next()`).
