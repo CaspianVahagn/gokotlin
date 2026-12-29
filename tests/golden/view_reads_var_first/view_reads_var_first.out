@@ -1,0 +1,45 @@
+set.withIndex 1
+set.withIndex.withIndex 1
+arr.withIndex 5
+list.withIndex 3
+values 2
+keys 1
+entries 12
+values.withIndex 2
+linked.values 6
+live 8
+1..n 6
+n..5 12
+0..<n 3
+downTo 6
+step 4
+reversed 321
+range.withIndex 8
+indices 3
+char abc
+n..next 12
+n++..n 11
+[(1, 4), (2, 5), (3, 6)]
+1-2-3
+[1, 2, 3]
+[[1, 2], [3]]
+-1
+2
+false
+p set 1
+p arr 5
+p values 2
+p range 6
+lambda set 1
+lambda range 6
+lambda bound 6
+object 6
+inside 6 45
+6
+2
+2
+return@run 7
+throw 11
+loop 6
+elvis 13
+smart 1

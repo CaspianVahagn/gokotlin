@@ -17,6 +17,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - P-787: **a failing `produce` closes its channel with its exception.** A consumer in a scope that the failure does not cancel waited for ever; now it gets the buffered elements, then the exception, from `receive`, `for`, `consumeEach` and `receiveCatching`. The same for a producer in a scope that was cancelled before it started. A consumer in the scope of the producer is cancelled with it, as before.
+- P-814: a view or a range that is the receiver of a collection function reads its `var` before the other arguments run. **Silently wrong:** `s.withIndex().fold(run { s = setOf(9); 0 }) { a, (_, x) -> a + x }` walked the new `s`. The same for `arr.withIndex()`, `m.values`, `m.keys`, `m.entries` (also of a `linkedMapOf`), for ranges with a `var` bound (`(1..n).zip(f())`, `n downTo 1`, `xs.indices`), for `n..next()` where `next()` changes `n`, and for the `Iterable` parameter of an `inline` function of the program whose lambda assigns the variable; also when a lambda or an object that is called in between makes the change. A property (`b.m.values`) was right. A temporary stands only where something may change the variable before the loop; no other golden changed.
 
 ## v0.22.0-alpha (2026-12-29)
 

@@ -161,6 +161,8 @@ internal object InlinedPointers {
 
 private class FunctionPass(private val fn: IrFunction, private val ctx: GoktContext, private val file: IrFile) {
     private val b = ctx.irBuiltIns
+    /** Of [fn] as it was before this pass: a lambda that assigns a local may be out of the tree while its call is rewritten. The bodies do not have their last form yet, so nothing is kept on the functions. */
+    private val effects = Effects(fn, memo = HashMap())
     private val calleeVars = ArrayList<Pair<IrVariable, IntArray>>()
     private val userNames = HashSet<String>()
     private val userNameCount = HashMap<String, Int>() // how many user declarations (parameters, variables, local functions) have the name
@@ -1024,14 +1026,17 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         buildVariable(functions.last(), s, e, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, type, isVar = true)
 
     /**
-     * The operands of the range call or view [call] (`a..b`, `m.values`, `m.values.withIndex()`) that are not pure become temporaries (appended to [out], in evaluation order); a nested
-     * range or view is walked into. [everyVar]: the callee uses it more than once, so a `var` that a lambda may set in between is read once, too.
+     * The operands of the range call or view [call] (`a..b`, `m.values`, `m.values.withIndex()`), the argument of [v], that have to be evaluated here and not where [rest] reads [v] become
+     * temporaries (appended to [out], in evaluation order); a nested range or view is walked into. That is an operand that is not pure, and a local that an operand to the right or [rest] may change before it reads [v]
+     * (P-814: `s.withIndex().fold(run { s = setOf(9); 0 }) { }` walks the first `s`). [everyVar]: the callee uses it more than once, so a `var` is read once, too.
      */
-    private fun spillOperands(call: IrCall, out: MutableList<IrStatement>, everyVar: Boolean) {
+    private fun spillOperands(call: IrCall, out: MutableList<IrStatement>, v: IrVariable, rest: List<IrStatement>, everyVar: Boolean) {
         for (k in call.arguments.indices) {
             val a = call.arguments[k] ?: continue
-            if (a is IrCall && (IterableSources.isRange(a.type) || IterableSources.isView(a))) spillOperands(a, out, everyVar)
-            else if (a !is IrGetValue && !isPure(a) || everyVar && a is IrGetValue && (a.symbol.owner as? IrVariable)?.isVar == true) {
+            // what runs from here on: the operands to the right (`n..next()`), then [rest]
+            val after = if (k == call.arguments.lastIndex) rest else call.arguments.subList(k + 1, call.arguments.size).filterNotNull() + rest
+            if (a is IrCall && (IterableSources.isRange(a.type) || IterableSources.isView(a))) spillOperands(a, out, v, after, everyVar)
+            else if (a !is IrGetValue && !isPure(a) || a is IrGetValue && (everyVar && (a.symbol.owner as? IrVariable)?.isVar == true || effects.readAfterChange(v.symbol, a.symbol, after))) {
                 val t = buildVariable(functions.last(), a.startOffset, a.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, a.type, isVar = false)
                 t.initializer = a
                 out += t
@@ -1232,7 +1237,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 init is IrCall && (IterableSources.isRange(init.type) || IterableSources.isView(init) && IterableSources.onlyWalked(rest, v.symbol, init) || IterableSources.walkedAtOnce(rest, v.symbol, init)) -> {
                     stmts.removeAt(i)
                     val spilled = ArrayList<IrStatement>()
-                    spillOperands(init, spilled, everyVar = IterableSources.uses(stmts.subList(i, stmts.size), v.symbol) > 1)
+                    val after = stmts.subList(i, stmts.size)
+                    spillOperands(init, spilled, v, after, everyVar = IterableSources.uses(after, v.symbol) > 1)
                     // nothing reads it (`null in 1..f()`): the operands that have an effect, as statements
                     stmts.addAll(i, if (reads == 0) spilled.map { (it as IrVariable).initializer!! } else spilled)
                     i += spilled.size
