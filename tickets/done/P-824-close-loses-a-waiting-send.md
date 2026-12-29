@@ -63,3 +63,4 @@ Designs that do not work: `close()` that takes the waiting elements out and keep
 Recommendation: E, unless a real program needs it; then A with the check.
 
 ## Completion note
+2026-12-29. Closed as won't fix: the owner chose option E, documentation. No code changed. Documented in `docs/dialect.md`, ADR-0029, the docs site (coroutines, agent reference) and the won't-fix list in `CHANGELOG.md`; Q1493 closed with it. The prototype of option A stays in `docs/research/2026-12-p824-close-prototype.patch`.

@@ -13,7 +13,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 |---|---|
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
-| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-829, P-832, P-830, P-831, P-833 (first: from the comparison with the JVM), P-824 (owner decides), P-826, P-827, P-820, P-828, P-805, P-811, P-815, P-818, P-825, P-798, P-800, P-792, P-791 |
+| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-829, P-832, P-830, P-831, P-833 (first: from the comparison with the JVM), P-826, P-827, P-820, P-828, P-805, P-811, P-815, P-818, P-825, P-798, P-800, P-792, P-791 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
 | before a beta (breaking) | P-796 |
 
@@ -892,7 +892,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-821 | Internal error: `withIndex()` of a `val` that holds a map view, `val vs = m.values; vs.withIndex()` (found by P-814) | P-814 | major |
 | [x] | P-822 | `u.indices` of a `String` in a `var` is refused with a message about `rangeTo` (found by P-814) | P-814 | major |
 | [x] | P-823 | **Silently random.** In a cancelled coroutine a `send` or `receive` that need not wait fails in half the runs (found by P-787) | P-787 | major |
-| [ ] | P-824 | **Silently wrong.** `close()` while a sender waits loses its element (found by P-787; analysed and documented, the owner chooses an option) | P-787 | major |
+| [x] | P-824 | `close()` while a sender waits loses its element: won't fix, documented (owner, 2026-12-29; found by P-787) | P-787 | major |
 | [ ] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |
 | [ ] | P-826 | Internal error: an `internal inline` function that calls a `private` function of its file, used from another package (found by P-819) | P-819 | major |
 | [ ] | P-827 | Internal error under `gokt test`: a main source that uses a test declaration of its own package (found by P-809) | P-809 | scout |
