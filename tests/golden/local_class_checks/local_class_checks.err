@@ -1,0 +1,12 @@
+local_class_checks.kt:19:13: error: Class '<anonymous>' is not abstract and does not implement abstract members:
+fun area(): Int
+val name: String
+local_class_checks.kt:24:5: error: Class 'Half' is not abstract and does not implement abstract base class member:
+fun size(): Int
+local_class_checks.kt:32:5: error: 'owner' in 'Account' is final and cannot be overridden.
+local_class_checks.kt:38:13: error: 'kind' hides member of supertype 'Base' and needs an 'override' modifier.
+local_class_checks.kt:39:13: error: 'id' hides member of supertype 'Base' and needs an 'override' modifier.
+local_class_checks.kt:45:26: error: Return type of 'fun area(): Int?' is not a subtype of the return type of the overridden member 'fun area(): Int' defined in 'Shape'.
+local_class_checks.kt:46:24: error: Type of 'val name: Any' is not a subtype of overridden property 'val name: String' defined in 'Shape'.
+local_class_checks.kt:50:5: error: Cannot weaken access privilege internal for 'accessor' in 'Account'.
+local_class_checks.kt:51:5: error: 'close' overrides nothing.

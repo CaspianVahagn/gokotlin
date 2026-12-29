@@ -85,12 +85,13 @@ import org.jetbrains.kotlin.name.Name
 class DefaultArgsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val helpers = DefaultArgHelpers(ctx)
-        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, helpers, file))
+        val answers = CalleeAnswers()
+        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, helpers, file, answers))
         // P-198d (ADR-0045 B'): a library compiled alone has no program calls; its demand names the defaults whose helper a program's calls need
         ctx.library?.let { library ->
             for ((callee, i) in library.resolve(ctx.diagnostics).defaults) {
                 val file = callee.fileOrNull ?: continue
-                helpers.ensure(callee, i, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) { why ->
+                helpers.ensure(callee, i, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper, answers)) }) { why ->
                     val p = callee.parameters[i]
                     val at = if (p.startOffset >= 0) p.startOffset else callee.startOffset
                     ctx.diagnostics.report(GoktDiagnostic(file.fileEntry.name, file.fileEntry.getLineNumber(at) + 1, file.fileEntry.getColumnNumber(at) + 1, why))
@@ -102,14 +103,14 @@ class DefaultArgsLowering : GoktLowering {
             for (callee in VariantDemand.declarations(module.files).filterIsInstance<IrFunction>().toList()) {
                 for ((i, p) in callee.parameters.withIndex()) {
                     if (p.defaultValue == null || VariantDemand.default(callee, i) !in demanded) continue
-                    helpers.ensure(callee, i, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) {}
+                    helpers.ensure(callee, i, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper, answers)) }) {}
                 }
             }
         }
         helpers.place()
     }
 
-    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val helpers: DefaultArgHelpers, start: IrDeclarationParent) : IrElementTransformerVoid() {
+    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val helpers: DefaultArgHelpers, start: IrDeclarationParent, private val answers: CalleeAnswers) : IrElementTransformerVoid() {
         private val kit = IrKit(ctx)
         private var parent: IrDeclarationParent = start
         private var depth = 0
@@ -121,7 +122,7 @@ class DefaultArgsLowering : GoktLowering {
             val saved = parent
             val outer = effects
             parent = declaration
-            if (outer == null) effects = lazy { Effects(declaration) }
+            if (outer == null) effects = lazy { Effects(declaration, answers) }
             try { return super.visitFunction(declaration) } finally { parent = saved; effects = outer }
         }
 
@@ -193,7 +194,7 @@ class DefaultArgsLowering : GoktLowering {
                     return call
                 }
                 if (crossPackage && helpers.hidden(decl, i)) {
-                    copies[i] = helpers.call(decl, i, call, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) { report(call, it) } ?: return call
+                    copies[i] = helpers.call(decl, i, call, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper, answers)) }) { report(call, it) } ?: return call
                     continue
                 }
                 val copy = default.deepCopyWithSymbols(parent)
@@ -278,7 +279,7 @@ class DefaultArgsLowering : GoktLowering {
         private fun keepOrder(call: IrFunctionAccessExpression, copies: Map<Int, IrExpression>, missing: List<Int>, spill: MutableSet<Int>) {
             val passed = call.arguments.indices.filter { call.arguments[it] != null }
             if (spill.isEmpty() && (passed.isEmpty() || missing.isEmpty() || missing.first() > passed.last())) return
-            val known = effects?.value ?: Effects(call)
+            val known = effects?.value ?: Effects(call, answers)
             var moved = 0 // what the temporaries after the operand read and do
             val inCall = HashMap<Int, Int>() // the defaults that stay in the call; lookups only
             for (i in (passed + missing).asReversed()) {

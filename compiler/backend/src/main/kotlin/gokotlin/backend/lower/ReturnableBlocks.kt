@@ -161,8 +161,8 @@ internal object InlinedPointers {
 
 private class FunctionPass(private val fn: IrFunction, private val ctx: GoktContext, private val file: IrFile) {
     private val b = ctx.irBuiltIns
-    /** Of [fn] as it was before this pass: a lambda that assigns a local may be out of the tree while its call is rewritten. The bodies do not have their last form yet, so nothing is kept on the functions. */
-    private val effects = Effects(fn, memo = HashMap())
+    /** Of [fn] as it was before this pass: a lambda that assigns a local may be out of the tree while its call is rewritten. */
+    private val effects = Effects(fn, CalleeAnswers())
     private val calleeVars = ArrayList<Pair<IrVariable, IntArray>>()
     private val userNames = HashSet<String>()
     private val userNameCount = HashMap<String, Int>() // how many user declarations (parameters, variables, local functions) have the name

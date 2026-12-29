@@ -45,6 +45,10 @@ class MemberEffects private constructor(private val classes: List<IrClass>, priv
     private val text = HashMap<String, Int>()
     private val comparison = HashMap<String, Int>()
 
+    /** Of the pass that asks: first [compute], then [ExpressionToStatementLowering]. */
+    internal var answers = CalleeAnswers()
+        private set
+
     val isEmpty: Boolean get() = text.isEmpty() && comparison.isEmpty()
 
     /** What making the text of a value of type [t] may do. */
@@ -87,6 +91,7 @@ class MemberEffects private constructor(private val classes: List<IrClass>, priv
                 for (f in comparing) if (add(c, ownComparison, comparison, ofMember(c, f, ::ofComparison))) grown = true
             }
         } while (grown) // ends: every round but the last sets a bit of a class, and there are three for each
+        answers = CalleeAnswers()
     }
 
     /** What [f] does as a member of [c]. The generated one of a data class does what those of its properties do. */

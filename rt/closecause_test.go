@@ -136,9 +136,11 @@ func TestCloseCauseIsCollected(t *testing.T) {
 		runtime.GC()
 		time.Sleep(time.Millisecond)
 	}
-	if n := closeCauses.known.Load(); n != int64(causeEntries()) {
-		t.Errorf("known %d, entries %d", n, causeEntries())
+	closeCauses.mu.Lock() // cleanups may still run
+	if n := closeCauses.known.Load(); n != int64(len(closeCauses.of)) {
+		t.Errorf("known %d, entries %d", n, len(closeCauses.of))
 	}
+	closeCauses.mu.Unlock()
 	if TryReceive(keep).ExceptionOrNull() != cause {
 		t.Errorf("the cause of a live channel is gone")
 	}
@@ -222,21 +224,32 @@ func TestProduceInACancelledScope(t *testing.T) {
 	}
 }
 
-// A consumer that finds the channel closed and its own scope cancelled throws the cancellation on every run, whatever a select would take.
-func TestCancelledConsumerSeesTheCancellation(t *testing.T) {
-	ch := make(chan int)
-	CloseChannelWith(ch, NewRuntimeException(Ptr("boom"), nil))
-	ctx, cancel := context.WithCancelCause(context.Background())
+// A consumer that is cancelled with the scope of a failed producer throws the cancellation on every run; one that was cancelled for another reason gets
+// the failure, as in Kotlin.
+func TestCancelledConsumerOfAFailedProducer(t *testing.T) {
+	boom := NewRuntimeException(Ptr("boom"), nil)
 	stop := NewCancellationException(Ptr("stop"), nil)
+	other, cancel := context.WithCancelCause(context.Background())
 	cancel(stop)
+	var ch <-chan int
+	var inScope context.Context
+	thrown(func() {
+		CoroutineScopeUnit(context.Background(), func(ctx context.Context, s *Scope) {
+			inScope = ctx
+			ch = Produce(s, 0, func(ctx context.Context, p *ProducerScope[int]) { panic(boom) })
+		})
+	})
 	for i := 0; i < 200; i++ {
-		for op, f := range map[string]func(){
-			"receive":         func() { Receive(ctx, ch) },
-			"receiveCatching": func() { ReceiveCatching(ctx, ch) },
-			"hasNext":         func() { NewChannelIterator(ch).HasNext(ctx) },
+		for op, f := range map[string]func(ctx context.Context){
+			"receive":         func(ctx context.Context) { Receive(ctx, ch) },
+			"receiveCatching": func(ctx context.Context) { ReceiveCatching(ctx, ch).ThrowFailure() },
+			"hasNext":         func(ctx context.Context) { NewChannelIterator(ch).HasNext(ctx) },
 		} {
-			if e := thrown(f); e != stop {
-				t.Fatalf("%s: %v", op, e)
+			if e := thrown(func() { f(inScope) }); !isCancellation(e) || e.Cause() != boom {
+				t.Fatalf("%s in the scope: %v", op, e)
+			}
+			if e := thrown(func() { f(other) }); e != boom {
+				t.Fatalf("%s in another cancelled scope: %v", op, e)
 			}
 		}
 	}

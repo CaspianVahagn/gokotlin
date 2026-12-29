@@ -13,7 +13,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 |---|---|
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches) |
-| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-823, P-824 (first: silently wrong), P-805, P-811, P-812, P-815, P-818, P-820, P-821, P-822, P-825, P-798, P-800, P-792, P-791 |
+| **0.22.2-alpha and later** (rare cases, messages, docs, cleanup) | P-823, P-824 (first: silently wrong), P-805, P-811, P-812, P-815, P-818, P-820, P-821, P-822, P-825, P-826, P-827, P-798, P-800, P-792, P-791 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793 |
 | before a beta (breaking) | P-796 |
 
@@ -877,7 +877,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-806 | **Silently wrong.** `hashCode()` of a data class is not cut to 32 bits: `D(1.0, 2.0).hashCode()` is 34327232512, Kotlin's is -32505856 (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-807 | `tailrec` is no loop in Go: a depth of 50 million ends in a fatal stack overflow (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-810 | Support context parameters as ordinary first parameters (owner, 2026-12-29: yes; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
 | [ ] | P-811 | A data class with a `Comparable<Int>` property is refused at `1:1` without a way out (found by P-806; after 0.21.0-alpha) | P-806 | major |
 | [ ] | P-812 | `IndexedValue(3, "a")` does not compile (found by P-806; after 0.21.0-alpha) | P-808 | major |
@@ -887,13 +887,15 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-816 | **Silently wrong.** A Go method with a pointer receiver on a named slice changes a copy after a smart cast or inside `with`: `if (n != null) n.add(..)` of an `ErrorList?` (found by P-799; also in 0.21.0-alpha) | P-799 | major |
 | [x] | P-817 | A warning for a `tailrec` call that makes a lambda, an object or an `Int?` new in each round, with the way out (owner, 2026-12-29) | P-807 | major |
 | [ ] | P-818 | The nil checks of an exported `tailrec` function run in each round of the loop (0.22.x) | P-807 | major |
-| [ ] | P-819 | **Accepted by mistake.** An anonymous object or local class in a function that misses an abstract member, overrides a `final` one or hides one without `override` (found by P-810; also in 0.21.0-alpha) | P-810 | major |
+| [x] | P-819 | **Accepted by mistake.** An anonymous object or local class in a function that misses an abstract member, overrides a `final` one or hides one without `override` (found by P-810; also in 0.21.0-alpha) | P-810 | major |
 | [ ] | P-820 | `for (i in a..b)` with an own `operator fun rangeTo` that returns `IntRange` is refused (found by P-810) | — | scout |
 | [ ] | P-821 | Internal error: `withIndex()` of a `val` that holds a map view, `val vs = m.values; vs.withIndex()` (found by P-814) | P-814 | major |
 | [ ] | P-822 | `u.indices` of a `String` in a `var` is refused with a message about `rangeTo` (found by P-814) | P-814 | major |
-| [ ] | P-823 | **Silently random.** In a cancelled coroutine a `send` or `receive` that need not wait fails in half the runs (found by P-787) | P-787 | major |
-| [ ] | P-824 | **Silently wrong.** `close()` while a sender waits loses its element (found by P-787) | P-787 | major |
+| [x] | P-823 | **Silently random.** In a cancelled coroutine a `send` or `receive` that need not wait fails in half the runs (found by P-787) | P-787 | major |
+| [ ] | P-824 | **Silently wrong.** `close()` while a sender waits loses its element (found by P-787; analysed and documented, the owner chooses an option) | P-787 | major |
 | [ ] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |
+| [ ] | P-826 | Internal error: an `internal inline` function that calls a `private` function of its file, used from another package (found by P-819) | P-819 | major |
+| [ ] | P-827 | Internal error under `gokt test`: a main source that uses a test declaration of its own package (found by P-809) | P-809 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

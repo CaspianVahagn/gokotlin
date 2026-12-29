@@ -62,17 +62,17 @@ internal enum class TextChange {
         val GENERATED = setOf(IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER, IrDeclarationOrigin.GENERATED_INLINE_CLASS_MEMBER, IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER)
 
         /** The text of a value of type [t], whose `toString` may be one that [members] knows to write. */
-        fun of(t: IrType, members: MemberEffects): TextChange = if (members.ofText(t) and Writes.WRITES != 0) HAS_EFFECT else of(t, emptySet())
+        fun of(t: IrType, members: MemberEffects): TextChange = if (members.ofText(t) and Writes.WRITES != 0) HAS_EFFECT else of(t, emptySet(), members.answers)
 
         /** The text of [t] never changes, whatever its `toString` does while it is made. */
-        fun isFixed(t: IrType): Boolean = of(t, emptySet()) == NEVER
+        fun isFixed(t: IrType, answers: CalleeAnswers): Boolean = of(t, emptySet(), answers) == NEVER
 
-        private fun of(t: IrType, seen: Set<IrClass>): TextChange {
+        private fun of(t: IrType, seen: Set<IrClass>, answers: CalleeAnswers): TextChange {
             val c = t.classOrNull?.owner ?: return BY_WRITES // a type parameter
             val fq = c.kotlinFqName.asString()
             if (fq in FIXED || fq in gokotlin.backend.codegen.Operators.OWNERS || fq in gokotlin.backend.codegen.Operators.UNSIGNED) return NEVER
             if (inLibraryPackage(c)) {
-                val parts = (t as? IrSimpleType)?.arguments.orEmpty().map { a -> (a as? IrTypeProjection)?.type?.let { of(it, seen) } ?: BY_WRITES }
+                val parts = (t as? IrSimpleType)?.arguments.orEmpty().map { a -> (a as? IrTypeProjection)?.type?.let { of(it, seen, answers) } ?: BY_WRITES }
                 return maxOf(parts.maxOrNull() ?: NEVER, if (fq in VALUES) NEVER else BY_WRITES)
             }
             // the text of a Go value is what its `String()` or `fmt` reads of it; a defined number or string is the value itself
@@ -84,10 +84,10 @@ internal enum class TextChange {
             val own = when {
                 f.origin in GENERATED -> c.primaryConstructor?.parameters.orEmpty().maxOfOrNull { p ->
                     val property = c.declarations.firstOrNull { it is IrProperty && it.name == p.name } as? IrProperty
-                    maxOf(of(p.type, seen + c), if (property?.isVar == false) NEVER else BY_WRITES)
+                    maxOf(of(p.type, seen + c, answers), if (property?.isVar == false) NEVER else BY_WRITES)
                 } ?: NEVER
                 inLibraryPackage(f) -> if ((f.parent as? IrClass)?.kind == ClassKind.CLASS && f.name.asString() == "toString" && (f.parent as? IrClass)?.kotlinFqName?.asString().let { it == "kotlin.Any" || it == "kotlin.Enum" }) NEVER else BY_WRITES
-                else -> if (CalleeEffects.ofExact(f) and (Effects.RUNS or Effects.SHARED or Effects.FAILS) == 0) NEVER else BY_WRITES
+                else -> if (CalleeEffects.ofExact(f, answers) and (Effects.RUNS or Effects.SHARED or Effects.FAILS) == 0) NEVER else BY_WRITES
             }
             return if (exact) own else maxOf(own, BY_WRITES)
         }
@@ -341,8 +341,8 @@ internal class Writes(
                 if (isOwn(a) || a is IrVararg || gokotlin.backend.codegen.FuncTypes.isFunctionType(a.type)) continue
                 val fq = p.type.classOrNull?.owner?.kotlinFqName?.asString()
                 if (fq != null && Builtins.isArrayClass(fq)) { if (f.returnType.isUnit()) return WRITES or membersOf(c) }
-                else if (fq in READ_ONLY || TextChange.isFixed(p.type) || (fq == "kotlin.Any" && f.name.asString() != "synchronized")) continue
-                else if (fq == null && TextChange.isFixed(a.type)) continue // a value of a type parameter
+                else if (fq in READ_ONLY || TextChange.isFixed(p.type, members.answers) || (fq == "kotlin.Any" && f.name.asString() != "synchronized")) continue
+                else if (fq == null && TextChange.isFixed(a.type, members.answers)) continue // a value of a type parameter
                 else if (unknown || fq != null) return WRITES or membersOf(c)
                 else return membersOf(c)
             }
@@ -398,7 +398,7 @@ internal class Writes(
             else -> d === fn.parameters.firstOrNull()
         }
 
-        private fun isFresh(e: IrExpression?): Boolean = isNewObject(e, fresh)
+        private fun isFresh(e: IrExpression?): Boolean = isNewObject(e, fresh, members.answers)
     }
 
     companion object {
@@ -423,39 +423,39 @@ internal class Writes(
 private val COPIES = setOf("cloneForSort", "copyOf", "copyOfRange", "sliceArray", "sortedArray", "sorted", "sortedDescending", "sortedBy", "sortedByDescending", "sortedWith")
 
 /** [e] makes an object that nobody else holds; [fresh]: the locals that hold such a one. */
-private fun isNewObject(e: IrExpression?, fresh: Set<IrValueSymbol>): Boolean = when (e) {
+private fun isNewObject(e: IrExpression?, fresh: Set<IrValueSymbol>, answers: CalleeAnswers): Boolean = when (e) {
     is IrConstructorCall -> true
     is IrGetValue -> e.symbol in fresh
-    is IrCall -> isNewCollection(e)
-    is IrContainerExpression -> isNewObject(e.statements.lastOrNull() as? IrExpression, fresh)
-    is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isNewObject(e.argument, fresh)
+    is IrCall -> isNewCollection(e, answers)
+    is IrContainerExpression -> isNewObject(e.statements.lastOrNull() as? IrExpression, fresh, answers)
+    is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isNewObject(e.argument, fresh, answers)
     else -> false
 }
 
 /** `mutableListOf(1, 2)`, `arrayOf(x)`, `s.split(",")`: a library function that is given values only; `xs.toMutableList()`: one that copies what it is given. */
-private fun isNewCollection(c: IrCall): Boolean {
+private fun isNewCollection(c: IrCall, answers: CalleeAnswers): Boolean {
     val f = c.symbol.owner
     if (Builtins.classify(f, c.arguments.size) is CalleeKind.ArrayFactory) return true
     if (!inLibraryPackage(f) || !(TypeMapper.isCollection(c.type) || c.type.fq()?.let(Builtins::isArrayClass) == true)) return false
     if (f.correspondingPropertySymbol != null && c.arguments.isEmpty()) return false // nothing says whose it is
-    return c.arguments.all { it == null || it is IrVararg || TextChange.isFixed(it.type) } ||
+    return c.arguments.all { it == null || it is IrVararg || TextChange.isFixed(it.type, answers) } ||
         f.parent is IrPackageFragment && f.name.asString().let { it in COPIES || it.startsWith("to") && it != "toCollection" }
 }
 
 /** `List<Int>`, `Map<String, Point>`: its text changes only when it is written itself, not through an element. */
-private fun elementsStay(t: IrType): Boolean {
+private fun elementsStay(t: IrType, answers: CalleeAnswers): Boolean {
     val c = t.classOrNull?.owner ?: return false
-    return inLibraryPackage(c) && (t as? IrSimpleType)?.arguments.orEmpty().all { a -> (a as? IrTypeProjection)?.type?.let(TextChange::isFixed) == true }
+    return inLibraryPackage(c) && (t as? IrSimpleType)?.arguments.orEmpty().all { a -> (a as? IrTypeProjection)?.type?.let { TextChange.isFixed(it, answers) } == true }
 }
 
 /** [e] is a new list, map or array of values that never change, which nobody else holds: its text can wait. */
-internal fun isOwnValue(e: IrExpression): Boolean = (e is IrCall || e is IrTypeOperatorCall) && isNewObject(e, emptySet()) && elementsStay(e.type)
+internal fun isOwnValue(e: IrExpression, answers: CalleeAnswers): Boolean = (e is IrCall || e is IrTypeOperatorCall) && isNewObject(e, emptySet(), answers) && elementsStay(e.type, answers)
 
 /**
  * P-692: the locals of [fn] that alone hold the list, map or array they were given (`val out = mutableListOf<String>()`, the `result` of an inlined `map`): a call elsewhere cannot change it.
  * To be made before a statement of [fn] moves. A local that is stored, passed on, returned or read in a lambda is none.
  */
-internal class OwnLocals(fn: IrFunction) : IrVisitorVoid() {
+internal class OwnLocals(fn: IrFunction, private val answers: CalleeAnswers) : IrVisitorVoid() {
     /** With the function that declares it. */
     private val held = HashMap<IrValueSymbol, IrFunction>()
     private val shared = HashSet<IrValueSymbol>()
@@ -475,7 +475,7 @@ internal class OwnLocals(fn: IrFunction) : IrVisitorVoid() {
     }
 
     override fun visitVariable(declaration: IrVariable) {
-        if (!declaration.isVar && isNewObject(declaration.initializer, emptySet()) && elementsStay(declaration.type)) held[declaration.symbol] = current
+        if (!declaration.isVar && isNewObject(declaration.initializer, emptySet(), answers) && elementsStay(declaration.type, answers)) held[declaration.symbol] = current
         super.visitVariable(declaration)
     }
 
@@ -484,7 +484,7 @@ internal class OwnLocals(fn: IrFunction) : IrVisitorVoid() {
 
     override fun visitCall(expression: IrCall) {
         // a library function that gives back a value or a copy keeps nothing of its receiver
-        val reads = inLibraryPackage(expression.symbol.owner) && (expression.type.isUnit() || TextChange.isFixed(expression.type) || isNewCollection(expression))
+        val reads = inLibraryPackage(expression.symbol.owner) && (expression.type.isUnit() || TextChange.isFixed(expression.type, answers) || isNewCollection(expression, answers))
         expression.arguments.forEachIndexed { i, a -> if (i == 0 && reads) read(a) else a?.accept(this, null) }
     }
 

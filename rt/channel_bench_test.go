@@ -83,3 +83,58 @@ func BenchmarkLaunchJoin(b *testing.B) {
 		})
 	})
 }
+
+// A sender and a receiver that wait for each other: every operation parks or wakes a goroutine.
+func BenchmarkChannelRendezvous(b *testing.B) {
+	benchmarkChannel(b, func(ctx context.Context, n int) {
+		CoroutineScopeUnit(ctx, func(ctx context.Context, s *Scope) {
+			ch := make(chan int)
+			s.Launch(func(ctx context.Context, s *Scope) {
+				for i := 0; i < n; i++ {
+					Send(ctx, ch, i)
+				}
+			})
+			for i := 0; i < n; i++ {
+				Receive(ctx, ch)
+			}
+		})
+	})
+}
+
+// Eight coroutines of one scope, each with a channel of its own.
+func BenchmarkChannelParallel(b *testing.B) {
+	benchmarkChannel(b, func(ctx context.Context, n int) {
+		CoroutineScopeUnit(ctx, func(ctx context.Context, s *Scope) {
+			for c := 0; c < 8; c++ {
+				s.Launch(func(ctx context.Context, s *Scope) {
+					ch := make(chan int, 1)
+					for i := 0; i < n; i += 8 {
+						Send(ctx, ch, i)
+						Receive(ctx, ch)
+					}
+				})
+			}
+		})
+	})
+}
+
+// Four senders and four receivers of one rendezvous channel.
+func BenchmarkChannelContended(b *testing.B) {
+	benchmarkChannel(b, func(ctx context.Context, n int) {
+		CoroutineScopeUnit(ctx, func(ctx context.Context, s *Scope) {
+			ch := make(chan int)
+			for c := 0; c < 4; c++ {
+				s.Launch(func(ctx context.Context, s *Scope) {
+					for i := 0; i < n/4; i++ {
+						Send(ctx, ch, i)
+					}
+				})
+				s.Launch(func(ctx context.Context, s *Scope) {
+					for i := 0; i < n/4; i++ {
+						Receive(ctx, ch)
+					}
+				})
+			}
+		})
+	})
+}

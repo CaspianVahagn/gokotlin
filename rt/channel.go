@@ -53,9 +53,12 @@ func NewClosedSendChannelException(message *string) ClosedSendChannelException {
 const channelClosed = "Channel was closed"
 
 // closedSend is what the panic r of a send on the channel p (channelPointer) throws: for a closed channel the cause of `close(cause)` or a
-// ClosedSendChannelException, any other panic goes on.
-func closedSend(r any, p *byte) any {
+// ClosedSendChannelException, in a cancelled coroutine its CancellationException, as in Kotlin. Any other panic goes on.
+func closedSend(ctx context.Context, r any, p *byte) any {
 	if e, ok := r.(runtime.Error); ok && e.Error() == "send on closed channel" {
+		if ctx.Err() != nil {
+			return cancelledBy(ctx)
+		}
 		return sendCause(p)
 	}
 	return r
@@ -69,16 +72,24 @@ func sendCause(p *byte) Throwable {
 	return NewClosedSendChannelException(Ptr(channelClosed))
 }
 
+// The suspend operations try the channel before they wait for it and for the cancellation (P-823): as in Kotlin, one that need not wait completes in a
+// cancelled coroutine too. A single select would find both cases ready and take one at random.
+
 // Send is `ch.send(v)` of a `kotlinx.coroutines.channels.SendChannel` (ADR-0029 section 6, P-30): the Go send, or the CancellationException of ctx when
-// the coroutine is cancelled while it waits (a blocked sender unwinds with its scope). A closed channel throws the cause of
+// it has to wait and the coroutine is cancelled (a blocked sender unwinds with its scope). A closed channel throws the cause of
 // its close, or ClosedSendChannelException.
 func Send[T any](ctx context.Context, ch chan<- T, v T) {
 	p := channelPointer(ch)
 	defer func() {
 		if r := recover(); r != nil {
-			panic(closedSend(r, p))
+			panic(closedSend(ctx, r, p))
 		}
 	}()
+	select {
+	case ch <- v:
+		return
+	default:
+	}
 	select {
 	case ch <- v:
 	case <-ctx.Done():
@@ -86,15 +97,27 @@ func Send[T any](ctx context.Context, ch chan<- T, v T) {
 	}
 }
 
-// Receive is `ch.receive()`: the next value, or the CancellationException of ctx when the coroutine is cancelled while it waits. A closed, drained channel
-// throws the cause of its close, or ClosedReceiveChannelException.
+// Receive is `ch.receive()`: the next value, or the CancellationException of ctx when it has to wait and the coroutine is cancelled. A closed, drained
+// channel throws the cause of its close, or ClosedReceiveChannelException.
 func Receive[T any](ctx context.Context, ch <-chan T) T {
+	var v T
+	var ok bool
+	select {
+	case v, ok = <-ch:
+	default:
+		v, ok = awaitReceive(ctx, ch)
+	}
+	if !ok {
+		panic(closedReceive(ctx, channelPointer(ch)))
+	}
+	return v
+}
+
+// awaitReceive waits for the next value of ch (false: closed and drained), or throws the CancellationException of ctx.
+func awaitReceive[T any](ctx context.Context, ch <-chan T) (T, bool) {
 	select {
 	case v, ok := <-ch:
-		if !ok {
-			panic(closedReceive(ctx, channelPointer(ch)))
-		}
-		return v
+		return v, ok
 	case <-ctx.Done():
 		panic(cancelledBy(ctx))
 	}
@@ -171,15 +194,17 @@ func (r *ChannelResult[T]) ThrowFailure() {
 
 // ReceiveCatching is `ch.receiveCatching()`: like Receive, but a closed channel is a closed result, not an exception.
 func ReceiveCatching[T any](ctx context.Context, ch <-chan T) *ChannelResult[T] {
+	var v T
+	var ok bool
 	select {
-	case v, ok := <-ch:
-		if !ok {
-			return newClosedResult[T](receivedCause(ctx, channelPointer(ch)))
-		}
-		return &ChannelResult[T]{value: v}
-	case <-ctx.Done():
-		panic(cancelledBy(ctx))
+	case v, ok = <-ch:
+	default:
+		v, ok = awaitReceive(ctx, ch)
 	}
+	if !ok {
+		return newClosedResult[T](receivedCause(ctx, channelPointer(ch)))
+	}
+	return &ChannelResult[T]{value: v}
 }
 
 // TryReceive is `ch.tryReceive()`: a value if one is there, else a failure (a closed result for a closed, drained channel); never blocks.
@@ -241,24 +266,26 @@ type ChannelIterator[T any] struct {
 func NewChannelIterator[T any](ch <-chan T) *ChannelIterator[T] { return &ChannelIterator[T]{ch: ch} }
 
 // HasNext waits for a value: true when there is one, false when the channel is closed and drained; the cause when it was closed with one, and
-// the CancellationException of ctx when the coroutine is cancelled while it waits.
+// the CancellationException of ctx when it has to wait and the coroutine is cancelled.
 func (it *ChannelIterator[T]) HasNext(ctx context.Context) bool {
 	if it.ready {
 		return true
 	}
+	var v T
+	var ok bool
 	select {
-	case v, ok := <-it.ch:
-		if !ok {
-			if cause := receivedCause(ctx, channelPointer(it.ch)); cause != nil {
-				panic(cause)
-			}
-			return false
-		}
-		it.value, it.ready = v, true
-		return true
-	case <-ctx.Done():
-		panic(cancelledBy(ctx))
+	case v, ok = <-it.ch:
+	default:
+		v, ok = awaitReceive(ctx, it.ch)
 	}
+	if !ok {
+		if cause := receivedCause(ctx, channelPointer(it.ch)); cause != nil {
+			panic(cause)
+		}
+		return false
+	}
+	it.value, it.ready = v, true
+	return true
 }
 
 // Next is the value that HasNext has found.
@@ -299,7 +326,7 @@ func (s *Scope) scope() *Scope { return s }
 // Produce is `scope.produce(capacity) { block }` (P-30): block runs as a child coroutine of the scope and sends to the channel that is returned. The channel
 // is closed when the producer has ended, its own children included (so a `launch` in the block may still send). A producer that has failed or was
 // cancelled closes it with the exception (P-787), so a consumer in any scope gets the end. The failure has cancelled the scope by then (Scope.fail): a
-// consumer in it sees the cancellation, not the close (receivedCause).
+// consumer that is cancelled with it sees the cancellation, not the close (receivedCause).
 func Produce[T any](s scoper, capacity int, block func(ctx context.Context, p *ProducerScope[T])) <-chan T {
 	ch := make(chan T, capacity)
 	owner := s.scope()
@@ -310,7 +337,8 @@ func Produce[T any](s scoper, capacity int, block func(ctx context.Context, p *P
 		defer owner.children.Done()
 		defer func() {
 			// closed before by the block: nobody gets the failure from the channel
-			if !CloseChannelWith(ch, j.outcome) && j.outcome != nil {
+			scope, _ := context.Cause(owner.ctx).(Throwable)
+			if !closeWith(ch, j.outcome, scope) && j.outcome != nil {
 				owner.unhandled(j.outcome)
 			}
 		}()

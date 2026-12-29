@@ -1,0 +1,58 @@
+room, send: sent x100
+room, receive: got 1 x100
+room, receiveCatching: success 1 x100
+room, for: [1], cancelled x100
+full, send: cancelled x100
+full, receive: got 1 x100
+full, receiveCatching: success 1 x100
+full, for: [1], cancelled x100
+empty, send: sent x100
+empty, receive: cancelled x100
+empty, receiveCatching: cancelled x100
+empty, for: [], cancelled x100
+nobody waits, send: cancelled x100
+nobody waits, receive: cancelled x100
+nobody waits, receiveCatching: cancelled x100
+nobody waits, for: [], cancelled x100
+a receiver waits, send: sent x100
+a receiver waits, receive: cancelled x100
+a receiver waits, receiveCatching: cancelled x100
+a receiver waits, for: [], cancelled x100
+a sender waits, send: cancelled x100
+a sender waits, receive: got 7 x100
+a sender waits, receiveCatching: success 7 x100
+a sender waits, for: [7], cancelled x100
+full, a sender waits, send: cancelled x100
+full, a sender waits, receive: got 1 x100
+full, a sender waits, receiveCatching: success 1 x100
+full, a sender waits, for: [1, 7], cancelled x100
+closed, send: cancelled x100
+closed, receive: ClosedReceiveChannelException x100
+closed, receiveCatching: closed null x100
+closed, for: [], end x100
+closed, not drained, send: cancelled x100
+closed, not drained, receive: got 1 x100
+closed, not drained, receiveCatching: success 1 x100
+closed, not drained, for: [1], end x100
+closed with a cause, send: cancelled x100
+closed with a cause, receive: Broken x x100
+closed with a cause, receiveCatching: closed Broken x x100
+closed with a cause, for: [], Broken x x100
+closed with a cause, not drained, send: cancelled x100
+closed with a cause, not drained, receive: got 1 x100
+closed with a cause, not drained, receiveCatching: success 1 x100
+closed with a cause, not drained, for: [1], Broken x x100
+last words: 100
+sent 1
+sent 2
+sent 3
+cancelled
+cancelled
+cancelled
+cancelled
+cancelled
+cancelled
+got 1
+got 2
+got 3
+cancelled

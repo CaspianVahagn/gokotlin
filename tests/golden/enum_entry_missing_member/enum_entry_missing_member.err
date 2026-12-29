@@ -1,0 +1,6 @@
+enum_entry_missing_member.kt:19:5: error: Enum entry 'Op.SUB' does not implement abstract member:
+fun apply(a: Int, b: Int): Int
+enum_entry_missing_member.kt:20:5: error: Enum entry 'Op.MUL' does not implement abstract member:
+fun apply(a: Int, b: Int): Int
+enum_entry_missing_member.kt:26:5: error: Enum entry 'Fruit.APPLE' does not implement abstract member:
+fun price(): Int

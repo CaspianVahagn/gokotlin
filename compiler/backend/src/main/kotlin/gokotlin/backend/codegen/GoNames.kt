@@ -1,5 +1,7 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.SourceLayer
+import gokotlin.backend.SourceLayers
 import gokotlin.backend.lower.capturedFrom
 import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
@@ -241,7 +243,7 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false, mainGoQualifiers: Set<String> = goQualifiers, private val libraryMode: Boolean = false, private val header: HeaderDeclarations? = null, defaultHelpers: Map<IrValueParameter, IrSimpleFunction> = emptyMap()) {
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, goQualifiers: (List<IrFile>) -> Set<String> = { emptySet() }, private val keyClasses: Map<IrClass, SourceLayer> = emptyMap(), private val layers: SourceLayers = SourceLayers(), private val exportCheck: Boolean = false, private val libraryMode: Boolean = false, private val header: HeaderDeclarations? = null, defaultHelpers: Map<IrValueParameter, IrSimpleFunction> = emptyMap()) {
     /**
      * P-198c: the program's files and the library headers it is compiled against: what the source compile (ADR-0045 A) counts as the files of the project, for the
      * package count, `main` and the package qualifiers. The header's declarations are named from the header only ([seedHeader]).
@@ -252,13 +254,20 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02).
      * P-198d ([libraryMode], ADR-0045 B' rule 6): a library compiled alone is always one of several packages, the program's being another, so it exports as under A.
      */
-    private val exportInternal: Boolean = packages != null && (libraryMode || projectFiles.filter(ExternalTests::countsAsPackage).map { it.packageFqName.asString() }.distinct().size > 1)
+    private val exportInternal: Boolean = packages != null && (libraryMode || severalPackages(projectFiles))
+
+    /** P-809: [exportInternal] for the main sources: a package that only the tests or fixtures have is no reason to export, unless it needs what is not exported otherwise ([SourceLayers.needInternals]). */
+    private val mainExportsInternal: Boolean = exportInternal && (libraryMode || severalPackages(layers.upTo(SourceLayer.MAIN, projectFiles)) || layers.needInternals(userFiles))
+
+    private fun severalPackages(files: List<IrFile>): Boolean = files.filter(ExternalTests::countsAsPackage).map { it.packageFqName.asString() }.distinct().size > 1
+
+    private fun exportsInternal(d: IrDeclaration): Boolean = if (layers.of(d) == SourceLayer.MAIN) mainExportsInternal else exportInternal
 
     /**
      * P-300: a library is a compile without a program, no file of the project declares a top-level `fun main`; its exported overloads are a Go API even without `--export-check`.
      * P-198d: not a library-mode compile, the library of a program: its Go is read by the program's Go only (under A it was compiled with the program and said nothing either).
      */
-    private val isLibrary: Boolean = !libraryMode && projectFiles.none { f -> f !in testFiles && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
+    private val isLibrary: Boolean = !libraryMode && projectFiles.none { f -> layers.of(f) != SourceLayer.TESTS && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
 
     companion object {
         private const val SELF_GUARD = "selfOrPanic"
@@ -317,35 +326,32 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The struct field of a captured value of an anonymous object (`k`), filled with the members. */
     private val captureFields = HashMap<CaptureKey, String>()
 
-    /** True for the qualifier of a Go package that generated code imports: the fixed list of [GoNameRules.IMPORT_QUALIFIERS] and the Go packages that the program names (Q161). */
-    private fun isQualifier(n: String): Boolean = n in GoNameRules.IMPORT_QUALIFIERS || n in goQualifiers
-
-    /** The qualifiers that code of the main sources may import (P-336): the Go packages that no test source alone names are left out, so a main file reads the same under `gokt build` and `gokt test`. */
-    private val mainQualifiers: Set<String> = mainGoQualifiers
-
-    /** True when [d] is declared in a test source. */
-    private fun inTest(d: Any?): Boolean = (d as? IrDeclaration)?.fileOrNull?.let { it in testFiles } == true
-
-    /** P-336: the Go names that only test sources declare at package level (see [packageNamesFor]); filled once the names are resolved. */
-    private var testOnlyNames: Set<String> = emptySet()
-
     /**
-     * P-336: the package-level Go names that code of [file] has to keep away from (the reserved names of its imports, the locals): all of them for a test file; for a file of the
-     * main sources without the names that only test sources declare, which a main file never sees. `gokt build` and `gokt test` then give a main file the same imports and local names.
+     * What the code of a layer may import (P-336, P-809): the Go packages that the files of the layer and of those before it name (Q161), and the Go packages of these files in a multi-package
+     * project (S8-02). A name of the main code that only a test imports stays as it is, so a main file reads the same under `gokt build` and `gokt test`. Lookups only.
      */
-    fun packageNamesFor(file: IrFile?): Set<String> = if (file == null || file in testFiles || testOnlyNames.isEmpty()) packageLevelNames else mainNames
-    private val mainNames: Set<String> by lazy { packageLevelNames - testOnlyNames }
-
-    /** P-681: true when [n] is a package-level Go name or the qualifier of an import for the code of [d]'s file: a main file does not see those of the test sources ([packageNamesFor]). */
-    private fun takenFor(d: IrDeclaration, n: String): Boolean {
-        val file = d.fileOrNull
-        val qualifiers = if (file != null && file !in testFiles) mainQualifiers else goQualifiers
-        return n in packageNamesFor(file) || n in GoNameRules.IMPORT_QUALIFIERS || n in qualifiers
+    private val goQualifiers: Map<SourceLayer, Set<String>> = layers.present.associateWith { goQualifiers(layers.upTo(it, projectFiles)) }
+    private val packageQualifiers: Map<SourceLayer, Set<String>> = layers.present.associateWith { layer ->
+        if (packages == null) emptySet() else layers.upTo(layer, projectFiles).filter(ExternalTests::countsAsPackage).map { packages.of(it.packageFqName.asString()).name }.toSortedSet()
     }
 
-    /** The names of the Go packages of a multi-package project: a local of that name would hide the import (S8-02). */
-    private val packageQualifiers: Set<String> =
-        if (packages != null) projectFiles.filter(ExternalTests::countsAsPackage).map { packages.of(it.packageFqName.asString()).name }.toSortedSet() else emptySet()
+    /** The layer whose code sees everything: of a declaration without a file. */
+    private val last: SourceLayer = layers.present.last()
+
+    /** True for the qualifier of a Go package that the code of [layer] may import: the fixed list of [GoNameRules.IMPORT_QUALIFIERS] and the Go packages that the program names (Q161). */
+    private fun isQualifier(n: String, layer: SourceLayer): Boolean = n in GoNameRules.IMPORT_QUALIFIERS || n in goQualifiers.getValue(layer)
+
+    /** The package-level Go names that the declarations of a layer and of those before it have. */
+    private val namesUpTo = HashMap<SourceLayer, Set<String>>()
+
+    /**
+     * P-336: the package-level Go names that code of [file] has to keep away from (the reserved names of its imports, the locals): those of its layer and of the ones before it. A file of the
+     * main sources never sees the names that only tests or fixtures declare. `gokt build` and `gokt test` then give a main file the same imports and local names.
+     */
+    fun packageNamesFor(file: IrFile?): Set<String> = namesUpTo.getValue(if (file == null) last else layers.of(file))
+
+    /** P-681: true when [n] is a package-level Go name or the qualifier of an import for the code of [d]'s file: a main file does not see those of the test sources ([packageNamesFor]). */
+    private fun takenFor(d: IrDeclaration, n: String): Boolean = n in packageNamesFor(d.fileOrNull) || isQualifier(n, d.fileOrNull?.let(layers::of) ?: last)
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>
@@ -392,13 +398,23 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         // one Go package per Kotlin package (S8-02), each with a scope of its own; without a [PackageMap] all files are one package
         val groups = userFiles.groupBy { goPackageOf(it) }.entries.sortedBy { it.key }.map { it.value }
         val entries = ArrayList<Entry>()
-        val taken = LinkedHashSet<String>()
+        // P-809: the main sources first, as if there were nothing else; then what only a test build has, which finds their names taken
+        val taken = layers.present.associateWith { LinkedHashSet<String>() }
         for (g in groups) {
-            val own = collectEntries(g)
             val scope = PackageScope()
-            resolve(own, scope)
-            entries += own
-            taken += scope.taken
+            val classBases = HashSet<String>()
+            val named = ArrayList<Entry>()
+            val waiting = ArrayList<Entry>() // the key structs that only a later layer needs
+            for (layer in layers.present) {
+                val found = waiting + collectEntries(g.filter { layers.of(it) == layer }, classBases)
+                waiting.clear()
+                val (own, later) = found.partition { e -> (e.decl as? ObjectPart)?.takeIf { it.part == "key" }?.let { keyClasses.getValue(it.obj) > layer } != true }
+                waiting += later
+                resolve(own, scope, earlier = named.toList(), layer = layer)
+                named += own
+                taken.getValue(layer) += scope.taken
+            }
+            entries += named
         }
         for (e in entries) {
             noteInternal(e)
@@ -419,22 +435,22 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             }
         }
         // P-198c: the names of the library headers, as the library's compile chose them; they take part in no scope of the program's packages but are package-level names of the project
-        if (header != null) taken += seedHeader(header, defaultHelpers)
-        packageLevelNames = taken
-        testOnlyNames = entries.filter { inTest(it.decl) }.map { it.goName }.toSet() - entries.filter { !inTest(it.decl) }.map { it.goName }.toSet()
-        for (file in userFiles) for (d in file.declarations) if (d !is IrClass) nameLocals(rootsOf(d))
+        if (header != null) seedHeader(header, defaultHelpers).let { names -> taken.values.forEach { it += names } }
+        namesUpTo.putAll(taken)
+        packageLevelNames = taken.getValue(last)
+        for (file in userFiles) for (d in file.declarations) if (d !is IrClass) nameLocals(file, rootsOf(d))
         // the bodies of a companion object's members are package-level functions and initialisers (S3-03)
         for (file in userFiles) for (c in file.declarations.filterIsInstance<IrClass>()) for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) {
-            for (d in comp.declarations) if ((d is IrSimpleFunction && !d.isFakeOverride) || (d is IrProperty && !d.isFakeOverride)) nameLocals(rootsOf(d))
+            for (d in comp.declarations) if ((d is IrSimpleFunction && !d.isFakeOverride) || (d is IrProperty && !d.isFakeOverride)) nameLocals(file, rootsOf(d))
         }
         // the members of an enum entry body are package functions too (P-09, Q13)
         for (file in userFiles) for (c in file.declarations.filterIsInstance<IrClass>()) if (c.kind == ClassKind.ENUM_CLASS) for (e in c.declarations.filterIsInstance<IrEnumEntry>()) {
             // P-323: the locals of the code that evaluates the entry's arguments into its package variables (the body of a package-level func literal)
-            entryCall(c, e)?.takeIf { it.head.isNotEmpty() || e.correspondingClass == null }?.host?.let { nameLocals(listOf(it)) }
+            entryCall(c, e)?.takeIf { it.head.isNotEmpty() || e.correspondingClass == null }?.host?.let { nameLocals(file, listOf(it)) }
             val ec = e.correspondingClass ?: continue
             for (d in ec.declarations) when (d) {
-                is IrSimpleFunction -> if (!d.isFakeOverride) nameLocals(rootsOf(d), setOf(receiver(c)))
-                is IrProperty -> if (!d.isFakeOverride) nameLocals(rootsOf(d), setOf(receiver(c)))
+                is IrSimpleFunction -> if (!d.isFakeOverride) nameLocals(file, rootsOf(d), setOf(receiver(c)))
+                is IrProperty -> if (!d.isFakeOverride) nameLocals(file, rootsOf(d), setOf(receiver(c)))
                 else -> {}
             }
         }
@@ -457,7 +473,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * a subclass of another package initialises its base through the exported `InitX` piece (P-41), never through `NewX`.
      */
     private fun exported(d: IrDeclaration): Boolean =
-        GoNameRules.isExported(d) || (exportInternal && (d as? IrDeclarationWithVisibility)?.visibility.let { it == DescriptorVisibilities.INTERNAL || (it == DescriptorVisibilities.PROTECTED && d !is IrConstructor) })
+        GoNameRules.isExported(d) || (exportsInternal(d) && (d as? IrDeclarationWithVisibility)?.visibility.let { it == DescriptorVisibilities.INTERNAL || (it == DescriptorVisibilities.PROTECTED && d !is IrConstructor) })
 
     // ------------------------------------------------------------ references across packages (S8-02)
 
@@ -734,7 +750,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     fun typeParam(tp: IrTypeParameter): String = tp.capturedFrom?.let(::typeParam) ?: typeParams.getOrPut(tp) {
         var n = GoNameRules.sanitize(tp.name.asString())
-        if (GoNameRules.needsEscape(n) || (tp.parent as? IrDeclaration)?.let { takenFor(it, n) } ?: (isQualifier(n) || n in packageLevelNames)) n += "_"
+        if (GoNameRules.needsEscape(n) || (tp.parent as? IrDeclaration)?.let { takenFor(it, n) } ?: (isQualifier(n, last) || n in packageLevelNames)) n += "_"
         val around = generateSequence(tp.parent.let { (it as? IrDeclaration)?.parent }) { (it as? IrDeclaration)?.parent }.filterIsInstance<IrTypeParametersContainer>().flatMap { it.typeParameters }.toList()
         while (around.any { it !== tp && typeParam(it) == n }) n += "_"
         n
@@ -782,7 +798,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         lateinit var goName: String
     }
 
-    private fun collectEntries(files: List<IrFile>): List<Entry> {
+    /** [classBases]: the class names that the files before [files] took; those of [files] are added. */
+    private fun collectEntries(files: List<IrFile>, classBases: MutableSet<String>): List<Entry> {
         val out = ArrayList<Entry>()
         fun function(f: IrSimpleFunction) {
             val extension = f.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }
@@ -792,7 +809,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             // in a `_test.go` file Go reads `TestParse`, `BenchmarkX`, `ExampleY`, `FuzzZ` as test functions of a fixed signature (`go vet`, `go test` reject the package otherwise):
             // such a function of a test file (`@Test fun testParse()`, a helper `fun testData()`) is unexported (`testParse`), P-45. The generated `TestX(t *testing.T)` wrappers are the exception.
             val isWrapper = f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED
-            val cased = GoNameRules.withCase(full, exported(f)).let { n -> if (!isWrapper && f.fileOrNull in testFiles && GoNameRules.readAsTestFunction(n)) GoNameRules.withCase(n, false) else n }
+            val cased = GoNameRules.withCase(full, exported(f)).let { n -> if (!isWrapper && layers.of(f) == SourceLayer.TESTS && GoNameRules.readAsTestFunction(n)) GoNameRules.withCase(n, false) else n }
             // `@GoName("ParseUser")` is the whole Go name; on a property it names the custom accessors `GetTotal` / `SetTotal` (P-37)
             val property = f.correspondingPropertySymbol?.owner
             val explicit = if (property == null) explicitName(f, exported(f)) else explicitName(property, exported(property))?.let { (if (property.setter === f) "Set" else "Get") + it }
@@ -801,7 +818,6 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             if (f in throwsOk) out += Entry(ThrowsBody(f), true, full, GoNameRules.withCase(full, false), f.parameters.map { typeName(it.type) })
         }
         // a lifted nested class yields to every top-level class (their names never change because a nested class appears) and to earlier nested ones: `BoxItem_2` (ADR-0015)
-        val classBases = HashSet<String>()
         for (file in files) for (d in file.declarations) if (d is IrClass && !NestedClasses.isLifted(d)) classBases += d.name.asString().replaceFirstChar { it.uppercaseChar() }
         val nestedBases = HashMap<IrClass, String>() // lookups only
         for (file in files) for (d in file.declarations) if (d is IrClass && NestedClasses.isLifted(d)) {
@@ -819,7 +835,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                     val base = GoNameRules.sanitize(explicit ?: nestedBases[d] ?: d.name.asString())
                     // an object is an unexported type, its value the exported name; in a multi-package project the type of a public object is exported too
                     // (`MissingType`), as another package names it in a type switch (`case *model.MissingType`, P-14)
-                    val typeCased = if (d.kind == ClassKind.OBJECT) (if (exportInternal && exported) GoNameRules.withCase(base + "Type", true) else GoNameRules.withCase(base, false)) else GoNameRules.withCase(base, exported)
+                    val typeCased = if (d.kind == ClassKind.OBJECT) (if (exportsInternal(d) && exported) GoNameRules.withCase(base + "Type", true) else GoNameRules.withCase(base, false)) else GoNameRules.withCase(base, exported)
                     val classStart = out.size
                     out += Entry(d, false, base, typeCased, emptyList()).also { if (d.kind != ClassKind.OBJECT) it.setExplicit(explicit) }
                     // a data class that is a key of a map or set has the key struct `PKey` (P-18, ADR-0024)
@@ -839,12 +855,12 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                         out += Entry(c, true, "New$base", GoNameRules.withCase("New$base", exported && exported(c)), c.parameters.map { typeName(it.type) }).also { it.arityFirst = true; it.setExplicit(variantName ?: explicitName(c, exported && exported(c))) }
                     }
                     // a `fun interface` has the func type that a lambda is converted to (SAM conversion, P-09): `type checkFunc func(int) bool`
-                    if (d.kind == ClassKind.INTERFACE && d.isFun) out += Entry(ObjectPart(d, "samfunc"), false, base + "Func", GoNameRules.withCase(base + "Func", exportInternal && exported), emptyList())
+                    if (d.kind == ClassKind.INTERFACE && d.isFun) out += Entry(ObjectPart(d, "samfunc"), false, base + "Func", GoNameRules.withCase(base + "Func", exportsInternal(d) && exported), emptyList())
                     // an open class: the struct `ShapeBase` (the class name is its interface) and one `initShape` per constructor (S3-06)
                     if (TypeMapper.isOpenClass(d)) {
                         out += Entry(ObjectPart(d, "base"), false, base + "Base", GoNameRules.withCase(base + "Base", exported), emptyList())
                         // in a multi-package project the pieces that extend the class from another package are exported: `InitShape`, `SetShapeSelf` (P-41, ADR-0030 #8, "protected" for P-43)
-                        val shared = exportInternal && exported
+                        val shared = exportsInternal(d) && exported
                         val init = (if (shared) "Init" else "init") + base.replaceFirstChar { it.uppercaseChar() }
                         for (c in d.declarations.filterIsInstance<IrConstructor>()) out += Entry(InitKey(c), true, init, init, c.parameters.map { typeName(it.type) }).also { it.arityFirst = true; it.protectedPart = shared }
                         if (shared) {
@@ -860,7 +876,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                     // the body of a default method of an interface is a package function `shape_describe(self Shape)`, never exported
                     if (d.kind == ClassKind.INTERFACE) {
                         // in a multi-package project an exported interface exports them (`Shape_Describe(self)`): a class of another package calls them (P-41)
-                        val shared = exportInternal && exported
+                        val shared = exportsInternal(d) && exported
                         val prefix = if (shared) base.replaceFirstChar { it.uppercaseChar() } + "_" else GoNameRules.withCase(base, false) + "_"
                         for (m in defaultMethods(d)) {
                             val n = prefix + memberBase(m).let { if (shared) it.replaceFirstChar { c -> c.uppercaseChar() } else it }
@@ -1201,7 +1217,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             }
             else -> {}
         }
-        if (TypeMapper.isOpenClass(c)) { scope.add("self"); scope.add(marker(c)); scope.add(baseAccessor(c)); if (guardsSelf) scope.add(SELF_GUARD) }
+        if (TypeMapper.isOpenClass(c)) { scope.add("self"); scope.add(marker(c)); scope.add(baseAccessor(c)); if (guardsSelf(c)) scope.add(SELF_GUARD) }
         else if (TypeMapper.isErasable(c)) scope.add(marker(c))
         for (i in markedInterfaces(c)) scope.add(marker(i))
         memberScopes[c] = scope
@@ -1246,55 +1262,44 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * level, or a name that [nearby] says a declaration of the same Go scope elsewhere may want (the members of a subclass). Then it keeps the first letter lowered
      * (`uRL`), as before P-410, so the lower case form never renames or hides a declaration that the old form left alone.
      */
-    private fun allCapsClashes(entries: List<Entry>, scope: PackageScope, packageLevel: Boolean, reserved: Set<String>, all: List<Entry>, nearby: (String) -> Boolean) {
+    private fun allCapsClashes(entries: List<Entry>, scope: PackageScope, packageLevel: Boolean, reserved: Set<String>, all: List<Entry>, layer: SourceLayer, nearby: (String) -> Boolean) {
         for (e in entries) {
             val fallback = GoNameRules.allCapsFallback(e.base, e.cased) ?: continue
             if (e.desired != e.cased) continue
             val n = e.cased
-            // P-336: a declaration of a main source does not look at the test sources, so that `gokt build` and `gokt test` give it one name (a test declaration yields)
-            val main = !inTest(declarationOf(e.decl))
             val clash = GoNameRules.needsEscape(n) || n in scope.taken || n in reserved || nearby(n) ||
-                (packageLevel && (isQualifier(n) || n in mainQualifiers || n in packageQualifiers || n == "main" || n == GoNameRules.CTX || n == "context")) ||
-                all.any { o -> o !== e && !(main && inTest(declarationOf(o.decl))) && (o.cased == n || o.desired == n || o.fixed == n) }
+                (packageLevel && (isQualifier(n, layer) || n in packageQualifiers.getValue(layer) || n == "main" || n == GoNameRules.CTX || n == "context")) ||
+                all.any { o -> o !== e && (o.cased == n || o.desired == n || o.fixed == n) }
             if (clash) { e.cased = fallback; e.desired = fallback }
         }
     }
 
-    /** The declaration of the program behind the key of an [Entry] (a part of a class, of a property, of a function, of an enum entry). */
-    private fun declarationOf(key: Any): IrDeclaration? = when (key) {
-        is IrDeclaration -> key
-        is ObjectPart -> key.obj
-        is PropPart -> key.property
-        is ThrowsBody -> key.function
-        is InitKey -> key.ctor
-        is EnumNamesKey -> key.enumClass
-        is EntryArgKey -> key.entry
-        is EntryInitKey -> key.entry
-        is CaptureKey -> key.cls
-        is LateinitFlagKey -> key.property
-        else -> null
-    }
-
-    private fun resolve(all: List<Entry>, scope: PackageScope, packageLevel: Boolean = true, reservedNames: Set<String> = emptySet(), onSurface: Boolean = true, nearby: (String) -> Boolean = { false }) {
+    /**
+     * Gives the entries [own] of one [scope] their Go names. [earlier] (P-809): the entries of the layers before [layer], which have theirs: an entry of [own] yields to them as an overload is
+     * mangled (`show_String` next to `Show`) or a clash is numbered, and they stay as they are.
+     */
+    private fun resolve(own: List<Entry>, scope: PackageScope, packageLevel: Boolean = true, reservedNames: Set<String> = emptySet(), onSurface: Boolean = true, earlier: List<Entry> = emptyList(), layer: SourceLayer = last, nearby: (String) -> Boolean = { false }) {
+        val all = own + earlier
         // P-445: the library's own methods of a class (`String()` of its `toString`) keep their names whatever else the class declares: they are no overloads of a member of the
         // user (`fun string(x: Int)`), and a field or method that wants the name is escaped (`String_`), as next to the methods of an exception
-        val kept = all.filter { it.keep }
+        val kept = own.filter { it.keep }
         val reserved = if (kept.isEmpty()) reservedNames else reservedNames + kept.map { it.fixed ?: it.desired }
         // `@GoName` names first: two of them that agree, or one that the compiler's own names hold, are reported (P-37)
         val explicitOwners = HashMap<String, Entry>() // lookups only
-        for (e in all) if (e.explicit) {
+        for (e in earlier) explicitOwners.putIfAbsent(e.goName, e)
+        for (e in own) if (e.explicit) {
             val n = e.fixed!!
             if (explicitOwners.containsKey(n)) problem(e.decl, "@GoName(\"$n\") is already the Go name of ${describe(explicitOwners.getValue(n))}")
             else if (n in scope.taken || n in reserved) problem(e.decl, "@GoName(\"$n\") is taken: a name the compiler or a supertype gives in Go; choose another")
             explicitOwners.putIfAbsent(n, e)
         }
-        for (e in all) e.fixed?.let { scope.taken.add(it); e.goName = it }
+        for (e in own) e.fixed?.let { scope.taken.add(it); e.goName = it }
         for (e in kept) if (e.fixed == null) { e.goName = e.desired; scope.taken.add(e.desired) }
-        val entries = all.filter { it.fixed == null && !it.keep }
-        allCapsClashes(entries, scope, packageLevel, reserved, all, nearby)
-        if (packageLevel) builderNames(entries, all, "Build", { n -> n in scope.taken || n in reserved || isQualifier(n) || n in mainQualifiers || n in packageQualifiers }) { it.decl is IrClass && it.decl.kind != ClassKind.OBJECT }
+        val entries = own.filter { it.fixed == null && !it.keep }
+        allCapsClashes(entries, scope, packageLevel, reserved, all, layer, nearby)
+        if (packageLevel) builderNames(entries, all, "Build", { n -> n in scope.taken || n in reserved || isQualifier(n, layer) || n in packageQualifiers.getValue(layer) }) { it.decl is IrClass && it.decl.kind != ClassKind.OBJECT }
         // `main` of package main keeps its name: the function without parameters (or the only one)
-        val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
+        val mains = if (!packageLevel || earlier.any { it.isMain }) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
         (mains.singleOrNull() ?: mains.singleOrNull { it.params.isEmpty() })?.isMain = true
         val byCased = LinkedHashMap<String, MutableList<Entry>>()
         // the helper of a default argument (P-230) is no overload: a user function of its name keeps its name, the helper gets the number below
@@ -1303,12 +1308,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         val overloads = ArrayList<List<Entry>>()
         // P-454: the overloads of a library method are mangled already ([nameMembers]); the export check says the same of them as of any others
         for ((name, group) in entries.filter { it.besideLibrary }.groupBy { it.cased }) overloads += kept.filter { it.cased == name } + group
-        for ((_, group) in byCased) {
-            if (group.size < 2) continue
+        for ((name, group) in byCased) {
+            val before = earlier.count { it.isFunction && it.cased == name && !it.isMain }
+            if (group.size + before < 2) continue
             overloads += group.filter { !it.isMain }
             // P-336 (MK-07): the one function of the source that shares the name with constructors (`fun newNode()` and the constructor `NewNode`) keeps it; the constructors are
             // mangled by their parameters (`NewNode_2`). Two or more functions are overloads of each other as before.
-            val keeper = group.singleOrNull { it.decl is IrSimpleFunction && !it.isMain }?.takeIf { k -> group.all { it === k || it.decl is IrConstructor } }
+            val keeper = if (before > 0) null else group.singleOrNull { it.decl is IrSimpleFunction && !it.isMain }?.takeIf { k -> group.all { it === k || it.decl is IrConstructor } }
             for (e in group.filter { !it.isMain && it !== keeper }) {
                 val tie = e.arityFirst && group.count { it.arityFirst && it.params.size == e.params.size } > 1
                 e.desired = e.cased + "_" + if (e.arityFirst && !tie) e.params.size.toString() else e.params.joinToString("_").ifEmpty { "None" }
@@ -1316,7 +1322,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         for (e in entries) {
             // P-336: a package-level name of a test source that an import of the main sources could have (`fun bytes` in a test, `bytes` the Go package) is escaped: the main file keeps the import's name
-            val importName = packageLevel && inTest(e.decl) && (e.desired in GoNameRules.IMPORT_QUALIFIERS || e.desired in mainQualifiers || e.desired in packageQualifiers)
+            val importName = packageLevel && layer != SourceLayer.MAIN && (isQualifier(e.desired, layers.present[layers.present.indexOf(layer) - 1]) || e.desired in packageQualifiers.getValue(layer))
             e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main") ||
                 // P-135 (Q254): an unexported package-level name `ctx` would be hit by the context parameter of a suspend function, `context` hides the import (like a keyword: `ctx_`, `context_`)
                 (packageLevel && (e.desired == GoNameRules.CTX || e.desired == "context")) || e.desired in reserved || (e.pickedUp && e.desired == e.cased) || importName)
@@ -1332,7 +1338,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         // a name that the rules could not keep (`foo` and `Foo` both public, a property and a function `name`) got a number: the user is told (Q56)
         for (e in entries) if (!e.escaped && e.goName != e.desired && e.decl is IrDeclaration) {
             val holder = all.firstOrNull { it !== e && it.goName == e.desired }
-            val rename = Rename(e.decl, e.desired, e.goName, kindAndName(e), holder?.let(::kindAndName))
+            val rename = Rename(e.decl, e.desired, e.goName, kindAndName(e), holder?.let(::kindAndName), holder in earlier)
             renamed += rename
             // the helper of a default argument (P-230) has no source of its own to put a @GoName on: it yields without a warning
             if (e.decl.origin == GoktOrigins.DEFAULT_ARGUMENT) { rename.reported = true; continue }
@@ -1427,7 +1433,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     }
 
     /** True when the Go name of [e] is part of what a Go consumer can name: exported, and not in a test file. */
-    private fun isApi(e: Entry): Boolean = (e.decl as? IrDeclaration)?.let { it.fileOrNull !in testFiles } == true && e.goName.firstOrNull()?.isUpperCase() == true
+    private fun isApi(e: Entry): Boolean = (e.decl as? IrDeclaration)?.let { layers.of(it) == SourceLayer.MAIN } == true && e.goName.firstOrNull()?.isUpperCase() == true
 
     /**
      * P-163 (ADR-0047): who keeps a Go name that several declarations want: 0 a Go type (a class, interface, enum, the type of an object and the structs and func types made for a class),
@@ -1502,14 +1508,16 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val owner = (e.decl.parent as? IrClass)?.takeIf { c -> !c.isCompanion && (e.decl is IrProperty || (e.decl is IrSimpleFunction && !isLifted(e.decl))) }?.let { types[it] }
             return if (owner != null) "$owner.${e.goName}" else e.goName
         }
-        for (e in internalList) marks += ApiMark("internal", pkg(e.decl), member(e))
-        for (e in protectedMemberList) marks += ApiMark("protected", pkg(e.decl), member(e))
-        for (e in protectedList) marks += ApiMark("protected", pkg(e.decl), e.goName)
+        // P-809: what tests and fixtures declare is no surface of the project, and `gokt build` does not have it
+        fun ofMain(d: IrDeclaration) = layers.of(d) == SourceLayer.MAIN
+        for (e in internalList) if (ofMain(e.decl)) marks += ApiMark("internal", pkg(e.decl), member(e))
+        for (e in protectedMemberList) if (ofMain(e.decl)) marks += ApiMark("protected", pkg(e.decl), member(e))
+        for (e in protectedList) if (ofMain(e.decl)) marks += ApiMark("protected", pkg(e.decl), e.goName)
         return marks.distinctBy { Triple(it.mark, it.kotlinPackage, it.name) }.sortedWith(compareBy({ it.kotlinPackage }, { it.name }, { it.mark }))
     }
 
     /** True when the unexported pieces of an open class are exported and an uninitialised base fails with a message: a multi-package project or an export build (P-41). Single-package builds are unchanged. */
-    val guardsSelf: Boolean = exportInternal || exportCheck
+    fun guardsSelf(c: IrClass): Boolean = exportsInternal(c) || exportCheck
 
     /** The unexported method of an open class's struct that returns `self`, or panics with a message naming the class when the base was never initialised (P-41). */
     val selfGuard: String get() = SELF_GUARD
@@ -1520,8 +1528,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun noteInternal(e: Entry) {
         if (e.protectedPart) (e.decl as? IrDeclaration ?: (e.decl as? InitKey)?.ctor ?: (e.decl as? ObjectPart)?.obj)?.let { protectedList += ProtectedExport(it, e.goName) }
         val d = e.decl as? IrDeclarationWithVisibility ?: return
-        if (exportInternal && d.visibility == DescriptorVisibilities.INTERNAL && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
-        if (exportInternal && d.visibility == DescriptorVisibilities.PROTECTED && d !is IrConstructor && e.goName.firstOrNull()?.isUpperCase() == true) protectedMemberList += InternalExport(d, e.goName)
+        if (exportsInternal(d) && d.visibility == DescriptorVisibilities.INTERNAL && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
+        if (exportsInternal(d) && d.visibility == DescriptorVisibilities.PROTECTED && d !is IrConstructor && e.goName.firstOrNull()?.isUpperCase() == true) protectedMemberList += InternalExport(d, e.goName)
         // the helper of a default argument (P-230) is exported only because a call of another package needs it
         if (d.origin == GoktOrigins.DEFAULT_ARGUMENT && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
     }
@@ -1572,8 +1580,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     }
 
     /** A declaration of the program whose Go name is not the one the rules give it, because another declaration has it already (Q56). */
-    /** [what] names the renamed declaration (`function `pipeline``), [holder] the one that kept [wanted] (null when no declaration of the scope did: a reserved or a supertype's name). */
-    class Rename(val decl: IrDeclaration, val wanted: String, val actual: String, val what: String = "", val holder: String? = null) {
+    /** [what] names the renamed declaration (`function `pipeline``), [holder] the one that kept [wanted] (null when no declaration of the scope did: a reserved or a supertype's name); [toEarlier]: a test or fixture yields to the code before it (P-809). */
+    class Rename(val decl: IrDeclaration, val wanted: String, val actual: String, val what: String = "", val holder: String? = null, val toEarlier: Boolean = false) {
         /** Already an error of the export check ([problems]): the warning is not printed as well. */
         var reported = false
     }
@@ -1746,7 +1754,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             memberScopes[sup]?.let { scope.taken.addAll(it) }
             embeddedName(sup)?.let { scope.taken.add(it) }
         }
-        if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)); scope.taken.add(baseAccessor(c)); if (guardsSelf) scope.taken.add(SELF_GUARD) }
+        if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)); scope.taken.add(baseAccessor(c)); if (guardsSelf(c)) scope.taken.add(SELF_GUARD) }
         // P-361 (Q844): a generic final class has the marker too when the program star-projects it (its erased interface `BoxAny`); the name is
         // taken for every such class, so that a member's name depends on the declaration only, not on whether some file says `Box<*>`
         else if (TypeMapper.isErasable(c)) scope.taken.add(marker(c))
@@ -1784,7 +1792,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             else -> {}
         }
         val reserved = setOf(receiver(c))
-        for (b in bodies) nameLocals(rootsOf(b).ifEmpty { listOf(b) }, reserved)
+        for (b in bodies) nameLocals(c.fileOrNull, rootsOf(b).ifEmpty { listOf(b) }, reserved)
     }
 
 
@@ -1803,7 +1811,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             for (sub in subclassIndex[k].orEmpty()) {
                 if (!seen.add(sub)) continue
                 // P-336: a subclass of a test source does not change the names of a class of the main sources (it yields itself, `tag_2`)
-                if (inTest(sub) && !inTest(c)) continue
+                if (layers.of(sub) > layers.of(c)) continue
                 if (sub.fileOrNull?.let(::goPackageOf) == pkg) {
                     for (m in sub.declarations) when (m) {
                         is IrSimpleFunction -> if (!m.isFakeOverride && m.correspondingPropertySymbol == null) {
@@ -1840,7 +1848,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         fun walk(k: IrClass) {
             for (sub in subtypeIndex[k].orEmpty()) {
                 if (!seen.add(sub)) continue
-                if (!inTest(sub) || inTest(c)) sub.declarations.forEach(::add)
+                if (layers.of(sub) <= layers.of(c)) sub.declarations.forEach(::add)
                 walk(sub)
             }
         }
@@ -1875,7 +1883,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The name of the struct that [c] embeds in its subclasses (`ShapeBase`). */
     private fun embeddedName(c: IrClass): String? = baseType(c)
 
-    private fun nameLocals(roots: List<IrElement>, reserved: Set<String> = emptySet()) {
+    /** [here]: the file of [roots]. The initializer of a property is no declaration and does not know its own (P-809). */
+    private fun nameLocals(here: IrFile?, roots: List<IrElement>, reserved: Set<String> = emptySet()) {
         val found = ArrayList<IrDeclaration>()
         val visitor = object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -1889,12 +1898,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (r in roots) r.accept(visitor, null)
         if (found.isEmpty()) return
         val shown = found.filter { isNamed(it) }
-        val here = roots.firstNotNullOfOrNull { (it as? IrDeclaration)?.fileOrNull }
         val namesHere = packageNamesFor(here)
-        val qualifiersHere = if (here != null && here !in testFiles) mainQualifiers else goQualifiers
+        val layer = here?.let(layers::of) ?: last
         // a suspend function (or lambda) has the parameter `ctx`: no local of the code around it may be called so (P-27)
         val suspending = roots.any { it is IrSimpleFunction && it.isSuspend } || found.any { it is IrSimpleFunction && it.isSuspend }
-        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && n !in GoNameRules.IMPORT_QUALIFIERS && n !in qualifiersHere && n !in packageQualifiers && n !in namesHere && n !in reserved && !(suspending && n == GoNameRules.CTX)
+        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && !isQualifier(n, layer) && n !in packageQualifiers.getValue(layer) && n !in namesHere && n !in reserved && !(suspending && n == GoNameRules.CTX)
         val claimed = LinkedHashSet<String>() // temporaries and special names occupy their names too
         for (d in found) rawName(d)?.let { claimed += it }
         val mapping = LinkedHashMap<String, String>()

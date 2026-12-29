@@ -124,7 +124,9 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 
 ## Context parameters and checkers (P-810, P-817)
 
-- A Kotlin checker of the kind `Platform` never sees a function body in `gokt` (fir2ir dropped it). Test a refused form inside a function, not only at the top level.
+- Kotlin checkers of the kind `Platform` run before fir2ir on the user's files (P-819). A report that is no rule of the dialect is dropped in `DialectCollector` (`Session.kt`), never from the output: with one error in the collector fir2ir leaves calls of inherited members unlinked.
+- A checker that is newly switched on also judges the declarations of our stdlib, such as annotation targets. Compare those with Kotlin's before you trust a new error.
+- `gokt test` takes Go flags only after `--`. Without it the command ends with 2 and compiles nothing, which looks like "0 errors".
 - Later checkers wait until earlier errors are fixed, so one run can report fewer errors than kotlinc. Test each refused form alone.
 - After `ContextParameterLowering` recognise a context by the origin `CONTEXT_PARAMETER`, not by its kind. An extension receiver may stand behind `Regular` parameters.
 
@@ -144,7 +146,7 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 ## Reads that move (P-814)
 
 - "May this local change before it is read again?" has one answer for all passes: `Effects.readAfterChange`. Do not write a second walk.
-- Build `Effects(fn)` before a pass rewrites the tree, with a `memo`: a lambda that assigns a local may be detached while its call is rewritten.
+- Build `Effects(fn)` before a pass rewrites the tree, with its own `CalleeAnswers`: a lambda that assigns a local may be detached while its call is rewritten.
 - A branch that ends in `return@run` cannot complete, yet the code after the inlined block runs; the same after a `try`. Count the change at the end of the block.
 - When one operand of a range moves into a temporary, check the operands to its left too (`n..next()`).
 
@@ -154,3 +156,14 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - The cause of a `*ChannelResult` is behind the struct (`closedResult`): never copy one by value.
 - Goldens: do not `send` a channel out of a scope that may have failed, use `trySend` (P-823).
 - `compare-jvm.sh` needs a file name with a capital first letter: the JVM class of `foo.kt` is `FooKt`.
+- A Go `select` with `ctx.Done()` is random when both cases are ready: try the channel first (P-823). Do not look again after `ctx.Done()` has won, or a cancelled receiver takes a later element.
+- "A partner waits" is exact in `rt` tests with `synctest.Wait()`. In goldens start all partners, then one long `delay`, and signal the start of a coroutine that you cancel, or it may never run.
+- Goldens with a `.race` file need CGO: with `CGO_ENABLED=0` in the environment they fail with "go: -race requires cgo".
+
+## Main sources, fixtures and tests (P-809)
+
+- Never keep an answer about a function's body on the function across passes: the body changes, and the first one to ask decides for all. Use one `CalleeAnswers` per pass.
+- A question about the whole program that decides a *name or form* asks `SourceLayers.upTo(layer)`. A question that proves something *safe* must count the tests.
+- The initializer of a property has no `fileOrNull`: pass the file along.
+- Fixtures are ordinary `.go` files but not main code: test every rule about test files with `fixtureSources` too.
+- Folding a constant hides a wrong reference from `TestBoundary`: run `CliTest` after a change in `ConstReferences`.

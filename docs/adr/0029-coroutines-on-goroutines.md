@@ -232,3 +232,17 @@ P-30 left the channel of a failing `produce` open, so that a consumer in its sco
 Rejected: a struct around the Go channel (`asGo()` would no longer be the identity, every operation one indirection more); a `chan` of results (an allocation or a larger element for each value); a cancelled context per channel (the consumer has only the channel).
 
 Limit: the raw channel (`asGo()`) shows a close without a cause.
+
+## Amendment (P-823, 2026-12-29): an operation that need not wait completes in a cancelled coroutine
+
+Section 6 made `send` and `receive` one `select` over the channel and `ctx.Done()`. In a cancelled coroutine both cases can be ready, and Go takes one at random. On the JVM an operation that need not wait does not look at the cancellation.
+
+- **The channel first, then the `select`.** `rt.Send`, `Receive`, `ReceiveCatching` and `ChannelIterator.HasNext` try the channel without waiting, and only an operation that would wait enters the `select`. The first step takes one lock instead of two and does not touch `ctx.Done()`, whose lock all coroutines of a scope share: an operation that need not wait takes about 0.35 to 0.7 of the time it took before, one that waits is not slower.
+- **The end of the channel** counts as "need not wait" for a receiver, as on the JVM. A `send` to a closed channel throws the `CancellationException` in a cancelled coroutine, also as on the JVM.
+- **Q273 holds, for less.** The amendment of P-787 gave the cancellation to every cancelled receiver that finds a cause. Now only the consumer that was cancelled *with the scope of the failed producer* gets it: the entry of the channel keeps the exception that this scope was cancelled with, and the receiver compares it with the one of its own context. After `close(cause)`, and for a consumer that was cancelled for another reason, it is the cause, as on the JVM.
+
+Limits:
+
+- `close()` ends the sends that wait and loses their elements, where Kotlin still delivers them (P-824: options with cost and risk in the ticket).
+- Two events at the same moment: when the channel is closed and the coroutine is cancelled after it has tried the channel and before it waits, Go's `select` still takes either (16 of 200,000 rounds of a coroutine that closes the channel and fails at once, on 2 threads).
+- A consumer *outside* of the scope of the failed producer, in an outer scope that then fails with the same exception, gets the exception, or the cancellation when it is so late that the outer scope is cancelled too. On the JVM it is always the exception. The two scopes cannot be told apart by the exception.
