@@ -362,8 +362,12 @@ internal fun operandsOfStable(e: IrExpression): List<IrExpression>? {
     }
 }
 
-/** What [CalleeEffects] found for this function or constructor; null: not asked yet. */
-private var IrFunction.calleeEffects: Int? by irAttribute(copyByDefault = false)
+/**
+ * What [CalleeEffects] found for the functions and constructors it was asked about. Every pass has its own: an answer reads the body as it is at that time (`code in 0..2` is a call of
+ * the stdlib in one pass and two comparisons in a later one), so one that is kept for the passes after it depends on who asked first. P-809: that was a test, for a function of the
+ * main code, whose callers then got a temporary that `gokt build` does not write. Lookups only.
+ */
+internal typealias CalleeAnswers = HashMap<IrFunction, Int>
 
 /**
  * P-543: what a call of a function or constructor of the program does besides evaluating its arguments, as bits of [Effects]: no bit for `fun dot(o: V) = x * o.x + y * o.y` of `val`s and
@@ -374,15 +378,18 @@ private var IrFunction.calleeEffects: Int? by irAttribute(copyByDefault = false)
  * Asked for the function that runs, so an open or abstract member is one that is not known: the class of the receiver may override it.
  */
 internal object CalleeEffects {
-    /** [memo]: for a pass that runs before the bodies have their last form (P-630); its answers are not kept on the functions. */
-    fun of(call: IrFunctionAccessExpression, memo: MutableMap<IrFunction, Int>? = null): Int {
+    fun of(call: IrFunctionAccessExpression, answers: CalleeAnswers): Int {
         val callee = call.symbol.takeIf { it.isBound }?.owner ?: return Effects.RUNS
         if (call is IrCall && call.superQualifierSymbol != null) return Effects.RUNS
-        return of(target(callee) ?: return Effects.RUNS, memo)
+        return ofExact(target(callee) ?: return Effects.RUNS, answers)
     }
 
     /** [of] for a call that is certain to run [f] itself. */
-    fun ofExact(f: IrFunction): Int = of(f, null)
+    fun ofExact(f: IrFunction, answers: CalleeAnswers): Int {
+        answers[f]?.let { return it }
+        answers[f] = Effects.RUNS // of a recursion
+        return compute(f, answers).also { answers[f] = it }
+    }
 
     /** The function that a call of [f] runs, when that is certain. */
     private fun target(f: IrFunction): IrFunction? {
@@ -393,24 +400,13 @@ internal object CalleeEffects {
         return if (f.isFakeOverride) f.resolveFakeOverride() else f
     }
 
-    private fun of(f: IrFunction, memo: MutableMap<IrFunction, Int>?): Int {
-        if (memo != null) {
-            memo[f]?.let { return it }
-            memo[f] = Effects.RUNS
-            return compute(f, memo).also { memo[f] = it }
-        }
-        f.calleeEffects?.let { return it }
-        f.calleeEffects = Effects.RUNS // of a recursion
-        return compute(f, null).also { f.calleeEffects = it }
-    }
-
-    private fun compute(f: IrFunction, memo: MutableMap<IrFunction, Int>?): Int {
+    private fun compute(f: IrFunction, answers: CalleeAnswers): Int {
         if (f.isExternal || f.isExpect || f is IrSimpleFunction && (f.isSuspend || f.isInline) || Builtins.intrinsic(f) != null || (f is IrSimpleFunction && GoStub.ofFunction(f) != null)) return Effects.RUNS
         val body = f.body ?: return Effects.RUNS
         // an exception keeps the stack of the place that made it
         if (f is IrConstructor && f.parentAsClass.let { it.isSubclassOfThrowable() }) return Effects.RUNS
         val statements = (body as? IrBlockBody)?.statements ?: listOfNotNull((body as? IrExpressionBody)?.expression)
-        val effects = Effects(f, body = true, memo = memo)
+        val effects = Effects(f, answers, body = true)
         var bits = 0
         for (s in statements) {
             bits = bits or effects.of(s)
@@ -427,9 +423,9 @@ internal object CalleeEffects {
  * expression is evaluated, and evaluating it does nothing (a constant, a `val`, a parameter, a `val` field of one ([isStableField]), an operator that cannot fail on such values).
  * Anything unknown runs code. What a call of a function of the program does is [CalleeEffects].
  *
- * [body]: [root] is a function whose statements are asked for as a whole, for its callers: a `return` and a `throw` are then the end of it.
+ * [body]: [root] is a function whose statements are asked for as a whole, for its callers: a `return` and a `throw` are then the end of it. [answers]: those of the pass that asks.
  */
-internal class Effects(private val root: IrElement, private val body: Boolean = false, private val memo: MutableMap<IrFunction, Int>? = null) {
+internal class Effects(private val root: IrElement, private val answers: CalleeAnswers, private val body: Boolean = false) {
     /** Symbols that a lambda or local function of the function assigns, or whose address is taken (`ptr(x)`, a pointer-receiver method of a Go value): any call may change them. Lookups only. */
     private val shared = HashSet<IrValueSymbol>()
 
@@ -571,7 +567,7 @@ internal class Effects(private val root: IrElement, private val body: Boolean = 
     private fun called(e: IrFunctionAccessExpression): Int {
         // a default that is still to be filled in; an empty `vararg` is nothing
         if (e.arguments.indices.any { i -> e.arguments[i] == null && e.symbol.owner.parameters.getOrNull(i)?.varargElementType == null }) return RUNS
-        val bits = CalleeEffects.of(e, memo)
+        val bits = CalleeEffects.of(e, answers)
         return if (bits == 0 && e is IrCall && constructing) SHARED else bits
     }
 

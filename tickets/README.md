@@ -877,7 +877,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-806 | **Silently wrong.** `hashCode()` of a data class is not cut to 32 bits: `D(1.0, 2.0).hashCode()` is 34327232512, Kotlin's is -32505856 (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-807 | `tailrec` is no loop in Go: a depth of 50 million ends in a fatal stack overflow (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-810 | Support context parameters as ordinary first parameters (owner, 2026-12-29: yes; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
 | [ ] | P-811 | A data class with a `Comparable<Int>` property is refused at `1:1` without a way out (found by P-806; after 0.21.0-alpha) | P-806 | major |
 | [ ] | P-812 | `IndexedValue(3, "a")` does not compile (found by P-806; after 0.21.0-alpha) | P-808 | major |

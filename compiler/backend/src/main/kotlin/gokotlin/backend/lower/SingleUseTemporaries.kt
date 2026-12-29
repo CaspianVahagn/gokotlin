@@ -53,22 +53,23 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  */
 class SingleUseTemporaries : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        for (file in module.files) for (d in file.declarations) declaration(d)
+        val answers = CalleeAnswers()
+        for (file in module.files) for (d in file.declarations) declaration(d, answers)
     }
 
-    private fun declaration(d: IrDeclaration) {
+    private fun declaration(d: IrDeclaration, answers: CalleeAnswers) {
         when (d) {
             // the generated `equals` / `hashCode` / `toString` / `copy` have a form of their own
-            is IrFunction -> if (d.body != null && !isGenerated(d)) Pass(d).run()
-            is IrProperty -> { d.getter?.let(::declaration); d.setter?.let(::declaration) }
-            is org.jetbrains.kotlin.ir.declarations.IrClass -> d.declarations.forEach(::declaration)
-            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let(::declaration)
+            is IrFunction -> if (d.body != null && !isGenerated(d)) Pass(d, answers).run()
+            is IrProperty -> { for (a in listOfNotNull(d.getter, d.setter)) declaration(a, answers) }
+            is org.jetbrains.kotlin.ir.declarations.IrClass -> d.declarations.forEach { declaration(it, answers) }
+            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, answers) }
             else -> {}
         }
     }
 
-    private class Pass(private val fn: IrFunction) {
-        private val effects by lazy { Effects(fn) }
+    private class Pass(private val fn: IrFunction, private val answers: CalleeAnswers) {
+        private val effects by lazy { Effects(fn, answers) }
 
         /**
          * How often the function reads each value. A temporary may be read outside the statements after it: the condition of a `do { } while` sees the variables of the body. Moving an

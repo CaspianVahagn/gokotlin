@@ -98,6 +98,7 @@ class TryShapes(
     /** The Go name of a local declaration (GoNaming.local). */
     private val localName: (IrDeclaration) -> String,
 ) {
+    private val answers = gokotlin.backend.lower.CalleeAnswers()
 
     /** The statement of the body that holds the Go call: the call alone, the declaration `val x = f()`, the assignment `x = f()`. */
     enum class SiteKind { CALL, DECLARE, STORE }
@@ -384,7 +385,7 @@ class TryShapes(
         val call = e as? IrCall ?: return null
         val callee = call.symbol.owner
         if (call.superQualifierSymbol != null || callee.isSuspend || callee.isInline || callee.typeParameters.any { it.isReified }) return null
-        val effects = Effects(body)
+        val effects = Effects(body, answers)
         if (call.arguments.any { it == null || it.type.isMarkedNullable() || effects.of(it) != 0 }) return null
         return call.takeIf {
             when (val kind = Builtins.classify(callee, call.arguments.size)) {

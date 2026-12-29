@@ -27,6 +27,9 @@ data class FrontendOptions(
      * P-255: run the checkers over the stdlib too. Off in a build: the stdlib is part of `gokt` and was checked when `gokt` was built (`:stdlib:checkStdlib`).
      */
     val checkStdlib: Boolean = false,
+    /** P-809: those of the analysed sources that are tests, and those that are test fixtures, which the main sources do not see (constants of the same name). */
+    val testSources: Set<Path> = emptySet(),
+    val fixtureSources: Set<Path> = emptySet(),
 )
 
 /** Single entry point over the Kotlin compiler frontend (ADR-0001). Thread-confined: call from one thread at a time. */

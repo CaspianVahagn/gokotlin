@@ -54,7 +54,7 @@ import java.util.IdentityHashMap
  * walked map (of the type [walked]): after one in the order of the text, anywhere in a loop that has one, and in a function literal of a body that has one.
  */
 internal class MapWrites(private val walked: IrType) {
-    private val effects = HashMap<IrFunction, Int>() // lookups only
+    private val effects = CalleeAnswers()
 
     /**
      * The reads in [body] that may follow a write: the value of an entry and an entry as a whole, where [entries] are its variables, and, in a loop of the stdlib over a map ([value]

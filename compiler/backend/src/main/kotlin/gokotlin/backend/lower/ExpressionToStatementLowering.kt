@@ -104,8 +104,8 @@ class ExpressionToStatementLowering : GoktLowering {
 
     private fun declaration(d: IrDeclaration, ctx: GoktContext, file: IrFile, guaranteed: Set<IrTypeOperatorCall>) {
         when (d) {
-            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, Effects(d), DeclaredNames.of(d), sites = guaranteed).run()
-            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, Effects(d), DeclaredNames.of(d), sites = guaranteed).run()
+            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, Effects(d, ctx.memberEffects.answers), DeclaredNames.of(d), sites = guaranteed).run()
+            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, Effects(d, ctx.memberEffects.answers), DeclaredNames.of(d), sites = guaranteed).run()
             is IrClass -> d.declarations.forEach { declaration(it, ctx, file, guaranteed) }
             // the body of an enum entry (`ADD { override fun apply... }`) is a class of its own (P-09, Q13); the arguments of an entry without one, a function (P-323)
             is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file, guaranteed) } ?: entryArguments(d, ctx, file)
@@ -129,7 +129,7 @@ class ExpressionToStatementLowering : GoktLowering {
         if (init is IrConst) return
         val fn = hosted(init, GoktOrigins.INIT_FUNC) ?: function("<init-${field.name}>", field.type, init, ctx, file)
         val block = fn.body as IrBlockBody
-        FunctionLowering(fn, ctx, Effects(fn), DeclaredNames.of(fn)).run()
+        FunctionLowering(fn, ctx, Effects(fn, ctx.memberEffects.answers), DeclaredNames.of(fn)).run()
         val single = block.statements.singleOrNull() as? IrReturn
         if (single != null) { body.expression = single.value; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
@@ -169,7 +169,7 @@ class ExpressionToStatementLowering : GoktLowering {
         if (init is IrFunctionAccessExpression && init.arguments.indices.all { gokotlin.backend.codegen.entryArgumentInTable(init, it, functions = false) }) return
         val fn = hosted(init, GoktOrigins.ENTRY_ARGS) ?: function("<entry-${e.name}>", init.type, init, ctx, file)
         val block = fn.body as IrBlockBody
-        FunctionLowering(fn, ctx, Effects(fn), DeclaredNames.of(fn)).run()
+        FunctionLowering(fn, ctx, Effects(fn, ctx.memberEffects.answers), DeclaredNames.of(fn)).run()
         val call = (block.statements.singleOrNull() as? IrReturn)?.value as? IrFunctionAccessExpression
         if (call != null && call.arguments.indices.all { gokotlin.backend.codegen.entryArgumentInTable(call, it, functions = false) }) { body.expression = call; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, init.type, GoktOrigins.ENTRY_ARGS)
@@ -238,7 +238,7 @@ private class FunctionLowering(
         // P-256 (Q605): a statement after one that cannot complete (`return null` after a `select` whose every case returns) is dropped below, even when nothing else is to do
         if (!hasWork(body) && (selectBlock || body.statements.dropLast(1).none(::terminates))) return
         val out = ArrayList<IrStatement>()
-        ownLocals = OwnLocals(fn)
+        ownLocals = OwnLocals(fn, ctx.memberEffects.answers)
         topLevel = body.statements.toList()
         if (selectBlock) selectCases(body.statements, out)
         else for (s in body.statements) { statement(s, out); if (terminates(s) || ended(out)) break }
@@ -1458,7 +1458,7 @@ private class FunctionLowering(
             return when (TextChange.of(e.type, members)) {
                 TextChange.NEVER -> false
                 TextChange.BY_WRITES -> when {
-                    writes ?: Writes(unknown = true, members).inStatements(statements).also { writes = it } == false || isOwnValue(e) -> false
+                    writes ?: Writes(unknown = true, members).inStatements(statements).also { writes = it } == false || isOwnValue(e, members.answers) -> false
                     e is IrGetValue && ownLocals?.contains(e.symbol) == true -> Writes(unknown = true, members).of(e.symbol, statements)
                     else -> true
                 }

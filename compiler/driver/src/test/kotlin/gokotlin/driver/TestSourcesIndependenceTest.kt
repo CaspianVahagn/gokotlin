@@ -85,4 +85,228 @@ class TestSourcesIndependenceTest {
         for ((name, text) in build) assertEquals(text, tested[name], "$name differs between the two modes")
         assertTrue(build.values.any { "func (c *ConvexBase) Hit(" in it && "func (b *Box[T]) Get()" in it }, build.toString())
     }
+
+    // ---- P-809: several packages, test fixtures; the names, constants and evaluation order of the main code
+
+    /** The Go of [main] alone and with [tests] and [fixtures] (file name to text, one Go package per Kotlin package), by the path below `gen`. */
+    private fun both(dir: Path, main: Map<String, String>, tests: Map<String, String>, fixtures: Map<String, String> = emptyMap()): Pair<Map<String, String>, Map<String, String>> {
+        val src = Files.createDirectories(dir.resolve("src"))
+        fun write(files: Map<String, String>): List<Path> = files.map { (name, text) -> Files.writeString(src.resolve(name), text.trimIndent() + "\n") }
+        val m = write(main)
+        val f = write(fixtures)
+        val t = write(tests)
+        fun generated(withTests: Boolean): Map<String, String> {
+            val gen = Files.createDirectories(dir.resolve(if (withTests) "tested" else "built"))
+            val packages = { k: String -> if (k == "app") PackageTarget("m/gen/cmd/app", "main", gen.resolve("cmd/app")) else PackageTarget("m/gen/$k", Driver.goPackageName(k), gen.resolve(k)) }
+            val r = if (withTests) Driver.compile(m + f + t, gen, src, packages = packages, testSources = t.toSet(), fixtureSources = f.toSet()) else Driver.compile(m, gen, src, packages = packages)
+            assertEquals(0, r.exitCode, r.diagnostics.toString())
+            return Files.walk(gen).use { files -> files.filter { Files.isRegularFile(it) }.sorted().toList().associate { gen.relativize(it).toString() to Files.readString(it) } }
+        }
+        return generated(false) to generated(true)
+    }
+
+    /** [both], with the files of the main sources the same; returns the files of the build with the tests. */
+    private fun same(dir: Path, main: Map<String, String>, tests: Map<String, String>, fixtures: Map<String, String> = emptyMap()): Map<String, String> {
+        val (built, tested) = both(dir, main, tests, fixtures)
+        for ((name, text) in built) assertEquals(text, tested[name], "$name differs between the two modes")
+        return tested
+    }
+
+    @Test
+    fun `a constant of a test does not make the main code print the value of its own`(@TempDir dir: Path) {
+        val main = mapOf("Scan.kt" to """
+            package scan
+
+            private const val MiB = 1024L * 1024L
+
+            fun cache(n: Long): Long = n * MiB
+        """)
+        val go = same(dir, main, mapOf("ScanTest.kt" to "package scan\n\nprivate const val MiB = 1024L * 1024L\n\nfun size(): Long = cache(2L) + MiB"))
+        assertTrue("n * miB" in go.getValue("scan/Scan.go"), go.toString())
+        same(dir.resolve("fixture"), main, emptyMap(), mapOf("Kit.kt" to "package kit\n\nconst val MiB = 1024L * 1024L"))
+        // a constant of a library that has the name and value of one of a test
+        same(dir.resolve("library"), mapOf("Circle.kt" to "package circle\n\nimport kotlin.math.PI\n\nfun area(r: Double): Double = PI * r * r"), mapOf("CircleTest.kt" to "package circle\n\nconst val PI = 3.141592653589793\n\nfun one(): Double = area(1.0) / PI"))
+    }
+
+    @Test
+    fun `a main source that reads a constant of a fixture is an error`(@TempDir dir: Path) {
+        val m = Files.writeString(dir.resolve("Main.kt"), "package lib\n\nfun limit(): Int = LIMIT\n\nfun more(): Int = 1 + lib.LIMIT\n")
+        val f = Files.writeString(dir.resolve("Fixtures.kt"), "package lib\n\nconst val LIMIT = 3\n")
+        val r = Driver.compile(listOf(m, f), Files.createDirectories(dir.resolve("out")), dir, fixtureSources = setOf(f))
+        assertTrue(r.exitCode != 0, r.diagnostics.toString())
+        for (place in listOf("3:20", "5:27")) assertTrue(r.diagnostics.any { "Main.kt:$place: error: 'LIMIT' is declared in the test fixtures of lib" in it }, "$place: ${r.diagnostics}")
+    }
+
+    @Test
+    fun `a top-level property of a test renames no local of the main code`(@TempDir dir: Path) {
+        val main = mapOf(
+            "World.kt" to "package world\n\nclass Material(var density: Double = 1.0)\n\nfun each(n: Int, f: (Int) -> Double): Double = f(n)",
+            "Main.kt" to """
+                package app
+
+                import world.Material
+                import world.each
+
+                val arena = each(1) { i -> val wood = Material(0.4); each(i) { j -> j * wood.density + i } }
+
+                fun main() {
+                    val wood = Material(0.6)
+                    println(each(2) { i -> i * wood.density })
+                }
+            """,
+        )
+        val tests = "private val wood = Material()\nprivate var pine = Material(2.0)\n\nfun weight(): Double = wood.density + pine.density"
+        val go = same(dir, main, mapOf("WorldTest.kt" to "package world\n\n$tests"))
+        assertTrue("wood := world.NewMaterial(0.6)" in go.getValue("cmd/app/Main.go"), go.toString())
+        assertTrue("wood := world.NewMaterial(0.4)" in go.getValue("cmd/app/Main.go"), go.toString())
+        same(dir.resolve("object"), main, mapOf("WorldTest.kt" to "package world\n\nprivate fun one(): Int = 1\nprivate object wood { val n = one() }\nprivate enum class i { a }\n\nfun weight() { println(wood.n); println(i.a) }"))
+        same(dir.resolve("fixture"), main, emptyMap(), mapOf("Kit.kt" to "package kit\n\nimport world.Material\n\n$tests"))
+    }
+
+    @Test
+    fun `a call in a test does not change where the main code evaluates its operands`(@TempDir dir: Path) {
+        val main = mapOf(
+            "Codes.kt" to """
+                package codec
+
+                enum class Qos { AtMostOnce, AtLeastOnce;
+                    companion object { fun of(code: Int): Qos? = if (code in 0..1) entries[code] else null }
+                }
+
+                class Request(val filter: String, val qos: Qos, val more: Int = 0, val last: Int = 0)
+            """,
+            "Store.kt" to """
+                package store
+
+                import codec.Qos
+                import codec.Request
+
+                fun load(code: Int, fill: (() -> Unit) -> Unit): Request {
+                    var filter = ""
+                    fill { filter = "a" }
+                    return Request(filter, Qos.of(code) ?: Qos.AtMostOnce, 1, 2)
+                }
+            """,
+        )
+        val kit = "package kit\n\nimport codec.Qos\nimport codec.Request\n\nfun qosOf(code: Int): Qos = Qos.of(code) ?: throw IllegalArgumentException()\n\nfun request(f: String, code: Int): Request = Request(f, qosOf(code), last = 1)"
+        same(dir, main, emptyMap(), mapOf("Kit.kt" to kit))
+        same(dir.resolve("test"), main, mapOf("Kit.kt" to kit))
+    }
+
+    @Test
+    fun `where a name of a test and one of the main code clash the test gives way`(@TempDir dir: Path) {
+        val main = mapOf("Lib.kt" to """
+            package lib
+
+            private fun limit(): Int = 3
+            fun show(n: Int): String = "n" + n
+            private fun point(): Int = limit()
+            fun newNode(): Int = point()
+            private val build = 4
+            fun total(): Int = build + newNode()
+            fun options(block: (Int) -> Unit) { block(1) }
+        """)
+        val test = """
+            package lib
+
+            private val limit = 4
+            private fun show(s: String): String = s + show(limit)
+            private class point(val x: Int)
+            class Node(val n: Int)
+            private fun build(): Int = point(1).x + Node(2).n
+            private class Options(val n: Int)
+            fun all(): String = show("a") + build() + Options(1).n
+        """
+        val go = same(dir, main, mapOf("LibTest.kt" to test))
+        val main1 = go.getValue("lib/Lib.go")
+        assertTrue("func limit() int" in main1 && "func Show(n int) string" in main1 && "func point() int" in main1 && "func NewNode() int" in main1 && "func Options(" in main1, main1)
+        same(dir.resolve("fixture"), main, emptyMap(), mapOf("Fixture.kt" to test))
+        // the warning is at the test and does not speak of the rank by kind
+        val src = dir.resolve("src")
+        val t = src.resolve("LibTest.kt")
+        val warnings = Driver.compile(listOf(src.resolve("Lib.kt"), t), Files.createDirectories(dir.resolve("again")), src, testSources = setOf(t)).diagnostics.filter { "`limit_2`" in it }
+        assertTrue("LibTest.kt:3:" in warnings.single(), warnings.toString())
+        assertTrue("(a name of the tests gives way to one of the code they test)" in warnings.single(), warnings.toString())
+    }
+
+    @Test
+    fun `the packages that only tests have or import rename nothing in the main code`(@TempDir dir: Path) {
+        val main = mapOf(
+            "Lib.kt" to "package lib\n\nprivate val kit = 1\n\nfun f(testkit: Int): Int = testkit + kit",
+            "Main.kt" to "package app\n\nimport lib.f\n\nfun main() {\n    val testkit = 2\n    println(f(testkit))\n}",
+        )
+        same(dir, main, mapOf("LibTest.kt" to "package lib\n\nimport testkit.two\n\nfun three(): Int = f(two())"), mapOf("Kit.kt" to "package testkit\n\nfun two(): Int = 2"))
+    }
+
+    @Test
+    fun `a package that only tests have does not export what is internal`(@TempDir dir: Path) {
+        val main = mapOf("Lib.kt" to """
+            package lib
+
+            interface Named { val name: String; fun hello(): String = "hello " + name }
+            fun interface Check { fun ok(n: Int): Boolean }
+            object None : Named { override val name = "none" }
+            open class Shape(val n: Int) { protected open fun area(): Int = n; internal fun twice(): Int = area() * 2 }
+            internal fun secret(): Int = Shape(1).twice()
+            fun run(c: Check): Boolean = c.ok(secret())
+            interface Plain { val size: Int }
+        """)
+        val go = same(dir, main, mapOf("LibTest.kt" to "package lib\n\nimport kit.two\n\nfun three(): Int = two() + secret()"), mapOf("Kit.kt" to "package kit\n\ninternal class Two(val n: Int)\n\nfun two(): Int = Two(2).n"))
+        same(dir.resolve("user"), main, mapOf("UseTest.kt" to "package use\n\nimport lib.*\n\nprivate class Two(val n: Int) : Plain { override val size get() = n }\n\nfun three(): Int = Shape(2).n + Two(1).size + None.name.length"))
+        assertTrue("func secret() int" in go.getValue("lib/Lib.go"), go.toString())
+        // such a package that uses what is internal needs the export
+        val needs = both(dir.resolve("needs"), main, mapOf("UseTest.kt" to "package use\n\nimport lib.secret\n\nfun three(): Int = secret()")).second
+        assertTrue("func Secret() int" in needs.getValue("lib/Lib.go") && "lib.Secret()" in needs.getValue("use/UseTest_test.go"), needs.toString())
+    }
+
+    @Test
+    fun `what tests have is not listed in the marks file`(@TempDir dir: Path) {
+        val main = mapOf("Lib.kt" to "package lib\n\ninternal fun secret(): Int = 1", "Main.kt" to "package app\n\nimport lib.secret\n\nfun main() { println(secret()) }")
+        val go = same(dir, main, mapOf("LibTest.kt" to "package lib\n\ninternal val TESTDATA = secret()"), mapOf("Kit.kt" to "package kit\n\ninternal fun hidden(): Int = 1\nopen class Fake"))
+        assertTrue("internal lib Secret" in go.getValue(Driver.MARKS_FILE), go.toString())
+    }
+
+    /** What the kdoc of `SourceLayers` leaves to the main file: a helper that only a test needs is added, nothing else changes. */
+    @Test
+    fun `a helper that only a test needs is added to the main file`(@TempDir dir: Path) {
+        val main = mapOf("Lib.kt" to """
+            package lib
+
+            data class Point(val x: Int, val y: Int)
+            class Box<T>(val t: T)
+            private val hello = "hello"
+            fun greet(name: String, greeting: String = hello): String = greeting + name
+            class PointKey(val n: Int)
+            fun one(): Int = PointKey(1).n + Point(1, 2).x + Box(1).t
+        """)
+        val (built, tested) = both(dir, main, mapOf("UseTest.kt" to """
+            package use
+
+            import lib.*
+
+            fun keys(): Int = setOf(Point(1, 2)).size
+            fun isBox(x: Any): Boolean = x is Box<*>
+            fun hi(): String = greet("b")
+        """))
+        val lines = built.getValue("lib/Lib.go").lines()
+        val withTests = tested.getValue("lib/Lib.go").lines()
+        assertTrue("type PointKey_2 struct {" in withTests && "type BoxAny interface {" in withTests && "func GreetDefaultGreeting() string {" in withTests, withTests.toString())
+        val rest = withTests.iterator()
+        for (l in lines) assertTrue(rest.asSequence().any { it == l }, "$l is gone or moved")
+    }
+
+    /** The main code stays correct in the test build: a class of the test that keeps its array gets one of its own. */
+    @Test
+    fun `a test class that keeps a vararg array makes the main code copy it`(@TempDir dir: Path) {
+        val main = mapOf("Lib.kt" to """
+            package lib
+
+            interface Sink { fun put(vararg xs: Int) }
+            class Count : Sink { var n = 0; override fun put(vararg xs: Int) { n += xs.size } }
+            fun fill(s: Sink, xs: IntArray) { s.put(*xs) }
+        """, "Main.kt" to "package app\n\nimport lib.*\n\nfun main() { val c = Count(); fill(c, intArrayOf(1)); println(c.n) }")
+        val (built, tested) = both(dir, main, mapOf("LibTest.kt" to "package lib\n\nprivate class Keep : Sink { var kept = IntArray(0); override fun put(vararg xs: Int) { kept = xs } }\n\nfun kept() { fill(Keep(), intArrayOf(1)) }"))
+        assertTrue("s.Put(xs...)" in built.getValue("lib/Lib.go"), built.toString())
+        assertTrue("s.Put(slices.Clone(xs)...)" in tested.getValue("lib/Lib.go"), tested.toString())
+    }
 }

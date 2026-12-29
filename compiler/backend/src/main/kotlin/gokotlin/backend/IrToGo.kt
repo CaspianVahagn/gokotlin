@@ -193,6 +193,8 @@ class IrToGo(
     private val unusedInterfaces: Set<IrClass> = emptySet(),
     /** P-784: [GoktContext.interfaceUses]. */
     private val interfaceUses: Map<IrClass, String> = emptyMap(),
+    /** P-296: the sources of `src/testFixtures/kotlin`, which only a test build has ([SourceLayer]). */
+    private val fixtureFiles: Set<String> = emptySet(),
 ) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
@@ -211,7 +213,8 @@ class IrToGo(
             val col = entry.getColumnNumber(r.decl.startOffset) + 1
             // P-163 (ADR-0047): the warning names who kept the name and how to choose another one
             val what = r.what.ifEmpty { "`${(r.decl as? IrDeclarationWithName)?.name}`" }
-            val taken = if (r.holder != null) "`${r.wanted}` is taken by ${r.holder} (on a clash a type keeps its name, then a property, then a function)" else "`${r.wanted}` is taken by another declaration"
+            val rule = if (r.toEarlier) "a name of the tests gives way to one of the code they test" else "on a clash a type keeps its name, then a property, then a function"
+            val taken = if (r.holder != null) "`${r.wanted}` is taken by ${r.holder} ($rule)" else "`${r.wanted}` is taken by another declaration"
             // P-240 (GK-060): a private function has an unexported (lower case) Go name, which no exported name takes
             val orPrivate = if (couldBePrivate(r)) " or make it private" else ""
             diagnostics.report(GoktDiagnostic(entry.name, line, col, "$what is `${r.actual}` in Go: $taken; choose its Go name with @GoName(\"...\")$orPrivate", warning = true))
@@ -337,7 +340,8 @@ class IrToGo(
         TypeMapper.withIdentityNames { HoistedNames.restoreUnless(userFiles) { r, v -> isOneLocal(r, v, lists) } }
         for (c in demanded?.startedCompanions.orEmpty()) startedCompanions += c
         for (c in classesNamed(otherSelections?.companionStarts.orEmpty())) c.declarations.firstOrNull { it is IrClass && it.isCompanion }?.let { startedCompanions += it as IrClass }
-        val names = GoNaming(userFiles, packages, goQualifiers(project), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(project.filter { !isTestFile(it) }), libraryMode = library != null, header = header, defaultHelpers = defaultHelpers)
+        val layers = SourceLayers(userFiles.filter { isTestFile(it) }.toSet(), userFiles.filter { !isTestFile(it) && it.fileEntry.name in fixtureFiles }.toSet())
+        val names = GoNaming(userFiles, packages, ::goQualifiers, keyLayers(keyClasses, layers, userFiles), layers, exportCheck, libraryMode = library != null, header = header, defaultHelpers = defaultHelpers)
         if (library != null) {
             library.verify(names, diagnostics)
             if (diagnostics.hasErrors) return emptyList()
@@ -383,7 +387,7 @@ class IrToGo(
             val baseReads = BaseReads.scan(userFiles)
             closedWorld?.assignAliases(names::type, names.packageLevelNames)
             unmadeObjects = AnonymousObjects.unmade(userFiles, referenced)
-            orderedTables = userFiles.any(::hasOrderedTable) || header?.declarations.orEmpty().any(::hasOrderedTable)
+            orderedTables = LinkedJson(userFiles.filterTo(HashSet(), ::hasOrderedTable), header?.declarations.orEmpty().any(::hasOrderedTable), layers)
             // P-696: before any signature is made
             val unitMembers = UnitMembers.apply(reachable, unusedInterfaces)
             val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads, varargs).also { it.unitResults += unitMembers.results } } }
@@ -517,6 +521,15 @@ class IrToGo(
         return null
     }
 
+    /** The first layer that uses each of the [keyClasses] as a key (P-809): the key struct that only a test needs takes no name from the main code. */
+    private fun keyLayers(keyClasses: Set<IrClass>, layers: SourceLayers, userFiles: List<IrFile>): Map<IrClass, SourceLayer> {
+        val out = keyClasses.associateWithTo(HashMap()) { SourceLayer.MAIN } // lookups only
+        if (keyClasses.isEmpty()) return out
+        // of a class that a layer does not have as a key, the next one may be the first
+        for ((layer, next) in layers.present.zipWithNext()) for (c in keyClasses - MapKeys.scan(layers.upTo(layer, userFiles))) out[c] = next
+        return out
+    }
+
     /**
      * The local qualifiers of the Go packages that the program names (a call, a constructor or a type of a binding stub): a local of the program is not called like
      * one of them, it would hide the import (`val json = 1` next to `json.Marshal`, Q161).
@@ -558,8 +571,23 @@ class IrToGo(
         return found
     }
 
-    /** P-506: true when the program has a `LinkedHashMap`, a `LinkedHashSet` or another map or set of rt: a file with `encoding/json` then imports what makes them JSON. */
-    private var orderedTables = false
+    /**
+     * P-506: a program with a `LinkedHashMap`, a `LinkedHashSet` or another map or set of rt imports what makes them JSON, in its files with `encoding/json`. P-809: when only tests or fixtures
+     * have such a table, the main file with `encoding/json` stays as it is and the file with the table has the import. [tables]: the files with one; [inHeader]: a library header has one.
+     */
+    private class LinkedJson(private val tables: Set<IrFile>, private val inHeader: Boolean, private val layers: SourceLayers) {
+        private val withJson = HashSet<SourceLayer>()
+
+        private fun upTo(layer: SourceLayer): Boolean = inHeader || tables.any { layers.of(it) <= layer }
+
+        /** Asked for the files in their order, the main sources first. */
+        fun neededIn(file: IrFile, json: Boolean): Boolean {
+            val layer = layers.of(file)
+            if (json) withJson += layer
+            return json && upTo(layer) || file in tables && withJson.any { !upTo(it) }
+        }
+    }
+    private var orderedTables = LinkedJson(emptySet(), false, SourceLayers())
 
     private fun hasOrderedTable(e: IrElement): Boolean {
         var found = false
@@ -670,7 +698,7 @@ class IrToGo(
             // `@file:GoBlankImport("path")`: `import _ "path"` for the side effects of the package's `init` (ADR-0013)
             // a String or ByteArray `//go:embed` needs `import _ "embed"`
             val embedImport = if (embedBlank && named.none { it.path == "embed" }) listOf(GoImport("embed", "_")) else emptyList()
-            val jsonImport = if (orderedTables && named.any { it.path == "encoding/json" }) listOf(GoImport(LINKED_JSON, "_")) else emptyList()
+            val jsonImport = if (orderedTables.neededIn(file, named.any { it.path == "encoding/json" })) listOf(GoImport(LINKED_JSON, "_")) else emptyList()
             // P-712: a class whose `equals` does something for null switches the comparisons of rt
             val nullEqualsImport = if (nullEquals.isNotEmpty() && file.declarations.any { it is IrClass && it !in unmadeObjects && NullEqualsLowering.ownEquals(it)?.runsForNull == true }) listOf(GoImport(NULL_EQUALS, "_")) else emptyList()
             val blank = embedImport + jsonImport + nullEqualsImport + file.annotations.filter { it.type.classFqName?.asString() == "gokotlin.GoBlankImport" }

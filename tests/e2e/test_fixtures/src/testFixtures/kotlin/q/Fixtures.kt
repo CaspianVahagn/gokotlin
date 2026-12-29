@@ -12,5 +12,8 @@ class FakeClock(var time: Long = 42L) : Clock {
     fun advance(by: Long) { time += by }
 }
 
+/** Its keys keep their order as JSON. */
+fun orderedLabels(): LinkedHashMap<String, Int> = linkedMapOf("z" to 1, TEST_LABEL to 2)
+
 /** A builder function; it uses an `internal` declaration of the production code of its package. */
 fun fixtureStamp(clock: Clock = FakeClock()): String = stamp(clock, TEST_LABEL)
