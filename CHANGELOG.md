@@ -26,6 +26,7 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 
 ### New
 
+- P-794: a warning (`INT_HAS_64_BITS`) for code that needs the overflow of a 32-bit `Int`, as copied hash functions, checksums and random generators do: `h = h * 31 + c.code` in a loop, `seed * 1103515245 + 12345`, `h xor (h ushr 16)`, `(x shl 13) or (x ushr 19)`, `(v xor (v ushr 32)).toInt()` and `1 shl 33`. The message says what to write for the number of the JVM, `(h * 31 + c.code) shl 32 shr 32`. No generated code changes. Silence it with `@Suppress("INT_HAS_64_BITS")`.
 - P-514: the forms of Kotlin 2.5 for destructuring, `(val y, val x) = p` by name and `val [a, b] = p` by position, for value classes, data classes, `Pair` and map entries; `val _ = f()`; `inline value class`.
 
 ## v0.21.0-alpha (2026-12-28)

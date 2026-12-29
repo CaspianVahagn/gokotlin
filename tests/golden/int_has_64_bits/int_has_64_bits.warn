@@ -1,0 +1,32 @@
+int_has_64_bits.kt:9:18: warning: 'h' overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'h = (h * 31 + c.code) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:17:9: warning: 'h' overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'h = (h * FNV_PRIME) shl 32 shr 32' for the number of the JVM, and start 'h' with -2128831035
+int_has_64_bits.kt:24:17: warning: 'h' overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'h = ((h shl 5) + h + it.code) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:28:45: warning: 'h' overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write '(31 * h + c.code) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:32:9: warning: 'seed' overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'seed = (seed * 1103515245 + 12345) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:37:9: warning: 'seed' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write 'seed = (seed xor (seed shl 13)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:38:9: warning: 'seed' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write 'seed = (seed xor (seed shl 32 ushr 49)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:39:9: warning: 'seed' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write 'seed = (seed xor (seed shl 5)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:46:23: warning: 'sum' overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'sum = (sum * 37 + x) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:49:22: warning: 'h' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write '(h xor (h shl 32 ushr 48)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:51:23: warning: The product overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write '((h * -1640531527) shl 32 ushr 32)' for the number of the JVM
+int_has_64_bits.kt:53:22: warning: This rotates the 32 bits of an Int of the JVM, but an Int has 64 bits here. Write '((x shl 13) or (x shl 32 ushr 51)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:55:30: warning: This rotates the 32 bits of an Int of the JVM, but an Int has 64 bits here. Write '((x shl 32 ushr 32 ushr n) or (x shl (32 - n))) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:57:23: warning: 'toInt()' keeps the 64 bits of the Long here, the JVM cuts it to 32. Write '(v xor (v ushr 32)).toInt() shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:59:31: warning: The product overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write '(...) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:59:33: warning: 'x' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write '((x xor (x shl 13)) shl 32 shr 32)' for the number of the JVM
+int_has_64_bits.kt:59:62: warning: 'toInt()' keeps the 64 bits of the Long here, the JVM cuts it to 32. Write '((v xor (v ushr 32)).toInt() shl 32 shr 32)' for the number of the JVM
+int_has_64_bits.kt:66:9: warning: The product overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'k = (k * 0xcc9e2d51.toInt()) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:67:9: warning: This rotates the 32 bits of an Int of the JVM, but an Int has 64 bits here. Write 'k = ((k shl 15) or (k shl 32 ushr 49)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:68:9: warning: The product overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'k = (k * 0x1b873593) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:70:9: warning: This rotates the 32 bits of an Int of the JVM, but an Int has 64 bits here. Write 'h = ((h shl 13) or (h shl 32 ushr 51)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:74:5: warning: 'h' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write 'h = (h xor (h shl 32 ushr 48)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:75:5: warning: The product overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'h = (h * 0x85ebca6b.toInt()) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:76:5: warning: 'h' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write 'h = (h xor (h shl 32 ushr 45)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:77:5: warning: The product overflows on the JVM and is cut to 32 bits, but an Int has 64 bits here. Write 'h = (h * 0xc2b2ae35.toInt()) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:78:12: warning: 'h' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write '(h xor (h shl 32 ushr 48)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:83:5: warning: 'h' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write 'h = (h xor ((h shl 32 ushr 52) xor (h shl 32 ushr 44))) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:84:12: warning: 'h' is mixed with its own bits, 32 on the JVM, but an Int has 64 bits here. Write '(h xor (h shl 32 ushr 39) xor (h shl 32 ushr 36)) shl 32 shr 32' for the number of the JVM
+int_has_64_bits.kt:87:23: warning: '1 shl 33' is 8589934592 here, where an Int has 64 bits, and 2 on the JVM. Write '1L shl 33' for the first number, or '2' for the second
+int_has_64_bits.kt:87:33: warning: '1 shl THIRTY_THREE' is 8589934592 here, where an Int has 64 bits, and 2 on the JVM. Write '1L shl 33' for the first number, or '2' for the second
+int_has_64_bits.kt:87:53: warning: 'THIRTY_THREE shl 40' is 36283883716608 here, where an Int has 64 bits, and 8448 on the JVM. Write 'THIRTY_THREE.toLong() shl 40' for the first number, or '8448' for the second
+int_has_64_bits.kt:87:74: warning: '-1 ushr 32' is 4294967295 here, where an Int has 64 bits, and -1 on the JVM. Write '-1L ushr 32' for the first number, or '-1' for the second
