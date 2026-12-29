@@ -54,7 +54,7 @@ fun aotArgs(file: String, env: (String) -> String): List<String> {
 }
 
 /** `GOKT_JVM_OPTS`: the user's JVM options, after gokotlin's own (`-Xmx8g` there wins); split at white space, as `CompilerJvm.userOptions`. */
-fun userJvmOptions(env: (String) -> String): List<String> = fields(env("GOKT_JVM_OPTS")).map { it!! }
+fun userJvmOptions(env: (String) -> String): List<String> = fields(env("GOKT_JVM_OPTS"))
 
 /** The JVM options of a delegated command: [ONE_SHOT_OPTIONS], the start-up cache of [java] with [classpath], and `GOKT_JVM_OPTS`. */
 fun compilerOptions(s: Settings, java: String, classpath: String, env: (String) -> String = { getenv(it) }): List<String> =

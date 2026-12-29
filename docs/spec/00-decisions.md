@@ -34,7 +34,7 @@ flowchart LR
 | # | Topic | Decision | Status |
 |---|---|---|---|
 | T1 | POC scope | M0–M3 (S0–S5 + minimal CLI); **v0.2 adds tooling** (Gradle plugin, `gokt init`, debug/IntelliJ, publishing), still out: S6, S7, S9 ([ADR-0022](../adr/0022-v02-tooling-scope-and-identifiers.md)) | DECIDED |
-| T2 | Kotlin compiler | 2.4.21 (latest stable 2026-10-08), `kotlin-compiler-embeddable`, pinned in `gradle/libs.versions.toml` | DECIDED |
+| T2 | Kotlin compiler | 2.5.0 (since P-514, 2026-12-29; 2.4.21 before), `kotlin-compiler-embeddable`, pinned in `gradle/libs.versions.toml` | DECIDED |
 | T3 | Frontend feeding | klib vs in-process decided by spike S0-01 → ADR-0001 | DECIDED |
 | T4 | Build | Gradle Kotlin DSL, version catalog, wrapper committed | DECIDED |
 | T5 | JDK | 25 (toolchain) | DECIDED |

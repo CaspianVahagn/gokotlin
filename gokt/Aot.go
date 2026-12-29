@@ -112,17 +112,8 @@ func AotArgs(file string, env func(string) string) []string {
 
 // `GOKT_JVM_OPTS`: the user's JVM options, after gokotlin's own (`-Xmx8g` there wins); split at white space, as `CompilerJvm.userOptions`.
 func UserJvmOptions(env func(string) string) []string {
-//line ../../../src/main/kotlin/Aot.kt:57:90
-	_t1 := strings.Fields(env("GOKT_JVM_OPTS"))
-//line ../../../src/main/kotlin/Aot.kt:57:90
-	result := make([]string, 0, len(_t1))
-//line ../../../src/main/kotlin/Aot.kt:57:90
-	for _, it := range _t1 {
-//line ../../../src/main/kotlin/Aot.kt:57:90
-		result = append(result, it)
-	}
-//line ../../../src/main/kotlin/Aot.kt:57:102
-	return result
+//line ../../../src/main/kotlin/Aot.kt:57:89
+	return rt.OrEmpty(strings.Fields(env("GOKT_JVM_OPTS")))
 }
 
 //line ../../../src/main/kotlin/Aot.kt:58:1

@@ -111,3 +111,10 @@ Each of these produced a real bug here, most of them silently wrong. The ids lea
 ## Differences that are known and accepted
 
 Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; exception text without package or outer class; `linkedMapOf` is no `Map`; `Map<*, *>` smart cast; a data class as the type argument of a generic key; `is List<*>` of an `Any`; `===` of collections; live `asReversed`; `hashCode()` of a range; `StringBuilder` is no `CharSequence`; arrays in an `Any` compare by content. The full list is in `CHANGELOG.md` (Won't fix) and `docs/open-questions.md`.
+
+## Kotlin upgrades (P-514)
+
+- A checker can move out of Kotlin's common set without a compile error (`FirTailrecFunctionChecker` in 2.5). Compare the checker lists at every upgrade; `UserCheckers` runs those we need.
+- A pass that matches FIR and IR by source offset must keep a member and its implicit `this` apart: both have the same range (`SmartCastReceivers`).
+- Take `.warn` files from the output of the golden runner: a second incremental build prints no warnings.
+- The language switches of `Session.kt` are repeated in the Gradle plugin (`ANALYSIS_ARGUMENTS`) and the IntelliJ plugin (`GoktWorkspaceModule.ARGUMENTS`).
