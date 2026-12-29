@@ -207,7 +207,7 @@ func (k *K) HashCode() int {
 //line no_temporary_pure_calls.kt:14:1
 	result = result*31 + rt.HashString(k.S)
 //line no_temporary_pure_calls.kt:14:1
-	return result
+	return int(int32(result))
 }
 
 //line no_temporary_pure_calls.kt:14:1

@@ -67,7 +67,8 @@ func HashString(s string) int {
 	return int(h)
 }
 
-// HashCombine is the step of a hash over several fields (`31 * result + h`, the combination of Kotlin's data classes), in 32-bit arithmetic.
+// HashCombine is the step of a hash over several fields (`31 * result + h`, the combination of Kotlin's data classes), in 32-bit arithmetic. A generated hashCode writes the step
+// out in 64 bits and cuts once at the end, which gives the same number (P-806).
 func HashCombine(result, h int) int { return int(int32(31*int32(result) + int32(h))) }
 
 // HashPtr is `x?.hashCode() ?: 0` of a nullable value type (P-472), the box p of `Int?`, `String?`, an enum or a value class: 0 for null, else the hash of the

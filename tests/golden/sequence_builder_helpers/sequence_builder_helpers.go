@@ -69,7 +69,7 @@ func (p *P) HashCode() int {
 //line sequence_builder_helpers.kt:4:1
 	result = result*31 + rt.HashInt(p.Y)
 //line sequence_builder_helpers.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line sequence_builder_helpers.kt:4:1

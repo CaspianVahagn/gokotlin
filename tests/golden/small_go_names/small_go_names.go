@@ -54,7 +54,7 @@ func (ve Vec) HashCode() int {
 //line small_go_names.kt:4:1
 	result = result*31 + rt.HashDouble(ve.Y)
 //line small_go_names.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line small_go_names.kt:4:1

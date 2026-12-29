@@ -310,7 +310,7 @@ func (c *tableCase) HashCode() int {
 //line local_class.kt:7:5
 	result = result*31 + rt.HashInt(c.Want)
 //line local_class.kt:7:5
-	return result
+	return int(int32(result))
 }
 
 //line local_class.kt:7:5
@@ -692,7 +692,7 @@ func (k *keysKey) HashCode() int {
 //line local_class.kt:130:5
 	result = result*31 + rt.HashInt(k.B)
 //line local_class.kt:130:5
-	return result
+	return int(int32(result))
 }
 
 //line local_class.kt:130:5

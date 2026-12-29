@@ -44,7 +44,7 @@ func (s *Slot) HashCode() int {
 //line go_scalar_map_keys.kt:14:1
 	result = result*31 + rt.HashString(s.Name)
 //line go_scalar_map_keys.kt:14:1
-	return result
+	return int(int32(result))
 }
 
 //line go_scalar_map_keys.kt:14:1

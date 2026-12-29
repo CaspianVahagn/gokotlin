@@ -174,7 +174,7 @@ func (q *Q[T]) HashCode() int {
 //line override_nullable_t_stdlib.kt:7:1
 	result = result*31 + rt.HashCodeNulls(q.B, rt.NullsAll)
 //line override_nullable_t_stdlib.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line override_nullable_t_stdlib.kt:7:1

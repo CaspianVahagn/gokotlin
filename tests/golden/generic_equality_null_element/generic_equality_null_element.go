@@ -134,7 +134,7 @@ func (d *DBox[T]) String() string {
 //line generic_equality_null_element.kt:36:1
 func (d *DBox[T]) HashCode() int {
 //line generic_equality_null_element.kt:36:1
-	return rt.HashCodeNulls(d.V, rt.NullsAll)
+	return int(int32(rt.HashCodeNulls(d.V, rt.NullsAll)))
 }
 
 //line generic_equality_null_element.kt:36:1

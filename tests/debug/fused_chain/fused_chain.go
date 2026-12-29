@@ -41,7 +41,7 @@ func (b *Book) HashCode() int {
 //line fused_chain.kt:1:1
 	result = result*31 + rt.HashInt(b.Pages)
 //line fused_chain.kt:1:1
-	return result
+	return int(int32(result))
 }
 
 //line fused_chain.kt:1:1

@@ -35,7 +35,7 @@ func (b *Box[T]) String() string {
 //line function_value_equality.kt:2:1
 func (b *Box[T]) HashCode() int {
 //line function_value_equality.kt:2:1
-	return rt.HashCodeNulls(b.Value, rt.NullsAll)
+	return int(int32(rt.HashCodeNulls(b.Value, rt.NullsAll)))
 }
 
 //line function_value_equality.kt:2:1

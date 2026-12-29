@@ -856,7 +856,7 @@ func (d *Dc) HashCode() int {
 //line go_iface_delegation_more.kt:66:1
 	result = result*31 + rt.HashInt(d.N)
 //line go_iface_delegation_more.kt:66:1
-	return result
+	return int(int32(result))
 }
 
 //line go_iface_delegation_more.kt:66:1

@@ -105,7 +105,7 @@ func (b *Box[T]) String() string {
 //line generic_null_collection_text.kt:27:1
 func (b *Box[T]) HashCode() int {
 //line generic_null_collection_text.kt:27:1
-	return rt.HashCodeNulls(b.V, rt.NullsAll)
+	return int(int32(rt.HashCodeNulls(b.V, rt.NullsAll)))
 }
 
 //line generic_null_collection_text.kt:27:1
@@ -160,7 +160,7 @@ func (p *Pairs[A, B]) HashCode() int {
 //line generic_null_collection_text.kt:29:1
 	result = result*31 + rt.HashCode(p.B)
 //line generic_null_collection_text.kt:29:1
-	return result
+	return int(int32(result))
 }
 
 //line generic_null_collection_text.kt:29:1

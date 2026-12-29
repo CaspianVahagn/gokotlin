@@ -184,7 +184,7 @@ func (m *Measure) HashCode() int {
 //line is_number_type.kt:66:1
 	result = result*31 + rt.HashString(m.Unit)
 //line is_number_type.kt:66:1
-	return result
+	return int(int32(result))
 }
 
 //line is_number_type.kt:66:1

@@ -41,7 +41,7 @@ func (t *Team) HashCode() int {
 //line data_class_collections.kt:2:1
 	result = result*31 + rt.HashCode(t.Members)
 //line data_class_collections.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_collections.kt:2:1
@@ -83,7 +83,7 @@ func (i *Index) HashCode() int {
 //line data_class_collections.kt:4:1
 	result = result*31 + rt.HashCode(i.Scores)
 //line data_class_collections.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_collections.kt:4:1

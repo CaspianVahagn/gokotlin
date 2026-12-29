@@ -42,7 +42,7 @@ func (r *Report) HashCode() int {
 //line go_error_value_text.kt:7:1
 	result = result*31 + rt.HashCode(r.Cause)
 //line go_error_value_text.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line go_error_value_text.kt:7:1

@@ -104,7 +104,7 @@ func (p *Point) HashCode() int {
 //line map_data_class_keys.kt:7:1
 	result = result*31 + rt.HashInt(p.Y)
 //line map_data_class_keys.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line map_data_class_keys.kt:7:1
@@ -185,7 +185,7 @@ func (c *Cell) HashCode() int {
 //line map_data_class_keys.kt:9:1
 	result = result*31 + rt.HashBool(c.On)
 //line map_data_class_keys.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line map_data_class_keys.kt:9:1

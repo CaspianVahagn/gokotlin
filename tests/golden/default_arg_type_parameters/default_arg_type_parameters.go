@@ -186,7 +186,7 @@ func (d *D[T]) HashCode() int {
 //line default_arg_type_parameters.kt:9:1
 	result = result*31 + rt.HashCode(d.More)
 //line default_arg_type_parameters.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line default_arg_type_parameters.kt:9:1

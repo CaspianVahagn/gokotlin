@@ -46,7 +46,7 @@ func (p Point) HashCode() int {
 //line value_class_read_by_name.kt:2:1
 	result = result*31 + rt.HashInt(p.Y)
 //line value_class_read_by_name.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_read_by_name.kt:2:1
@@ -88,7 +88,7 @@ func (s Span) HashCode() int {
 //line value_class_read_by_name.kt:7:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line value_class_read_by_name.kt:7:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_read_by_name.kt:7:1

@@ -90,7 +90,7 @@ func (b *Box) HashCode() int {
 //line result_equals.kt:3:1
 	result = _t1 + _t2
 //line result_equals.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line result_equals.kt:3:1

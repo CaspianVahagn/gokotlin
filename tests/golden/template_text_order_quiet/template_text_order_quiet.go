@@ -188,7 +188,7 @@ func (g *Group) HashCode() int {
 //line template_text_order_quiet.kt:41:1
 	result = result*31 + rt.HashCode(g.Shapes)
 //line template_text_order_quiet.kt:41:1
-	return result
+	return int(int32(result))
 }
 
 //line template_text_order_quiet.kt:41:1

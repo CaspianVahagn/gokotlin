@@ -76,7 +76,7 @@ func (s Segment) HashCode() int {
 //line zero_value_of_value_class_way_out.kt:9:1
 	result = result*31 + rt.HashInt(s.To)
 //line zero_value_of_value_class_way_out.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line zero_value_of_value_class_way_out.kt:9:1

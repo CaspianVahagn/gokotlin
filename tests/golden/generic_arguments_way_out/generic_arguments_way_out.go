@@ -41,7 +41,7 @@ func (p *Point) HashCode() int {
 //line generic_arguments_way_out.kt:2:1
 	result = result*31 + rt.HashInt(p.Y)
 //line generic_arguments_way_out.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line generic_arguments_way_out.kt:2:1

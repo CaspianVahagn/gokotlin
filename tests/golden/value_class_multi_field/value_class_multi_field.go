@@ -57,7 +57,7 @@ func (s Segment) HashCode() int {
 //line value_class_multi_field.kt:3:1
 	result = result*31 + rt.HashInt(s.Padding)
 //line value_class_multi_field.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:3:1
@@ -106,7 +106,7 @@ func (r Range) HashCode() int {
 //line value_class_multi_field.kt:12:1
 	result = result*31 + rt.HashInt(r.To)
 //line value_class_multi_field.kt:12:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:12:1
@@ -165,7 +165,7 @@ func (l Label) HashCode() int {
 //line value_class_multi_field.kt:29:1
 	result = result*31 + rt.HashInt(l.Weight)
 //line value_class_multi_field.kt:29:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:29:1
@@ -207,7 +207,7 @@ func (p Point) HashCode() int {
 //line value_class_multi_field.kt:34:1
 	result = result*31 + rt.HashDouble(p.Y)
 //line value_class_multi_field.kt:34:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:34:1
@@ -242,7 +242,7 @@ func (s Span) HashCode() int {
 //line value_class_multi_field.kt:37:1
 	result = result*31 + rt.HashChar(s.Tag)
 //line value_class_multi_field.kt:37:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:37:1
@@ -288,7 +288,7 @@ func (h Holder) HashCode() int {
 //line value_class_multi_field.kt:42:1
 	result = result*31 + rt.HashCode(h.Items)
 //line value_class_multi_field.kt:42:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:42:1
@@ -351,7 +351,7 @@ func (c Chain) HashCode() int {
 //line value_class_multi_field.kt:45:1
 	result = _t1 + _t2
 //line value_class_multi_field.kt:45:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:45:1
@@ -425,7 +425,7 @@ func (s Secret) HashCode() int {
 //line value_class_multi_field.kt:57:1
 	result = result*31 + rt.HashString(s.Hint)
 //line value_class_multi_field.kt:57:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field.kt:57:1

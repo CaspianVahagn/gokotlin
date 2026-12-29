@@ -42,7 +42,7 @@ func (r *Rows) HashCode() int {
 //line array_element_identity.kt:2:1
 	result = result*31 + rt.HashCode(r.M)
 //line array_element_identity.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line array_element_identity.kt:2:1

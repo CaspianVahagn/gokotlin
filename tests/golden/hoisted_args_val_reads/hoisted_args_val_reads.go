@@ -543,7 +543,7 @@ func (d *Dt) HashCode() int {
 //line hoisted_args_val_reads.kt:39:1
 	result = result*31 + rt.HashInt(d.B)
 //line hoisted_args_val_reads.kt:39:1
-	return result
+	return int(int32(result))
 }
 
 //line hoisted_args_val_reads.kt:39:1

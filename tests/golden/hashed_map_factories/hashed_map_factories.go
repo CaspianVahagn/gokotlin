@@ -100,7 +100,7 @@ func (v VQ) String() string {
 //line hashed_map_factories.kt:4:1
 func (v VQ) HashCode() int {
 //line hashed_map_factories.kt:4:1
-	return v.q.HashCode()
+	return int(int32(v.q.HashCode()))
 }
 
 //line hashed_map_factories.kt:4:1

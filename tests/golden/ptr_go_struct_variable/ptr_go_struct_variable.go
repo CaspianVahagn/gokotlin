@@ -51,7 +51,7 @@ func (s Span) HashCode() int {
 //line ptr_go_struct_variable.kt:14:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line ptr_go_struct_variable.kt:14:1
-	return result
+	return int(int32(result))
 }
 
 //line ptr_go_struct_variable.kt:14:1

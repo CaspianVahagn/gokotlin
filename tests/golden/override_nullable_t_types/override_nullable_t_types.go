@@ -133,7 +133,7 @@ func (p *P) HashCode() int {
 //line override_nullable_t_types.kt:6:1
 	result = result*31 + rt.HashString(p.B)
 //line override_nullable_t_types.kt:6:1
-	return result
+	return int(int32(result))
 }
 
 //line override_nullable_t_types.kt:6:1

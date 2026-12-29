@@ -115,7 +115,7 @@ func (h *Holder) String() string {
 //line ../Lib.kt:34:1
 func (h *Holder) HashCode() int {
 //line ../Lib.kt:34:1
-	return rt.HashCode(h.Value)
+	return int(int32(rt.HashCode(h.Value)))
 }
 
 //line ../Lib.kt:34:1

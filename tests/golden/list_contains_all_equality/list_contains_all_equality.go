@@ -46,7 +46,7 @@ func (l *Log) HashCode() int {
 //line list_contains_all_equality.kt:5:1
 	result = result*31 + rt.HashString(l.Text)
 //line list_contains_all_equality.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line list_contains_all_equality.kt:5:1

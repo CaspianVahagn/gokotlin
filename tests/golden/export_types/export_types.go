@@ -136,7 +136,7 @@ func (n *Num) HashCode() int {
 //line export_types.kt:33:1
 	result = result*31 + rt.HashString(n.Label)
 //line export_types.kt:33:1
-	return result
+	return int(int32(result))
 }
 
 //line export_types.kt:33:1

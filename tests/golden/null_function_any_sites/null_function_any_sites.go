@@ -78,7 +78,7 @@ func (d *Da) HashCode() int {
 //line null_function_any_sites.kt:5:1
 	result = result*31 + rt.HashInt(d.B)
 //line null_function_any_sites.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line null_function_any_sites.kt:5:1

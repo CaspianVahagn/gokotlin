@@ -17,6 +17,7 @@ import gokotlin.backend.codegen.ElementEquality
 import gokotlin.backend.codegen.EqualsArgument
 import gokotlin.backend.codegen.GeneratedEquals
 import gokotlin.backend.codegen.GoScalar
+import gokotlin.backend.codegen.HashWidth
 import gokotlin.backend.codegen.NullableHash
 import gokotlin.backend.codegen.isGeneratedMember
 import gokotlin.backend.codegen.GoMethodSets
@@ -2885,6 +2886,12 @@ class IrToGo(
             if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
             // P-294: `return Unit` of a function with a result (`fun f(): Any = run { }`, a `Unit` local read) returns the value `struct{}{}`
             val value = if (hasNoResult(target)) null else inferredReference(v, (target as? IrSimpleFunction)?.returnType?.takeIf { TypeMapper.optOverride(target) == null }) ?: exprInto(v, target) ?: return
+            // P-806: the hash of a data class or value class is Kotlin's 32-bit number
+            if (value != null && isGeneratedMember(target, "hashCode") && HashWidth.isWide(v)) {
+                val p = pos(at)
+                returnValue(at, Conversion(GoType.Named(null, "int"), Conversion(GoType.Named(null, "int32"), value, p), p), out)
+                return
+            }
             // P-314: a lambda in the signature of a Go func type `(T, error)` returns the value and a nil error (it has no `try`, so no closure is between: GoCalls.directLambda)
             if (value != null && target in goThrownResults) { out += Return(listOf(value, Ident("nil", pos(at))), pos(at)); return }
             // P-287: a lambda in the signature of a Go func type returns the Go `error` of its `GoError?`

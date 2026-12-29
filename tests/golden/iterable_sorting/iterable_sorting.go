@@ -44,7 +44,7 @@ func (p *P) HashCode() int {
 //line iterable_sorting.kt:6:1
 	result = result*31 + rt.HashString(p.B)
 //line iterable_sorting.kt:6:1
-	return result
+	return int(int32(result))
 }
 
 //line iterable_sorting.kt:6:1

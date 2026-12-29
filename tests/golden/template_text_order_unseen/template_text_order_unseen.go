@@ -163,7 +163,7 @@ func (h *Holder) String() string {
 //line template_text_order_unseen.kt:31:1
 func (h *Holder) HashCode() int {
 //line template_text_order_unseen.kt:31:1
-	return rt.HashCode(h.Value)
+	return int(int32(rt.HashCode(h.Value)))
 }
 
 //line template_text_order_unseen.kt:31:1

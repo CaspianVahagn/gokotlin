@@ -42,7 +42,7 @@ func (p *Point) HashCode() int {
 //line sequences_basic.kt:2:1
 	result = result*31 + rt.HashInt(p.Y)
 //line sequences_basic.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line sequences_basic.kt:2:1

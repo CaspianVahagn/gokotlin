@@ -34,7 +34,7 @@ func (s Segment) HashCode() int {
 //line opt_bound_reference_receiver.kt:5:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line opt_bound_reference_receiver.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line opt_bound_reference_receiver.kt:5:1

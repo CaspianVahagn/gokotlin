@@ -40,7 +40,7 @@ func (p *Publish) HashCode() int {
 //line data_class_array_members.kt:2:1
 	result = result*31 + rt.HashInt(p.Qos)
 //line data_class_array_members.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_array_members.kt:2:1
@@ -100,7 +100,7 @@ func (a *Arrays) HashCode() int {
 //line data_class_array_members.kt:4:1
 	result = result*31 + rt.HashCode(a.Words)
 //line data_class_array_members.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_array_members.kt:4:1
@@ -145,7 +145,7 @@ func (o *Optional) HashCode() int {
 //line data_class_array_members.kt:9:1
 	result = result*31 + rt.HashCode(o.Nested)
 //line data_class_array_members.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_array_members.kt:9:1
@@ -182,7 +182,7 @@ func (b *Box[T]) String() string {
 //line data_class_array_members.kt:11:1
 func (b *Box[T]) HashCode() int {
 //line data_class_array_members.kt:11:1
-	return rt.HashCode(b.Items)
+	return int(int32(rt.HashCode(b.Items)))
 }
 
 //line data_class_array_members.kt:11:1

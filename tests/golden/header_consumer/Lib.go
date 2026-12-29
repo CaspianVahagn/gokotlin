@@ -192,7 +192,7 @@ func (c *Click) HashCode() int {
 //line ../Lib.kt:30:1
 	result = result*31 + rt.HashInt(c.Y)
 //line ../Lib.kt:30:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Lib.kt:30:1
@@ -272,7 +272,7 @@ func (p *Point) HashCode() int {
 //line ../Lib.kt:35:1
 	result = result*31 + rt.HashInt(p.Y)
 //line ../Lib.kt:35:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Lib.kt:35:1

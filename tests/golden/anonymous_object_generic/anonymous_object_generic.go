@@ -77,7 +77,7 @@ func (c *Cat) HashCode() int {
 //line anonymous_object_generic.kt:5:1
 	result = result*31 + rt.HashInt(c.Age)
 //line anonymous_object_generic.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line anonymous_object_generic.kt:5:1

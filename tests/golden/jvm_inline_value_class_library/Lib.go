@@ -86,7 +86,7 @@ func (s Span) HashCode() int {
 //line ../Lib.kt:9:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line ../Lib.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Lib.kt:9:1
@@ -128,7 +128,7 @@ func (i Id) HashCode() int {
 //line ../Lib.kt:14:1
 	result = result*31 + rt.HashInt(i.B)
 //line ../Lib.kt:14:1
-	return result
+	return int(int32(result))
 }
 
 //line ../Lib.kt:14:1

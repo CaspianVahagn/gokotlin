@@ -860,7 +860,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-803 | Kotlin 2.5 stdlib: the missing part of `kotlin.text.unicode`, `ifOrNull`, `onTrue`, `TAU` and others (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-804 | Kotlin 2.5: switch the new constant evaluation on without wrong values for unsigned numbers and text (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-805 | Diagnostics that recommend `-X` flags gokt does not have (spike of P-514; after 0.21.0-alpha) | P-514 | drone |
-| [ ] | P-806 | **Silently wrong.** `hashCode()` of a data class is not cut to 32 bits: `D(1.0, 2.0).hashCode()` is 34327232512, Kotlin's is -32505856 (spike of P-514; after 0.21.0-alpha) | P-514 | major |
+| [x] | P-806 | **Silently wrong.** `hashCode()` of a data class is not cut to 32 bits: `D(1.0, 2.0).hashCode()` is 34327232512, Kotlin's is -32505856 (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-807 | `tailrec` is no loop in Go: a depth of 50 million ends in a fatal stack overflow (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

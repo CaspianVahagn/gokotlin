@@ -116,7 +116,7 @@ func (d *Dc) HashCode() int {
 //line anonymous_object_default.kt:13:1
 	result = result*31 + rt.HashCode(d.P)
 //line anonymous_object_default.kt:13:1
-	return result
+	return int(int32(result))
 }
 
 //line anonymous_object_default.kt:13:1

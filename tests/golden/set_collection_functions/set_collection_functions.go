@@ -43,7 +43,7 @@ func (p *Point) HashCode() int {
 //line set_collection_functions.kt:3:1
 	result = result*31 + rt.HashInt(p.Y)
 //line set_collection_functions.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line set_collection_functions.kt:3:1
@@ -115,7 +115,7 @@ func (r *Reading) HashCode() int {
 //line set_collection_functions.kt:5:1
 	result = result*31 + rt.HashCode(r.Tags)
 //line set_collection_functions.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line set_collection_functions.kt:5:1

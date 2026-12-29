@@ -46,7 +46,7 @@ func (p Point) HashCode() int {
 //line value_class_destructuring_by_name.kt:3:1
 	result = result*31 + rt.HashInt(p.B)
 //line value_class_destructuring_by_name.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_destructuring_by_name.kt:3:1
@@ -88,7 +88,7 @@ func (r *Row) HashCode() int {
 //line value_class_destructuring_by_name.kt:8:1
 	result = result*31 + rt.HashInt(r.B)
 //line value_class_destructuring_by_name.kt:8:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_destructuring_by_name.kt:8:1

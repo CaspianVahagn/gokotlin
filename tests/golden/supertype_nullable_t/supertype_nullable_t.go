@@ -706,7 +706,7 @@ func (d *D[A]) String() string {
 //line supertype_nullable_t.kt:21:1
 func (d *D[A]) HashCode() int {
 //line supertype_nullable_t.kt:21:1
-	return rt.HashCodeNulls(d.A, rt.NullsAll)
+	return int(int32(rt.HashCodeNulls(d.A, rt.NullsAll)))
 }
 
 //line supertype_nullable_t.kt:21:1

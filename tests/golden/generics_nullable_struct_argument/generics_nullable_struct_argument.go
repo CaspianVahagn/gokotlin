@@ -34,7 +34,7 @@ func (s Seg) HashCode() int {
 //line generics_nullable_struct_argument.kt:2:1
 	result = result*31 + rt.HashInt(s.B)
 //line generics_nullable_struct_argument.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line generics_nullable_struct_argument.kt:2:1

@@ -40,7 +40,7 @@ func (s Seg) HashCode() int {
 //line override_nullable_t_struct.kt:2:1
 	result = result*31 + rt.HashInt(s.B)
 //line override_nullable_t_struct.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line override_nullable_t_struct.kt:2:1

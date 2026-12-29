@@ -154,7 +154,7 @@ func (p *P) HashCode() int {
 //line comparator_variance.kt:16:1
 	result = result*31 + rt.HashInt(p.Age)
 //line comparator_variance.kt:16:1
-	return result
+	return int(int32(result))
 }
 
 //line comparator_variance.kt:16:1

@@ -314,7 +314,7 @@ func (t *Two) HashCode() int {
 //line nullable_hash_code.kt:21:1
 	result = _t1 + _t2
 //line nullable_hash_code.kt:21:1
-	return result
+	return int(int32(result))
 }
 
 //line nullable_hash_code.kt:21:1

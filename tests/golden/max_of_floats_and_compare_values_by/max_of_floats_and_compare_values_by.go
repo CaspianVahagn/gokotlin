@@ -46,7 +46,7 @@ func (p *P) HashCode() int {
 //line max_of_floats_and_compare_values_by.kt:2:1
 	result = result*31 + rt.HashPtr(p.W, rt.HashDouble)
 //line max_of_floats_and_compare_values_by.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line max_of_floats_and_compare_values_by.kt:2:1

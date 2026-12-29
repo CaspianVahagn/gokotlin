@@ -146,7 +146,7 @@ func (v V) HashCode() int {
 //line value_class_member_references.kt:4:1
 	result = result*31 + rt.HashDouble(v.Y)
 //line value_class_member_references.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_member_references.kt:4:1

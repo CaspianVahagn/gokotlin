@@ -66,7 +66,7 @@ func (p *Point) HashCode() int {
 //line collection_literal_at_expected_type.kt:11:1
 	result = result*31 + rt.HashInt(p.Y)
 //line collection_literal_at_expected_type.kt:11:1
-	return result
+	return int(int32(result))
 }
 
 //line collection_literal_at_expected_type.kt:11:1

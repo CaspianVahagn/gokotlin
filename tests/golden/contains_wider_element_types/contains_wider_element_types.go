@@ -69,7 +69,7 @@ func (p *P) HashCode() int {
 //line contains_wider_element_types.kt:3:1
 	result = result*31 + rt.HashString(p.B)
 //line contains_wider_element_types.kt:3:1
-	return result
+	return int(int32(result))
 }
 
 //line contains_wider_element_types.kt:3:1

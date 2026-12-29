@@ -41,7 +41,7 @@ func (r *Row) HashCode() int {
 //line destructuring_forms.kt:2:1
 	result = result*31 + rt.HashString(r.B)
 //line destructuring_forms.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line destructuring_forms.kt:2:1
@@ -132,7 +132,7 @@ func (a *SA) HashCode() int {
 //line destructuring_forms.kt:7:22
 	result = result*31 + rt.HashInt(a.Y)
 //line destructuring_forms.kt:7:22
-	return result
+	return int(int32(result))
 }
 
 //line destructuring_forms.kt:7:22

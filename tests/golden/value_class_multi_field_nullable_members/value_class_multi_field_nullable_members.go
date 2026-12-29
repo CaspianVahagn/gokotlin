@@ -40,7 +40,7 @@ func (s Segment) HashCode() int {
 //line value_class_multi_field_nullable_members.kt:6:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line value_class_multi_field_nullable_members.kt:6:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_nullable_members.kt:6:1
@@ -305,7 +305,7 @@ func (t *Tok) HashCode() int {
 //line value_class_multi_field_nullable_members.kt:38:1
 	result = _t1 + _t2
 //line value_class_multi_field_nullable_members.kt:38:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_nullable_members.kt:38:1
@@ -647,7 +647,7 @@ func (n Node) HashCode() int {
 //line value_class_multi_field_nullable_members.kt:91:1
 	result = _t1 + _t2
 //line value_class_multi_field_nullable_members.kt:91:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_multi_field_nullable_members.kt:91:1

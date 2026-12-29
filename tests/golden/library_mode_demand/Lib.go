@@ -46,7 +46,7 @@ func (p *Point) HashCode() int {
 //line @gokt-library/Lib.kt:8:1
 	result = result*31 + p.Tag.HashCode()
 //line @gokt-library/Lib.kt:8:1
-	return result
+	return int(int32(result))
 }
 
 //line @gokt-library/Lib.kt:8:1

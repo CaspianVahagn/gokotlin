@@ -42,7 +42,7 @@ func (r Rect) HashCode() int {
 //line App.kt:9:1
 	result = result*31 + rt.HashInt(r.B)
 //line App.kt:9:1
-	return result
+	return int(int32(result))
 }
 
 //line App.kt:9:1

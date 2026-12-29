@@ -21,6 +21,8 @@ The compiler is Kotlin 2.5.0 now (was 2.4.21).
 - P-514: the IDE model and `-PideProbe` switch Kotlin's `IntrinsicConstEvaluation` off, as the compiler does, so the IDE refuses the same `const val` expressions as `gokt`.
 - P-514: some messages of the Kotlin frontend have other words or another column, for example "Unresolved reference 'x' on receiver of type 'Int'", and a type mismatch is reported at the value and not at the `=`.
 
+- P-806: the generated `hashCode()` of a data class or value class is the 32-bit number of the JVM (was **silently another number**: `D(1.0, 2.0).hashCode()` gave 34327232512, not -32505856). It is also the number of a `Pair` of the same values. The hash of a map entry and of a `Result` is cut to 32 bits too. A `hashCode` that the program writes keeps the 64 bits of `Int`. Do not compare with hashes that an older version stored.
+
 ### New
 
 - P-514: the forms of Kotlin 2.5 for destructuring, `(val y, val x) = p` by name and `val [a, b] = p` by position, for value classes, data classes, `Pair` and map entries; `val _ = f()`; `inline value class`.

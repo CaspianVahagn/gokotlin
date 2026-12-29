@@ -138,7 +138,7 @@ func (s Seg) HashCode() int {
 //line data_class_typed_members.kt:11:1
 	result = result*31 + rt.HashInt(s.Stop)
 //line data_class_typed_members.kt:11:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:11:1
@@ -225,7 +225,7 @@ func (s *Square) HashCode() int {
 //line data_class_typed_members.kt:15:1
 	result = result*31 + rt.HashPtr(s.Label, rt.HashString)
 //line data_class_typed_members.kt:15:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:15:1
@@ -325,7 +325,7 @@ func (u *User) HashCode() int {
 //line data_class_typed_members.kt:19:1
 	result = result*31 + rt.HashCode(u.Roles)
 //line data_class_typed_members.kt:19:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:19:1
@@ -458,7 +458,7 @@ func (i *Ids) HashCode() int {
 //line data_class_typed_members.kt:25:1
 	result = result*31 + rt.HashCode(i.Waits)
 //line data_class_typed_members.kt:25:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:25:1
@@ -537,7 +537,7 @@ func (n *Numbers) HashCode() int {
 //line data_class_typed_members.kt:27:1
 	result = result*31 + rt.HashCode(n.Seen)
 //line data_class_typed_members.kt:27:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:27:1
@@ -652,7 +652,7 @@ func (d *Doubles) HashCode() int {
 //line data_class_typed_members.kt:32:1
 	result = result*31 + rt.HashCode(d.ByName)
 //line data_class_typed_members.kt:32:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:32:1
@@ -734,7 +734,7 @@ func (s *Squares) HashCode() int {
 //line data_class_typed_members.kt:34:1
 	result = result*31 + rt.HashCode(s.ByName)
 //line data_class_typed_members.kt:34:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:34:1
@@ -816,7 +816,7 @@ func (n *Nested) HashCode() int {
 //line data_class_typed_members.kt:36:1
 	result = result*31 + rt.HashCode(n.Pair)
 //line data_class_typed_members.kt:36:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:36:1
@@ -861,7 +861,7 @@ func (or *Order) HashCode() int {
 //line data_class_typed_members.kt:37:1
 	result = result*31 + rt.HashInt(int(or.That))
 //line data_class_typed_members.kt:37:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:37:1
@@ -903,7 +903,7 @@ func (ok *OK) HashCode() int {
 //line data_class_typed_members.kt:38:1
 	result = result*31 + rt.HashString(ok.S)
 //line data_class_typed_members.kt:38:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:38:1
@@ -945,7 +945,7 @@ func (o *Offer) HashCode() int {
 //line data_class_typed_members.kt:39:1
 	result = result*31 + rt.HashPtr(o.Note, rt.HashString)
 //line data_class_typed_members.kt:39:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:39:1
@@ -995,7 +995,7 @@ func (t *Timeouts) HashCode() int {
 //line data_class_typed_members.kt:42:1
 	result = result*31 + rt.HashInt(int(t.Month))
 //line data_class_typed_members.kt:42:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:42:1
@@ -1046,7 +1046,7 @@ func (m *Marks) HashCode() int {
 //line data_class_typed_members.kt:43:1
 	result = result*31 + rt.HashPtr(m.Ratio, Ratio.HashCode)
 //line data_class_typed_members.kt:43:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:43:1
@@ -1103,7 +1103,7 @@ func (bo *Boxes) HashCode() int {
 //line data_class_typed_members.kt:44:1
 	result = result*31 + rt.HashPtr(bo.U, rt.HashUInt)
 //line data_class_typed_members.kt:44:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:44:1
@@ -1153,7 +1153,7 @@ func (d *Dynamic) HashCode() int {
 //line data_class_typed_members.kt:47:1
 	result = result*31 + rt.HashCode(d.Shapes)
 //line data_class_typed_members.kt:47:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:47:1
@@ -1195,7 +1195,7 @@ func (m *Mutable) HashCode() int {
 //line data_class_typed_members.kt:48:1
 	result = result*31 + rt.HashCodeNull(m.Maybe)
 //line data_class_typed_members.kt:48:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:48:1
@@ -1297,7 +1297,7 @@ func (n *Narrow) HashCode() int {
 //line data_class_typed_members.kt:50:1
 	result = result*31 + rt.HashPtr(n.U, rt.HashUByte)
 //line data_class_typed_members.kt:50:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:50:1
@@ -1384,7 +1384,7 @@ func (g *Generic[T]) HashCode() int {
 //line data_class_typed_members.kt:52:1
 	result = result*31 + rt.HashCode(g.All)
 //line data_class_typed_members.kt:52:1
-	return result
+	return int(int32(result))
 }
 
 //line data_class_typed_members.kt:52:1

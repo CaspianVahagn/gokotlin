@@ -109,7 +109,7 @@ func (s Seg) HashCode() int {
 //line equality_box_own_equals.kt:4:1
 	result = result*31 + rt.HashDouble(s.B)
 //line equality_box_own_equals.kt:4:1
-	return result
+	return int(int32(result))
 }
 
 //line equality_box_own_equals.kt:4:1

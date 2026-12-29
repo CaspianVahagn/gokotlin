@@ -104,7 +104,7 @@ func (h Html) String() string {
 //line value_class_over_interface.kt:17:1
 func (h Html) HashCode() int {
 //line value_class_over_interface.kt:17:1
-	return rt.HashCode(h.w)
+	return int(int32(rt.HashCode(h.w)))
 }
 
 //line value_class_over_interface.kt:17:1
@@ -202,7 +202,7 @@ func (w Wrapped) String() string {
 //line value_class_over_interface.kt:70:1
 func (w Wrapped) HashCode() int {
 //line value_class_over_interface.kt:70:1
-	return rt.HashCode(w.t)
+	return int(int32(rt.HashCode(w.t)))
 }
 
 //line value_class_over_interface.kt:70:1
@@ -294,7 +294,7 @@ func (p *Point) HashCode() int {
 //line value_class_over_interface.kt:78:1
 	result = result*31 + rt.HashInt(p.Y)
 //line value_class_over_interface.kt:78:1
-	return result
+	return int(int32(result))
 }
 
 //line value_class_over_interface.kt:78:1
@@ -337,7 +337,7 @@ func (a At) String() string {
 //line value_class_over_interface.kt:80:1
 func (a At) HashCode() int {
 //line value_class_over_interface.kt:80:1
-	return rt.HashCode(a.p)
+	return int(int32(rt.HashCode(a.p)))
 }
 
 //line value_class_over_interface.kt:80:1

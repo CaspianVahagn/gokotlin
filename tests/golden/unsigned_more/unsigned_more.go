@@ -44,7 +44,7 @@ func (p *Pixel) HashCode() int {
 //line unsigned_more.kt:2:1
 	result = result*31 + rt.HashUInt(p.Alpha)
 //line unsigned_more.kt:2:1
-	return result
+	return int(int32(result))
 }
 
 //line unsigned_more.kt:2:1

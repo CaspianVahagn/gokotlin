@@ -41,7 +41,7 @@ func (p *P) HashCode() int {
 //line enum_entry_body_lowered.kt:5:1
 	result = result*31 + rt.HashInt(p.Y)
 //line enum_entry_body_lowered.kt:5:1
-	return result
+	return int(int32(result))
 }
 
 //line enum_entry_body_lowered.kt:5:1

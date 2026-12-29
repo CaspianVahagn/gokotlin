@@ -60,7 +60,7 @@ func (d *D) HashCode() int {
 //line equality_short_byte.kt:1:1
 	result = _t1 + _t2
 //line equality_short_byte.kt:1:1
-	return result
+	return int(int32(result))
 }
 
 //line equality_short_byte.kt:1:1

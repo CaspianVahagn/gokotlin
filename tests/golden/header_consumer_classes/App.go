@@ -109,7 +109,7 @@ func (c *Cell) HashCode() int {
 //line App.kt:38:1
 	result = result*31 + rt.HashString(c.Tag)
 //line App.kt:38:1
-	return result
+	return int(int32(result))
 }
 
 //line App.kt:38:1
