@@ -1918,18 +1918,18 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             } else {
                 if (!fine(n)) n += "_"
                 // P-424: an escaped `max_` is not the name of a package-level declaration (`private fun max` is `max_` too)
-                while (n in claimed || n in mapping.values || n in namesHere) n += "_"
+                // P-813: nor is it the receiver of the method (`i_` of a class `IP` next to a package-level `i`)
+                while (n in claimed || n in mapping.values || n in namesHere || n in reserved) n += "_"
             }
             mapping[k] = n
         }
         for (d in shown) if (d !in receivers) locals[d] = mapping.getValue(key(d))
-        // P-328 (MK-05): a local that Go would see declared a second time in one block (`var n = n` next to the parameter `n`) gets a name of its own, `n_1`;
+        // P-328 (MK-05): a local that Go would see declared a second time in one block (`var n = n` next to the parameter `n`) gets a name of its own, `n_1`,
+        // and so does one that would hide a name where that is read (P-813: `for x_1 := 1; x_1 <= x; x_1++`);
         // one that can be the parameter's variable itself is that in IrToGo ([shadowedParameter]), and this name is only its fallback
         val renamed = HashSet<String>()
         for (clash in ScopeClashes.of(roots) { d -> if (isNamed(d)) rawName(d)?.takeUnless { it.startsWith("<") } else null }) {
             val d = clash.declaration
-            // a local function and a value of one name are apart already (Q795)
-            if ((d is IrSimpleFunction) != (clash.other is IrSimpleFunction)) continue
             // from the name of its raw name, not from locals[d]: naming the same body again gives the same names
             val base = rawName(d)?.let { mapping[if (d is IrSimpleFunction && "()$it" in mapping) "()$it" else it] } ?: continue
             var k = 1

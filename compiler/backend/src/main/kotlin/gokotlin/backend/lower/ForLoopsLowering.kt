@@ -730,30 +730,14 @@ class ForLoopsLowering : GoktLowering {
             return buildVariable(owner, at.startOffset, at.endOffset, IrDeclarationOrigin.FOR_LOOP_VARIABLE, Name.identifier(name), type, isVar = false)
         }
 
-        /** True when [e] reads a variable or calls a function called [name]. */
-        private fun names(e: IrExpression, name: Name): Boolean {
-            var found = false
-            e.accept(object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol.owner.name == name) found = true }
-                override fun visitCall(expression: IrCall) { if (expression.symbol.owner.name == name) found = true else super.visitCall(expression) }
-            }, null)
-            return found
-        }
-
-        /** The element variable of a loop and the statements after it, without a `<destruct>` temporary's wrapping block. [source] is what the loop walks. */
-        private fun userBody(body: IrContainerExpression, source: IrExpression): List<IrStatement> {
+        /** The element variable of a loop and the statements after it, without a `<destruct>` temporary's wrapping block. */
+        private fun userBody(body: IrContainerExpression): List<IrStatement> {
             val user = body.statements.drop(1)
             // the components of a destructured element stand before the block of the body
             val last = user.lastOrNull()
             var statements = if (last is IrBlock && last.origin == null && user.dropLast(1).all { it is IrVariable }) user.dropLast(1) + last.statements else user
-            // P-808: the inlined lambda of `forEach { (i, x) -> }` is a block of its own in the block of the loop. Its variables become those of the loop, but for one that hides a name of the
-            // source: `(1..x).withIndex().forEach { (i, x) -> }` would be `for x := 1; x <= x; x++`
-            while (true) {
-                val inlined = (statements.singleOrNull() as? IrBlock)?.takeIf { it.origin == null }?.statements ?: return statements
-                if (inlined.takeWhile { it is IrVariable }.any { names(source, (it as IrVariable).name) }) return statements
-                statements = inlined
-            }
+            // P-808: the inlined lambda of `forEach { (i, x) -> }` is a block of its own in the block of the loop
+            while (true) statements = (statements.singleOrNull() as? IrBlock)?.takeIf { it.origin == null }?.statements ?: return statements
         }
 
         private fun typeParameter(t: IrType): String = "a value of the type parameter " + ((t.classifierOrNull?.owner as? org.jetbrains.kotlin.ir.declarations.IrTypeParameter)?.name ?: "?")
@@ -778,7 +762,7 @@ class ForLoopsLowering : GoktLowering {
                     get.read(walked.deepCopyWithSymbols(), key, fallback, listOf(k, v))
                 }
             }
-            val p = parts(owner, element, userBody(body, map), "key" to "value", k to v, lib.mapEntry, listOf(k, v), read) ?: return null
+            val p = parts(owner, element, userBody(body), "key" to "value", k to v, lib.mapEntry, listOf(k, v), read) ?: return null
             val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
             for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
             val lowered = rangeLoop(block, owner, loop, body, walked, GoktOrigins.RANGE_PAIR, vars, p.body) as IrBlock
@@ -794,7 +778,7 @@ class ForLoopsLowering : GoktLowering {
             val element = body.statements[0] as IrVariable
             val type = ((element.type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
             val next = element.initializer as? IrCall ?: return null
-            val p = parts(owner, element, userBody(body, inner), "index" to "value", ctx.irBuiltIns.intType to type, lib.indexedValue, listOf(type)) ?: return null
+            val p = parts(owner, element, userBody(body), "index" to "value", ctx.irBuiltIns.intType to type, lib.indexedValue, listOf(type)) ?: return null
             val fq = inner.type.fq()
             if (fq != null && (fq.startsWith("kotlin.collections.") && fq.removePrefix("kotlin.collections.") in LISTS || Builtins.isArrayClass(fq)) && IterableSources.mapOfView(inner) == null) {
                 val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
@@ -859,7 +843,7 @@ class ForLoopsLowering : GoktLowering {
         private fun indexedByName(block: IrBlock, owner: IrFunction, loop: IrWhileLoop, body: IrContainerExpression, coll: IrExpression): IrExpression? {
             val element = body.statements[0] as IrVariable
             val type = ((element.type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
-            val p = parts(owner, element, userBody(body, coll), "index" to "value", ctx.irBuiltIns.intType to type, lib.indexedValue, listOf(type)) ?: return null
+            val p = parts(owner, element, userBody(body), "index" to "value", ctx.irBuiltIns.intType to type, lib.indexedValue, listOf(type)) ?: return null
             val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
             for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
             return rangeLoop(block, owner, loop, body, coll, GoktOrigins.RANGE_PAIR, vars, p.body)

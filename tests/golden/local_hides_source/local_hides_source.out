@@ -1,0 +1,37 @@
+length 3
+count 1
+count 2
+other 1.5
+4
+AB
+2
+if 1
+when 0
+elvis 1
+1
+then
+if 5
+big
+when 8
+elvis 4
+continue 3
+continue 3
+4
+get b
+default b
+map b
+get q
+default z
+map 0
+null: false
+name n
+size 2
+name m
+null: false
+name null
+1 2
+1 2
+..
+x112
+1..
+1

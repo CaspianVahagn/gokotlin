@@ -460,14 +460,14 @@ func main() {
 //line failing_operand_order.kt:75:42
 		{
 //line failing_operand_order.kt:75:42
-			result := make([]int, 0, len(result)+1)
+			result_1 := make([]int, 0, len(result)+1)
 //line failing_operand_order.kt:75:42
 			for _, x_1 := range result {
 //line failing_operand_order.kt:75:42
-				result = append(result, x_1)
+				result_1 = append(result_1, x_1)
 			}
 //line failing_operand_order.kt:75:42
-			result = append(result, _t2)
+			result_1 = append(result_1, _t2)
 		}
 	})
 //line failing_operand_order.kt:76:5
