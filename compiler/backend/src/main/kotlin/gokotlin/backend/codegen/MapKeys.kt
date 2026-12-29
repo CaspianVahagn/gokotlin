@@ -174,5 +174,6 @@ object MapKeys {
     val KNOWN_OPERATIONS: Set<String> = KEY_OPERATIONS + setOf(
         "<get-size>", "isEmpty", "clear", "<get-keys>", "<get-values>", "<get-entries>", "setOf", "mutableSetOf", "emptySet", "mapOf", "mutableMapOf", "emptyMap", "mapEntry",
         "hashSetOf", "hashMapOf", "HashSet", "HashMap",
+        "withIndex", // P-821: of the view that makes the values, `rt.SetIterableBy`
     )
 }

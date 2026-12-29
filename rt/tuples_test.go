@@ -448,3 +448,79 @@ func TestTupleNullCollectionComponent(t *testing.T) {
 		t.Errorf("an Any component that holds a nil slice: String = %q", got)
 	}
 }
+
+type indexedShape interface{ side() int }
+
+type indexedSquare struct{ n int }
+
+func (s *indexedSquare) side() int { return s.n }
+
+func (s *indexedSquare) Equals(other any) bool {
+	o, ok := other.(*indexedSquare)
+	return ok && o.n == s.n
+}
+
+func (s *indexedSquare) HashCode() int { return s.n }
+
+func TestIndexedValueEquals(t *testing.T) {
+	square := func(n int) *indexedSquare { return &indexedSquare{n: n} }
+	tests := []struct {
+		name string
+		a, b any
+		want bool
+	}{
+		{"same", IndexedValue[int]{1, 2}, IndexedValue[int]{1, 2}, true},
+		{"other index", IndexedValue[int]{1, 2}, IndexedValue[int]{0, 2}, false},
+		{"other value", IndexedValue[int]{1, 2}, IndexedValue[int]{1, 3}, false},
+		{"class with equals", IndexedValue[*indexedSquare]{1, square(2)}, IndexedValue[*indexedSquare]{1, square(2)}, true},
+		{"wider type argument", IndexedValue[indexedShape]{1, square(2)}, IndexedValue[*indexedSquare]{1, square(2)}, true},
+		{"box of the value", IndexedValue[*int]{1, Ptr(2)}, IndexedValue[int]{1, 2}, true},
+		{"list", IndexedValue[[]int]{1, []int{2}}, IndexedValue[[]int]{1, []int{2}}, true},
+		{"null is no empty list", IndexedValue[[]int]{1, nil}, IndexedValue[[]int]{1, []int{}}, false},
+		{"box of the pair", &IndexedValue[int]{1, 2}, IndexedValue[int]{1, 2}, true},
+		{"null", IndexedValue[int]{1, 2}, (*IndexedValue[int])(nil), false},
+		{"both null", (*IndexedValue[int])(nil), (*IndexedValue[string])(nil), true},
+		{"another class", IndexedValue[int]{1, 2}, &Pair[int, int]{1, 2}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Equals(tt.a, tt.b); got != tt.want {
+				t.Errorf("Equals(a, b) = %t, want %t", got, tt.want)
+			}
+			if got := Equals(tt.b, tt.a); got != tt.want {
+				t.Errorf("Equals(b, a) = %t, want %t", got, tt.want)
+			}
+			if tt.want && HashCode(tt.a) != HashCode(tt.b) {
+				t.Errorf("equal values with the hashes %d and %d", HashCode(tt.a), HashCode(tt.b))
+			}
+		})
+	}
+}
+
+func TestIndexedValueTextAndHash(t *testing.T) {
+	if got := HashCode(IndexedValue[string]{3, "a"}); got != 190 {
+		t.Errorf("HashCode = %d, want 190", got)
+	}
+	if got := HashCode(IndexedValue[*int]{1 << 20, nil}); got != 32505856 {
+		t.Errorf("HashCode of a null value = %d, want 32505856", got)
+	}
+	if got := ToString(IndexedValue[[]int]{1, nil}); got != "IndexedValue(index=1, value=null)" {
+		t.Errorf("text of a null list: %s", got)
+	}
+}
+
+func TestWidenIndexedValue(t *testing.T) {
+	v := IndexedValue[*indexedSquare]{4, &indexedSquare{n: 5}}
+	if got := Widen[IndexedValue[indexedShape]](v); got.Index != 4 || got.Value.side() != 5 {
+		t.Errorf("Widen = %v", got)
+	}
+	if got := Widen[*IndexedValue[indexedShape]](v); got == nil || got.Value.side() != 5 {
+		t.Errorf("Widen to the box = %v", got)
+	}
+	if got := Widen[*IndexedValue[indexedShape]]((*IndexedValue[*indexedSquare])(nil)); got != nil {
+		t.Errorf("Widen of null = %v", got)
+	}
+	if got := Widen[IndexedValue[*int]](IndexedValue[int]{1, 2}); got.Value == nil || *got.Value != 2 {
+		t.Errorf("Widen to a nullable value = %v", got)
+	}
+}

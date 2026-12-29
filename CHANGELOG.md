@@ -2,7 +2,30 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased (0.22.1-alpha)
+## Unreleased (0.22.2-alpha)
+
+### Fixed
+
+- P-829: **the compile time no longer doubles with every block around an expression.** Three nested `xs.map { a -> a?.let { it.map { .. } } }` (also without the `?`) kept the compiler busy for minutes or for ever, since 0.20.0-alpha; now the depth makes no difference.
+- P-832: **`xs.sumOf { 2 }`, `xs.sumOf { if (it > 0) 1 else 0 }`, `when`, `try` and blocks that end in a literal compile**, for every receiver, with the result `Int` (`UInt` for `2u`), as in Kotlin. They were an "Overload resolution ambiguity".
+- P-832: `xs.mapNotNull { null }` and `xs.map { error("x") }` compile: a `List<Nothing>` is an empty list that can be given where any list is expected (was `unsupported: a collection of Nothing`). A map with `Nothing` values, a set and a `Sequence` of `Nothing` stay unsupported.
+- P-832: `ns.firstOrNull() ?: "none"` and `val s: String? = ns[0]` of `val ns = listOf(null, null)` were an internal error.
+
+## v0.22.1-alpha (2026-12-29)
+
+A bugfix release. It corrects results that were silently wrong or random (channels, views and ranges, classes inside functions), a consumer that waited for ever, and generated files that `gokt test` changed.
+
+**Before you update:**
+
+- Code that Kotlin refuses inside a function is refused here too now (P-819, the list is below). The message is the one of kotlinc.
+- A loop over the channel of a `produce` that is **cancelled** throws the `CancellationException` in a consumer of another scope (P-787). It ended before as if everything had arrived.
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+
+**Known limits of this release** (older, planned for 0.22.2): `xs.sumOf { 2 }` with a literal as the result is refused as ambiguous, write `sumOf { 2 as Int }` (P-832); a `val` that takes the result of `fold` or `reduce` and is never read gives Go that does not compile (P-830); the compiler does not end for some deeply nested `map` with `?.let` on nullable lists (P-829).
+
+**A difference to Kotlin that stays:** `close()` of a channel loses the element of a `send` that is still waiting (P-824). Close it when the senders have ended.
+
+**Compared with JVM Kotlin:** 990 generated programs: 911 the same, 6 refused as documented, 39 refused without need, 34 different (11 known causes, tickets P-829 to P-833).
 
 ### Changed (breaking first)
 
@@ -26,13 +49,12 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- P-829: **the compile time no longer doubles with every block around an expression.** Three nested `xs.map { a -> a?.let { it.map { .. } } }` (also without the `?`) kept the compiler busy for minutes or for ever, since 0.20.0-alpha; now the depth makes no difference.
-- P-832: **`xs.sumOf { 2 }`, `xs.sumOf { if (it > 0) 1 else 0 }`, `when`, `try` and blocks that end in a literal compile**, for every receiver, with the result `Int` (`UInt` for `2u`), as in Kotlin. They were an "Overload resolution ambiguity".
-- P-832: `xs.mapNotNull { null }` and `xs.map { error("x") }` compile: a `List<Nothing>` is an empty list that can be given where any list is expected (was `unsupported: a collection of Nothing`). A map with `Nothing` values, a set and a `Sequence` of `Nothing` stay unsupported.
-- P-832: `ns.firstOrNull() ?: "none"` and `val s: String? = ns[0]` of `val ns = listOf(null, null)` were an internal error.
 - P-823: **in a cancelled coroutine a `send` or `receive` that need not wait completes, on every run, as in Kotlin.** **Silently random before:** `finally { log.send("bye") }` with room in the buffer, or `ch.receive()` of an element that is there, threw the `CancellationException` in about every second run. The same for `receiveCatching`, `for`, a partner that waits, and a channel that is closed; after `close(cause)` a cancelled receiver gets the cause, also when the coroutine that closed the channel fails right after it. An operation that has to wait still throws the cancellation, and so does a `send` to a closed channel. Channel operations that need not wait take about half the time. A loop over a channel that always has an element ready does not notice a cancellation by chance any more: call `ensureActive()` in it, as in Kotlin.
 - P-787: **a failing `produce` closes its channel with its exception.** A consumer in a scope that the failure does not cancel waited for ever; now it gets the buffered elements, then the exception, from `receive`, `for`, `consumeEach` and `receiveCatching`. The same for a producer in a scope that was cancelled before it started. A consumer in the scope of the producer is cancelled with it, as before.
 - P-814: a view or a range that is the receiver of a collection function reads its `var` before the other arguments run. **Silently wrong:** `s.withIndex().fold(run { s = setOf(9); 0 }) { a, (_, x) -> a + x }` walked the new `s`. The same for `arr.withIndex()`, `m.values`, `m.keys`, `m.entries` (also of a `linkedMapOf`), for ranges with a `var` bound (`(1..n).zip(f())`, `n downTo 1`, `xs.indices`), for `n..next()` where `next()` changes `n`, and for the `Iterable` parameter of an `inline` function of the program whose lambda assigns the variable; also when a lambda or an object that is called in between makes the change. A property (`b.m.values`) was right. A temporary stands only where something may change the variable before the loop; no other golden changed.
+- P-821: `withIndex()` of a variable, property or parameter that holds `m.values`, `m.keys`, a set or a `Collection` works as a value: `val vs = m.values; val ws = vs.withIndex()`. It was an internal error.
+- P-822: `indices` of a `String` in a `var`, a property or the result of a call works at a call, as for a `val`: `u.indices.fold(0) { a, i -> a + i }`. It was refused with a message about a range that the program does not have. `substring`, `slice`, `removeRange`, `replaceRange` and `asSequence` also take the `indices` of a list or an array.
+- P-812: `IndexedValue(3, "a")` compiles: the constructor, `copy`, `==`, `hashCode()`, as a value that is stored or passed on, also where an `IndexedValue` of a wider type is expected (`listOf(Square(1)).withIndex()` for an `Iterable<IndexedValue<Shape>>` was a panic, one element of it an internal error). **Silently wrong before:** two equal pairs of `withIndex()` whose values are data classes were unequal inside a list or an `Any` (`xs.withIndex().toList() == ys.withIndex().toList()`), and their `hashCode()` was not Kotlin's; a null list in one printed `[]`. `withIndex()` in a loop is unchanged.
 - P-809: `gokt test` writes the Go of the main sources that `gokt build` writes, so a committed `gen/` has no changed file after a test run. Until now a constant of a test with the name of a main constant made the main code print the value (`1048576` for `miB`), a top-level property of a test renamed a local of the main code (`wood_`), a call in a test fixture could add a temporary to main code, a test or fixture function could take the Go name of a main one (`Limit_2`), and `.gokt-marks` listed declarations of tests and fixtures. The name of the test gives way now. A main file still differs where a test needs a helper in it (for example the key struct of a data class) or changes what is correct for it; `docs/dialect.md`, "Testing", names the cases. The same fix drops a few temporaries that `gokt build` wrote without need (`p.Body.Pos.Plus(...)` instead of `_t2 := p.Body.Pos` first).
 
 ## v0.22.0-alpha (2026-12-29)
@@ -968,6 +990,8 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | `by lazy` of a local | `val x by lazy { }` inside a function is refused (`unsupported: LocalDelegatedProperty`) | 2026-12-24 (owner) | small gap: `val x = lazy { }` and `x.value` do the same; class, object and top-level properties are supported | `docs/dialect.md` (Delegation and `lazy`), docs site guide/classes |
 | P-486, Q1221: arrays in an `Any` | An array in an `Any`, a `Pair`, a value of a type parameter or a list inside a list is compared by its elements and equals a `List` of the same elements (JVM: identity): `(intArrayOf(1) as Any) == intArrayOf(1)` is true. So two arrays with the same content are one element of a `linkedSetOf<Any>()` or one key of a `linkedMapOf<Any, V>()`, and `in` on a `List<Any>` finds the other one (P-757) | 2026-12-24 (owner) | arrays and lists are both Go slices; a Go type of its own for arrays in an `any` would change what Go functions with an `any` parameter receive. Where the static type names the array it is identity (P-481) | `docs/dialect.md` (Equality, Arrays), docs site guide/collections, reference/not-supported, decisions/equality |
 | P-767, Q1475: lists of map entries | A list of entries declared as `Collection<Map.Entry<K, V>>` is compared as a set: in any order, and never equal to a `List` (JVM: in order) | 2026-12-27 (owner) | the Go type is `rt.EntrySet`, shared with `m.entries`, whose equality was random before; declare `List<Map.Entry<K, V>>` where a list of entries is compared | `docs/dialect.md` (Sets, entries), ADR-0021, docs site `guide/collections` |
+| P-824 | `close()` of a channel while a `send` waits loses the element of that `send` (it throws); on the JVM the element is still received | 2026-12-29 (owner) | by design: Go's `close` ends waiting sends and has no way to ask for them. Reading the private field of Go's channel could break with a new Go version, counting the waiting senders costs 8 to 27 %. Close when the senders have ended (`senders.joinAll(); ch.close()`), or use `produce`. For the same reason `-race` reports such a `close` (Q1493) | `docs/dialect.md` (channels), ADR-0029, docs site `guide/coroutines` |
+| Q1491 | `run { n = 2; 3 } in 1..n`: the range is evaluated first, always. The JVM reads a plain variable in the bounds after the left side, but evaluates calls in the bounds before it | 2026-12-29 (owner) | by design: one order for every form; it shows only when the left side changes a variable of the range | `docs/dialect.md` (ranges) |
 | P-631 | `maxBy`, `minBy` and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same, only a selector with a side effect shows it | 2026-12-26 | by design: one loop without a special case in the Go of every call | `docs/dialect.md`, "Empty collections" |
 | GG-012 (gokt-gg) | `sin`, `cos`, `tan`, `acos`, `atan2`, `exp`, `ln`, `pow`, `hypot` differ from Kotlin/JVM in the last digit | 2026-12-26 (P-645) | by design: they are Go's `math`, another library than the JVM's; Kotlin does not promise the digits, and computing them as the JVM does would mean shipping its library in `rt` | `docs/dialect.md`, kotlin.math |
 

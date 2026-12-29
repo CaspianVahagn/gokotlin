@@ -3,7 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.AnonymousObjects
-import gokotlin.backend.lower.simpleRange
+import gokotlin.backend.lower.boundsAtCall
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.BaseReads
@@ -6037,7 +6037,7 @@ class IrToGo(
                 else -> return null
             }
             if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text" || c.arguments.getOrNull(1)?.type?.let(TypeMapper::fqName) != "kotlin.ranges.IntRange") return null
-            val range = simpleRange(c.arguments[1]!!) ?: run {
+            val range = boundsAtCall(c.arguments[1]!!) ?: run {
                 unsupported(c, "${callee.name}() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the two bounds)")
                 return Unit to null
             }
@@ -6082,7 +6082,7 @@ class IrToGo(
             // P-146 (Q493): `a.slice(1..2)` / `a.slice(0 until n)` read the two bounds of the range written at the call (a range is no value): `rt.SliceRange(a, 1, 2)`
             if ((callee.name.asString() == "slice" || callee.name.asString() == "sliceArray") && args.size == 2 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin" &&
                 TypeMapper.fqName(args[1]?.type ?: return null) == "kotlin.ranges.IntRange") {
-                val range = args[1]?.let { simpleRange(it) } ?: run { unsupported(c, "slice() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the bounds, or use `drop` / `take`)"); return null }
+                val range = args[1]?.let { boundsAtCall(it) } ?: run { unsupported(c, "slice() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the bounds, or use `drop` / `take`)"); return null }
                 val recv = expr(args[0] ?: return null) ?: return null
                 val first = expr(range.first) ?: return null
                 val last = expr(range.last) ?: return null
@@ -6092,7 +6092,7 @@ class IrToGo(
             // P-06: `(a..b).asSequence()` / `(a until b).asSequence()` read the range expression (a range is no value): `rt.SeqRange(a, b)`
             if (callee.name.asString() == "asSequence" && args.size == 1 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" &&
                 TypeMapper.fqName(args[0]?.type ?: return null).let { it == "kotlin.ranges.IntRange" || it == "kotlin.ranges.LongRange" }) {
-                val range = args[0]?.let { simpleRange(it) } ?: run { unsupported(c, "asSequence() of a range that is not written `a..b`, `a until b` or `a..<b` (a range is not a value; for `step` and `downTo` use a loop)"); return null }
+                val range = args[0]?.let { boundsAtCall(it) } ?: run { unsupported(c, "asSequence() of a range that is not written `a..b`, `a until b` or `a..<b` (a range is not a value; for `step` and `downTo` use a loop)"); return null }
                 // an untyped constant bound of a `Long` range is typed, so that the Go function is instantiated with int64
                 val bounds = listOf(range.first, range.last).map { b -> (expr(b) ?: return null).let { g -> if (TypeMapper.fqName(b.type) == "kotlin.Long" && !GoTyping.isTyped(g)) Conversion(GoType.Named(null, "int64"), g, p) else g } }
                 return Call(Selector(Ident(imports.use(Templates.RT)), if (range.exclusive) "SeqRangeUntil" else "SeqRange"), bounds, pos = p)
@@ -6999,6 +6999,8 @@ class IrToGo(
             // the template uses it as the `[]Shape` of `$T0`, and a Go slice is invariant, so the list is widened first (Q88, ADR-0021)
             param != null && at is IrFunctionAccessExpression && TypeMapper.isSliceView(param.type) && mentionsTypeParam(param.type) &&
                 param.type.substitute(substitution(at, callee)).let { listWidens(a.type, it) || elementsConvert(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-821: a list, a `Collection` or a set given to an `Iterable` receiver or parameter that Go holds as the interface (`rt.IndexedIterable` of a `val vs = m.values`): its view, as anywhere else
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isIterable(param.type) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
             param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-662: `seq.map { println(it) }`: the Go function has a `func(T) R`; where Go has no result for `Unit` ([IntrinsicSpec.unitTarget]), the template takes the `func()`
@@ -7120,7 +7122,10 @@ class IrToGo(
             // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
             else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)
             // P-767: the entry of a map of another value type (`Map.Entry<Int, String>` as `Map.Entry<Int, Any>`): a new one, as a tuple is
-            else if (expected != null && entryWidens(e.type, expected)) expr(e)?.let { entryWiden(it, e.type, expected, e) }
+            else if (expected != null && entryWidens(e.type, expected)) {
+                val maker = indexedMaker(e)
+                if (maker != null) indexedLiteral(maker, expected) else expr(e)?.let { entryWiden(it, e.type, expected, e) }
+            }
             // P-202: a collection literal whose Go type differs from the expected one (`mapOf("a" to 1.5)` as `Map<String, Double?>`, Kotlin infers `Map<String, Double>`):
             // the literal of the expected type, each element converted, no copy and no diagnostic
             else if (expected != null && literalRetype(e, expected) != null) literalAs(e as IrCall, literalRetype(e, expected)!!)
@@ -7446,17 +7451,17 @@ class IrToGo(
 
         /**
          * P-767: true when the `Map.Entry` [from] is used as the `Map.Entry` [to] of another key or value type (`rt.Entry[int, string]` and `rt.Entry[int, any]`);
-         * P-778: also where one of them is nullable, a `*rt.Entry`.
+         * P-778: also where one of them is nullable, a `*rt.Entry`. P-812: the same for an `IndexedValue`, the other struct value of `rt`.
          */
         private fun entryWidens(from: IrType, to: IrType): Boolean {
             val (f, t) = from.makeNotNull() to to.makeNotNull()
-            if (!TypeMapper.isEntry(f) || !TypeMapper.isEntry(t)) return false
+            if (!(TypeMapper.isEntry(f) && TypeMapper.isEntry(t)) && !(TypeMapper.isIndexedValue(f) && TypeMapper.isIndexedValue(t))) return false
             val a = TypeMapper.map(f) ?: return false
             return a != (TypeMapper.map(t) ?: return false)
         }
 
         /** P-767: true when `rt.Widen` does not convert the key or the value of the entry [from] into that of the entry [to]. */
-        private fun entryWidenProblem(from: IrType, to: IrType): Boolean = (0..1).any { i ->
+        private fun entryWidenProblem(from: IrType, to: IrType): Boolean = (0 until if (TypeMapper.isEntry(from)) 2 else 1).any { i ->
             val a = typeArgOf(from, i) ?: return true
             val b = typeArgOf(to, i) ?: return true
             TypeMapper.map(a) != TypeMapper.map(b) && elementWidenProblem(a, b)
@@ -7465,10 +7470,25 @@ class IrToGo(
         /** P-767: `rt.Widen[rt.Entry[int, any]](g)`, the entry [g] of the type [from] as one of the type [to] (`rt.Widen[*rt.Entry[int, any]](g)` of a nullable one: nil for null, P-778); null after a diagnostic. */
         private fun entryWiden(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr? {
             if (entryWidenProblem(from, to)) {
-                unsupported(at, "${asText(from, to)} (the Go types differ; build the map with the target type)")
+                unsupported(at, "${asText(from, to)} (the Go types differ; ${if (TypeMapper.isEntry(from)) "build the map with the target type" else "build it with the target type, `IndexedValue<${typeText(typeArgOf(to, 0) ?: to)}>(w.index, w.value)`"})")
                 return null
             }
             return Call(Selector(Ident(imports.use(Templates.RT)), "Widen"), listOf(g), targs = listOf(goType(at, to) ?: return null), pos = pos(at))
+        }
+
+        /** P-812: the call `IndexedValue(i, x)`, null for any other expression. */
+        private fun indexedMaker(e: IrExpression): IrConstructorCall? = (e as? IrConstructorCall)?.takeIf { TypeMapper.isIndexedValue(it.type) && it.arguments.none { a -> a == null } }
+
+        /**
+         * P-812: `IndexedValue(i, x)` made as the literal of the wider type [expected] (`rt.IndexedValue[Shape]{Index: i, Value: x}`; Kotlin infers the type of `x`), as a `Pair` is
+         * ([tupleLiteral]); its box where [expected] is nullable. Null after a diagnostic.
+         */
+        private fun indexedLiteral(c: IrConstructorCall, expected: IrType): GoExpr? {
+            val target = goType(c, expected.makeNotNull()) ?: return null
+            val value = typeArgOf(expected, 0) ?: return null
+            val p = pos(c)
+            val literal = CompositeLit(target, listOf(KeyValue(Ident("Index", p), expr(c.arguments[0]!!) ?: return null, p, field = true), KeyValue(Ident("Value", p), exprAs(c.arguments[1]!!, value) ?: return null, p, field = true)), p)
+            return if (expected.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "Ptr"), listOf(literal), pos = p) else literal
         }
 
         /** P-767: true for the entries of a map used as a list of the same entries, or a list of entries as a `Collection` of them: Go assigns one to the other, `rt.Widen` converts it. */
@@ -8040,7 +8060,7 @@ class IrToGo(
             // P-778: a variable that Kotlin reads as the `List<Int>` it was given last ([readsNarrower]); no `{ it }` makes an `Int` of its `Int?`
             if (at is IrGetValue && at.type == from && a?.isMarkedNullable() == true && b?.isMarkedNullable() == false)
                 return "${asText(from, to)} (Kotlin reads the variable as the type of the value it was given last, and the two Go types differ. Read it as the type it is declared with, `val xs: ${typeText(from)} = ${at.symbol.owner.name.asString()}`)"
-            if (a != null && b != null && entryWidens(a, b) && entryWidenProblem(a, b)) // P-767: no `{ it }` converts such an entry, and a program cannot make one
+            if (a != null && b != null && TypeMapper.isEntry(a) && entryWidens(a, b) && entryWidenProblem(a, b)) // P-767: no `{ it }` converts such an entry, and a program cannot make one
                 return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; build the map with the target type)"
             partsMadeWider(from, to)?.let { return "${asText(from, to)}${if (function) " in a function type" else ""} (the Go element types differ; $it)" } // P-781
             val copy = copyText(from, to, name) ?: mapText(a!!, b!!, name)
@@ -8905,9 +8925,9 @@ class IrToGo(
         /** True for `super.f(..)`. */
         private fun superCall(c: IrFunctionAccessExpression): Boolean = c is IrCall && c.superQualifierSymbol != null
 
-        /** True for the constructors of `Pair` and `Triple` and for `a to b`. */
+        /** True for the constructors of `Pair`, `Triple` and `IndexedValue` and for `a to b`. */
         private fun isTupleMaker(f: IrFunction): Boolean =
-            (f is IrConstructor && f.parentAsClass.kotlinFqName.asString().let { it == "kotlin.Pair" || it == "kotlin.Triple" }) ||
+            (f is IrConstructor && f.parentAsClass.kotlinFqName.asString().let { it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.collections.IndexedValue" }) ||
                 (f is IrSimpleFunction && f.name.asString() == "to" && f.parent is IrFile)
 
         private fun varargParts(v: IrVararg): List<VarargPart> =
@@ -9492,6 +9512,11 @@ class IrToGo(
                 if (nullIndex < 0 && args.all { TypeMapper.isUnit(it.type) })
                     return if (unitFold(c)) Ident(if (kind.op == "==") "true" else "false", p) else bin(kind.op, args[0], args[1], p)
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ") programEquality(kind.op, args, p)?.let { return it }
+                // P-812: an `IndexedValue`, or the box of a nullable one, is equal by its index and its value, whatever the Go types
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isIndexedValue(it.type.makeNotNull()) }) {
+                    val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), args.map { expr(it) ?: return null }, pos = p)
+                    return if (kind.op == "!=") Unary("!", eq, p) else eq
+                }
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
                 // P-506: a `LinkedHashMap` or `LinkedHashSet` is equal to any map or set with the same contents, in any order: its Equals
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.any { TypeMapper.isLinked(it.type) || TypeMapper.isLinkedView(it.type) }) {

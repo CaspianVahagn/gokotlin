@@ -168,8 +168,28 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - Fixtures are ordinary `.go` files but not main code: test every rule about test files with `fixtureSources` too.
 - Folding a constant hides a wrong reference from `TestBoundary`: run `CliTest` after a change in `ConstReferences`.
 
+## Views, ranges and struct values of `rt` (P-812, P-821, P-822)
+
+- A stdlib property that returns a range must not be `inline`: its receiver becomes a temporary in a block and `RangeShapes` no longer sees a range. Functions that read a range's bounds at the call use `boundsAtCall`, not `simpleRange`.
+- `intrinsicArg` converts only what it has a branch for. A parameter of an interface type of `rt` needs one, or Go gets the bare slice or map.
+- A new intrinsic on sets also needs an entry in `MapKeys.KNOWN_OPERATIONS` and `HashedCollections`, or sets of data classes and lists are refused.
+- A struct value of `rt` without `Equals` falls back to Go's `==` inside `rt.Equals`: identity for class components, silently wrong.
+- `SmartCastReads.component` is the number of the component, not of the type argument (they differ for `IndexedValue`).
+
 ## Comparison with JVM Kotlin (P-797)
 
 - `declared and not used` appears whenever a local gets the result of an inlined loop and nothing reads it: test a new inlined function with an unread result too.
 - A fix of a cause in `tests/compare/causes.txt` removes its lines from `known.txt` (`./gradlew compareJvm -PupdateKnown`). A change of `Rules.kt` or `Generator.kt` changes all programs: write `known.txt` again in the same commit.
 - Do not start two Gradle runs of `:tests:runner:test` in one tree: they delete each other's result files.
+
+## Go build cache
+
+- `go run` keeps each finished program in `~/.cache/go-build` (since Go 1.24), and every state of `rt` adds its own entries: 134 GB in two days. `heavy.sh` starts `trim-go-cache.sh` once an hour. In scripts use `go build -o` into your scratch folder and start the program, not `go run`.
+
+## `List<Nothing>` and value blocks (P-829, P-832)
+
+- A helper that transforms all statements of a block has done the last one too: once more doubles the work per level, and the compiler does not end. `NestedLambdasCompileTimeTest` finds it.
+- The `Int` and `UInt` overloads of `sumOf` must stay without `@OverloadResolutionByLambdaReturnType`: Kotlin then takes them for a literal.
+- A `select` whose cases all return has the type `Nothing` too: only `ExprStmt` and `Assign` go into `nothingCalls`.
+- For Go the `append` is what uses an unread list: a list to which nothing is ever added needs `_ = u` (`IrToGo.declaredOnly`).
+- Convert a `List<Nothing>` argument before the inliners: an inlined parameter is its argument.

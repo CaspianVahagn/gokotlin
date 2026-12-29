@@ -24,4 +24,6 @@ Decide per difference: follow the JVM, or document it.
 ## Notes
 - Found by P-808 (2026-12-29); the same with 0.21.0-alpha.
 
+- From P-812 (2026-12-29): `==` of two `IndexedValue`s is done, strike it from the scope. To make a list lazy, remove the `List<T>.withIndex()` overload in `Collections.kt`; the conversion of P-821 should then give `rt.IndexedIterable(rt.SliceIterable(xs))`, `rt.PtrIterable` for a shared `MutableList` (not tried). `m.entries.withIndex()` and `String.withIndex()` hang on that overload, `IterableSources.indexed` / `walkedAtOnce` tell the forms apart by the parameter type, `CollectionChainFusion` has a row for lists only. Programs that use `xs.withIndex().size` or `[0]` compile today and would not any more: breaking.
+
 ## Completion note

@@ -389,5 +389,5 @@ func En() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line sequence_with_index.kt:40:150
-	fmt.Println(rt.ToString(b) + " " + rt.ToString(b))
+	fmt.Println(rt.ToString(b) + " " + b.String())
 }

@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.name.Name
@@ -191,6 +192,24 @@ internal fun simpleRange(e: IrExpression): SimpleRange? {
         else -> null
     }
 }
+
+/** `xs.indices` of a collection or an array: `0 until xs.size`; of a String `0 until length` (the byte count, D7; P-437). Null for any other expression. */
+internal fun indicesRange(e: IrExpression): SimpleRange? {
+    val call = e as? IrCall ?: return null
+    val f = call.symbol.owner
+    if (f.name.asString() != "<get-indices>" || call.arguments.size != 1) return null
+    val recv = call.arguments[0] ?: return null
+    val cls = recv.type.classOrNull?.owner ?: return null
+    val countName = if (recv.type.fq() == "kotlin.String") "length" else "size"
+    val size = cls.properties.firstOrNull { it.name.asString() == countName }?.getter ?: return null
+    val last = IrCallImpl(call.startOffset, call.endOffset, size.returnType, size.symbol, 0, IrStatementOrigin.GET_PROPERTY, null)
+    last.arguments[0] = recv
+    val zero = irConst(call.startOffset, call.endOffset, size.returnType, IrConstKind.Int, 0)
+    return SimpleRange(zero, last, exclusive = true)
+}
+
+/** P-822: a range whose two bounds a function of the stdlib takes from the call: `s.substring(1..2)`, `s.substring(t.indices)`. */
+internal fun boundsAtCall(e: IrExpression): SimpleRange? = simpleRange(e) ?: indicesRange(e)
 
 private val RANGE_MAKERS = setOf("IntRange", "LongRange", "CharRange")
 

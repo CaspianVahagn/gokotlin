@@ -375,6 +375,14 @@ func Widen[T any](v any) T {
 			return w.ofEntry(e).(T)
 		}
 	}
+	if e, ok := v.(indexedParts); ok {
+		if w, ok := any(zero).(interface{ ofIndexedPtr(v indexedParts) any }); ok {
+			return w.ofIndexedPtr(e).(T)
+		}
+		if w, ok := any(zero).(interface{ ofIndexed(v indexedParts) any }); ok {
+			return w.ofIndexed(e).(T)
+		}
+	}
 	if s, ok := v.(interface{ list() any }); ok {
 		if t, ok := s.list().(T); ok {
 			return t
@@ -413,7 +421,39 @@ type IndexedValue[T any] struct {
 
 // String is the text of `toString()`: `IndexedValue(index=0, value=a)`.
 func (v IndexedValue[T]) String() string {
-	return "IndexedValue(index=" + ToString(v.Index) + ", value=" + ToString(v.Value) + ")"
+	return "IndexedValue(index=" + ToString(v.Index) + ", value=" + ToString(component(v.Value)) + ")"
+}
+
+// Equals is Kotlin's `==` of the data class (P-812): equal indices and equal values, whatever the type arguments.
+func (v IndexedValue[T]) Equals(other any) bool {
+	o, ok := other.(indexedParts)
+	if !ok || isNilValue(other) {
+		return false
+	}
+	index, value := o.indexed()
+	return v.Index == index && Equals(component(v.Value), value)
+}
+
+// HashCode is Kotlin's `31 * index.hashCode() + value.hashCode()`.
+func (v IndexedValue[T]) HashCode() int {
+	return HashCombine(HashInt(v.Index), HashAny(component(v.Value)))
+}
+
+// indexedParts is an IndexedValue of any type argument: its index, and its value as a value of type any.
+type indexedParts interface{ indexed() (int, any) }
+
+func (v IndexedValue[T]) indexed() (int, any) { return v.Index, component(v.Value) }
+
+// ofIndexed is the value v of another type argument as an IndexedValue[T]: Kotlin's IndexedValue<out T> is covariant (Widen).
+func (IndexedValue[T]) ofIndexed(v indexedParts) any {
+	index, value := v.indexed()
+	return IndexedValue[T]{Index: index, Value: Widen[T](value)}
+}
+
+// ofIndexedPtr is ofIndexed for the box, a nullable `IndexedValue<T>?`. It is a method of the pointer: Widen may call it on a nil one.
+func (*IndexedValue[T]) ofIndexedPtr(v indexedParts) any {
+	index, value := v.indexed()
+	return &IndexedValue[T]{Index: index, Value: Widen[T](value)}
 }
 
 // WithIndex is `xs.withIndex()` of a list used as a value: a new list of the index / element pairs, never nil.

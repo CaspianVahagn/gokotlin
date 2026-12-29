@@ -66,19 +66,8 @@ internal class RangeShapes(private val ctx: GoktContext, private val where: Stri
         return null
     }
 
-    /** `xs.indices` of a collection or array: `0 until xs.size`; of a String, `0 until length` (the byte count, D7; P-437). */
-    fun indicesOf(call: IrCall): Prog? {
-        val f = call.symbol.owner
-        if (f.name.asString() != "<get-indices>" || call.arguments.size != 1) return null
-        val recv = call.arguments[0] ?: return null
-        val cls = recv.type.classOrNull?.owner ?: return null
-        val countName = if (recv.type.fq() == "kotlin.String") "length" else "size"
-        val size = cls.properties.firstOrNull { it.name.asString() == countName }?.getter ?: return null
-        val last = IrCallImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, size.symbol, 0, IrStatementOrigin.GET_PROPERTY, null)
-        last.arguments[0] = recv
-        val zero = irConst(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 0)
-        return Prog(zero, last, down = false, exclusive = true, step = 1, at = call)
-    }
+    /** `xs.indices` as a progression ([indicesRange]). */
+    fun indicesOf(call: IrCall): Prog? = indicesRange(call)?.let { Prog(it.first, it.last, down = false, exclusive = true, step = 1, at = call) }
 
     /**
      * P-649 (Q1125): whether [b], the bound of an `a until b`, may hold the smallest value of its type, so that `b - 1` wraps around. No for a constant, a size, a length, a

@@ -1,0 +1,1 @@
+indexed_value_unsupported.kt:10:19: error: unsupported: an IndexedValue<List<Square>> as IndexedValue<List<Shape>> (the Go types differ; build it with the target type, `IndexedValue<List<Shape>>(w.index, w.value)`)
