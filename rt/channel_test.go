@@ -3,8 +3,10 @@ package rt
 import (
 	"context"
 	"runtime"
+	"strconv"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -144,6 +146,92 @@ func TestChannelBlockedOperationsUnwindOnCancel(t *testing.T) {
 		}
 	}
 	settle(t, before)
+}
+
+// In a cancelled coroutine an operation that need not wait completes, any other throws the cancellation, on every run (P-823; the table is what JVM Kotlin
+// does). A send to a closed channel throws the cancellation too, a receive finds the end of the channel.
+func TestChannelOperationsOfACancelledCoroutine(t *testing.T) {
+	ctx, cancel := context.WithCancelCause(context.Background())
+	stop := NewCancellationException(Ptr("stop"), nil)
+	cancel(stop)
+	boom := NewRuntimeException(Ptr("boom"), nil)
+	// parked starts f, which waits for a partner, and returns when it does
+	parked := func(f func()) { go thrown(f); synctest.Wait() }
+	filled := func(capacity int, values ...int) chan int {
+		ch := make(chan int, capacity)
+		for _, v := range values {
+			ch <- v
+		}
+		return ch
+	}
+	const cancelled, sent = "cancelled", "sent"
+	tests := []struct {
+		name                       string
+		make                       func() chan int
+		send, receive, catch, next string
+	}{
+		{"room", func() chan int { return filled(2, 1) }, sent, "1", "1", "1"},
+		{"empty", func() chan int { return filled(1) }, sent, cancelled, cancelled, cancelled},
+		{"full", func() chan int { return filled(1, 1) }, cancelled, "1", "1", "1"},
+		{"nobody", func() chan int { return filled(0) }, cancelled, cancelled, cancelled, cancelled},
+		{"waiting receiver", func() chan int { ch := filled(0); parked(func() { <-ch }); return ch }, sent, cancelled, cancelled, cancelled},
+		{"waiting sender", func() chan int { ch := filled(0); parked(func() { Send(context.Background(), ch, 7) }); return ch }, cancelled, "7", "7", "7"},
+		{"closed", func() chan int { ch := filled(1); CloseChannel(ch); return ch }, cancelled, "ClosedReceiveChannelException", "closed <nil>", "end"},
+		{"closed, element", func() chan int { ch := filled(1, 1); CloseChannel(ch); return ch }, cancelled, "1", "1", "1"},
+		{"closed with a cause", func() chan int { ch := filled(1); CloseChannelWith(ch, boom); return ch }, cancelled, "boom", "closed boom", "boom"},
+		{"closed with a cause, element", func() chan int { ch := filled(1, 1); CloseChannelWith(ch, boom); return ch }, cancelled, "1", "1", "1"},
+	}
+	// what op gives, in words
+	result := func(op func() string) (out string) {
+		switch e := thrown(func() { out = op() }); {
+		case e == nil:
+			return out
+		case e == stop:
+			return cancelled
+		case e == boom:
+			return "boom"
+		default:
+			return e.Kind()
+		}
+	}
+	for _, tc := range tests {
+		synctest.Test(t, func(t *testing.T) {
+			for i := 0; i < 100; i++ {
+				for _, op := range []struct {
+					name, want string
+					f          func(ch chan int) string
+				}{
+					{"send", tc.send, func(ch chan int) string { Send(ctx, ch, 9); return sent }},
+					{"receive", tc.receive, func(ch chan int) string { return strconv.Itoa(Receive(ctx, ch)) }},
+					{"receiveCatching", tc.catch, func(ch chan int) string {
+						r := ReceiveCatching(ctx, ch)
+						if r.IsClosed() {
+							if e := r.ExceptionOrNull(); e != nil {
+								return "closed " + msg(e)
+							}
+							return "closed <nil>"
+						}
+						return strconv.Itoa(r.Value())
+					}},
+					{"hasNext", tc.next, func(ch chan int) string {
+						it := NewChannelIterator(ch)
+						if !it.HasNext(ctx) {
+							return "end"
+						}
+						return strconv.Itoa(it.Next())
+					}},
+				} {
+					ch := tc.make()
+					if got := result(func() string { return op.f(ch) }); got != op.want {
+						t.Fatalf("%s, round %d, %s: %s, want %s", tc.name, i, op.name, got, op.want)
+					}
+					// releases the partner that still waits
+					TryReceive(ch)
+					thrown(func() { TrySend(ch, 0) })
+				}
+			}
+		})
+	}
 }
 
 func TestProduce(t *testing.T) {

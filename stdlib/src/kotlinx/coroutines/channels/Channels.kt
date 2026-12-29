@@ -18,8 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 /** The sending end of a channel: the Go `chan<- E`. */
 public interface SendChannel<E> {
     /**
-     * Sends [element], waiting until a receiver takes it or the buffer has room. Throws a [kotlinx.coroutines.CancellationException] when the coroutine is
-     * cancelled while it waits (a blocked sender unwinds with its scope). When the channel is closed it throws the cause of the close, or a
+     * Sends [element], waiting until a receiver takes it or the buffer has room. Throws a [kotlinx.coroutines.CancellationException] when it has to wait and
+     * the coroutine is cancelled (a blocked sender unwinds with its scope). When the channel is closed it throws the cause of the close, or a
      * [ClosedSendChannelException] when there is none.
      */
     @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Send(ctx, \$0, \$1)")
@@ -45,7 +45,7 @@ public interface SendChannel<E> {
 /** The receiving end of a channel: the Go `<-chan E`. */
 public interface ReceiveChannel<E> {
     /**
-     * Receives the next element, waiting for one. Throws a [kotlinx.coroutines.CancellationException] when the coroutine is cancelled while it waits. When
+     * Receives the next element, waiting for one. Throws a [kotlinx.coroutines.CancellationException] when it has to wait and the coroutine is cancelled. When
      * the channel is closed and drained it throws the cause of the close, or a [ClosedReceiveChannelException] when there is none.
      */
     @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Receive(ctx, \$0)")

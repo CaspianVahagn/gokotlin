@@ -13,10 +13,11 @@ import (
 // `close(cause)` and of a failed or cancelled `produce` is kept beside the channel, in a table by its address. Only an operation that has found the
 // channel closed looks there: an open channel costs nothing.
 
-// closeCause is the entry of one channel. ch tells the channel from a later one at the same address and does not keep it alive.
+// closeCause is the entry of one channel. ch tells the channel from a later one at the same address and does not keep it alive. scope is set for the
+// channel of a `produce` whose scope was cancelled before the close: what the scope was cancelled with.
 type closeCause struct {
-	ch    weak.Pointer[byte]
-	cause Throwable
+	ch           weak.Pointer[byte]
+	cause, scope Throwable
 }
 
 var closeCauses struct {
@@ -31,7 +32,10 @@ func channelPointer[C any](ch C) *byte { return *(**byte)(unsafe.Pointer(&ch)) }
 
 // CloseChannelWith is `ch.close(cause)`: CloseChannel, and what finds the channel closed throws cause instead of its own exception. A nil cause is
 // `close()`. False when the channel was closed already: the first close decides, with or without a cause.
-func CloseChannelWith[T any](ch chan<- T, cause Throwable) (closed bool) {
+func CloseChannelWith[T any](ch chan<- T, cause Throwable) bool { return closeWith(ch, cause, nil) }
+
+// closeWith is CloseChannelWith for the channel of a producer whose scope was cancelled with scope (nil: it was not, or it is no `produce`).
+func closeWith[T any](ch chan<- T, cause, scope Throwable) (closed bool) {
 	if cause == nil {
 		return CloseChannel(ch)
 	}
@@ -52,7 +56,7 @@ func CloseChannelWith[T any](ch chan<- T, cause Throwable) (closed bool) {
 	if c.of == nil {
 		c.of = map[uintptr]closeCause{}
 	}
-	c.of[key] = closeCause{weak.Make(p), cause}
+	c.of[key] = closeCause{weak.Make(p), cause, scope}
 	c.known.Add(1)
 	defer func() {
 		if !closed {
@@ -80,25 +84,29 @@ func forgetCause(key uintptr) {
 
 // causeOf is the cause that a closed channel was closed with, nil when there is none; p is its channelPointer. The functions of the closed case take the
 // pointer because a generic one would cost the open case: its caller keeps the type arguments for the call.
-func causeOf(p *byte) Throwable {
+func causeOf(p *byte) Throwable { return closeOf(p).cause }
+
+// closeOf is the entry of the closed channel p, the zero value when it was closed without a cause.
+func closeOf(p *byte) closeCause {
 	c := &closeCauses
 	if c.known.Load() == 0 {
-		return nil
+		return closeCause{}
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if e, ok := c.of[uintptr(unsafe.Pointer(p))]; ok && e.ch.Value() == p {
-		return e.cause
+		return e
 	}
-	return nil
+	return closeCause{}
 }
 
-// receivedCause is causeOf for a coroutine that receives. A failing `produce` cancels its scope first and closes the channel then, and a Go select takes
-// either when both are ready: a cancelled receiver throws its CancellationException on every run (Q273).
+// receivedCause is causeOf for a coroutine that receives. A failing `produce` cancels its scope first and closes the channel then, so which of the two a
+// consumer in that scope finds depends on the moment: it throws its CancellationException on every run (Q273). It is in that scope when both were
+// cancelled with the same exception. Every other cancelled coroutine gets the cause, as in Kotlin (P-823).
 func receivedCause(ctx context.Context, p *byte) Throwable {
-	cause := causeOf(p)
-	if cause != nil && ctx.Err() != nil {
+	e := closeOf(p)
+	if e.scope != nil && ctx.Err() != nil && context.Cause(ctx) == error(e.scope) {
 		panic(cancelledBy(ctx))
 	}
-	return cause
+	return e.cause
 }
