@@ -1509,7 +1509,7 @@ class IrToGo(
             val savedTemp = tempNumber
             currentFn = f
             breakables = ArrayList()
-            labels = Labels()
+            labels = Labels(saved.third.takeIf { saved.first != null })
             tryFrames = ArrayList() // a lambda is a function of its own: the closures of the function around it are not between a jump and its target
             inductionVar = null
             // a lambda goes on from the enclosing function's numbers: its temporaries must not shadow a narrowed value that it reads (S3-08)

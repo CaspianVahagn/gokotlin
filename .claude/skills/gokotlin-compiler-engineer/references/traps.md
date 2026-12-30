@@ -211,3 +211,9 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - Replacing a decided `when` by its branch loses the smart cast that the `when` carried.
 - A new kind of expression statement in `IrToGo` needs both `statement0` and `isNoOp`.
 - Look at `tests/golden/<name>` before writing a new case: the name may be taken.
+- After `LocalObjectLowering` the reads of an object are not in the tree of the function. A pass that replaces, drops or counts reads of a variable of the program must visit `AnonymousObjects.madeIn(code)` too (P-840). A temporary that an object newly captures needs a name and the origin `DEFINED`, else Go says `undefined: _t`.
+- Go label names must be unique over a function and its literals (P-841). `go vet` and `go/types` do not see the crash of the Go compiler, only `go build` does; 1.26 and 1.27 crash on different orders.
+- Whether a `?:` or an inlined test is decided can depend on constants: probe every form once with `val x = 7` and once with a function parameter (P-842).
+- `InlinedConstantConditions.asResult` replaces a `when` by one branch, whose block is spliced away later: the result itself must carry the type of the `when`.
+- `TypeMapper.isBoxed` is false for enums and value classes of the program inside a lowering, unless it is wrapped in `withIdentityNames { }`.
+- `cannotComplete` must give the same answer before and after `ExpressionToStatementLowering`, else a `struct{}{}` ends up as an operand.

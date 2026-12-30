@@ -3,6 +3,7 @@ package gokotlin.backend.lower
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.objectHasConstInit
 import org.jetbrains.kotlin.ir.IrElement
@@ -51,7 +52,7 @@ import java.util.IdentityHashMap
 
 /**
  * P-621 / P-630: an entry of Kotlin's map is live, the value of Go's `range` is the one the key had when the step began. Finds the reads of the value that may come after a write of the
- * walked map (of the type [walked]): after one in the order of the text, anywhere in a loop that has one, and in a function literal of a body that has one.
+ * walked map (of the type [walked]): after one in the order of the text, anywhere in a loop that has one, and in a function literal or an object of a body that has one.
  */
 internal class MapWrites(private val walked: IrType) {
     private val effects = CalleeAnswers()
@@ -64,6 +65,7 @@ internal class MapWrites(private val walked: IrType) {
         val found = Collections.newSetFromMap(IdentityHashMap<IrExpression, Boolean>())
         if (!body.any(::hasWrite)) return found
         val same = HashSet(entries)
+        val objects = HashSet<IrClass>() // lookups only
         var written = false
         val walk = object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -82,10 +84,16 @@ internal class MapWrites(private val walked: IrType) {
                 super.visitCall(expression)
                 if (puts(effect(expression))) written = true
             }
-            override fun visitConstructorCall(expression: IrConstructorCall) { super.visitConstructorCall(expression); if (puts(effect(expression))) written = true }
+            override fun visitConstructorCall(expression: IrConstructorCall) {
+                super.visitConstructorCall(expression)
+                // P-840: the members of an object run later, as a function literal does
+                (expression.symbol.owner.parent as? IrClass)?.takeIf { AnonymousObjects.isAnonymous(it) && objects.add(it) }?.let { c -> later { c.acceptChildren(this, null) } }
+                if (puts(effect(expression))) written = true
+            }
             override fun visitGetObjectValue(expression: IrGetObjectValue) { if (puts(effect(expression))) written = true }
             override fun visitLoop(loop: IrLoop) { if (hasWrite(loop)) written = true; super.visitLoop(loop) }
-            override fun visitFunction(declaration: IrFunction) { val before = written; written = true; super.visitFunction(declaration); written = before }
+            override fun visitFunction(declaration: IrFunction) = later { super.visitFunction(declaration) }
+            private fun later(body: () -> Unit) { val before = written; written = true; body(); written = before }
         }
         for (st in body) st.accept(walk, null)
         return found

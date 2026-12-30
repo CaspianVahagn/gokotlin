@@ -6,6 +6,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.StdlibBounds
 import org.jetbrains.kotlin.ir.IrElement
@@ -638,12 +639,13 @@ class ForLoopsLowering : GoktLowering {
                 return when (c.symbol.owner.name.asString()) { "<get-${names.first}>", "component1" -> 1; "<get-${names.second}>", "component2" -> 2; else -> 0 }
             }
             val writes = live?.let { MapWrites(it.map) }
+            val objects = AnonymousObjects.madeIn(body) // P-840: their reads count, and are replaced, like those of the body
             val stale = writes?.staleReads(body, setOf(element.symbol), null, ::part) ?: emptySet()
             // P-630: where a key may be removed in the body, a read of the map falls back to the value of the step, so the variable is needed
             val removes = stale.isNotEmpty() && writes!!.mayRemove(body)
             var whole = false
             val read = booleanArrayOf(false, false)
-            for (st in body) st.accept(object : IrVisitorVoid() {
+            for (st in body + objects) st.accept(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitGetValue(expression: IrGetValue) {
                     if (expression.symbol != element.symbol) return
@@ -668,6 +670,7 @@ class ForLoopsLowering : GoktLowering {
                     }
                 }
                 for (i in statements.indices) statements[i] = statements[i].transform(reads, null) as IrStatement
+                for (c in objects) c.transformChildren(reads, null)
                 last?.let { statements.add(0, it) }
             }
             if (whole) {
@@ -700,6 +703,7 @@ class ForLoopsLowering : GoktLowering {
             }
             if (stale.isNotEmpty()) current(rest, vars[0]!!, vars[1])
             for (i in rest.indices) rest[i] = rest[i].transform(reads, null) as IrStatement
+            for (c in objects) c.transformChildren(reads, null)
             return Parts(vars[0], vars[1], rest)
         }
 
@@ -766,6 +770,11 @@ class ForLoopsLowering : GoktLowering {
             val p = parts(owner, element, userBody(body), "key" to "value", k to v, lib.mapEntry, listOf(k, v), read) ?: return null
             val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
             for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
+            // P-840: a temporary that an object captures now is a variable with a name, as LocalObjectLowering makes it: the numbers (`_t1`) are those of one function
+            for (c in AnonymousObjects.madeIn(p.body)) for (d in AnonymousObjects.analyze(c).captures) if (d is IrVariable && d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) {
+                d.name = named(owner, element, if (d === kept) "source" else "last", d.type, p.body).name
+                d.origin = IrDeclarationOrigin.DEFINED
+            }
             val lowered = rangeLoop(block, owner, loop, body, walked, GoktOrigins.RANGE_PAIR, vars, p.body) as IrBlock
             kept?.let { lowered.statements.add(0, it) }
             return lowered
@@ -829,7 +838,7 @@ class ForLoopsLowering : GoktLowering {
                 override fun visitClass(declaration: IrClass) { depth++; super.visitClass(declaration); depth-- }
                 override fun visitGetValue(expression: IrGetValue) { if (depth > 0 && expression.symbol == v.symbol) kept = true }
             }, null)
-            return kept
+            return kept || AnonymousObjects.madeIn(body).any { v in AnonymousObjects.analyze(it).captures }
         }
 
         private fun increment(v: IrVariable, at: IrElement): IrStatement {

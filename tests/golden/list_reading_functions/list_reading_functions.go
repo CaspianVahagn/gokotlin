@@ -2301,7 +2301,7 @@ func main() {
 //line list_reading_functions.kt:147:35
 		var _t1 rune
 //line list_reading_functions.kt:147:35
-	loop:
+	loop2:
 //line list_reading_functions.kt:147:35
 		for {
 //line list_reading_functions.kt:147:35
@@ -2309,7 +2309,7 @@ func main() {
 //line list_reading_functions.kt:147:35
 				_t1 = c
 //line list_reading_functions.kt:147:35
-				break loop
+				break loop2
 			}
 //line list_reading_functions.kt:147:35
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2339,7 +2339,7 @@ func main() {
 //line list_reading_functions.kt:148:35
 		var _t1 rune
 //line list_reading_functions.kt:148:35
-	loop:
+	loop3:
 //line list_reading_functions.kt:148:35
 		for {
 //line list_reading_functions.kt:148:35
@@ -2347,7 +2347,7 @@ func main() {
 //line list_reading_functions.kt:148:35
 				_t1 = c
 //line list_reading_functions.kt:148:35
-				break loop
+				break loop3
 			}
 //line list_reading_functions.kt:148:35
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2387,7 +2387,7 @@ func main() {
 //line list_reading_functions.kt:149:35
 		var _t1 rune
 //line list_reading_functions.kt:149:35
-	loop:
+	loop4:
 //line list_reading_functions.kt:149:35
 		for {
 //line list_reading_functions.kt:149:35
@@ -2395,7 +2395,7 @@ func main() {
 //line list_reading_functions.kt:149:35
 				_t1 = c
 //line list_reading_functions.kt:149:35
-				break loop
+				break loop4
 			}
 //line list_reading_functions.kt:149:35
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2453,7 +2453,7 @@ func main() {
 //line list_reading_functions.kt:151:35
 		var _t1 rune
 //line list_reading_functions.kt:151:35
-	loop:
+	loop5:
 //line list_reading_functions.kt:151:35
 		for {
 //line list_reading_functions.kt:151:35
@@ -2461,7 +2461,7 @@ func main() {
 //line list_reading_functions.kt:151:35
 				_t1 = c
 //line list_reading_functions.kt:151:35
-				break loop
+				break loop5
 			}
 //line list_reading_functions.kt:151:35
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2542,7 +2542,7 @@ func main() {
 //line list_reading_functions.kt:154:32
 		var _t56 rune
 //line list_reading_functions.kt:154:32
-	loop:
+	loop6:
 //line list_reading_functions.kt:154:32
 		for {
 //line list_reading_functions.kt:154:32
@@ -2550,7 +2550,7 @@ func main() {
 //line list_reading_functions.kt:154:32
 				_t56 = c
 //line list_reading_functions.kt:154:32
-				break loop
+				break loop6
 			}
 //line list_reading_functions.kt:154:32
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2568,7 +2568,7 @@ func main() {
 //line list_reading_functions.kt:155:36
 		var _t57 rune
 //line list_reading_functions.kt:155:36
-	loop2:
+	loop7:
 //line list_reading_functions.kt:155:36
 		for {
 //line list_reading_functions.kt:155:36
@@ -2576,7 +2576,7 @@ func main() {
 //line list_reading_functions.kt:155:36
 				_t57 = c
 //line list_reading_functions.kt:155:36
-				break loop2
+				break loop7
 			}
 //line list_reading_functions.kt:155:36
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2594,7 +2594,7 @@ func main() {
 //line list_reading_functions.kt:156:35
 		var _t58 rune
 //line list_reading_functions.kt:156:35
-	loop3:
+	loop8:
 //line list_reading_functions.kt:156:35
 		for {
 //line list_reading_functions.kt:156:35
@@ -2602,7 +2602,7 @@ func main() {
 //line list_reading_functions.kt:156:35
 				_t58 = c
 //line list_reading_functions.kt:156:35
-				break loop3
+				break loop8
 			}
 //line list_reading_functions.kt:156:35
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2625,7 +2625,7 @@ func main() {
 //line list_reading_functions.kt:157:77
 		var _t60 rune
 //line list_reading_functions.kt:157:77
-	loop4:
+	loop9:
 //line list_reading_functions.kt:157:77
 		for {
 //line list_reading_functions.kt:157:77
@@ -2633,7 +2633,7 @@ func main() {
 //line list_reading_functions.kt:157:77
 				_t60 = c
 //line list_reading_functions.kt:157:77
-				break loop4
+				break loop9
 			}
 //line list_reading_functions.kt:157:77
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
@@ -2707,7 +2707,7 @@ func main() {
 //line list_reading_functions.kt:163:64
 		var _t68 rune
 //line list_reading_functions.kt:163:64
-	loop5:
+	loop10:
 //line list_reading_functions.kt:163:64
 		for {
 //line list_reading_functions.kt:163:64
@@ -2715,7 +2715,7 @@ func main() {
 //line list_reading_functions.kt:163:64
 				_t68 = c
 //line list_reading_functions.kt:163:64
-				break loop5
+				break loop10
 			}
 //line list_reading_functions.kt:163:64
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))

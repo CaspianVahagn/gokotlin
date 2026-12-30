@@ -72,6 +72,23 @@ object AnonymousObjects {
     }
 
     /**
+     * P-840: the objects that [code] makes, and those that their members make. `LocalObjectLowering` lifted them to the file, so a pass that replaces or drops a variable of [code]
+     * does not meet their reads of it.
+     */
+    fun madeIn(code: List<IrElement>): Set<IrClass> {
+        val found = LinkedHashSet<IrClass>()
+        val visitor = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitConstructorCall(expression: IrConstructorCall) {
+                (expression.symbol.owner.parent as? IrClass)?.takeIf { isAnonymous(it) && found.add(it) }?.acceptChildren(this, null)
+                super.visitConstructorCall(expression)
+            }
+        }
+        for (e in code) e.accept(visitor, null)
+        return found
+    }
+
+    /**
      * P-550: the objects of [files] that no generated code makes: those in the body of a top-level `inline fun` whose every call was inlined (not in [referencedInline]), which has no Go
      * function. Each call has a copy of the object of its own.
      */
