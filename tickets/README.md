@@ -922,7 +922,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
 | [ ] | P-851 | **Silently wrong**, rare: two `init` blocks that each declare a local of the same name, captured by an `object`: the second object gets the first value (found by P-847; 0.22.4) | — | major |
 | [ ] | P-852 | Spike: GraalVM native image of compiler and backend, gokt without a JDK (found by the look at kotlin-compiler-go; future ticket, after the 0.22.x bug fixes) | — | major |
-| [ ] | P-853 | gokt-realworld: login is 13 % slower than the original Go program (found by the comparison with Kotlin Multiplatform; 0.22.4) | — | major |
+| [x] | P-853 | gokt-realworld: login is 13 % slower than the original Go program (found by the comparison with Kotlin Multiplatform; 0.22.4) | — | major |
 | [x] | P-850 | The program calls itself gokt: help, messages, plugins, templates, header of generated files (ADR-0071; first after 0.22.2) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
