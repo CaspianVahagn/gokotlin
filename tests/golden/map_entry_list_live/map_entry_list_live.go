@@ -382,7 +382,7 @@ func F16() {
 //line map_entry_list_live.kt:85:72
 	for _, it := range result {
 //line map_entry_list_live.kt:85:72
-		result_1 = append(result_1, it.Value)
+		result_1 = append(result_1, m[it.Key])
 	}
 //line map_entry_list_live.kt:85:5
 	fmt.Println(rt.ToString(result_1))

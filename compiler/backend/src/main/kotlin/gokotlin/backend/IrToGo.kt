@@ -5215,6 +5215,7 @@ class IrToGo(
          * from the closure; after the call the flag is tested and the jump is made in the code around ([TryFrame], [leaveTry]). A `try` that
          * cannot complete (its type is Nothing) makes its last jump unconditional, which also ends a function for Go. A jump out of a
          * `finally` block cancels the exception in flight: that deferred func recovers it first and panics again unless it jumped ([cancelingFinally]).
+         * It replaces a jump of the body or a catch too (P-848): it sets the flag again, also where it is the last way out, which else needs none.
          * A `return` of a constructor leaves the closure the same way; the code around returns the new object.
          */
         private fun tryStatement(t: IrTry, out: MutableList<GoStmt>) {
@@ -5225,7 +5226,9 @@ class IrToGo(
             val escapes = escapesOf(listOf(t.tryResult) + t.catches.map { it.result } + listOfNotNull(t.finallyExpression))
             val finallyJumps = t.finallyExpression?.let { escapesOf(listOf(it)).isNotEmpty() } == true
             val keys = escapes.keys.toList()
-            val nothing = t.type.isNothing() || cannotComplete(t.tryResult) && t.catches.all { cannotComplete(it.result) }
+            // P-848: a way out that the body or a catch took has set its flag before the `finally` runs
+            val flagged = finallyJumps && escapesOf(listOf(t.tryResult) + t.catches.map { it.result }).keys.any { it != keys.last() }
+            val nothing = t.type.isNothing() || cannotComplete(t)
             var flag: String? = null
             var result: String? = null
             if (keys.size >= 2 || (keys.size == 1 && !nothing)) {
@@ -5240,7 +5243,7 @@ class IrToGo(
             val body = ArrayList<GoStmt>()
             tryFrames += frame
             try {
-                t.finallyExpression?.let { f -> body += if (finallyJumps) Defer(Call(FuncLit(Signature(), cancelingFinally(f, p), p), pos = p), p) else deferFinally(t, p) }
+                t.finallyExpression?.let { f -> body += if (finallyJumps) Defer(Call(FuncLit(Signature(), frame.inFinally(flagged) { cancelingFinally(f, p) }, p), pos = p), p) else deferFinally(t, p) }
                 if (t.catches.isNotEmpty()) body += Defer(Call(FuncLit(Signature(), Block(listOf(catchHandler(t, rt) ?: return), p), p), pos = p), p)
                 closureBody(t.tryResult, body)
                 dropTrailingReturn(body) // the closure ends here anyway
@@ -5288,7 +5291,7 @@ class IrToGo(
             val prefix = blocks.flatMap { it.statements.dropLast(1) }
             val level = if (prefix.all(::unshared)) out else ArrayList()
             for (s in prefix) statement(s, level)
-            val nothing = t.type.isNothing() || cannotComplete(t.tryResult) && t.catches.all { cannotComplete(it.result) }
+            val nothing = t.type.isNothing() || cannotComplete(t)
             // the frame the inner closure had: nothing jumps out of it
             tryFrames += TryFrame(breakables.size, emptyList(), null, false, null, nothing)
             val body = ArrayList<GoStmt>()
@@ -5533,7 +5536,7 @@ class IrToGo(
             val p = pos(at)
             val i = frame.keys.indexOf(key)
             val flag = frame.flag
-            if (i >= 0 && flag != null && !(frame.nothing && i == frame.keys.lastIndex)) {
+            if (i >= 0 && flag != null && (frame.flagged || !(frame.nothing && i == frame.keys.lastIndex))) {
                 out += Assign(listOf(Ident(flag, p)), "=", listOf(if (frame.boolFlag) Ident("true", p) else BasicLit.int(i + 1L, p)), p)
             }
             out += Return(emptyList(), p)
@@ -10261,7 +10264,16 @@ private data class EscapeKey(val kind: Int, val loop: IrElement?) {
  * numbering the keys from 1 otherwise; null when the closure has no way out or, being [nothing], a single one), [result] the variable that
  * carries the value of a `return`.
  */
-private class TryFrame(val base: Int, val keys: List<EscapeKey>, val flag: String?, val boolFlag: Boolean, val result: String?, val nothing: Boolean)
+private class TryFrame(val base: Int, val keys: List<EscapeKey>, val flag: String?, val boolFlag: Boolean, val result: String?, val nothing: Boolean) {
+    /** P-848: the code being generated runs after another way out may have set the flag (a jump in the `finally` block): the last way out sets it too. */
+    var flagged = false
+
+    /** Generates the `finally` block [block]; see [flagged]. */
+    inline fun <T> inFinally(flagged: Boolean, block: () -> T): T {
+        this.flagged = flagged
+        try { return block() } finally { this.flagged = false }
+    }
+}
 
 /** P-244: the Go names of a map lookup that is `value, flag := m[k]` (see `FileGen.splitLookups`); null when nothing reads the one or the other. */
 private class SplitLookup(val value: String?, val flag: String?, val results: Boolean = false)

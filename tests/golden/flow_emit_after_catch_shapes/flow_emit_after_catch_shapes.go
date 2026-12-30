@@ -496,8 +496,6 @@ y
 //line flow_emit_after_catch_shapes.kt:30:48
 					for j := 1; j <= 2; j++ {
 //line flow_emit_after_catch_shapes.kt:30:66
-						var _t1 bool
-//line flow_emit_after_catch_shapes.kt:30:66
 						func() {
 //line flow_emit_after_catch_shapes.kt:30:66
 							defer func() {
@@ -505,8 +503,6 @@ y
 								recover()
 //line flow_emit_after_catch_shapes.kt:30:96
 								fmt.Println("f")
-//line flow_emit_after_catch_shapes.kt:30:110
-								_t1 = true
 //line flow_emit_after_catch_shapes.kt:30:66
 							}()
 //line flow_emit_after_catch_shapes.kt:30:72
@@ -514,10 +510,7 @@ y
 //line flow_emit_after_catch_shapes.kt:30:66
 						}()
 //line flow_emit_after_catch_shapes.kt:30:110
-						if _t1 {
-//line flow_emit_after_catch_shapes.kt:30:110
-							continue a
-						}
+						continue a
 					}
 				}
 			})), 1)
@@ -540,15 +533,11 @@ y
 //line flow_emit_after_catch_shapes.kt:31:53
 					for {
 //line flow_emit_after_catch_shapes.kt:31:63
-						var _t1 bool
-//line flow_emit_after_catch_shapes.kt:31:63
 						func() {
 //line flow_emit_after_catch_shapes.kt:31:63
 							defer func() {
 //line flow_emit_after_catch_shapes.kt:31:63
 								recover()
-//line flow_emit_after_catch_shapes.kt:31:90
-								_t1 = true
 //line flow_emit_after_catch_shapes.kt:31:63
 							}()
 //line flow_emit_after_catch_shapes.kt:31:69
@@ -556,11 +545,6 @@ y
 //line flow_emit_after_catch_shapes.kt:31:63
 						}()
 //line flow_emit_after_catch_shapes.kt:31:90
-						if _t1 {
-//line flow_emit_after_catch_shapes.kt:31:90
-							break
-						}
-//line flow_emit_after_catch_shapes.kt:31:53
 						break
 					}
 				}

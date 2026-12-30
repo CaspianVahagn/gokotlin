@@ -1,0 +1,38 @@
+ticketList: end 
+ticketSequence: end 
+ticketBreak: end 
+returnThenReturn: fin1 t1 
+returnThenReturnInCatch: fin1 c1 f1 
+returnThenBreak: end t1 
+returnThenBreakInCatch: end c1 f1 
+returnThenContinue: ret3 t1 t2 t3 
+returnThenContinueInCatch: ret3 c1 f1 c2 f2 c3 f3 
+breakThenReturn: fin1 t1 
+breakThenReturnInCatch: fin1 c1 f1 
+breakThenBreak: end t1 
+breakThenBreakInCatch: end c1 f1 
+breakThenContinue: end t1 t2 t3 
+breakThenContinueInCatch: end c1 f1 c2 f2 c3 f3 
+continueThenReturn: fin1 t1 
+continueThenReturnInCatch: fin1 c1 f1 
+continueThenBreak: end t1 
+continueThenBreakInCatch: end c1 f1 
+continueThenContinue: end t1 t2 t3 
+continueThenContinueInCatch: end c1 f1 c2 f2 c3 f3 
+several: two f1 f2 
+labels: 23 11 21 22 23 
+nested: a3 i1 o1 p1 i2 o2 p2 i3 o3 p3 
+insideUse: u3 close1 close2 close3 
+aroundUse: u3 close1 close2 close3 
+insideGuard: g2 lock unlock lock unlock 
+value: v3 
+nullable: null 
+alwaysJumps: more w 
+several, last: end f3 
+ofLambda: <run>ret 
+nullable, none: 9 
+nothingReturned: unit end 
+computed: 11 
+alwaysReturns: 7 body 
+alwaysJumps, one: one w 
+alwaysThrows: E fin body 

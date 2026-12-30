@@ -643,7 +643,7 @@ class ForLoopsLowering : GoktLowering {
             // P-845: an object in an inlined lambda of the body
             if (writes != null && body.any(writes::writesWalked)) arguments.share(body, setOf(element.symbol))
             val objects = AnonymousObjects.madeIn(body) // P-840: their reads count, and are replaced, like those of the body
-            val stale = writes?.staleReads(body, setOf(element.symbol), null, ::part) ?: emptySet()
+            val stale = writes?.staleReads(body, setOf(element.symbol), null, partOf = ::part) ?: emptySet()
             // P-630: where a key may be removed in the body, a read of the map falls back to the value of the step, so the variable is needed
             val removes = stale.isNotEmpty() && writes!!.mayRemove(body)
             var whole = false
