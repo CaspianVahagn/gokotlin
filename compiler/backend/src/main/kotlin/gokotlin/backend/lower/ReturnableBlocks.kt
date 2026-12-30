@@ -4,6 +4,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.codegen.GoNameRules
 import gokotlin.backend.codegen.GoSlices
 import gokotlin.backend.codegen.GoStub
@@ -1108,7 +1109,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
 
     /**
      * P-543: [v] is the entry `mapEntry(key, value)` that a function of a map gives to its lambda (`mapValues { it.value.size }`), and [rest] only asks for its key and its value: they are the
-     * variables of the loop, no `rt.Entry` is made. A `val (k, v)` of the lambda is that variable as well, which takes the name.
+     * variables of the loop, no `rt.Entry` is made. A `val (k, v)` of the lambda is that variable as well, which takes the name, also where an object of the lambda captures it.
      */
     private fun entryParts(v: IrVariable, init: IrExpression, rest: MutableList<IrStatement>): Boolean {
         val make = init as? IrCall ?: return false
@@ -1150,8 +1151,11 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             override fun visitCall(expression: IrCall): IrExpression = parts.getOrNull(part(expression))?.let { read(it, expression) } ?: super.visitCall(expression)
             private fun read(p: IrVariable, at: IrExpression) = IrGetValueImpl(at.startOffset, at.endOffset, p.type, p.symbol, null)
         }
+        val objects = AnonymousObjects.madeIn(rest)
         replace.list(rest)
         for (j in rest.indices) rest[j] = rest[j].transform(replace, null) as IrStatement
+        // P-840: the `val`s are gone, and the objects of the lambda, which are classes of the file by now, read them as well
+        for (c in objects) c.transformChildren(replace, null)
         return true
     }
 
@@ -1347,6 +1351,10 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 return expression
             }
         }
+        // P-840: an object of the lambda is a class of the file by now; a parameter that it captures is a variable of the function, as [LocalObjectLowering] makes a captured temporary
+        val captured = AnonymousObjects.madeIn(inner)
+        for (c in captured) for (d in AnonymousObjects.analyze(c).captures) bind.firstOrNull { it.first === d }?.second?.origin = IrDeclarationOrigin.DEFINED
+        for (c in captured) c.transformChildren(rebind, null)
         for (k in inner.indices) inner[k] = inner[k].transform(rebind, null) as IrStatement
         // what the lambda declared now belongs to the function around the call
         for (st in inner) st.acceptVoid(object : IrVisitorVoid() {

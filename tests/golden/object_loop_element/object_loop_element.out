@@ -1,0 +1,26 @@
+set e: [0a]
+range: [05, 16, 27]
+range e: [05, 16, 27]
+list e: [0a, 1b]
+map e: [1a, 2b, 3c]
+map value only: [a, b, c]
+map whole: [1=a, 2=b, 3=c]
+map nested: [1a-1, 2b-2, 3c-3]
+names taken: [kv1a, kv2b, kv3c]
+member names: [kv1a, kv2b, kv3c]
+member params: [kv1a, kv2b, kv3c]
+member params 2: [kv1a, kv2b, kv3c]
+walk: [g/1.5]
+live for: q
+live whole: 1=r
+live closure: s
+removed: t
+removed closure: v
+map variable: b
+set index: [0, 1]
+function value: 5
+two uses: 56
+receiver: [default s]
+name taken: 59
+field: this
+for entries: e3
