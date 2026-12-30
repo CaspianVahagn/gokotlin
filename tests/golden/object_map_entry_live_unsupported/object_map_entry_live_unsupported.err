@@ -1,0 +1,1 @@
+object_map_entry_live_unsupported.kt:5:37: error: unsupported: a member of this anonymous object is used outside of its lambda, the lambda is inlined in several places, and the object reads an entry of a map that may change: declare an interface with the member and write it as the type (`List<P>(n) { object : P { ... } }`)

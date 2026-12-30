@@ -71,6 +71,9 @@ internal object CapturedValues {
     /** What [c] captures that has a value to pass: all but a `var`, which is shared with the function around the object, and a local function; not what it has as a parameter already. */
     fun values(c: IrClass): List<IrValueDeclaration> = AnonymousObjects.analyze(c).captures.filterIsInstance<IrValueDeclaration>().filter { !AnonymousObjects.isShared(it) && !AnonymousObjects.isPassed(it, c) }
 
+    /** P-845: the entries of a map that [c] captures. */
+    fun entries(c: IrClass): List<IrValueDeclaration> = AnonymousObjects.analyze(c).captures.filterIsInstance<IrValueDeclaration>().filter { it.type.classFqName?.asString() == "kotlin.collections.Map.Entry" }
+
     /** The constructor call [call] of the object [c] with [values] as arguments; the members of [c] read the new parameters. */
     fun pass(c: IrClass, call: IrConstructorCall, values: List<IrValueDeclaration>): IrConstructorCall {
         if (values.isEmpty()) return call
@@ -94,9 +97,30 @@ internal object CapturedValues {
                 return IrGetValueImpl(expression.startOffset, expression.endOffset, expression.type, p.symbol, expression.origin)
             }
         }, null)
+        return withArguments(call, passed + values.map { IrGetValueImpl(call.startOffset, call.endOffset, it.type, it.symbol, null) })
+    }
+
+    /** P-845: undoes [pass] for [parameters], whose arguments are variables: the members of [c] and the objects they make read the variables themselves. */
+    fun takeBack(c: IrClass, call: IrConstructorCall, parameters: List<IrValueParameter>): IrConstructorCall {
+        val ctor = call.symbol.owner
+        val variables = parameters.associateWith { (call.arguments[it.indexInParameters] as IrGetValue).symbol } // lookups only
+        val kept = ctor.parameters.filter { it !in variables }
+        val arguments = kept.map { call.arguments[it.indexInParameters] }
+        ctor.parameters = kept
+        val reads = object : IrElementTransformerVoid() {
+            override fun visitGetValue(expression: IrGetValue): IrExpression {
+                val v = variables[expression.symbol.owner] ?: return expression
+                return IrGetValueImpl(expression.startOffset, expression.endOffset, expression.type, v, expression.origin)
+            }
+        }
+        for (k in AnonymousObjects.madeIn(listOf(c)) + c) k.transformChildren(reads, null)
+        return withArguments(call, arguments)
+    }
+
+    private fun withArguments(call: IrConstructorCall, arguments: List<IrExpression?>): IrConstructorCall {
         val made = IrConstructorCallImpl(call.startOffset, call.endOffset, call.type, call.symbol, call.typeArguments.size, call.constructorTypeArgumentsCount, call.origin)
         for ((i, t) in call.typeArguments.withIndex()) made.typeArguments[i] = t
-        for ((i, a) in (passed + values.map { IrGetValueImpl(call.startOffset, call.endOffset, it.type, it.symbol, null) }).withIndex()) made.arguments[i] = a
+        for ((i, a) in arguments.withIndex()) made.arguments[i] = a
         return made
     }
 
@@ -115,7 +139,8 @@ internal object CapturedValues {
  * 1. The types name the supertype of the object where nothing reads a member of its own through them ([widen]): `List(2) { ... }` makes the `[]P` that the function returns.
  * 2. Else (`List(2) { i -> object { val sq = i * i } }.sumOf { it.sq }`) the class goes to the file, as a local class does ([LocalClassLowering]): one class, whose captured
  *    values the copies pass to its constructor ([CapturedValues]).
- * 3. An object whose body depends on the copy (it shares a `var` with the function, calls a local function or an inlined lambda parameter, or uses a reified type parameter)
+ * 3. An object whose body depends on the copy (it shares a `var` with the function, calls a local function or an inlined lambda parameter, uses a reified type parameter, or reads
+ *    an entry of a map that may change meanwhile: [EntryArguments], P-845)
  *    stays in its lambda; [InlinedObjectTypes] names the copy.
  *
  * An object that reads a parameter of the lambda gets its captured values as arguments in every case ([passElements]).
@@ -159,7 +184,7 @@ class InlinedObjectLowering : GoktLowering {
         val lifted = LinkedHashMap<IrClass, IrConstructorCall>()
         for (f in leaking(file, found)) {
             val c = f.literal.cls
-            if (movable(c)) lifted[c] = CapturedValues.pass(c, f.literal.call, CapturedValues.values(c))
+            if (movable(c) && !readsLiveEntry(c)) lifted[c] = CapturedValues.pass(c, f.literal.call, CapturedValues.values(c))
         }
         for (f in found) if (f.literal.cls !in lifted) passElements(f, inlined)
         if (lifted.isEmpty()) return
@@ -269,6 +294,9 @@ class InlinedObjectLowering : GoktLowering {
         e.remapTypes(counter)
         return out
     }
+
+    /** P-845: True when the function or lambda of an entry that [c] captures may write a map: each copy of the object reads the map of its own loop. */
+    private fun readsLiveEntry(c: IrClass): Boolean = CapturedValues.entries(c).any { d -> (d.parent as? IrFunction)?.let { MapWrites(null).writesWalked(it) } == true }
 
     /** True when [c] is the same class in every copy of the lambda. */
     private fun movable(c: IrClass): Boolean {

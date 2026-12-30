@@ -392,7 +392,7 @@ internal object CalleeEffects {
     }
 
     /** The function that a call of [f] runs, when that is certain. */
-    private fun target(f: IrFunction): IrFunction? {
+    fun target(f: IrFunction): IrFunction? {
         if (f !is IrSimpleFunction) return f.takeIf { (f.parent as? IrClass)?.kind != ClassKind.ENUM_CLASS }
         val owner = f.parent as? IrClass ?: return f.takeIf { f.parent is IrPackageFragment }
         val exact = f.modality == Modality.FINAL || owner.kind == ClassKind.OBJECT || owner.modality == Modality.FINAL && owner.kind == ClassKind.CLASS

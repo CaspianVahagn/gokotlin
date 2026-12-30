@@ -66,7 +66,7 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 class ForLoopsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val elements = ElementLib.find(module)
-        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, IrKit(ctx), elements))
+        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, IrKit(ctx), elements, EntryArguments(module, ctx)))
     }
 
     /** Stdlib intrinsics the loops use (P-497): the element of a map's entries and of `withIndex()` as a whole (`rt.Entry[K, V]{...}`, `rt.IndexedValue[T]{...}`), the iterator of a range. */
@@ -96,7 +96,7 @@ class ForLoopsLowering : GoktLowering {
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
 
-    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit, private val lib: ElementLib) : IrElementTransformerVoid() {
+    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit, private val lib: ElementLib, private val arguments: EntryArguments) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
         private val shapes = RangeShapes(ctx, "in a for loop") { at, message -> report(at, message) }
 
@@ -632,13 +632,16 @@ class ForLoopsLowering : GoktLowering {
          * `e.component2()` the second. A part that the body binds first (`val k = e.component1()` of a destructuring) is that variable. Where the body uses the element in any other
          * way, it is made from the two ([make]): `e := rt.Entry[K, V]{Key: key, Value: value}`.
          */
-        private fun parts(owner: IrFunction, element: IrVariable, body: List<IrStatement>, names: Pair<String, String>, types: Pair<IrType, IrType>, make: IrSimpleFunctionSymbol?, makeTypes: List<IrType>, live: LiveValue? = null): Parts? {
+        private fun parts(owner: IrFunction, element: IrVariable, statements: List<IrStatement>, names: Pair<String, String>, types: Pair<IrType, IrType>, make: IrSimpleFunctionSymbol?, makeTypes: List<IrType>, live: LiveValue? = null): Parts? {
             fun part(e: IrExpression?): Int {
                 val c = e as? IrCall ?: return 0
                 if ((c.arguments.getOrNull(0) as? IrGetValue)?.symbol != element.symbol) return 0
                 return when (c.symbol.owner.name.asString()) { "<get-${names.first}>", "component1" -> 1; "<get-${names.second}>", "component2" -> 2; else -> 0 }
             }
             val writes = live?.let { MapWrites(it.map) }
+            val body = statements.toMutableList()
+            // P-845: an object in an inlined lambda of the body
+            if (writes != null && body.any(writes::writesWalked)) arguments.share(body, setOf(element.symbol))
             val objects = AnonymousObjects.madeIn(body) // P-840: their reads count, and are replaced, like those of the body
             val stale = writes?.staleReads(body, setOf(element.symbol), null, ::part) ?: emptySet()
             // P-630: where a key may be removed in the body, a read of the map falls back to the value of the step, so the variable is needed
@@ -719,20 +722,7 @@ class ForLoopsLowering : GoktLowering {
 
         /** A variable for a part of an element, called [base] unless the function has that name already. */
         private fun named(owner: IrFunction, at: IrElement, base: String, type: IrType, body: List<IrStatement>): IrVariable {
-            val taken = HashSet<String>()
-            val names = object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitVariable(declaration: IrVariable) { taken += declaration.name.asString(); super.visitVariable(declaration) }
-                override fun visitValueParameter(declaration: org.jetbrains.kotlin.ir.declarations.IrValueParameter) { taken += declaration.name.asString(); super.visitValueParameter(declaration) }
-                override fun visitGetValue(expression: IrGetValue) { taken += expression.symbol.owner.name.asString() }
-            }
-            owner.parameters.forEach { taken += it.name.asString() }
-            owner.body?.acceptChildren(names, null)
-            for (st in body) st.accept(names, null) // the initializer of a property has no body yet
-            var name = base
-            var n = 1
-            while (name in taken) name = "${base}_${n++}"
-            return buildVariable(owner, at.startOffset, at.endOffset, IrDeclarationOrigin.FOR_LOOP_VARIABLE, Name.identifier(name), type, isVar = false)
+            return buildVariable(owner, at.startOffset, at.endOffset, IrDeclarationOrigin.FOR_LOOP_VARIABLE, freeName(owner, body, base), type, isVar = false)
         }
 
         /** The element variable of a loop and the statements after it, without a `<destruct>` temporary's wrapping block. */
@@ -770,11 +760,7 @@ class ForLoopsLowering : GoktLowering {
             val p = parts(owner, element, userBody(body), "key" to "value", k to v, lib.mapEntry, listOf(k, v), read) ?: return null
             val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
             for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
-            // P-840: a temporary that an object captures now is a variable with a name, as LocalObjectLowering makes it: the numbers (`_t1`) are those of one function
-            for (c in AnonymousObjects.madeIn(p.body)) for (d in AnonymousObjects.analyze(c).captures) if (d is IrVariable && d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) {
-                d.name = named(owner, element, if (d === kept) "source" else "last", d.type, p.body).name
-                d.origin = IrDeclarationOrigin.DEFINED
-            }
+            CapturedTemporaries.name(owner, p.body)
             val lowered = rangeLoop(block, owner, loop, body, walked, GoktOrigins.RANGE_PAIR, vars, p.body) as IrBlock
             kept?.let { lowered.statements.add(0, it) }
             return lowered

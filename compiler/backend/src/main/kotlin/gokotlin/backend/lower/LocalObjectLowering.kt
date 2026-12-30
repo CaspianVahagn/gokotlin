@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.ir.IrFileEntry
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
@@ -23,6 +24,7 @@ import org.jetbrains.kotlin.ir.expressions.IrReturnableBlock
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.name.Name
 
 /**
  * Anonymous objects (S3-17): `object : Shape { ... }` in a function body is `IrBlock(OBJECT_LITERAL) { CLASS; CONSTRUCTOR_CALL }`. Go has no
@@ -83,16 +85,7 @@ class LocalObjectLowering : GoktLowering {
                 c.parent = file
                 file.declarations += c
             }
-            // P-550: a temporary of the inliner that an object captures (`xs` of an inline `fun <T> of(xs: List<T>) = object ...`) is a variable of the function: the passes that move
-            // or drop a temporary count the reads in the function, and the object is not in it any more
-            // One that only names a parameter or a `val` (`xs` of `of(ys)`) is that one.
-            for (c in lifted) c.transformChildren(object : IrElementTransformerVoid() {
-                override fun visitGetValue(expression: IrGetValue): IrExpression {
-                    val named = named(expression.symbol.owner)
-                    return if (named === expression.symbol.owner) expression else IrGetValueImpl(expression.startOffset, expression.endOffset, expression.type, named.symbol, expression.origin)
-                }
-            }, null)
-            for (c in lifted) for (d in AnonymousObjects.analyze(c).captures) if (d is IrVariable && d.origin in TEMPORARIES) d.origin = IrDeclarationOrigin.DEFINED
+            CapturedTemporaries.settle(lifted)
             if (lifted.isEmpty()) continue
             LocalObjectTypeParameters(file, lifted).add()
         }
@@ -107,10 +100,42 @@ class LocalObjectLowering : GoktLowering {
             override fun visitElement(element: IrElement) = relocate(element, own, start, end)
         }, null)
     }
+}
+
+/**
+ * P-550: a temporary of the inliner that an object captures (`xs` of an inline `fun <T> of(xs: List<T>) = object ...`) is a variable of the function: the passes that move
+ * or drop a temporary count the reads in the function, and the object is not in it any more. One that only names a parameter or a `val` (`xs` of `of(ys)`) is that one.
+ */
+internal object CapturedTemporaries {
+    private val ORIGINS = setOf(IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER)
+
+    fun settle(objects: Collection<IrClass>) {
+        for (c in objects) c.transformChildren(object : IrElementTransformerVoid() {
+            override fun visitGetValue(expression: IrGetValue): IrExpression {
+                val named = named(expression.symbol.owner)
+                return if (named === expression.symbol.owner) expression else IrGetValueImpl(expression.startOffset, expression.endOffset, expression.type, named.symbol, expression.origin)
+            }
+        }, null)
+        for (c in objects) for (d in AnonymousObjects.analyze(c).captures) if (d is IrVariable && d.origin in ORIGINS) d.origin = IrDeclarationOrigin.DEFINED
+    }
+
+    /** P-845: the same for the objects that [body], a part of [owner], makes, after a lowering has given them temporaries of its own. */
+    fun settle(owner: IrFunction, body: List<IrStatement>) {
+        name(owner, body)
+        settle(AnonymousObjects.madeIn(body))
+    }
+
+    /** P-840: the temporaries of a loop over a map that the objects of [body] capture have names, the numbers (`_t1`) are those of one function: the map, and the last value of a key. */
+    fun name(owner: IrFunction, body: List<IrStatement>) {
+        for (c in AnonymousObjects.madeIn(body)) for (d in AnonymousObjects.analyze(c).captures) if (d is IrVariable && d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) {
+            d.name = freeName(owner, body, if (d.isVar) "last" else "source")
+            d.origin = IrDeclarationOrigin.DEFINED
+        }
+    }
 
     /** The declaration whose value the temporary [d] of the inliner holds under another name, or [d] itself. */
     private fun named(d: IrValueDeclaration): IrValueDeclaration {
-        if (d !is IrVariable || d.isVar || d.origin !in TEMPORARIES) return d
+        if (d !is IrVariable || d.isVar || d.origin !in ORIGINS) return d
         val source = (d.initializer as? IrGetValue)?.symbol?.owner ?: return d
         val same = source.type == d.type && (source is IrValueParameter && source.kind == IrParameterKind.Regular || source is IrVariable && !source.isVar)
         if (!same) return d
@@ -119,8 +144,22 @@ class LocalObjectLowering : GoktLowering {
         if (named is IrVariable && named.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && d.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) named.name = d.name
         return named
     }
+}
 
-    private companion object {
-        val TEMPORARIES = setOf(IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER)
+/** [base], or `base_1`, `base_2` ..., as the name of a new variable of [owner], a part of which is [body]. */
+internal fun freeName(owner: IrFunction, body: List<IrStatement>, base: String): Name {
+    val taken = HashSet<String>()
+    val names = object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+        override fun visitVariable(declaration: IrVariable) { taken += declaration.name.asString(); super.visitVariable(declaration) }
+        override fun visitValueParameter(declaration: IrValueParameter) { taken += declaration.name.asString(); super.visitValueParameter(declaration) }
+        override fun visitGetValue(expression: IrGetValue) { taken += expression.symbol.owner.name.asString() }
     }
+    owner.parameters.forEach { taken += it.name.asString() }
+    owner.body?.acceptChildren(names, null)
+    for (st in body) st.accept(names, null) // the initializer of a property has no body yet
+    var name = base
+    var n = 1
+    while (name in taken) name = "${base}_${n++}"
+    return Name.identifier(name)
 }

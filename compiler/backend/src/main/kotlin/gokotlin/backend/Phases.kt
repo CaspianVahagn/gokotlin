@@ -165,7 +165,7 @@ fun interface GoktLowering {
  *
  * [UnitElvisLowering] (P-545), before every inliner: a discarded `x?.let { f() } ?: g()` of a `Unit` call is an `if`.
  * [WiderElementLowering] (P-513), before every inliner: a lookup with a wider or nullable element becomes a test of the element and the member.
- * [LiveMapEntries] (P-630), before [ReturnableBlocks] makes the parts of an entry variables: the value of an entry read after a write in the lambda of a map function reads the map.
+ * [LiveMapEntries] (P-630), before [ReturnableBlocks] makes the parts of an entry variables: the value of an entry read after a write in the lambda of a map function reads the map, also in an object of the lambda, which gives back the copy of the entry that [InlinedObjectLowering] passed to it (P-845).
  * [NothingElements] (P-832) after it, before every inliner too: the empty list of `xs.mapNotNull { null }` as the argument of a call is a list of the type of the parameter.
  * [MapViewLowering] (P-543) after it: `m.values.size` is `m.size`, `m.entries.first()` walks the map. A local `val w = xs.withIndex()` that is only walked is the view at each walk (P-815), before the inliners see it.
  * [NumberReceiverLowering] (P-542) after it: `30.m` of a `val Number.m get() = Meters(toDouble())` is `Meters(30.0)`.

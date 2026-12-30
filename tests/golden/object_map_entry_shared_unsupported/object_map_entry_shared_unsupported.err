@@ -1,0 +1,1 @@
+object_map_entry_shared_unsupported.kt:4:50: error: unsupported: this anonymous object reads an entry of a map that may change while the object exists, a member of the object is used outside of its lambda, and the lambda is inlined in several places: read the value before the object is made (`val v = e.value`), or declare an interface with the member and write it as the type

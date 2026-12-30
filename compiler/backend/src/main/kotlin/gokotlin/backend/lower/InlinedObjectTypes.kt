@@ -46,8 +46,9 @@ internal class InlinedObjectTypes(private val file: IrFile, private val ctx: Gok
         rename(file, whole.filterValues { it.size == 1 })
         for (c in open(file)) {
             val fe = file.fileEntry
+            val uses = if (CapturedValues.entries(c).isNotEmpty()) "reads an entry of a map that may change" else "uses a `var`, a local function, a function parameter or a reified type parameter of the function around it"
             ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(c.startOffset) + 1, fe.getColumnNumber(c.startOffset) + 1, "unsupported: a member of this anonymous object is used outside of its lambda, " +
-                "the lambda is inlined in several places, and the object uses a `var`, a local function, a function parameter or a reified type parameter of the function around it: declare an interface with the member and write " +
+                "the lambda is inlined in several places, and the object $uses: declare an interface with the member and write " +
                 "it as the type (`List<P>(n) { object : P { ... } }`)"))
         }
     }

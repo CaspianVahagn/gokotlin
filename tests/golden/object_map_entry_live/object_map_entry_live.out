@@ -1,0 +1,59 @@
+forEach: w
+key: 1w
+whole: 1=w
+destructured: 1x
+val: xw
+val (k, v): 1xw
+property: xw
+before: x
+after: ww
+made after: w
+made after 2: z
+writes itself: o
+function: p
++=: x+
+nested object: w!
+nested in property: w1
+lambda in object: w
+object in lambda: w
+removed: x
+written, removed: w
+rw 1: 1w
+rw 2: 1ww
+for, inner lambda: 5w
+two maps: wu
+map kept: [w]
+map own member: [w]
+filter: {1=w}
+filter same: {1=x}
+mapValues: {1=w}
+entries.forEach: w
+entries whole: 1=w1
+entries destructured: 1x
+entries.map own: [w]
+entries removed: w
+fold: sw
+own inline: 1w
+linked: w
+linked entries: w
+var map: w
+null value: true
+alias: w
+super argument: xw
+delegate: w
+object in lambda in object: 3w
+kept: [w]
+inline fun own 2: [w, w]
+twice R: [xww, xww]
+after: after
+for run: ww
+let: w
+with: w
+same map twice: ww
+write in lambda: w
+object writes, removes: a
+nothing written: {1=x}
+holder: [1c]
+gen: kw
+gen: 7w
+unchanged: [x]
