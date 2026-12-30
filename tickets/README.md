@@ -14,7 +14,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792, P-840, P-842 (proposed 2026-12-30); also P-826, P-827, P-820 when they are ready |
-| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-838, P-841, P-843 |
+| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-838, P-841, P-843, P-844 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
@@ -913,6 +913,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-841 | The Go compiler crashes on the Go of a `takeWhile` whose condition holds a `last { true }` (found by P-830; 0.22.3) | P-830 | major |
 | [ ] | P-842 | `(x.takeIf { it != 10 } ?: 42) + 10` is an internal error, `cannot convert _t1 (*int) to type int` (found by the comparison with seed 2; 0.22.2) | P-830 | major |
 | [ ] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
+| [ ] | P-844 | Showcase: gokt-mqqt stops only after 10 s when a connection has not sent CONNECT; failures without a log line (found by P-792; 0.22.3) | P-792 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

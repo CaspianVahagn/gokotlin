@@ -33,3 +33,10 @@ A server that has run out of file descriptors waits between its attempts instead
 - A fault of the ports, not of the compiler. Commit in the showcase repository, the owner pushes.
 
 ## Completion note
+
+2026-12-30, in progress: only the throughput on a quiet machine is open. Showcase commit `7561660`, branch `p792` of a clone, not in `main` yet. Both accept loops wait 10 ms, doubling to 1 s, after a failed `accept`, start over after a success, log once per wait, stop waiting when the server stops and end on a closed listener. Three tests per server; the two scripts are 100755; `gen/` written by gokt 0.22.1-alpha.
+
+- Real case with 20 descriptors, CPU time in 5 s: nats 4.83 s before, 0.00 s after; mqtt 4.76 s before, 0.00 s after. Both serve again once descriptors are free.
+- Acceptance 103/103 and 143/143, race tests without reports, `go vet` and `gofmt` clean.
+- Throughput at load 24 to 44: median ratios 0.99 to 1.11, but single rounds from 0.4 to 3.4, so ±0.05 is not shown.
+- Other `catch` blocks in the nine projects: no other loop that spins. Findings: P-844.
