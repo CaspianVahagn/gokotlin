@@ -11,6 +11,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - P-835: **`xs.flatMap { sequenceOf(it) }` compiles**, also `flatMapIndexed` and `flatMapTo`, for a list, a set, an `Iterable`, an array and a map. It was `Cannot infer type for type parameter 'R'`. New with it, as in Kotlin: `flatMapIndexed` and `flatMapTo` of a `Sequence`, `flatMapTo` of a map, `flatMapTo` with a `MutableSet` as the destination or a lambda that gives a `Set` or an `Iterable`, and `flatMap` of a map with a lambda that gives a `Set` or an `Iterable`.
+- P-836: a `select` whose cases all return, throw or leave a loop compiles where a value is expected: `return select<Int> { onReceive(ch) { return it } }`, `val x = select<Nothing> { .. }`, a function with `=`, a lambda. It was `` `select` used as a value (it is a statement) `` where the function had no other code that needs statements.
 
 ## v0.22.3-alpha (2026-12-30)
 

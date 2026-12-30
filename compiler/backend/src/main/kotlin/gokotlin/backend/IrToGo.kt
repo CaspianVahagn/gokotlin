@@ -6025,7 +6025,9 @@ class IrToGo(
             val p = pos(c)
             val args = c.arguments
             when (kotlinFunction(c)) {
-                "defer", "go", "send", "select" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement)"); return null }
+                // P-836: only one without a value comes here, in a place where no statement can stand (the channel of a case)
+                "select" -> { unsupported(c, "a `select` whose cases all return or throw, in this place (it never has a value); write it as a statement of its own before this one"); return null }
+                "defer", "go", "send" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement)"); return null }
                 "zeroValue" -> return zeroValue(c, p)
                 // `ptr(x)` is `&x`: Go takes the address of a variable only
                 // a field of a class of the program (`ptr(p.count)`) and an element of a list or an array (`ptr(xs[i])`) are addressable as well (Q152)
