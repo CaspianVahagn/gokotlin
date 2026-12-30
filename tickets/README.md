@@ -895,7 +895,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-822 | `u.indices` of a `String` in a `var` is refused with a message about `rangeTo` (found by P-814) | P-814 | major |
 | [x] | P-823 | **Silently random.** In a cancelled coroutine a `send` or `receive` that need not wait fails in half the runs (found by P-787) | P-787 | major |
 | [x] | P-824 | `close()` while a sender waits loses its element: won't fix, documented (owner, 2026-12-29; found by P-787) | P-787 | major |
-| [ ] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |
+| [x] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |
 | [x] | P-826 | Internal error: an `internal inline` function that calls a `private` function of its file, used from another package (found by P-819) | P-819 | major |
 | [x] | P-827 | Internal error under `gokt test`: a main source that uses a test declaration of its own package (found by P-809) | P-809 | scout |
 | [ ] | P-828 | `==` of two map entries is refused without a way out (found by P-812) | P-812 | major |

@@ -12,6 +12,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-835: **`xs.flatMap { sequenceOf(it) }` compiles**, also `flatMapIndexed` and `flatMapTo`, for a list, a set, an `Iterable`, an array and a map. It was `Cannot infer type for type parameter 'R'`. New with it, as in Kotlin: `flatMapIndexed` and `flatMapTo` of a `Sequence`, `flatMapTo` of a map, `flatMapTo` with a `MutableSet` as the destination or a lambda that gives a `Set` or an `Iterable`, and `flatMap` of a map with a lambda that gives a `Set` or an `Iterable`.
 - P-836: a `select` whose cases all return, throw or leave a loop compiles where a value is expected: `return select<Int> { onReceive(ch) { return it } }`, `val x = select<Nothing> { .. }`, a function with `=`, a lambda. It was `` `select` used as a value (it is a statement) `` where the function had no other code that needs statements.
+- P-825: **`getOrThrow()` of a `ChannelResult` of a channel that is closed without a cause throws `IllegalStateException`** (`Trying to call 'getOrThrow' on a failed channel result: Closed(null)`), as in Kotlin. It threw `ClosedReceiveChannelException`: a `catch` of that exception, or of `NoSuchElementException`, around `ch.tryReceive().getOrThrow()` does not see it any more. `receive()` still throws `ClosedReceiveChannelException`.
+- P-825: the text of a `ChannelResult` is Kotlin's: `Value(5)`, `Value(Failed)`, `Closed(null)`, `Closed(Broken: why)`. `println(ch.tryReceive())` printed the Go struct, `&{0 2}`; `ch.tryReceive().toString()` was refused.
 
 ## v0.22.3-alpha (2026-12-30)
 

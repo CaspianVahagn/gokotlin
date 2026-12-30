@@ -1,0 +1,27 @@
+Int: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(5)
+String: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(s)
+Char: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(c)
+Double: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(1.0)
+Int?: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(null)
+String?: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(null)
+List: Value(Failed) Value(kotlin.Unit) Value(Failed) Value([1, 2])
+List?: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(null)
+data class: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(Job(id=1, note=null))
+Unit: Value(Failed) Value(kotlin.Unit) Value(Failed) Value(kotlin.Unit)
+Value(1)
+Closed(null)
+Closed(null)
+Closed(null)/12
+[Closed(null), Value(Failed)]
+(Closed(null), pair)
+any Closed(null)
+null null
+tryReceive: IllegalStateException Trying to call 'getOrThrow' on a failed channel result: Closed(null)
+receiveCatching: IllegalStateException Trying to call 'getOrThrow' on a failed channel result: Closed(null)
+trySend: ClosedSendChannelException Channel was closed
+Closed(Broken: why) Closed(Broken: why) Closed(Broken: why)
+cause: Broken why
+empty: IllegalStateException Trying to call 'getOrThrow' on a failed channel result: Failed
+sent: kotlin.Unit
+full: IllegalStateException Trying to call 'getOrThrow' on a failed channel result: Failed
+received: 1
