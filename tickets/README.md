@@ -862,7 +862,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-788 | A `String?` given to a parameter `T?` with `T` = `Any` (`Box<Any>(k)` of `class Box<T>(val v: T?)`, `show<Any>(k)`): Go that does not type-check, `cannot infer T` of `rt.OptBox` (found by P-786; 0.21.0-alpha) | — | drone |
 | [x] | P-789 | A `List`, `Map`, `Lazy` or `ArrayDeque` of `() -> T` in an override with `T` = `Unit` whose interface is used as a type: a diagnostic for every read, an internal error for `Lazy` and `ArrayDeque` (found by P-784) | — | drone |
 | [x] | P-790 | **Silently wrong.** `===` of two references to one `ArrayDeque` was always false (found by P-789; 0.21.0-alpha) | P-499 | sentinel |
-| [ ] | P-791 | The launcher tests leave their temporary directories behind (7048 in `/tmp`, 1840 in `/var/tmp`; after 0.21.0-alpha) | — | scout |
+| [x] | P-791 | The launcher tests leave their temporary directories behind (7048 in `/tmp`, 1840 in `/var/tmp`; after 0.21.0-alpha) | — | scout |
 | [x] | P-792 | Showcase: the accept loops of nats-gokt and gokt-mqqt use a full CPU core when the process has no file descriptors left; two scripts are not executable (viability review; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-793 | `gokotlin.concurrent`: an accept loop with a growing pause after a failure; API proposal first (viability review; after 0.21.0-alpha) | P-792 | scout |
 | [x] | P-794 | **Silently different.** A warning for code that relies on a 32-bit `Int`: `h = h * 31 + c.code`, `1 shl 33` (viability review; after 0.21.0-alpha) | P-514 | major |
@@ -909,12 +909,12 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-835 | `xs.flatMap { sequenceOf(it) }` is refused: the overload for a `Sequence` is missing (found by P-832) | P-832 | scout |
 | [x] | P-836 | `return select<Int> { onReceive(ch) { return it } }`: a `select` as a value whose cases all return is refused (found by P-832) | P-832 | scout |
 | [x] | P-837 | `f(sh is Sq)` as an argument of an inline function whose parameter is `Any?` is refused with a wrong message (found by P-826) | — | major |
-| [ ] | P-838 | A driver test looks up the newest `rt` on the network and fails in the hour after a release | — | scout |
+| [x] | P-838 | A driver test looks up the newest `rt` on the network and fails in the hour after a release | — | scout |
 | [ ] | P-839 | Measure: `sortedBy { }` that computes each key once instead of 27,096 times for 1000 elements (owner, 2026-12-29; 0.23.0) | — | major |
 | [x] | P-840 | `m.forEach { (a, b) -> object : R { ... a ... } }` over a map: internal error `undefined: a` (found by P-830; 0.22.2) | P-830 | major |
 | [x] | P-841 | The Go compiler crashes on the Go of a `takeWhile` whose condition holds a `last { true }` (found by P-830; 0.22.3) | P-830 | major |
 | [x] | P-842 | `(x.takeIf { it != 10 } ?: 42) + 10` is an internal error, `cannot convert _t1 (*int) to type int` (found by the comparison with seed 2; 0.22.2) | P-830 | major |
-| [ ] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
+| [x] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
 | [ ] | P-844 | Showcase: gokt-mqqt stops only after 10 s when a connection has not sent CONNECT; failures without a log line (found by P-792; 0.22.3) | P-792 | scout |
 | [x] | P-845 | **Silently wrong**: an `object` in `m.forEach { e -> }` reads `e.value` as it was when the object was made, not after a write to the map (found by P-840; 0.22.2) | P-840 | major |
 | [x] | P-846 | Golden `coroutines_papercuts` fails now and then under load: a job is cancelled before it has started (0.22.2) | — | major |

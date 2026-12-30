@@ -135,7 +135,7 @@ fun main(args: Array<String>) {
         results.print(seed)
         val update = "--update-known" in args
         if (update) results.updateKnown()
-        if ("--reduce" in args) Reducer(builds, generators).reduce(results.new, programs, work.resolve("reduced"))
+        if ("--reduce" in args) Reducer(builds::compare, generators).reduce(results.new, programs, work.resolve("reduced"))
         results.enough && results.new.all { update && results.cause(it) != null }
     }
     exitProcess(if (fine) 0 else 1)

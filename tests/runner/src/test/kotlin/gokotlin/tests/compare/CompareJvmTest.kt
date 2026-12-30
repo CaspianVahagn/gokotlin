@@ -54,6 +54,25 @@ class CompareJvmTest {
     }
 
     @Test
+    fun `a reduction ends a few rounds after the last smaller program`(@TempDir dir: Path) {
+        // the part in parentheses, replaced by what it holds, gets its parentheses again: a step that changes nothing
+        val sum = Node(Type.INT, listOf("1 + 2"), 3, atom = false)
+        val statement = Node(Type.STMT, listOf("println(", Node(Type.INT, listOf("(", sum, ")"), 3), ")"))
+        val rest = Node(Type.STMT, listOf("println(3)"))
+        val program = Program("s1p0001", Type.block(listOf(rest, statement)))
+        var rounds = 0
+        val compare = { programs: List<Program>, _: List<Boolean> ->
+            rounds++
+            programs.associate { it.name to listOf(Outcome(if ("1 + 2" in it.tree.render()) Kind.DIFFERENT else Kind.SAME, false, "")) }
+        }
+        val finding = Finding(program.name, Outcome(Kind.DIFFERENT, false, ""))
+        Reducer(compare, mapOf(program.name to Generator(1, 1))).reduce(listOf(finding), mapOf(program.name to program), dir)
+        assertTrue(Files.readString(dir.resolve("s1p0001-dev.kt")).endsWith("\n\nprintln((1 + 2))\n"))
+        // one round that finds it, at most three without a smaller program, and the run that writes the result
+        assertTrue(rounds <= 5, "$rounds runs")
+    }
+
+    @Test
     fun `a known difference covers only itself`(@TempDir dir: Path) {
         val f = Finding("s1p0001", Outcome(Kind.DIFFERENT, false, "", jvm = "a\nb\n", go = "a\nc\n"))
         val same = Finding("s1p0001", Outcome(Kind.DIFFERENT, false, "", jvm = "a\nb\n", go = "a\nc\n"))

@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  * the JVM's `GoBindings`, `BindingCache` and `BindRunner` (compiler/driver: GoImportScanTest, BlankImportProblemsTest, GoNameResolutionTest, BindClosureKeysTest,
  * BindingCacheTest), which P-260 removed with the JVM binder; the launcher's binder was a port of it with the same keys and messages.
  */
-class BinderTest {
+class BinderTest : TempDirTest() {
     private val offline = listOf("GOPROXY=off", "GOFLAGS=")
 
     private fun write(file: String, text: String): String {

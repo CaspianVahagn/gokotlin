@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * packages a bind package names and the schema check, which were unit tests of the JVM generator. The binder with Go tools is BinderTest; the generator's output is tested by
  * compiler/driver/.../stubgen/StubGeneratorTest.kt through the hidden `gokt stub-gen`.
  */
-class BindingTest {
+class BindingTest : TempDirTest() {
     private fun names(list: List<ScanName>): List<String> = list.map { "${it.names.joinToString(".")}@${it.line}:${it.column}" }
 
     @Test

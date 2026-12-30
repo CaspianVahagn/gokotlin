@@ -11,7 +11,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class ArchiveTest {
+class ArchiveTest : TempDirTest() {
     private class Entry(val name: String, val content: String, val symlinkTo: String? = null)
 
     private fun tarGz(path: String, entries: List<Entry>) {

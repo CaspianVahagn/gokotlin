@@ -9,7 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** P-264 (GK-099): `go.sum` complete for a plain `go build` also in a project without libraries. */
-class GoSumCompletionTest {
+class GoSumCompletionTest : TempDirTest() {
     private fun scaffold(version: String): String {
         val dir = join(tempDir(), "demo")
         assertEquals(0, runInit(InitOptions(dir, "example.com/demo", null, false, null, version, false)))
