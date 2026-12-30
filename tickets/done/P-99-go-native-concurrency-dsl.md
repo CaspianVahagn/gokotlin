@@ -8,7 +8,7 @@
 | Spec | docs/dialect.md#interop-intrinsics-s5-05, #channels-and-select-s5-06, #coroutines-overview-s7-adr-0029; ADR-0029, ADR-0038; new ADR-0039 (below) |
 
 ## Goal
-Make Go's own concurrency model (goroutines, channels, `select`, `context.Context`) the primary, first-class way to write concurrent gokotlin, with a small all-inline DSL whose generated Go is what a Go developer writes by hand. Kotlin coroutines (ADR-0029) stay unchanged as the escape hatch for Kotlin developers and ported kotlinx code.
+Make Go's own concurrency model (goroutines, channels, `select`, `context.Context`) the primary, first-class way to write concurrent gokt, with a small all-inline DSL whose generated Go is what a Go developer writes by hand. Kotlin coroutines (ADR-0029) stay unchanged as the escape hatch for Kotlin developers and ported kotlinx code.
 
 ## Why
 Goroutines and channels are part of the Go language and runtime; Kotlin coroutines are a library on top of Kotlin. Today the raw primitives exist (`go { }`, `Chan<T>`, `select`, `defer`, `WaitGroup`), but anything with cancellation, error propagation or timeouts pushes users into `runBlocking` / `suspend`, which hides the `ctx` that every Go library expects, and the docs present coroutines as the concurrency story.

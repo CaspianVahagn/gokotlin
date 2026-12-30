@@ -6,14 +6,14 @@ Accepted (2026-12-26 by the owner, after the spike of P-465). Amends ADR-0010 (t
 
 ## Context
 
-A gokotlin project such as a genki pipeline in `.genki/` is `gokt.yaml`, `go.mod`, `go.sum` and `src/`. ADR-0010 gets the IDE model from a Gradle import, so these files are plain text in the IDE. P-465 wants highlighting and navigation with nothing written into the project. The spike asked: does a module that the plugin makes itself carry the model, can it lie inside another module, and what do two such projects need?
+A gokt project such as a genki pipeline in `.genki/` is `gokt.yaml`, `go.mod`, `go.sum` and `src/`. ADR-0010 gets the IDE model from a Gradle import, so these files are plain text in the IDE. P-465 wants highlighting and navigation with nothing written into the project. The spike asked: does a module that the plugin makes itself carry the model, can it lie inside another module, and what do two such projects need?
 
 ## Decision
 
-One module per gokotlin directory, added by the plugin through the workspace model with an entity source that is not saved (amendment below):
+One module per gokt directory, added by the plugin through the workspace model with an entity source that is not saved (amendment below):
 
 - content roots (each also a source root): the real source directories of the project, the source directories of its `dependencies:`, the stubs and **its own copy of the stdlib** in a work directory outside the project;
-- the gokotlin SDK (P-223);
+- the gokt SDK (P-223);
 - a Kotlin facet with the compiler arguments of ADR-0010.
 
 No Gradle build, no `.iml`, nothing in `.idea/`. The fallback of the ticket (a Gradle build in the work directory, linked as a second project) is not needed and was not built.
@@ -36,7 +36,7 @@ With all arguments of ADR-0010: the three pipeline files have 0 errors; a probe 
 | `-Xstdlib-compilation` | none seen on these sources; kept for parity with the compiler |
 | `-XXLanguage:-IntrinsicConstEvaluation` (added with Kotlin 2.5, P-514) | none seen in IntelliJ 2026.2 (`const val BIG = 4294967295u + 1u` is an error with and without it; the metadata compiler of `-PideProbe` accepts it without); kept for parity with the compiler |
 
-`-no-jdk` is ignored by the IDE as before (ADR-0014): the gokotlin SDK keeps the JDK out. A headless run shows no editor banner on the file.
+`-no-jdk` is ignored by the IDE as before (ADR-0014): the gokt SDK keeps the JDK out. A headless run shows no editor banner on the file.
 
 ### 2. Inside the content of another module: works
 
@@ -90,7 +90,7 @@ The spike had an entity source class of its own. The IDE keeps the model of the 
 
 ## Amendment (2026-12-27, P-685): what "Run / Debug is off" covers
 
-No Run / Debug icon on `fun main` in a gokotlin directory that no Gradle import covers **and that lies inside the project**, whether it is set up or not. The directory that was opened as the project keeps the icons: it is the program the user works on (the S8-09 case, `gokt run` without Gradle). The run configuration of the context menu stays in both: it is asked for by name, breakpoints stay, and without it the Kotlin plugin offers a JVM run of the analysis-only module that cannot work (its producers can only be switched off for a whole project, in a file of `.idea/`).
+No Run / Debug icon on `fun main` in a gokt directory that no Gradle import covers **and that lies inside the project**, whether it is set up or not. The directory that was opened as the project keeps the icons: it is the program the user works on (the S8-09 case, `gokt run` without Gradle). The run configuration of the context menu stays in both: it is asked for by name, breakpoints stay, and without it the Kotlin plugin offers a JVM run of the analysis-only module that cannot work (its producers can only be switched off for a whole project, in a file of `.idea/`).
 
 ## Alternatives rejected
 

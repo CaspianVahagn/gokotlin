@@ -13,7 +13,7 @@ Status: assessment and plan. Owner decision 2026-12-12: do the memory fixes and 
 | hello | `gokt init` scaffold: 14 lines of Kotlin, 3.2 k lines of Go stubs |
 | genki | copy of genki (`/tmp/genki-bench`): root library 11.3 k lines, app 3.2 k lines, **103 k lines of Go stubs** (104 files), stdlib 7.7 k lines |
 | Wall, CPU, RSS | `os.wait4` of the process (user + sys of all threads, peak RSS), median of 3 to 5 runs, bind cache warm, `build --no-cache` |
-| Stages | JFR (`settings=profile`, `stackdepth=4096`), main-thread samples classified by the outermost gokotlin / Kotlin package on the stack |
+| Stages | JFR (`settings=profile`, `stackdepth=4096`), main-thread samples classified by the outermost gokt / Kotlin package on the stack |
 | Warm | the existing `WorkerMain` (ADR-0032) driven over its pipe protocol, 10 to 12 builds in one process |
 
 Scripts (scratch, not in the repo): `/tmp/gkbench.py`, `/tmp/jfrstage.py`, `/tmp/jfrjvm.py`, `/tmp/warmclient.py`.
@@ -43,11 +43,11 @@ Scripts (scratch, not in the repo): `/tmp/gkbench.py`, `/tmp/jfrstage.py`, `/tmp
 | Kotlin frontend: Fir2Ir | 13 % | 11 % | 11 % | Kotlin |
 | Kotlin frontend: raw FIR from the light tree (parsing) | 8 % | 7 % | 7 % | Kotlin |
 | **Kotlin frontend, total** | **~83 %** | **~70 %** | **~68 %** | |
-| bind on a cache hit (JSON read, stub generation, source scan, `go list`) | 6 % | 15 % | 14 % | gokotlin (`driver`, `stubgen`) |
-| gokotlin lowerings (`Phases`) | 6 % | 6 % | 5 % | gokotlin (`backend`) |
-| IR → Go AST (`IrToGo`, incl. the P-245 second pass) | < 1 % | 7 % | 9 % | gokotlin (`backend`) |
-| Go printer + `gofmt` subprocess | < 1 % | 1 % | 1.5 % | gokotlin (`goast`) |
-| digest, files, CLI | 2 % | 2 % | 3 % | gokotlin (`cli`) |
+| bind on a cache hit (JSON read, stub generation, source scan, `go list`) | 6 % | 15 % | 14 % | gokt (`driver`, `stubgen`) |
+| gokt lowerings (`Phases`) | 6 % | 6 % | 5 % | gokt (`backend`) |
+| IR → Go AST (`IrToGo`, incl. the P-245 second pass) | < 1 % | 7 % | 9 % | gokt (`backend`) |
+| Go printer + `gofmt` subprocess | < 1 % | 1 % | 1.5 % | gokt (`goast`) |
+| digest, files, CLI | 2 % | 2 % | 3 % | gokt (`cli`) |
 
 ```mermaid
 pie title genki app, main thread (cold build, 19.6 s)
@@ -115,7 +115,7 @@ Round 4 ran at load 9 to 13 (hello's fastest runs: 3.43 to 3.51 s for every cach
 
 ## 3. What can move into the native `gokt`
 
-The native `gokt` is gokotlin compiled to Go (ADR-0033, `launcher/`, 7.6 k lines of Kotlin, `gokt/` 16 k lines of Go). It already does `init`, `clean`, `doctor`, `setup`, `add`, `move-root`, JDK and toolchain provisioning, and hands `build` / `run` / `test` / `bind` / `debug` to `java -cp … gokotlin.cli.MainKt`.
+The native `gokt` is gokt compiled to Go (ADR-0033, `launcher/`, 7.6 k lines of Kotlin, `gokt/` 16 k lines of Go). It already does `init`, `clean`, `doctor`, `setup`, `add`, `move-root`, JDK and toolchain provisioning, and hands `build` / `run` / `test` / `bind` / `debug` to `java -cp … gokotlin.cli.MainKt`.
 
 | Part | Lines | Depends on the Kotlin compiler? | Into `gokt`? | Gain |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ The native `gokt` is gokotlin compiled to Go (ADR-0033, `launcher/`, 7.6 k lines
 | stub generation (`stubgen`: gokt-bind JSON → Kotlin stubs) | 1.7 k | no (string building) | **yes, medium**; write stubs once per cache key instead of every build | same 14 %; unchanged stubs not regenerated |
 | source scan for imports (`SourceNames`, `SourceFacts`) | small | uses a token scan | **yes, with a real Kotlin lexer** (compiler logic reads trees, never regex over Kotlin source) | part of the 14 % |
 | Go AST, printer, `gofmt` (`goast`) | 1.4 k | no | possible (go/format in process), only useful if the backend moves too | ~1 % |
-| gokotlin lowerings + IrToGo (`backend`) | 21 k | **yes**: 49 of 57 files use Kotlin IR (173 distinct imports) | only together with an own frontend and IR | 12 to 15 % of genki |
+| gokt lowerings + IrToGo (`backend`) | 21 k | **yes**: 49 of 57 files use Kotlin IR (173 distinct imports) | only together with an own frontend and IR | 12 to 15 % of genki |
 | Kotlin frontend (FIR, Fir2Ir, light tree, IntelliJ core) | not ours; `frontend-bridge` uses 162 distinct Kotlin imports | is the Kotlin compiler | **no** (JVM code); only by replacing it | 68 to 83 % |
 
 So everything around the compiler can move into `gokt` with moderate work, and it is 15 to 20 % of a build. The 70 to 85 % that is the Kotlin frontend cannot be "moved"; it can be kept warm, fed less input, made native as a whole (GraalVM), or replaced.
@@ -147,17 +147,17 @@ flowchart TB
   s3 --> s4["4 less frontend input<br/>stubs as metadata or pruned, no checkers on stubs"]
   s3 --> s5{"5 spike: native image<br/>of the compiler (Mandrel 25)"}
   s5 -->|works| n["ship gokt-compiler native: no JVM"]
-  s5 -->|does not| s6["6 bootstrap: own frontend + IR in gokotlin<br/>(only if zero JVM is a hard goal)"]
+  s5 -->|does not| s6["6 bootstrap: own frontend + IR in gokt<br/>(only if zero JVM is a hard goal)"]
 ```
 
 | Step | What | Effort | Expected effect (from the numbers above) | Risk / decision |
 |---|---|---|---|---|
 | **1. JVM quick wins** | (a) AOT cache built by `gokt setup` / the toolchain download and by the Gradle plugin, passed as `-XX:AOTCache` (fall back silently when the JDK or classpath differs). (b) Fix the worker leak (Q612): find what holds the 235 MB per build (likely the IntelliJ application environment or FIR caches of Q27; a heap dump of two builds shows it). (c) Set `org.gradle.jvmargs` in the repo and document it. | 3 to 5 days | cold hello 6.2 → 3.5 s, genki 19 → 13 s; warm worker stable at genki size | low; JDK 25 only (already required) |
-| **2. Move the shell into `gokt`** | Port the no-change digest, project layout, `gokt.yaml`, go.mod sync, bind orchestration and stub generation (`stubgen`) to the launcher (gokotlin → Go). Stubs are written once per bind-cache key. The JVM side shrinks to "compile these sources with these stubs into gen/" and gets a resolved request. Gradle tasks call `gokt`. | 2 to 4 weeks | no-op build without a JVM (0.2 s → ms); 14 % of genki's build leaves the JVM; the JVM entry point becomes small and stable (good for step 3 and 5) | medium: two implementations must not coexist for long; the launcher becomes the owner of layout logic (ADR-0033 amendment) |
+| **2. Move the shell into `gokt`** | Port the no-change digest, project layout, `gokt.yaml`, go.mod sync, bind orchestration and stub generation (`stubgen`) to the launcher (gokt → Go). Stubs are written once per bind-cache key. The JVM side shrinks to "compile these sources with these stubs into gen/" and gets a resolved request. Gradle tasks call `gokt`. | 2 to 4 weeks | no-op build without a JVM (0.2 s → ms); 14 % of genki's build leaves the JVM; the JVM entry point becomes small and stable (good for step 3 and 5) | medium: two implementations must not coexist for long; the launcher becomes the owner of layout logic (ADR-0033 amendment) |
 | **3. `gokt serve`** | One compiler daemon per user and toolchain version, started and owned by `gokt` (unix socket in `~/.gokt`, socket permissions as authentication, idle exit, version handshake; `WorkerMain` / `WorkerProtocol` are already the request loop, ADR-0032 follow-up). The CLI, the Gradle plugin and the IDE sync all use it; the per-Gradle-daemon workers and the slot files go away. | 2 to 3 weeks | one JVM on the machine; warm hello 0.9 s, genki 7.5 s; first start uses the AOT cache (3.5 s) | medium: daemon lifecycle and concurrency (FrontendBridge is one-at-a-time, Q27: requests queue); ADR-0032 amendment |
 | **4. Less frontend input** | (a) Prune stubs to the declarations reachable from the user's imports (today a transitive package is bound whole). (b) Skip FIR checkers for stub and stdlib files (checkers are ~19 % of all frontend time). (c) Pre-analysed stdlib and stubs as metadata the frontend deserializes lazily (ADR-0032 option C, klib-like). (d) Measure the P-245 second IrToGo pass (IrToGo is 9 % of genki). | (a) 1 to 2 weeks, (b) 1 week spike, (c) 4 to 8 weeks | genki warm 7.5 s towards 3 to 4 s (indication: fewer stubs gave −34 % cold) | (b) and (c) need Kotlin internals in `frontend-bridge` (ADR-0001 list), which change every Kotlin release |
 | **5. Spike: native image of the compiler** | Mandrel 25 (`mise` has `mandrel-25.0.5.1`): run the golden suite under the native-image tracing agent to collect reflection, resource and proxy config, then `native-image` the step-2 JVM entry point. ADR-0033 called this "not practical" (reflection, service loading, IntelliJ core) without measuring it. | 1 to 2 weeks, time-boxed | if it works: no JVM, start in ms, no JIT warm-up, RSS likely well below 1.5 GB; peak speed lower than C2 (PGO helps), so genki might be slower than a warm JVM | high uncertainty; a Kotlin update may break the config each release (run the agent in CI of the release script) |
-| **6. Bootstrap (own frontend)** | A gokotlin frontend for the dialect, written in gokotlin and compiled into `gokt`: lexer and parser, name resolution, type inference (generics, lambdas, overloads, extensions, smart casts, nullability, `inline`/`reified`, `suspend`), own IR, the 21 k-line backend ported to that IR, Go types read from gokt-bind JSON directly (no Kotlin stubs, which removes the 103 k lines), stdlib checked by the same frontend. | 9 to 18 person-months; agents shorten coding, not the conformance work | the fastest and smallest possible: no JVM, no stub text, Go-speed compiler; genki likely under 1 s | very high: the dialect's promise is "it is Kotlin", and IntelliJ checks the code with the real Kotlin frontend. Every difference in inference or diagnostics between the two is a bug the user sees as "IDE says yes, gokt says no". The 478 goldens and genki are the conformance suite, but Kotlin's inference has a long tail. Needs an ADR overriding ADR-0001. |
+| **6. Bootstrap (own frontend)** | A gokt frontend for the dialect, written in gokt and compiled into `gokt`: lexer and parser, name resolution, type inference (generics, lambdas, overloads, extensions, smart casts, nullability, `inline`/`reified`, `suspend`), own IR, the 21 k-line backend ported to that IR, Go types read from gokt-bind JSON directly (no Kotlin stubs, which removes the 103 k lines), stdlib checked by the same frontend. | 9 to 18 person-months; agents shorten coding, not the conformance work | the fastest and smallest possible: no JVM, no stub text, Go-speed compiler; genki likely under 1 s | very high: the dialect's promise is "it is Kotlin", and IntelliJ checks the code with the real Kotlin frontend. Every difference in inference or diagnostics between the two is a bug the user sees as "IDE says yes, gokt says no". The 478 goldens and genki are the conformance suite, but Kotlin's inference has a long tail. Needs an ADR overriding ADR-0001. |
 
 ### Recommendation
 

@@ -10,7 +10,7 @@
 | Spec | ADR-0040 (decisions 1 to 6), ADR-0038 (all-inline rule: the DSL is not an ext source), docs/dev-setup.md and docs/release.md launcher sections |
 
 ## Goal
-A small, clean Kotlin DSL over `charm.land/huh/v2` for the launcher's setup flows, a Rosé Pine theme, and the plain-mode contract of ADR-0040, so the launcher shows how a gokotlin application uses a large Go library.
+A small, clean Kotlin DSL over `charm.land/huh/v2` for the launcher's setup flows, a Rosé Pine theme, and the plain-mode contract of ADR-0040, so the launcher shows how a gokt application uses a large Go library.
 
 ## Scope
 - in:

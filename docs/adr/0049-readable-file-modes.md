@@ -31,6 +31,6 @@ No new name enters the dialect: `toInt(radix)` is Kotlin's, and the fold and the
 ## Alternatives rejected
 
 - **A `0o600` literal.** Needs a fork of the Kotlin lexer / parser and of the IDE plugin (ADR-0001).
-- **A new helper (`octal("600")`, `fileMode("0600")`, `perm { owner(rw) }`).** A gokotlin-only name in package `kotlin` (or a library) for what Kotlin already spells `"600".toInt(8)`; `fileMode` would tie the stdlib to a Go binding type; a permission DSL is more API than the problem needs.
+- **A new helper (`octal("600")`, `fileMode("0600")`, `perm { owner(rw) }`).** A gokt-only name in package `kotlin` (or a library) for what Kotlin already spells `"600".toInt(8)`; `fileMode` would tie the stdlib to a Go binding type; a permission DSL is more API than the problem needs.
 - **Binary literals only (`0b110_000_000`), documented.** Readable as `rw- --- ---` with `_` groups of three, and it prints in octal with decision 3, but the octal digits are what Go users know and copy from Go code. It keeps working.
 - **Print every constant of every named integer type in octal or hex.** Durations, signals and counters are decimal in Go code.

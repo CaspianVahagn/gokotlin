@@ -1,4 +1,4 @@
-# 0026 · The gokotlin Gradle plugin
+# 0026 · The gokt Gradle plugin
 
 ## Status
 
@@ -10,13 +10,13 @@ Accepted (Gradle-side evidence complete; the IntelliJ GUI check of the sample is
 
 ## Context
 
-S8-06: a gokotlin project outside this repository needs the ADR-0010 IDE analysis model and build/run tasks from one plugin line. ADR-0010 built the model as build logic of this repository's root `build.gradle.kts`; ADR-0022 fixed the plugin ID `io.github.caspianvahagn.gokotlin`; ADR-0001 keeps Kotlin compiler internals inside `frontend-bridge`.
+S8-06: a gokt project outside this repository needs the ADR-0010 IDE analysis model and build/run tasks from one plugin line. ADR-0010 built the model as build logic of this repository's root `build.gradle.kts`; ADR-0022 fixed the plugin ID `io.github.caspianvahagn.gokotlin`; ADR-0001 keeps Kotlin compiler internals inside `frontend-bridge`.
 
 ## Decision
 
 1. **A standalone build `gradle-plugin/`**, like `intellij-plugin/` (its tests do not run in the root `check`: `./gradlew -p gradle-plugin check`). This repository includes it with `pluginManagement { includeBuild("gradle-plugin") }`; a user project does the same for a checkout (`gokt init --local-rt`) or resolves it from a repository (ADR-0028). The Kotlin version is read from `gradle/libs.versions.toml` (one pin for the compiler and the plugin).
 2. **The plugin applies the Kotlin Gradle plugin itself** (`org.jetbrains.kotlin.jvm`, a normal dependency on `kotlin-gradle-plugin` at the pinned version) and fails when another version is loaded: `gokotlin <v> needs the Kotlin Gradle plugin 2.5.0 ... but :app has X`. Only the Kotlin Gradle plugin's public API is used (`KotlinJvmProjectExtension`, `KotlinBasePlugin.pluginVersion`); no compiler internals, no `frontend-bridge` dependency.
-3. **The analysis model** is the plugin's code: arguments of `Session.kt` (`-Xstdlib-compilation -Xallow-kotlin-package -Xdont-warn-on-error-suppression -no-stdlib -no-reflect -no-jdk -XXLanguage:+FullValueClasses -XXLanguage:-IntrinsicConstEvaluation`), no `kotlin-stdlib` on the compile classpaths, source roots `src/main/kotlin` + the generated `go.*` stubs (`build/gokt/bindings`) + the gokotlin stdlib sources, and `compile*` / `jar` / `test` / `process*` disabled unless `-PideProbe`.
+3. **The analysis model** is the plugin's code: arguments of `Session.kt` (`-Xstdlib-compilation -Xallow-kotlin-package -Xdont-warn-on-error-suppression -no-stdlib -no-reflect -no-jdk -XXLanguage:+FullValueClasses -XXLanguage:-IntrinsicConstEvaluation`), no `kotlin-stdlib` on the compile classpaths, source roots `src/main/kotlin` + the generated `go.*` stubs (`build/gokt/bindings`) + the gokt stdlib sources, and `compile*` / `jar` / `test` / `process*` disabled unless `-PideProbe`.
 4. **Toolchain** = the `goktToolchain` configuration, default dependency `com.github.CaspianVahagn.gokotlin:cli:<plugin version>` (its runtime classpath is the compiler), or an installed distribution (`gokotlin { goktHome }`, property `gokt.home`) for development in a checkout. The stdlib sources (`package kotlin`) are the resource `gokotlin-stdlib/` of `compiler-frontend-bridge` (ADR-0001); task `goktStdlib` extracts them into `build/gokt/stdlib`, the analysis' only stdlib. There is no separate stdlib artifact.
 5. **`gokt-bind`:** task `goktBind` runs `go build` in a checkout of `bind/` (`gokotlin { bindDir }`), else `go install github.com/CaspianVahagn/gokotlin/bind@<version>`; the binary is `build/gokt/bin/gokt-bind` and is handed to `gokt` as `GOKT_BIND`. `GoBindings` uses a prebuilt `GOKT_BIND` and then needs no `bind/` sources (the only change in `compiler/driver`/`cli`).
 6. **Tasks** (project with `go.mod`): `goktStubs` (`gokt stubs`), `goktBuild` (`gokt build`), `goktRun` (`--args="a b"`), `goktDebug` (`--break`, `--listen`), each a `javaexec` of `gokotlin.cli.MainKt` with the toolchain classpath; `goktBuild` and `goktStubs` declare their inputs (sources, `go.mod`, `go.sum`, the files of local `replace` targets, toolchain, Go version and environment, `gokt-bind`) and are up to date and cacheable since P-48; `goktRun` and `goktDebug` never are. Go and Delve are looked up on `PATH` with a message that says what to install; nothing is downloaded. A project without `go.mod` gets only the analysis model (the repository's golden/debug case modules).
@@ -36,7 +36,7 @@ S8-06: a gokotlin project outside this repository needs the ADR-0010 IDE analysi
 
 - Q173 stays manual (Q223): the sync does not run tasks. Q224: the IntelliJ plugin does not yet clear the module SDK of a user project. Q225: Gradle must run on JDK 25. Q226/Q227: per-project bind binary and stdlib copy.
 - A user project needs `repositories { mavenCentral() }` (Kotlin build tools) and a repository for the toolchain (`gokt init` writes both).
-- The plugin version equals the gokotlin version (lockstep, T24); `gokotlin { version }` can pin the toolchain to another one.
+- The plugin version equals the gokt version (lockstep, T24); `gokotlin { version }` can pin the toolchain to another one.
 
 ## Alternatives rejected
 

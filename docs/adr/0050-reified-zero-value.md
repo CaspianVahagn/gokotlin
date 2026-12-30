@@ -12,7 +12,7 @@ Accepted
 
 P-289, spec 08 X5 (section 0.5, row X5 of 0.7). The workflow DSLs of spec 08 need a target that Go fills, typed by the caller: `decodeJson<List<X>>()` and `queryValue<Long>()` (P-290) are, in Go, `var v []X; json.Unmarshal(b, &v)` and `var n int64; row.Scan(&n)`. The spec writes the wish as "`var v: T` -> Go `var v T`" in an inline function with a reified `T`.
 
-Plain Kotlin cannot say it. A local `var v: T` without an initialiser may not be read before it is assigned (`UNINITIALIZED_VARIABLE`), and `ptr(v)` reads it. `lateinit var` takes no primitive and no nullable type, and gokotlin's `lateinit` is the holder `rt.Lateinit[T]`, not a plain Go variable. Accepting the uninitialised read in gokotlin would mean dropping a frontend error of the unmodified Kotlin compiler (ADR-0001), for every type and every function, and IntelliJ would still mark it red (ADR-0010).
+Plain Kotlin cannot say it. A local `var v: T` without an initialiser may not be read before it is assigned (`UNINITIALIZED_VARIABLE`), and `ptr(v)` reads it. `lateinit var` takes no primitive and no nullable type, and gokt's `lateinit` is the holder `rt.Lateinit[T]`, not a plain Go variable. Accepting the uninitialised read in gokt would mean dropping a frontend error of the unmodified Kotlin compiler (ADR-0001), for every type and every function, and IntelliJ would still mark it red (ADR-0010).
 
 The zero value of the type is not always a Kotlin value of the type. A class of the program is a pointer in Go (`*User`): its zero value is nil, which Kotlin types non-null, and an object that Go makes through the pointer (`json.Unmarshal` of `&v`, `new(User)`) skips the constructor, the property defaults and `init` (spec 08 section 0.5). A Go struct is also held by its pointer, a non-null Go interface or function type is nil, and a `MutableList` (`*[]E`) or `MutableMap` (a map that panics on a write) is unusable at its zero value.
 
@@ -42,8 +42,8 @@ The zero value of the type is not always a Kotlin value of the type. A class of 
 
 ## Alternatives rejected
 
-- **`var v: T` without an initialiser, accepted by gokotlin.** Needs a frontend error to be dropped for one shape of code, in `frontend-bridge`, and stays red in the IDE; the rule "a local is assigned before it is read" would no longer hold in gokotlin code.
-- **`lateinit var v: T`.** Kotlin forbids it for primitives and nullable types, and gokotlin's `lateinit` is `rt.Lateinit[T]`, not the Go variable that `&v` needs.
+- **`var v: T` without an initialiser, accepted by gokt.** Needs a frontend error to be dropped for one shape of code, in `frontend-bridge`, and stays red in the IDE; the rule "a local is assigned before it is read" would no longer hold in gokt code.
+- **`lateinit var v: T`.** Kotlin forbids it for primitives and nullable types, and gokt's `lateinit` is `rt.Lateinit[T]`, not the Go variable that `&v` needs.
 - **A `@GoIntrinsic("*new($T0)")` template.** Gives `v := *new(int64)` rather than `var v int64`, has no place to reject a class `T`, and would give a nil `*T` for a Go struct.
 - **The zero value of a class as `&User{}` or `NewUser()`.** `&User{}` skips the defaults and `init` just as `new(User)` does; a constructor call needs arguments that only the program knows. The target form `decodeJson(User())` keeps the defaults.
 

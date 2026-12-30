@@ -27,7 +27,7 @@ Lower generic classes/functions/interfaces to Go type parameters where expressib
 - [x] generic member `fun <R> map(f: (T)->R): Box<R>` emits package func `Box_map[T, R any](b *Box[T], ...)`; calls rewritten
 - [x] `fun <T: Comparable<T>> max(a: T, b: T)` compiles, calls with Int and String
 - [x] `Box<*>`/`Box<out Any>` falls back to erasure with a documented, tested assertion path
-- [x] generic method overriding in an open generic class (S3-06): either works with the scheme or reports a gokotlin diagnostic with .kt position; behaviour stated in ADR
+- [x] generic method overriding in an open generic class (S3-06): either works with the scheme or reports a gokt diagnostic with .kt position; behaviour stated in ADR
 - [x] ADR-0003 exists and is linked from dialect.md
 - [x] `./gradlew goldenTest` green incl. new cases; `gofmt -l` empty, `go vet` clean on generated Go
 - [x] Definition of Done (CLAUDE.md) satisfied

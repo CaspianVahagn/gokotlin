@@ -19,7 +19,7 @@ The documentation covers the genki wave-2 surprises that need no compiler change
 - [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
-Won't fix (recorded here, no ticket): GK-054 rest (skip the copy of a local never used again: an escape analysis for one copy), GK-082 (smart cast vs `Condition is always 'false'` both come from Kotlin's own FIR analysis, unchanged by gokotlin; upstream), GK-094 (by design, documented).
+Won't fix (recorded here, no ticket): GK-054 rest (skip the copy of a local never used again: an escape analysis for one copy), GK-082 (smart cast vs `Condition is always 'false'` both come from Kotlin's own FIR analysis, unchanged by gokt; upstream), GK-094 (by design, documented).
 
 ## Completion note
 - Date: 2026-12-11

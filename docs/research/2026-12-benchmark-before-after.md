@@ -48,7 +48,7 @@ Main-thread samples of one JFR-recorded cold build each (`settings=profile`, one
 | frontend: raw FIR from the light tree | 0.89 s | 1.03 s | 0.87 s | 1.03 s |
 | frontend: setup, parse, other | 0.12 s | 0.21 s | 0.19 s | 0.23 s |
 | **binding** (`go list`, `gokt-bind`, stubs) **in the JVM** | **2.01 s** | **0 s** | **1.95 s** | **0 s** |
-| gokotlin lowerings (`Phases`) | 0.66 s | 0.75 s | 0.82 s | 0.82 s |
+| gokt lowerings (`Phases`) | 0.66 s | 0.75 s | 0.82 s | 0.82 s |
 | IR to Go AST (`IrToGo`) | 0.84 s | 0.96 s | 1.44 s | 1.26 s |
 | Go printer and `gofmt` | 0.15 s | 0.14 s | 0.14 s | 0.13 s |
 | other (CLI, digest, files, layout) | 0.33 s | 0.12 s | 0.43 s | 0.19 s |

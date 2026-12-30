@@ -16,7 +16,7 @@ The launcher test `go_sum without rt is completed and then a plain go build work
 
 ## Acceptance criteria
 - [x] the test passes with an empty Go module cache (`GOMODCACHE=$(mktemp -d)`) and no network.
-- [x] no released gokotlin version is named in the test; it does not read the user's module cache.
+- [x] no released gokt version is named in the test; it does not read the user's module cache.
 - [x] `./gradlew launcherCheck` green.
 - [x] Definition of Done (CLAUDE.md) satisfied.
 

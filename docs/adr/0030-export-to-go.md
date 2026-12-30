@@ -1,4 +1,4 @@
-# 0030 · Export to Go: the Go API of a gokotlin library, errors, stability, distribution
+# 0030 · Export to Go: the Go API of a gokt library, errors, stability, distribution
 
 ## Status
 
@@ -10,7 +10,7 @@ Accepted (owner 2026-12-03: every recommendation below, except #3, which is "an 
 
 ## Context
 
-Plan S6 (S6.1 to S6.9) says a Go application can import the Go that gokotlin generates, `go get` it without a Kotlin toolchain, and get a stable, idiomatic API. D22 says `public` is exported (capitalised), `internal` / `private` are unexported. Plan 3.2 says public overloads need `@GoName`. D17 says exceptions are panics, Go `error` returns convert "at the boundary (S4, S5, S6)". S6.6 waited for S7, which is now done (ADR-0029: `suspend fun f(a)` is `func F(ctx context.Context, a)`).
+Plan S6 (S6.1 to S6.9) says a Go application can import the Go that gokt generates, `go get` it without a Kotlin toolchain, and get a stable, idiomatic API. D22 says `public` is exported (capitalised), `internal` / `private` are unexported. Plan 3.2 says public overloads need `@GoName`. D17 says exceptions are panics, Go `error` returns convert "at the boundary (S4, S5, S6)". S6.6 waited for S7, which is now done (ADR-0029: `suspend fun f(a)` is `func F(ctx context.Context, a)`).
 
 Parked questions that this ADR must answer: **Q55** (public overloads are mangled `Show_Int` / `Show_String`), **Q64** (`MutableList` in an exported signature is `*[]T`), **Q86** (member name clashes resolved by declaration order), **Q174** (a class cannot extend an open class / implement an interface with default bodies of another Kotlin package).
 

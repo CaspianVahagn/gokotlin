@@ -27,7 +27,7 @@ A stdlib function with an argument outside its contract throws the exception Kot
 
 ## Completion note
 
-2026-12-24. Table built with a generated program (482 computed cases, 314 constant cases, each one call in a `try`), run with JVM Kotlin 2.4.21 and with gokotlin and compared.
+2026-12-24. Table built with a generated program (482 computed cases, 314 constant cases, each one call in a `try`), run with JVM Kotlin 2.4.21 and with gokt and compared.
 "Before" is the state at the start of the ticket; every row not listed gave the same result already.
 
 | Function (List, Array, primitive arrays, String, Sequence, ...) | Edge argument | JVM Kotlin | Before | Now |

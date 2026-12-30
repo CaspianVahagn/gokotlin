@@ -13,7 +13,7 @@ A first build of a hello-world project costs well under 2 s instead of 4.5 s (CL
 ## Scope
 - step 1 (research, throwaway, first deliverable): measure warm in-process analysis in `compiler/driver` (a main that compiles the hello case 20 times in one JVM, per-iteration wall time and the stdlib's share), and the cost of the FIR checker pass on stdlib/stub files against user files; record numbers in ADR-0032
 - in, route D (a warm JVM): `gokt serve` (unix-socket daemon, idle timeout, version handshake: a daemon of another compiler version exits and is replaced), `gokt build` talks to it if present and falls back to in-process; the Gradle plugin starts and reuses it (`javaexec` becomes a client call); Q27: requests are queued, the `FrontendBridge` stays one-at-a-time, the environment is created once; memory ceiling and a restart after N builds
-- in, route C (pre-analysed stdlib): a klib-like artifact of the stdlib built at gokotlin build time and a user session that takes it as a dependency; per binding package klibs keyed like the binding cache (see ADR-0032)
+- in, route C (pre-analysed stdlib): a klib-like artifact of the stdlib built at gokt build time and a user session that takes it as a dependency; per binding package klibs keyed like the binding cache (see ADR-0032)
 - out: file-level incremental recompilation (P-04 option F)
 
 ## Acceptance criteria

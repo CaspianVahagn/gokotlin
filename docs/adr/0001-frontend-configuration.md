@@ -10,13 +10,13 @@ Accepted
 
 ## Context
 
-Plan §2 / `00-decisions.md` T3 left open how gokotlin drives the K2 frontend: (a) compile the stdlib to a klib and deserialize it, or (b) run FIR to IR in-process. Constraints: Kotlin 2.4.21 (`kotlin-compiler-embeddable`), a stdlib with **no JVM and no JS code**, and the IR inliner (S2-01) needs the bodies of stdlib `inline` functions. Ticket S0-01 built a throwaway prototype (`spikes/s0-01`) to decide. Facts below were produced by running it, not assumed.
+Plan §2 / `00-decisions.md` T3 left open how gokt drives the K2 frontend: (a) compile the stdlib to a klib and deserialize it, or (b) run FIR to IR in-process. Constraints: Kotlin 2.4.21 (`kotlin-compiler-embeddable`), a stdlib with **no JVM and no JS code**, and the IR inliner (S2-01) needs the bodies of stdlib `inline` functions. Ticket S0-01 built a throwaway prototype (`spikes/s0-01`) to decide. Facts below were produced by running it, not assumed.
 
 Verified in the 2.4.21 embeddable jar (no switch to unshaded `kotlin-compiler` needed): `cli.pipeline.web.*` (Web/Wasm phases), `fir.pipeline.*` (`convertToIrAndActualize`), `fir.backend.Fir2IrConverter`, `ir.inline.*` (`FunctionInlining`, `InlineFunctionResolver`), `backend.common.*`, `backend.wasm.*`. IntelliJ is shaded under `org.jetbrains.kotlin.com.intellij`.
 
 ## Decision
 
-**Option (b): direct in-process FIR to IR. The gokotlin stdlib is compiled as Kotlin sources, in the same module as the user sources, on every compilation. No klib is produced or read.**
+**Option (b): direct in-process FIR to IR. The gokt stdlib is compiled as Kotlin sources, in the same module as the user sources, on every compilation. No klib is produced or read.**
 
 ### Session type and entry points
 
@@ -45,7 +45,7 @@ Consequence for S2-01: use `ir.inline.FunctionInlining` + a custom `InlineFuncti
 
 (Changed by P-155 and P-819: the checkers of the kind `Platform` run on the user's files before fir2ir, without the messages about JavaScript. See the amendments below.)
 
-`runPlatformCheckers` (the Wasm-JS/WASI FIR checker set) must **not** be called. Both sets reject things the dialect needs: `external fun` gives `WRONG_JS_INTEROP_TYPE` (JS) or `WASI_EXTERNAL_FUNCTION_WITHOUT_IMPORT` (WASI); Wasm-JS also registers `FirWasmJsCastChecker`/`FirWasmJsEqualityChecker` as session components. The common checkers run inside `resolveAndCheckFir` (`MppCheckerKind.Common`) and are kept. Verified with `:spikes:s0-01:runExternalNoPlatformCheckers`. `runWebKlibCallCheckers` / `WasmKlibCheckers` (IR level, in `WebFir2IrPipelinePhase`) are likewise not called. Go-specific restrictions become gokotlin diagnostics in the backend (CLAUDE.md convention), not FIR checkers.
+`runPlatformCheckers` (the Wasm-JS/WASI FIR checker set) must **not** be called. Both sets reject things the dialect needs: `external fun` gives `WRONG_JS_INTEROP_TYPE` (JS) or `WASI_EXTERNAL_FUNCTION_WITHOUT_IMPORT` (WASI); Wasm-JS also registers `FirWasmJsCastChecker`/`FirWasmJsEqualityChecker` as session components. The common checkers run inside `resolveAndCheckFir` (`MppCheckerKind.Common`) and are kept. Verified with `:spikes:s0-01:runExternalNoPlatformCheckers`. `runWebKlibCallCheckers` / `WasmKlibCheckers` (IR level, in `WebFir2IrPipelinePhase`) are likewise not called. Go-specific restrictions become gokt diagnostics in the backend (CLAUDE.md convention), not FIR checkers.
 
 ### Internal APIs used (S9.2 upgrade checklist)
 
@@ -93,8 +93,8 @@ All FIR/CLI items live only in `:compiler:frontend-bridge` (T11); IR items may b
 
 - **S0-02** (bridge): implement exactly the pipeline above behind `FrontendBridge`; expose `IrModuleFragment` + `IrBuiltIns` + our own diagnostics type, never FIR types. Delete `spikes/` afterwards. Configuration/opt-in details in this ADR are the starting point.
 - **S0-03** (stdlib): the stdlib is a plain source directory with `package kotlin...` declarations; no klib, no Gradle task that compiles it to an artifact. `:stdlib` only packages the `.kt` files (and `rt/` Go runtime). Start from the eager list in the builtins doc. Frontend cost grows with stdlib size on every run; spike with 16 tiny files: about 1.7 s wall including JVM start. Re-measure after S2; klib caching (option a) stays the escape hatch (Q23).
-- **S2-01** (inliner): bodies are available for free; write a gokotlin `InlineFunctionResolver` (and own `PreSerializationSymbols`, since the Web/Wasm ones eagerly require `kotlin.internal.SharedVariableBox`, `...SyntheticConstructorMarker`; they are unused for Go). Do not run `SharedVariablesLowering`.
-- `docs/spec/01-pipeline.md` flow shows "gokotlin stdlib klib/IR" as an input to FIR; it is actually "stdlib sources" in the same FIR session. Update the diagram when S0-02 lands (not changed by the spike).
+- **S2-01** (inliner): bodies are available for free; write a gokt `InlineFunctionResolver` (and own `PreSerializationSymbols`, since the Web/Wasm ones eagerly require `kotlin.internal.SharedVariableBox`, `...SyntheticConstructorMarker`; they are unused for Go). Do not run `SharedVariablesLowering`.
+- `docs/spec/01-pipeline.md` flow shows "gokt stdlib klib/IR" as an input to FIR; it is actually "stdlib sources" in the same FIR session. Update the diagram when S0-02 lands (not changed by the spike).
 - Dialect doc: no user-visible change.
 - Risks: (1) error-suppression for bodyless stubs is officially unspecified; (2) `DefaultBuiltIns.Instance` reads descriptor builtins from the compiler's own classpath (Q20); (3) every Kotlin bump may move the internals listed above.
 
@@ -103,7 +103,7 @@ All FIR/CLI items live only in `:compiler:frontend-bridge` (T11); IR items may b
 - **(a) klib then deserialize** (`WebKlibSerializationPipelinePhase`, `WebIrLoadingPipelinePhase`, `WebKlibInliningPipelinePhase` exist in the jar): gives incremental stdlib builds and pre-inlined bodies, but needs the klib writer, `JsFactories` descriptor loading, mangler consistency, `-Xklib-ir-inliner` semantics and the `NonLinkingIrInlineFunctionDeserializer` path for cross-module inline bodies, plus a stdlib build step in Gradle. None of it is needed to reach the milestone M0 goal. Not prototyped (time-box); revisit if stdlib compile time dominates (Q23).
 - **JS-like session** (`prepareJsSessions`): needs the JS builtins/`kotlin.js` declarations and JS checkers; no benefit.
 - **Common/metadata session**: no fir2ir for platform code; actualization pipeline unnecessary here.
-- **Reusing `WasmPreSerializationLoweringContext`**: constructing it throws (`kotlin/internal/SharedVariableBox is not found`); a gokotlin context is a few lines (see `spikes/s0-01/.../Main.kt` `runInliner`).
+- **Reusing `WasmPreSerializationLoweringContext`**: constructing it throws (`kotlin/internal/SharedVariableBox is not found`); a gokt context is a few lines (see `spikes/s0-01/.../Main.kt` `runInliner`).
 - **Switching to unshaded `kotlin-compiler`**: not needed, all required classes are in the embeddable jar.
 
 ## Implemented in S2-01
@@ -238,7 +238,7 @@ The checkers of the kind `Platform` that the session registers in Kotlin 2.5.0 (
 | `FirContextParametersDeclarationChecker`, `FirContextualFunctionTypeChecker` | as before (P-810), no longer through `UserCheckers` |
 | `FirValueClassDeclarationChecker`, `FirFunInterfaceDeclarationChecker` | nothing new: a local value class or interface is refused by the common checkers first |
 | `FirContextParameterInCalledSignatureChecker`, `FirEqualityBoundOverrideChecker`, `FirCompanionExtensionChecker`, `FirVersionOverloadsChecker`, `FirExpectActualDeclarationChecker` | run, silent: they need a language feature, an annotation or `expect` / `actual`, which the dialect does not have |
-| `FirVolatileAnnotationChecker`, `FirCommonAtomicReferenceToPrimitiveCallChecker`, `FirCommonAtomicArrayToPrimitiveCallChecker`, `FirCoroutineContextAsContextParameterDeclarationChecker`, `FirCoroutineContextAsContextParameterTypeRefChecker` | run, silent: the stdlib of gokotlin has no `@Volatile`, `AtomicReference`, `AtomicArray` or `kotlin.coroutines.CoroutineContext` |
+| `FirVolatileAnnotationChecker`, `FirCommonAtomicReferenceToPrimitiveCallChecker`, `FirCommonAtomicArrayToPrimitiveCallChecker`, `FirCoroutineContextAsContextParameterDeclarationChecker`, `FirCoroutineContextAsContextParameterTypeRefChecker` | run, silent: the stdlib of gokt has no `@Volatile`, `AtomicReference`, `AtomicArray` or `kotlin.coroutines.CoroutineContext` |
 | `FirBadInheritedJavaSignaturesChecker`, `FirImplicitReturnTypeAnnotationMissingDependencyChecker`, `FirPackageConflictsWithClassifierChecker` | run, silent in bodies: Java classes, missing dependencies, files |
 | `FirWasmExternalInheritanceChecker`, `FirWasmJsInteropTypesChecker` | left out by `DialectCollector`: rules of JavaScript |
 | `FirWasmEagerInitializationChecker`, `FirWasmJsNativeInvokeChecker` | run, silent: annotations that the stdlib does not have |

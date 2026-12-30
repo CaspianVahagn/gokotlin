@@ -21,7 +21,7 @@ Found in the P-465 spike by reading the code, **not reproduced**: `GoktAutoSyncF
 - `intellij-plugin/src/main/kotlin/gokotlin/intellij/` (`GoktSyncRunner`), with a test
 
 ## Acceptance criteria
-- [x] Test: a sync request for a gokotlin directory outside every Gradle build starts no external-system task; one inside a build still does
+- [x] Test: a sync request for a gokt directory outside every Gradle build starts no external-system task; one inside a build still does
 - [x] `./gradlew -p intellij-plugin test` green
 - [x] Definition of Done (CLAUDE.md) satisfied
 

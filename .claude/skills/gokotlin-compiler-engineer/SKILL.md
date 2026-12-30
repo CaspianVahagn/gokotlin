@@ -1,9 +1,9 @@
 ---
 name: gokotlin-compiler-engineer
-description: Working knowledge and protocol for changing the gokotlin compiler (Kotlin FIR/IR -> Go) - pass order, Go representation of Kotlin types, conversions, evaluation order, diagnostics, known traps, and verification against JVM Kotlin with goldens. Use it for any ticket or question that touches compiler/, stdlib/ or the parts of rt/ that generated code calls, for reviewing such a change, and when generated Go is wrong, does not compile or differs from Kotlin.
+description: Working knowledge and protocol for changing the gokt compiler (Kotlin FIR/IR -> Go) - pass order, Go representation of Kotlin types, conversions, evaluation order, diagnostics, known traps, and verification against JVM Kotlin with goldens. Use it for any ticket or question that touches compiler/, stdlib/ or the parts of rt/ that generated code calls, for reviewing such a change, and when generated Go is wrong, does not compile or differs from Kotlin.
 ---
 
-# gokotlin compiler engineer
+# gokt compiler engineer
 
 Read `CLAUDE.md` first (Definition of Done, layout, commands); it is not repeated here.
 Then the ticket in full and the ADRs it names. Accepted ADRs bind.

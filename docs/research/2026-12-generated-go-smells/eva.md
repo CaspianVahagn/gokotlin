@@ -1,4 +1,4 @@
-# Smells in the generated Go of eva-ui-task-manager (gokotlin 0.18.0-alpha)
+# Smells in the generated Go of eva-ui-task-manager (gokt 0.18.0-alpha)
 
 Paths: `gen/`, `src/` are under ~/development/gokotlin/eva-ui-task-manager; compiler paths under ~/development/kotlin/gokotlin.
 Counts are over non-test `gen/**/*.go` (791 functions), by go/ast and line regexes (throwaway scripts, not kept). Line numbers are of the generated files as of today.

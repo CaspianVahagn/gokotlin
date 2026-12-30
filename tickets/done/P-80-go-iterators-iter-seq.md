@@ -8,7 +8,7 @@
 | Spec | docs/open-questions.md Q157; docs/adr/0025 (amendment of P-26) |
 
 ## Goal
-`slices.values(list)`, `slices.collect(seq)`, `maps.keys(m)`, `slices.sorted(seq)` and the other functions that take or return an `iter.Seq[V]` / `iter.Seq2[K, V]` can be called from gokotlin.
+`slices.values(list)`, `slices.collect(seq)`, `maps.keys(m)`, `slices.sorted(seq)` and the other functions that take or return an `iter.Seq[V]` / `iter.Seq2[K, V]` can be called from gokt.
 
 ## Scope
 - in: decide and build the conversion between the Go function value `func(yield func(V) bool)` and Kotlin's `Sequence<V>` (a result is a `Sequence` that pulls through `iter.Pull` or a `rt` adapter; a parameter is a Go function that drives a Kotlin iterator); the stub token for a named generic function type (`Seq<V>` is an external class with `invoke` today, and every function with it is `!` in `params` / `returns`); a golden per direction

@@ -18,7 +18,7 @@ No silent 32-bit constant miscompile while S0-09a is not done.
 - check in `compiler/frontend-bridge` + diagnostics tests
 
 ## Acceptance criteria
-- [x] research rows 1, 4, 5, 7, 16, 18 produce a gokotlin error with source position
+- [x] research rows 1, 4, 5, 7, 16, 18 produce a gokt error with source position
 - [x] In-range constants and all non-const expressions are unaffected
 - [x] Definition of Done (CLAUDE.md) satisfied
 

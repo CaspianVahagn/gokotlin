@@ -8,7 +8,7 @@
 | Spec | docs/spec/00-decisions.md; docs/dialect.md "Calling Go (S5-07)", "Go packages and stubs"; docs/adr/0009-go-binding-stubs.md; tickets/done/S5-10-*.md, tickets/done/S8-02-*.md |
 
 ## Goal
-A realistic gokotlin program, spread over several Kotlin packages and directories, serves a JSON REST API with **gin** (`github.com/gin-gonic/gin`) backed by **SQLite** through `database/sql` and the pure-Go driver **`modernc.org/sqlite`**, and is tested end to end. Where gokotlin cannot do this today, this ticket is the goal: the missing pieces are found, fixed or split into tickets, until the e2e test passes.
+A realistic gokt program, spread over several Kotlin packages and directories, serves a JSON REST API with **gin** (`github.com/gin-gonic/gin`) backed by **SQLite** through `database/sql` and the pure-Go driver **`modernc.org/sqlite`**, and is tested end to end. Where gokt cannot do this today, this ticket is the goal: the missing pieces are found, fixed or split into tickets, until the e2e test passes.
 
 Owner request 2026-12-02.
 
@@ -23,7 +23,7 @@ Owner request 2026-12-02.
 - in: every gap found on the way. For each one, in this order of preference:
   1. small and inside existing interop machinery (a stub/binding case, a conversion, a naming case): fix it here, with a golden case or a stub test
   2. larger (a new language/interop feature, e.g. a Go blank import for the driver, generic Go APIs, function-typed parameters such as `gin.HandlerFunc`, `map[string]any` as `gin.H`, variadic `...any` with pointers for `Scan`): an ADR if it is a dialect decision, a `docs/dialect.md` entry, and either the fix here (if it is needed for the goal and fits) or a new ticket `P-<n>` in `tickets/tbd/` linked from this one
-  Never work around a gap in the e2e sources by dropping the feature it needs, unless the workaround is what a gokotlin user would idiomatically write anyway; record any workaround.
+  Never work around a gap in the e2e sources by dropping the feature it needs, unless the workaround is what a gokt user would idiomatically write anyway; record any workaround.
 - out: CGO (`mattn/go-sqlite3`), ORMs, gin's HTML templates, TLS, the IntelliJ plugin
 
 ## Deliverables
@@ -43,8 +43,8 @@ Owner request 2026-12-02.
 - [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
-- Start with a spike: write the app in idiomatic gokotlin, run `gokt build`, and catalogue every diagnostic and wrong output before fixing anything. Put the catalogue into this ticket (a "Gap catalogue" section) so the owner sees what blocked.
-- The database/sql driver registers itself in an `init` of `modernc.org/sqlite`; Go needs `import _ "modernc.org/sqlite"`. gokotlin has no blank import yet: likely a dialect addition (e.g. a file annotation naming Go packages to import for side effects) - ADR.
+- Start with a spike: write the app in idiomatic gokt, run `gokt build`, and catalogue every diagnostic and wrong output before fixing anything. Put the catalogue into this ticket (a "Gap catalogue" section) so the owner sees what blocked.
+- The database/sql driver registers itself in an `init` of `modernc.org/sqlite`; Go needs `import _ "modernc.org/sqlite"`. gokt has no blank import yet: likely a dialect addition (e.g. a file annotation naming Go packages to import for side effects) - ADR.
 - Related open interop limits: P-11 (Q145, Q152, Q156-Q166, Q168), docs/dialect.md "Not yet" list under Calling Go (generic Go functions/types, function values that return `error`, `[][]byte`).
 - gokt-bind binds only the packages the sources import; modernc.org/sqlite itself should not need a stub beyond what the side-effect import requires. Watch the bind cache size and time for gin's dependency graph (transitive packages: Q-rows of P-11).
 

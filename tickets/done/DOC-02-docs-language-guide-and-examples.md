@@ -8,7 +8,7 @@
 | Spec | docs/dialect.md (all), README.md, docs/ide.md, docs/debugging.md, docs/export.md |
 
 ## Goal
-Pages that show, feature by feature, what Kotlin works in gokotlin, with a Kotlin example, the Go it compiles to where that helps, and the differences from JVM Kotlin; useful for humans and coding agents.
+Pages that show, feature by feature, what Kotlin works in gokt, with a Kotlin example, the Go it compiles to where that helps, and the differences from JVM Kotlin; useful for humans and coding agents.
 
 ## Scope
 - in: `start/` (install, first project, project layout, gokt commands, IDE, debugging), `guide/` (one page per feature area: basics, control flow, functions and lambdas incl. trailing lambdas, scope functions `let/run/apply/also/with`, builders and lambdas with receiver, classes, data/sealed/enum/value classes, objects, interfaces and inheritance, extensions, null safety, generics, collections and sequences, strings, exceptions, coroutines, testing), `interop/` (calling Go, Go binding stubs, implementing Go interfaces, struct tags, channels, net/http DSL, export to Go), `reference/` (dialect rules D1-D22 table, not supported list, agent quick reference page)

@@ -154,7 +154,7 @@ with the prototype binary and 0 with prototype + PGO (`parity-proto.log`, `parit
 2. Visibility: an unexported implementation in another package needs an exported name (alias or a generated `asK(x I) *K` helper in `K`'s package);
    in a program this adds exported Go API that nobody else imports, in a library build it would be a promise (so not in library mode anyway).
 3. Nil receiver: `x.(*K)` on a nil interface panics with Go's `TypeAssertionError` where the interface call panicked with a nil dereference
-   (gokotlin's NullPointerException mapping). Kotlin code reaches a null non-null receiver only through `lateinit` and Go values, but the panic
+   (gokt's NullPointerException mapping). Kotlin code reaches a null non-null receiver only through `lateinit` and Go values, but the panic
    kind would differ (Q991). A comma-ok helper (`k, _ := x.(*K); return k`) is no fix either: a method that reads no field runs on a nil `*K` without any panic. The helper has to fail on nil as the interface call does.
 4. Tests: test sources and fixtures add implementations (fakes of an interface); `gokt test --prod` must close over main + tests + fixtures, so its
    `gen/` of main code differs from `gokt build --prod`'s.

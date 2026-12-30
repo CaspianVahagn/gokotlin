@@ -15,7 +15,7 @@ After `go get github.com/x/y` (or a hand-edited `require`), the IDE knows nothin
 
 ## Scope
 - in:
-  - **What gets stubbed.** For every direct `require` of `go.mod` (not `// indirect`, not `rt`, not a gokotlin `dependencies:` module, which already has its Kotlin API), stub the module's root package and its first-level packages. Skip `internal/`, `testdata`, `example(s)`, `cmd/` and `main` packages.
+  - **What gets stubbed.** For every direct `require` of `go.mod` (not `// indirect`, not `rt`, not a gokt `dependencies:` module, which already has its Kotlin API), stub the module's root package and its first-level packages. Skip `internal/`, `testdata`, `example(s)`, `cmd/` and `main` packages.
   - **Where they go.** These packages go into the IDE stub set only (`goktStubs` / `gokt bind`). They do not join the build's bind set, so the compile and its cache key stay unchanged. A package that the sources import is bound as today.
   - **Size limit.** A per-module cap (e.g. 40 packages) keeps huge modules such as `golang.org/x/tools` from flooding the index. Above the cap only the root package is stubbed, with a note line.
   - **Opt-out.** `bind.ide: false` in `gokt.yaml` turns it off. `GOKT_IDE_STUBS=0` turns it off for one run.

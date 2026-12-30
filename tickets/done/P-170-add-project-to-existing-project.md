@@ -8,7 +8,7 @@
 | Spec | `tickets/tbd/P-169-gradle-workspace-multi-program.md` (commands, marker blocks); ADR-0026; ADR-0045 |
 
 ## Goal
-`gokt add app <name>` / `gokt add lib <name>` also work in an existing gokotlin project (one made by `gokt init` or set up by hand, e.g. genki), not only in a `gokt init --workspace` root: the existing project keeps working unchanged and the new project is added next to it in the same Gradle build.
+`gokt add app <name>` / `gokt add lib <name>` also work in an existing gokt project (one made by `gokt init` or set up by hand, e.g. genki), not only in a `gokt init --workspace` root: the existing project keeps working unchanged and the new project is added next to it in the same Gradle build.
 
 ## Design (owner direction; refine in the completion note)
 - Default, no files moved: the existing project stays the Gradle root project (its `gokt.yaml`, `go.mod`, `src/`, its one `fun main`); the new project is a subdirectory `<name>/` with its own `gokt.yaml` / `go.mod` / `build.gradle.kts`, included in the root `settings.gradle.kts` marker block (P-169). `go.work` is created (or extended) with `use .` and `use ./<name>`. The root's `source` directory and `go.mod` do not see the subproject (a nested `go.mod` is its own Go module; check `gokt build` of the root ignores `<name>/src`).

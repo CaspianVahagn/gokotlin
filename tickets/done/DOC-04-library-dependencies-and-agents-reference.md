@@ -1,19 +1,19 @@
-# DOC-04 · Docs: gokotlin library dependencies guide, multi-program setups, agents reference refresh for the genki wave
+# DOC-04 · Docs: gokt library dependencies guide, multi-program setups, agents reference refresh for the genki wave
 
 | Field | Value |
 |---|---|
 | Stage / WP | docs site, owner request 2026-12-10 |
 | Depends on | P-158 .. P-170 (run last, so the reference describes the final behaviour) |
 | Route | scout (verifies several build layouts end to end) |
-| Spec | `docs/dialect.md` "Dependencies on other gokotlin projects (P-145, ADR-0045)" (~line 1871), `gokt.yaml` block (~line 1864), ADR-0045; `../gokotlinDocs/src/content/docs/reference/agents.md` |
+| Spec | `docs/dialect.md` "Dependencies on other gokt projects (P-145, ADR-0045)" (~line 1871), `gokt.yaml` block (~line 1864), ADR-0045; `../gokotlinDocs/src/content/docs/reference/agents.md` |
 
 ## Goal
-A user can make, depend on and publish a gokotlin library from the docs site alone, and `reference/agents.md` states every rule that changed in P-146 .. P-168.
+A user can make, depend on and publish a gokt library from the docs site alone, and `reference/agents.md` states every rule that changed in P-146 .. P-168.
 
 ## Scope
-- in: new docs site page (e.g. `start/libraries.md` or `guide/libraries.mdx`, add to the sidebar): what a library is (gokotlin project without `fun main`), `dependencies:` with `- path:` and `- module: <go module>@<version>`, how a library is published (a tagged Go module whose zip carries the Kotlin sources), version selection (MVS, `path:` as a `replace`), boundary errors (`internal`, duplicate packages, `fun main` in a library, `import go.<module>` of a gokotlin dependency), what is not supported yet (resources, `bind.extra`, `build.tags` of a library), IDE (read-only source roots). One runnable example verified against `tests/e2e/library_dependency`. Link from `start/project-layout.md` and `reference/agents.md`.
+- in: new docs site page (e.g. `start/libraries.md` or `guide/libraries.mdx`, add to the sidebar): what a library is (gokt project without `fun main`), `dependencies:` with `- path:` and `- module: <go module>@<version>`, how a library is published (a tagged Go module whose zip carries the Kotlin sources), version selection (MVS, `path:` as a `replace`), boundary errors (`internal`, duplicate packages, `fun main` in a library, `import go.<module>` of a gokt dependency), what is not supported yet (resources, `bind.extra`, `build.tags` of a library), IDE (read-only source roots). One runnable example verified against `tests/e2e/library_dependency`. Link from `start/project-layout.md` and `reference/agents.md`.
 - in: a "Several programs" section on the same page (or its own page `start/multi-program.md`): one project has one `fun main` (GK-002, by design), so a repo with several binaries is laid out as
-  1. **recommended:** one gokotlin library project with the shared code plus one small app project per binary, each `dependencies: - path: ../core`, each with its own `program:` name; show the directory tree, the three `gokt.yaml` files, the `go.mod` module paths, how to build / run / test all of them (`gokt build` per project, or a shell loop), and an optional `go.work` at the root so Go tooling and the IDE see all modules;
+  1. **recommended:** one gokt library project with the shared code plus one small app project per binary, each `dependencies: - path: ../core`, each with its own `program:` name; show the directory tree, the three `gokt.yaml` files, the `go.mod` module paths, how to build / run / test all of them (`gokt build` per project, or a shell loop), and an optional `go.work` at the root so Go tooling and the IDE see all modules;
   2. **Gradle workspace (P-169):** `gokt init --workspace`, `gokt add lib core`, `gokt add app app-a --uses core`, what the commands write into `settings.gradle.kts` / `go.work`, `./gradlew :app-a:goktRun`, `./gradlew goktTest` over all; this is the layout to present first when P-169 is done; plus growing an existing project with `gokt add` (P-170: the project stays the root, `gokt add lib core` to extract shared code);
   3. **one binary, subcommands:** a single `fun main(args: Array<String>)` dispatching on `args[0]` (`when`), for tools that ship as one executable (genki's shape);
   4. when to choose which (separate binaries vs one binary, shared code, release), and that a `programs:` list in one project is not supported (note GK-002).

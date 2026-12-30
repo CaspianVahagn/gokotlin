@@ -1,4 +1,4 @@
-# P-683 · IntelliJ plugin: a module for a gokotlin project without Gradle
+# P-683 · IntelliJ plugin: a module for a gokt project without Gradle
 
 | Field | Value |
 |---|---|
@@ -8,10 +8,10 @@
 | Spec | docs/adr/0067-ide-model-without-gradle.md (accepted), P-465, docs/ide.md |
 
 ## Goal
-Opening a project that contains a gokotlin directory without a Gradle build gives highlighting, completion, navigation and errors in its `.kt` files.
+Opening a project that contains a gokt directory without a Gradle build gives highlighting, completion, navigation and errors in its `.kt` files.
 
 ## Scope
-- in: detection (also hidden directories such as `.genki/`; excluded and ignored directories skipped by the plugin itself), the prompt "Set up gokotlin in <dir>?" in a trusted project only, the answer stored outside the project, the work directory in the IDE's system directory, `gokt bind --out`, the module of the spike (`WorkspaceModuleFixture.kt` moves into the plugin) with test and fixture directories, added at every open, removed when a Gradle import covers the directory or the directory is gone
+- in: detection (also hidden directories such as `.genki/`; excluded and ignored directories skipped by the plugin itself), the prompt "Set up gokt in <dir>?" in a trusted project only, the answer stored outside the project, the work directory in the IDE's system directory, `gokt bind --out`, the module of the spike (`WorkspaceModuleFixture.kt` moves into the plugin) with test and fixture directories, added at every open, removed when a Gradle import covers the directory or the directory is gone
 - out: refresh after a change (P-684), icons and docs (P-685)
 
 ## Acceptance criteria
@@ -22,7 +22,7 @@ Opening a project that contains a gokotlin directory without a Gradle build give
 ## Completion note
 2026-12-27.
 
-What the plugin does is in docs/ide.md, "A gokotlin directory without Gradle". Code: `GoktDirectoryScan` (search), `GoktDirectoryChoices` (answers, work directories), `GoktStandalone` (the service: one `check` that compares wish and state, the question, the run), `GoktStandalonePlan` (decisions and texts without the IDE), `GoktWorkspaceModules` (the module), `GoktStandaloneEvents` (file listener, menu entries).
+What the plugin does is in docs/ide.md, "A gokt directory without Gradle". Code: `GoktDirectoryScan` (search), `GoktDirectoryChoices` (answers, work directories), `GoktStandalone` (the service: one `check` that compares wish and state, the question, the run), `GoktStandalonePlan` (decisions and texts without the IDE), `GoktWorkspaceModules` (the module), `GoktStandaloneEvents` (file listener, menu entries).
 
 - **Nothing runs without a yes:** trust and answer are asked for again right before each process. The answer is in the IDE's configuration by the real path of the directory. A `gokt-jvm` in a checkout above the project is not used for these runs.
 - **ADR-0067 amended:** the spike's own entity source class would have kept the IDE from saving its cache of the project model. The modules use the platform's `NonPersistentEntitySource`.

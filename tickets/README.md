@@ -1,4 +1,4 @@
-# Tickets: gokotlin 0.1.0 POC (M0–M3)
+# Tickets: gokt 0.1.0 POC (M0–M3)
 
 Workflow: open tickets live in `tickets/tbd/`. When done, append a **Completion note** (see `TEMPLATE.md`), move the file to `tickets/done/` and tick it here.
 Parked or not to be done now (owner, 2026-12-19): `tickets/revisit_refine/`, marked `[-]` here; they are not picked as next tickets until the owner moves them back to `tickets/tbd/`.
@@ -14,7 +14,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792, P-840, P-841, P-842, P-845, P-846 (proposed 2026-12-30); also P-826, P-827, P-820 when they are ready |
-| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-847 and P-848 (first), P-838, P-843, P-844, P-849 |
+| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-850 (before all others), P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-847 and P-848 (first), P-838, P-843, P-844, P-849 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
@@ -26,7 +26,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | S0-00 | Toolchain prerequisites + Gradle wrapper | — | drone |
 | [x] | S0-01 | Spike: frontend configuration + custom stdlib, ADR-0001 | S0-00 | research |
 | [x] | S0-02 | frontend-bridge: sources → IrModuleFragment, `irDump` | S0-01 | scout |
-| [x] | S0-03 | Minimal gokotlin stdlib (builtins) + build wiring | S0-01 | scout |
+| [x] | S0-03 | Minimal gokt stdlib (builtins) + build wiring | S0-01 | scout |
 | [x] | S0-04 | Go AST model + printer + gofmt pass | S0-00 | scout |
 | [x] | S0-05 | Codegen skeleton: hello + fib | S0-02, S0-03, S0-04 | scout |
 | [x] | S0-06 | Golden test runner (`goldenTest`) | S0-05 | scout |
@@ -134,7 +134,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 |---|---|---|---|---|
 | [x] | S8-01 | `gokt build` / `gokt run` (lite) | S0-06, S5-03, S5-04 | drone |
 | [x] | S8-02 | Multi-package output: Kotlin package `a.b` -> Go package `<module>/gen/a/b` | S8-01 | scout |
-| [x] | S8-03 | IDE support: IntelliJ analyses gokotlin sources (highlighting, Go imports, run configs; plan S8.4 pulled forward) | S8-01, S5-04 | research → scout |
+| [x] | S8-03 | IDE support: IntelliJ analyses gokt sources (highlighting, Go imports, run configs; plan S8.4 pulled forward) | S8-01, S5-04 | research → scout |
 | [x] | S8-04 | IDE: analyse golden and debug cases one by one (per-case modules; follow-up of S8-03) | S8-03 | research → scout |
 | [x] | S8-12 | Unit tests read the pre-S8-04 golden paths (5 failures hidden by the build cache); declare test inputs | S8-04 (its layout, already in the tree; the GUI check does not block) | drone |
 | [x] | S8-13 | IDE: the module JDK maps `kotlin.String` / collections to `java.lang` / `java.util` (false red `isEmpty`, `subSequence` errors; Q187) | S8-03 | research → scout |
@@ -211,7 +211,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
 | [x] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 accepted: Gradle persistent worker first; from P-04) | P-04 | research → scout |
 | [x] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05 | research → scout |
-| [x] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 accepted; after P-03) | P-03, S8-10 | research → scout |
+| [x] | P-51 | Native `gokt` launcher written in gokt: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 accepted; after P-03) | P-03, S8-10 | research → scout |
 | [x] | P-60 | Go package imports with `as` aliases and qualified Go names are not bound (found by P-51) | — | scout |
 | [x] | P-61 | `fun main(args: Array<String>)` generates invalid Go (found by P-51) | — | scout |
 | [x] | P-62 | `String` / `Char` / collection functions that programs use are missing: `removePrefix`, `substringBefore`, `any`, `isLetterOrDigit`, `ArrayList`, ... (found by P-51) | — | scout |
@@ -243,7 +243,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | P-91 | Scaffolded projects print Gradle's "Consider enabling configuration cache"; check plugin tasks for configuration-cache compatibility | S8-06 | research -> drone |
 | [x] | P-92 | 458 Kotlin compiler warnings in the JVM build (417 `UnsafeDuringIrConstructionAPI` opt-ins) hide new ones | — | drone |
 | [x] | P-93 | `docs/dialect.md` "Unsupported in 0.1.0" lists coroutines, export and generic Go calls, which work now | — | drone |
-| [x] | P-94 | IntelliJ plugin: find `gokt`, `go` and `dlv` outside the shell PATH (IDE started from the desktop: "Cannot run program gokt"), each configurable in Settings \| Tools \| gokotlin; stale texts about the JVM gokt | S8-09, P-51, P-86 | scout |
+| [x] | P-94 | IntelliJ plugin: find `gokt`, `go` and `dlv` outside the shell PATH (IDE started from the desktop: "Cannot run program gokt"), each configurable in Settings \| Tools \| gokt; stale texts about the JVM gokt | S8-09, P-51, P-86 | scout |
 | [x] | P-95 | Release tag scheme of ADR-0037: JitPack tag `X.Y.Z` (no `v`), Go tags `vX.Y.Z`; split Maven and Go version everywhere (after the owner accepts ADR-0037) | P-89 | scout |
 | [x] | P-96 | `MutableList<T?>.add(expr)` of a value type emits an unboxed `append` (invalid Go, `go build` fails; found in the playground app) | — | drone |
 | [x] | P-97 | IntelliJ plugin clears the module SDK only of the repository's `ide-*` modules: user projects (`<root>.main`) get JDK-mapped builtins, false red on `isEmpty`, `withIndex`, `!in` (Q224, lost from S8-11) | S8-13 | drone |
@@ -261,7 +261,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | P-104 | Methods implementing a Go interface keep defined Go func types (`tea.Cmd`) in their signatures; nilable named func results (Q445, Q448); dependency of P-109 | S5-08 | scout |
 | [x] | P-105 | `is` / `when` on Go structs held by value in interfaces (`tea.KeyPressMsg`) and named empty interfaces as `Any` (Q446, Q447); silent wrong match, correctness; dependency of P-109 | S3-08, S5-07 | scout |
 | [x] | P-106 | Bind numeric and named-type Go constants (`lipgloss.Left`, `time.Millisecond`) (Q450); layout helpers of P-109 | S5-04 | scout |
-| [x] | P-109 | Bubble Tea showcase: a full interactive TUI in gokotlin with a small DSL (interop sandbox and `e2eTest` regression gate, not part of the launcher) | P-103, P-104, P-105, P-106 | scout |
+| [x] | P-109 | Bubble Tea showcase: a full interactive TUI in gokt with a small DSL (interop sandbox and `e2eTest` regression gate, not part of the launcher) | P-103, P-104, P-105, P-106 | scout |
 | [x] | P-110 | Go func parameters whose own parameter is a struct by value (`tea.Tick(d, func(time.Time) Msg)`, Q449) | S5-07 | scout |
 | [x] | P-111 | Stubs: a method that returns its own receiver type is non-null (fluent builders without `!!` / `rt.NotNil`, Q456) | S5-04 | drone |
 | [x] | P-112 | Optimisation: value-receiver builder chains without `rt.Ptr` copies (Q451) | S5-07 | scout |
@@ -297,7 +297,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | P-142 | Fused loops for eager collection chains (`filter.map`, terminals without a slice, early exit), gated on effect-free lambdas; ADR replaces S2-04 "no fusion" | — | scout |
 | [x] | P-143 | Collection fusion gaps: user `inline` functions / getters / chains over the caller's lambdas, `withIndex`, lambdas with statements, readable fused output, `= xs.forEach { }` expression body, guide page on what fuses (Q488, Q490, Q491) | P-142 | major |
 | [x] | P-144 | Top-level property initializers with inline collection calls compile (and fuse), found by P-143 (Q492) | P-143 | scout |
-| [x] | P-145 | gokotlin-to-gokotlin library dependency that keeps the Kotlin surface (receiver lambdas, defaults, sealed, inline); ADR-0045 (GK-001) | — | scout |
+| [x] | P-145 | gokt-to-gokotlin library dependency that keeps the Kotlin surface (receiver lambdas, defaults, sealed, inline); ADR-0045 (GK-001) | — | scout |
 | [x] | P-146 | `Array` slice operations: `drop`, `take`, `dropLast`, `takeLast`, `slice` (GK-003, Q53) | — | drone |
 | [x] | P-147 | Fused results stay bare slices when passed to constructors, stored in fields or held as `List?` (GK-006) | — | scout |
 | [x] | P-148 | `gokotlin.*` annotations: imports in the agents reference, import hint in the unresolved-reference diagnostic (GK-004) | — | drone |
@@ -321,7 +321,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | P-166 | Bind Go `[]byte` as `ByteArray`; ADR-0009 amendment (GK-036) | P-154, P-160 | scout |
 | [x] | P-167 | `gokt run` exits with the program's code; compiler version in the build cache key (GK-032) | — | drone |
 | [x] | P-168 | `gokt init` template lists `dependencies:` / `program:`; stub KDoc for thrown errors of multi-result Go calls (GK-037, GK-033) | — | drone |
-| [x] | P-169 | Gradle workspace with several gokotlin projects (one `fun main` each): `gokt init --workspace`, `gokt add app|lib` edit `settings.gradle.kts` / `go.work` (GK-002) | P-168 | major |
+| [x] | P-169 | Gradle workspace with several gokt projects (one `fun main` each): `gokt init --workspace`, `gokt add app|lib` edit `settings.gradle.kts` / `go.work` (GK-002) | P-168 | major |
 | [x] | P-170 | `gokt add app|lib` in an existing project: the project stays the Gradle root, the new one is included next to it; `gokt add dep` (GK-002) | P-169 | major |
 | [x] | P-171 | Library boundary check (P-145) misses `internal` enum entries and type arguments (found in P-159) | — | major |
 | [x] | P-172 | Native `gokt` at the root of a workspace (no `go.mod`): `gokt tasks`, palette, `gokt sync`, `gokt doctor` across the projects (found in P-169) | P-169 | major |
@@ -336,7 +336,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
 | [x] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
 | [x] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
-| [x] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B', amendment 2026-12-14) | P-198a..f | umbrella: closes with P-198a..f |
+| [x] | P-198 | Analyse and generate a gokt library once, not in every consumer (ADR-0045 B', amendment 2026-12-14) | P-198a..f | umbrella: closes with P-198a..f |
 | [x] | P-198a | Re-measure the library header on master (cold + `gokt serve` warm, genki `app/`) | P-183 | research |
 | [x] | P-198b | Library header emission from FIR with Go names | P-198a | major |
 | [x] | P-198c | Consumer side: library header declarations as a foreign Go package | P-198b | major |
@@ -381,7 +381,7 @@ A bug found from now on joins 0.22.0 only if that release caused it (compare wit
 | [x] | P-220 | IDE probe: `Modifier 'external' is not applicable to 'class'` in the `gokotlin.concurrent` ext stub (`external class Group`), pre-existing; after the 0.6.0-alpha release | P-189 | major |
 | [x] | P-221 | A box (`Int?`) given to a `vararg` `Any?` element or a Go `...any` keeps the box (found in P-219, Q568) | P-219 | major |
 | [x] | P-222 | A value of a type parameter given to an interface type keeps a typed nil; a `List<T : Any>` widened to `List<Any>` keeps a box (found in P-219, Q569) | P-219 | major |
-| [x] | P-223 | IntelliJ plugin: an empty `gokotlin` SDK type on gokotlin modules instead of `<No SDK>`, so the "Project JDK is not defined / Setup SDK" banner goes away without JDK mapping (split from P-136 A3/E3, Q189) | — | major |
+| [x] | P-223 | IntelliJ plugin: an empty `gokotlin` SDK type on gokt modules instead of `<No SDK>`, so the "Project JDK is not defined / Setup SDK" banner goes away without JDK mapping (split from P-136 A3/E3, Q189) | — | major |
 | [x] | P-224 | A spread of an array whose Go element type differs from the vararg's (`*arrayOf<Int?>(n)` into `vararg xs: Any?`) is Go that does not compile; after the 0.6.0-alpha release (found in P-221, Q570) | P-221 | major |
 | [x] | P-225 | A nullable class reference (`Tag?`) given to `add` / `set` / `put` of a collection of an interface keeps the typed nil (found in P-222, Q572) | P-222 | major |
 | [x] | P-226 | A nullable value class (`Label?`, a box) given to an interface keeps the box: `n is Label` is false (found in P-225, Q575) | P-225 | major |
@@ -491,7 +491,7 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [x] | P-308 | Small redundancies in the Go of the inlined DSLs (GK-116) | — | major |
 | [x] | P-309 | **Silently wrong.** `ptr` of an inline function's parameter / receiver takes the address of a temporary copy | — | major |
 | [-] | P-310 | Pointers: explicit `x.ptr` on known types, `GoOut` out-parameters, coded diagnostics, IDE folding (spike first: out-parameter detection cost) | P-309 | research → major |
-| [-] | P-311 | Go reflection and gokotlin: research the hazard, guidance and checks (owner: later) | — | research |
+| [-] | P-311 | Go reflection and gokt: research the hazard, guidance and checks (owner: later) | — | research |
 
 ## gokt-1brc findings (port of benhoyt/go-1brc, `../gokotlin/gokt-1brc`; other findings Q773..Q779)
 
@@ -576,7 +576,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-376 | `GoSumCompletionTest` needs `rt v0.7.0-alpha` in the local Go module cache: serve rt from a `file://` proxy built from the checkout (hermetic, survives version bumps) | P-264 | scout |
 | [x] | P-377 | `is` / `as` / `as?` to a Kotlin interface still call `runtime.assertE2I2`: site assertion (Q880) | P-369 | major |
 | [x] | P-378 | Smart cast of another object's stable `val` property re-asserts at each use (Q881) | P-370 | major |
-| [x] | P-379 | Profile-guided optimisation: `default.pgo` for gokotlin programs (measure on goktmark first) | — | research → scout |
+| [x] | P-379 | Profile-guided optimisation: `default.pgo` for gokt programs (measure on goktmark first) | — | research → scout |
 | [x] | P-380 | Fixed-size arrays: a never-resized `val` lookup table as a Go array `[256]bool` (ADR-0056 accepted 2026-12-18) | — | major |
 | [x] | P-381 | Loops and slice fields in a shape Go's bounds-check elimination understands (check_bce first) | — | research → major |
 | [x] | P-382 | Audit: `ByteArray` / `String` stdlib operations lower to Go `bytes` / `strings` (SIMD) | — | scout |
@@ -651,7 +651,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-462 | **Silently wrong.** A null function value stored in an `Any?` is not `null` (noticed in P-461, confirmed; after 0.18.0-alpha) | P-461 | scout, then major (owner, 2026-12-24) |
 | [x] | P-463 | Readable Go: a close in `finally` of a value that the binding declares non-null is `defer x.Close()` (found in the 0.18.0-alpha gate) | P-451 | scout |
 | [x] | P-464 | IntelliJ plugin: one Gradle run and one re-import per build after a sync, limited by the available memory (44 daemons at once, owner report) | P-101, P-436 | sentinel |
-| [x] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request); checked by the owner 2026-12-27 | P-464, P-435, P-223 | research, then scout |
+| [x] | P-465 | IntelliJ plugin: highlighting and completion for a gokt project without a Gradle build (`.genki/`), nothing written into it (owner request); checked by the owner 2026-12-27 | P-464, P-435, P-223 | research, then scout |
 | [x] | P-466 | **Silently wrong.** `list + args` of a `vararg` adds the array as one element (nats-gokt NG-018, confirmed); `assertContains` | — | scout |
 | [x] | P-467 | **Silently wrong.** `getOrPut` keeps a null value where Kotlin puts the default (found in the smell analysis, confirmed) | P-452, P-455 | scout |
 | [x] | P-468 | `compareBy` / `thenBy` compare typed keys (sort of 200: 3972 → 1 allocations) (smell analysis A1) | — | scout |
@@ -748,7 +748,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-650 | **Silently wrong.** `==` of a type parameter that is a `Double` is Go's `==`: `eq(Double.NaN, Double.NaN)` is false, true in Kotlin (0.21.0-alpha) | — | major |
 | [x] | P-651 | `ch?.trySend(v)` / `n?.tryReceive()` on a nullable channel is an "unsupported: implicit cast" diagnostic (0.21.0-alpha) | — | scout |
 | [x] | P-652 | `isSorted*` and `allEqual*` of `Iterable` and `Sequence` do not exist (0.21.0-alpha) | P-610 | drone |
-| [x] | P-653 | IntelliJ plugin: a change in a gokotlin directory without a Gradle build (`.genki/go.mod`, imports) starts `goktSync` there (0.21.0-alpha) | P-436, P-464 | scout |
+| [x] | P-653 | IntelliJ plugin: a change in a gokt directory without a Gradle build (`.genki/go.mod`, imports) starts `goktSync` there (0.21.0-alpha) | P-436, P-464 | scout |
 | [x] | P-660 | A type of an internal package that an alias exports has no members and no values (`FormatRGBA8`, `ImageBuf.Width` of gg; found by P-643; 0.21.0-alpha) | P-643 | major |
 | [x] | P-661 | Callable references that are still a diagnostic: bound extensions, companion members, constructors, `::limit` (found by P-644; 0.21.0-alpha) | P-644 | major |
 | [x] | P-662 | A lambda or function without a value for a `() -> T`, `==` / `toString()` / `arrayOf` of `Unit`; `Unit?` and a map of `Unit` are won't fix (found by P-648; 0.21.0-alpha) | P-648 | research and ADR → major |
@@ -768,7 +768,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-680 | Valid Kotlin that is refused: an enum entry for an unread inline parameter, `xs as Any?` of a `List?`, `x?.isEmpty()` of an `Array?` (Q667, Q810, Q1241) | — | scout |
 | [x] | P-681 | A top-level name of a test file renames receivers of the main code under `gokt test` (found in the review of P-645) | P-336 | scout |
 | [x] | P-682 | `gokt bind --out <dir>` (part a of P-465; ADR-0067) | — | scout |
-| [x] | P-683 | IntelliJ plugin: a module for a gokotlin project without Gradle (part b of P-465; ADR-0067) | P-682 | major |
+| [x] | P-683 | IntelliJ plugin: a module for a gokt project without Gradle (part b of P-465; ADR-0067) | P-682 | major |
 | [x] | P-654 | A companion of a library of `dependencies:` used as a value is not initialised: silently wrong | P-675 | scout |
 | [x] | P-684 | IntelliJ plugin: refresh of a module without Gradle (part c of P-465; ADR-0067) | P-683, P-653 | scout |
 | [x] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067); checked by the owner 2026-12-27 | P-684 | scout |
@@ -919,6 +919,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-847 | **Silently wrong**, rare: the entry of a map that is written during the walk is not live in the initializer of a top-level property, through `asSequence()`, and after a write through `val f = ::put` (found by P-845; 0.22.3) | P-845 | major |
 | [ ] | P-848 | **Silently wrong**, rare style: a `continue` or `break` in `finally` does not cancel a `return` of the `try` (found by the comparison with seed 3; 0.22.3) | — | major |
 | [ ] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
+| [ ] | P-850 | The program calls itself gokt: help, messages, plugins, templates, header of generated files (ADR-0071; first after 0.22.2) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
@@ -942,5 +943,5 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | DOC-01 | Docs site scaffold: Astro + Starlight + Neo Grotesque (coast), static build into `documentation-static/`, gh-pages publish script, README link | — | drone |
 | [x] | DOC-02 | Docs content: getting started, language guide with verified examples (trailing lambdas, scope functions, ...), Go interop, agent reference | DOC-01 | scout |
 | [x] | DOC-03 | Docs content: design decisions, the "why" behind the dialect from open questions, ADRs and D1-D22 | DOC-01 | scout |
-| [x] | DOC-04 | Docs: gokotlin library dependencies guide page, multi-program setups (several `fun main`, GK-002) + `reference/agents.md` refresh for P-146..P-168 | P-158..P-170 | scout |
+| [x] | DOC-04 | Docs: gokt library dependencies guide page, multi-program setups (several `fun main`, GK-002) + `reference/agents.md` refresh for P-146..P-168 | P-158..P-170 | scout |
 | [x] | DOC-05 | Docs examples: small, varied snippets shown as `gokotlin.kt \| result.go` tabs, generated and checked from example sources (owner request; pilot done, rest after P-242..P-247) | DOC-02, P-241, P-242..P-247 | major |

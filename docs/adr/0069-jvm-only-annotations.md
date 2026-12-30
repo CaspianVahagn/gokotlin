@@ -6,9 +6,9 @@ Accepted (2026-12-29 by the owner). Replaces the reason behind P-411 and P-422 (
 
 ## Context
 
-gokotlin is a dialect: Kotlin's syntax, Go's semantics, a Go binary. There is no JVM. That JVM code can be copied over and behaves the same is not a goal.
+gokt is a dialect: Kotlin's syntax, Go's semantics, a Go binary. There is no JVM. That JVM code can be copied over and behaves the same is not a goal.
 
-`value class` is the language feature, on every Kotlin platform. `@JvmInline` is a marker for the JVM alone: there it asks for the class to be stored as its bare value. In gokotlin a `value class` is a Go value without it: a named Go type for one property, a Go struct for several (ADR-0055). `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName` shape the bytecode that Java callers see, and there are no Java callers.
+`value class` is the language feature, on every Kotlin platform. `@JvmInline` is a marker for the JVM alone: there it asks for the class to be stored as its bare value. In gokt a `value class` is a Go value without it: a named Go type for one property, a Go struct for several (ADR-0055). `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName` shape the bytecode that Java callers see, and there are no Java callers.
 
 Since P-411 and P-422 these names resolve and do nothing, without a word to the user. Kotlin 2.5 raised the question again. Its frontend has two sets of rules: a class with `@JvmInline` is an inline class (one property, no typed `equals`, `( )` calls `componentN()`), a class without it a full value class (`( )` reads by name). To follow the JVM would mean two kinds of value class with the same Go.
 
@@ -16,7 +16,7 @@ Since P-411 and P-422 these names resolve and do nothing, without a word to the 
 
 1. **There is one kind of value class.** `@JvmInline value class` is a `value class`, with the rules of Kotlin's full value classes: several properties, `( )` reads by name.
 2. **`@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName` are allowed and have no effect.** They resolve without an import.
-3. **The compiler warns at each use** in the user's files, and says that the annotation has no effect. `@Suppress` turns it off. Kotlin/JS and Kotlin/Native have a reason to stay silent, because the same common code may be compiled for the JVM too; gokotlin code is not.
+3. **The compiler warns at each use** in the user's files, and says that the annotation has no effect. `@Suppress` turns it off. Kotlin/JS and Kotlin/Native have a reason to stay silent, because the same common code may be compiled for the JVM too; gokt code is not.
 4. **"As on the JVM" is no reason for a rule or a feature.** JVM Kotlin stays the reference for the *result* of a program where the dialect does not say otherwise.
 
 ## Alternatives

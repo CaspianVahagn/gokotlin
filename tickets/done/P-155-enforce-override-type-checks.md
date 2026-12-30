@@ -9,7 +9,7 @@
 | Spec | ADR-0001 (frontend configuration: "common checkers only, `runPlatformCheckers` is deliberately not called", `compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt:48`), CLAUDE.md "never silently wrong Go" |
 
 ## Goal
-gokotlin reports the override type errors that Kotlin reports, so code that the IDE marks red does not compile with `gokt build` either.
+gokt reports the override type errors that Kotlin reports, so code that the IDE marks red does not compile with `gokt build` either.
 
 ## Problem
 Probe (via `./gradlew :compiler:driver:irDump -Pfiles=...`, which does print frontend errors):

@@ -24,6 +24,6 @@
 
 ## Completion note
 
-2026-12-25. fir2ir compares `Short` / `Byte` as `x?.toInt() == y?.toInt()`. New pass `lower/NarrowEqualityLowering.kt` (after `NotNullTypes`) takes the `toInt()` calls away where an operand is such a safe call and both have the same type, so the comparison is `rt.EqPtr` / `rt.EqVal` as for `Char?`. `<`, `in`, `when` and data class `equals` checked. Golden `equality_short_byte` (output of JVM Kotlin). One difference to the JVM, left out of the golden: JVM Kotlin 2.4.21 does not evaluate `nextB()` in `nextB() == nul()` (`Byte` against a null `Byte?`); gokotlin evaluates both, left to right.
+2026-12-25. fir2ir compares `Short` / `Byte` as `x?.toInt() == y?.toInt()`. New pass `lower/NarrowEqualityLowering.kt` (after `NotNullTypes`) takes the `toInt()` calls away where an operand is such a safe call and both have the same type, so the comparison is `rt.EqPtr` / `rt.EqVal` as for `Char?`. `<`, `in`, `when` and data class `equals` checked. Golden `equality_short_byte` (output of JVM Kotlin). One difference to the JVM, left out of the golden: JVM Kotlin 2.4.21 does not evaluate `nextB()` in `nextB() == nul()` (`Byte` against a null `Byte?`); gokt evaluates both, left to right.
 
 Verification: `goldenTest` 796 passed, `:compiler:backend:test`, `:cli:test`, `launcherCheck`, `-p gradle-plugin check`, all green.

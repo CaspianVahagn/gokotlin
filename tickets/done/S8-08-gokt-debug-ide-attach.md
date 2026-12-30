@@ -8,7 +8,7 @@
 | Spec | docs/debugging.md; docs/spec/02-go-ast-and-emitter.md (line emission, Q3); gokotlin-implementation-plan.md §S8 (S8.5) and risk table ("verify GoLand early") |
 
 ## Goal
-Debug a gokotlin program at its `.kt` lines from the command line and from an IDE, and find out what JetBrains IDEs can do without a plugin.
+Debug a gokt program at its `.kt` lines from the command line and from an IDE, and find out what JetBrains IDEs can do without a plugin.
 
 ## Scope
 - in: `gokt debug [--listen :2345] [--break File.kt:line]... [-- args]`: build with `-gcflags=all=-N -l` and absolute `//line` paths

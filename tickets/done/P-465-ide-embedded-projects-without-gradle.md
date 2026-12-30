@@ -1,4 +1,4 @@
-# P-465 · IntelliJ plugin: analyse a gokotlin project that has no Gradle build, with nothing written into it
+# P-465 · IntelliJ plugin: analyse a gokt project that has no Gradle build, with nothing written into it
 
 | Field | Value |
 |---|---|
@@ -8,7 +8,7 @@
 | Spec | docs/ide.md; amends ADR-0010 (the model comes from Gradle only) |
 
 ## Goal
-Opening any project that contains a small gokotlin project (a genki pipeline in `.genki/`, a tool in `tools/x/`) gives highlighting, completion, navigation and errors in its `.kt` files, with no Gradle file, `build/`, `gen/` or `.idea` entry in the repository.
+Opening any project that contains a small gokt project (a genki pipeline in `.genki/`, a tool in `tools/x/`) gives highlighting, completion, navigation and errors in its `.kt` files, with no Gradle file, `build/`, `gen/` or `.idea` entry in the repository.
 
 ## Why
 Such a project is `gokt.yaml`, `go.mod`, `go.sum` and `src/main/kotlin`. The IDE model of ADR-0010 comes from a Gradle import, so today its files are plain text unless `settings.gradle.kts`, `build.gradle.kts` and a wrapper are added and `build/gokt` is filled. The surrounding project is often not Gradle at all.
@@ -28,7 +28,7 @@ Not verified: anything in the IDE itself.
   - **Work directory:** stubs, stdlib sources and `dependencies.txt` in the IDE's or the user's cache, keyed by the project's path. Removed when the project directory is gone. Preferred: `gokt bind --out <dir>` (new) that also writes the stdlib sources, instead of the link.
   - **Module:** the plugin adds a module with the real source, test and fixture directories, the sources of the `dependencies:`, the stubs and the stdlib, the `gokotlin` SDK (P-223) and the compiler arguments of ADR-0010 (Kotlin facet). It is not stored in the repository, `.idea/` and `*.iml` included.
   - **Refresh:** after a change of `gokt.yaml`, `go.mod` or an `import go.*`, in the queue and under the memory limit of P-464. No Gradle process at all.
-  - **Trust:** `gokt bind` runs `go`, which can download modules: only in a trusted project, once asked for ("Set up gokotlin in .genki?"), remembered per project.
+  - **Trust:** `gokt bind` runs `go`, which can download modules: only in a trusted project, once asked for ("Set up gokt in .genki?"), remembered per project.
   - Run / Debug icons on `fun main` stay off for a project without `program:` run support; for `.genki/` a run writes `gen/` and `build/` into it, so it is offered only when that is wanted.
   - When a Gradle import covers the directory later, the plugin's module goes away.
 - out:
@@ -46,7 +46,7 @@ Fallback when 1 or 2 fails: the plugin writes the Gradle build of the evidence i
 - `docs/adr/00NN-ide-model-without-gradle.md` (new): the result of the spike
 - `intellij-plugin/src/main/kotlin/gokotlin/intellij/` : detection, module, refresh; tests next to the existing ones
 - `launcher/`: `gokt bind --out`, with its tests
-- `docs/ide.md`: section "A gokotlin project without Gradle"
+- `docs/ide.md`: section "A gokt project without Gradle"
 
 ## Acceptance criteria
 - [x] Headless plugin tests: a project with only `.genki/{gokt.yaml,go.mod,go.sum,src}` gets one module; `docker`, `stage`, `println` and a `go.*` import resolve to the library, the stdlib and the stubs; a type error is reported; no JDK class resolves

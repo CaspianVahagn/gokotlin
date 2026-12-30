@@ -13,7 +13,7 @@ A small ktor-style DSL over the plain Go `net/http` package. It covers the whole
 ## Owner decisions (2026-12-06)
 1. **Handler shape: plain `(w, r)` lambda.** `get("/x") { w, r -> ... }` takes `go.net.http.ResponseWriter` and `Request` directly. There is no `call` wrapper and no per-request struct. A few inline helpers on `ResponseWriter` (`text`, `json`, `status`) cover the common answers.
 2. **Inclusion: explicit import.** The DSL is the Kotlin package `gokotlin.http`. The user writes `import gokotlin.http.*`. A project without that import is not affected: no extra sources, no extra bindings.
-3. **Location: `stdlib/ext/http/`.** The DSL is part of gokotlin's standard library (a stdlib of Go in DSL form) but lives in its own `ext/` tree, next to `stdlib/src/`, not inside it (see below).
+3. **Location: `stdlib/ext/http/`.** The DSL is part of gokt's standard library (a stdlib of Go in DSL form) but lives in its own `ext/` tree, next to `stdlib/src/`, not inside it (see below).
 4. **The outer block configures the server, with every option of `http.Server`.** Timeouts, limits, TLS and the rest are set in the trailing lambda, Kotlin config-DSL style. A nested struct (`tls.Config`, `HTTP2Config`, `Protocols`) gets its own trailing-lambda block. No option of the Go API is unreachable from the DSL.
 
 ## Why `stdlib/ext/` and not `stdlib/src/`

@@ -8,7 +8,7 @@
 | Spec | gokotlin-implementation-plan.md S8.3; ADR-0031; docs/spec/07-test-harness-and-cli.md |
 
 ## Goal
-A gokotlin project has Kotlin tests: `@Test fun x()` below `src/test/kotlin` becomes `func TestX(t *testing.T)` in a `_test.go` file next to the generated package, `gokt test` runs them with `go test` and failures point at `.kt` lines.
+A gokt project has Kotlin tests: `@Test fun x()` below `src/test/kotlin` becomes `func TestX(t *testing.T)` in a `_test.go` file next to the generated package, `gokt test` runs them with `go test` and failures point at `.kt` lines.
 
 ## State today
 - The e2e projects (`tests/e2e/*/app_test.go`) are tests **written in Go** next to the generated code; `./gradlew e2eTest` runs `go test -race ./...`. There is no `kotlin.test` in `stdlib/` (no `@Test`, no `assertEquals`).
@@ -16,7 +16,7 @@ A gokotlin project has Kotlin tests: `@Test fun x()` below `src/test/kotlin` bec
 - Go reports `t.Fatalf` positions from `runtime.Caller`, which honours `//line`: a failure raised in a generated `_test.go` that carries `.kt` `//line` directives prints the Kotlin line with no extra work (to be verified in the first spike).
 
 ## Scope
-- in: stdlib package `kotlin.test` as gokotlin sources: `@Test`, `@BeforeTest` / `@AfterTest` (as per-test setup in the generated function), `@Ignore` (`t.Skip`), `assertEquals`, `assertNotEquals`, `assertTrue`, `assertFalse`, `assertNull`, `assertNotNull`, `assertFails`, `assertFailsWith<T>`, `fail`, `assertContentEquals`; message of a failure is `expected:<..> but was:<..>`; the context `t` reaches an assertion either through an implicit rt global per goroutine or a hidden parameter (decision 2)
+- in: stdlib package `kotlin.test` as gokt sources: `@Test`, `@BeforeTest` / `@AfterTest` (as per-test setup in the generated function), `@Ignore` (`t.Skip`), `assertEquals`, `assertNotEquals`, `assertTrue`, `assertFalse`, `assertNull`, `assertNotNull`, `assertFails`, `assertFailsWith<T>`, `fail`, `assertContentEquals`; message of a failure is `expected:<..> but was:<..>`; the context `t` reaches an assertion either through an implicit rt global per goroutine or a hidden parameter (decision 2)
 - in: test sources `src/test/kotlin` compiled in the same Go packages as `src/main/kotlin`, output `_test.go` files (generated with `// Code generated` header, `//line` per statement); a project's own package-private access works because the generated files share a package
 - in: `gokt test [-- go test flags]`: builds, then `go test ./... ` with `GOWORK=off`, exit code of `go test`; `-run`, `-race`, `-v` passed through; Gradle task `goktTest`
 - in: a test class form (`class FooTest { @Test fun ... }`, one instance per test) and top-level `@Test fun`

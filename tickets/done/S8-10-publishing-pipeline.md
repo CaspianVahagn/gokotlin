@@ -8,7 +8,7 @@
 | Spec | docs/spec/00-decisions.md T22-T24 (identifiers, versions); docs/adr/0022-v02-tooling-scope-and-identifiers.md (incl. the JitPack amendment); gokotlin-implementation-plan.md §S8 (S8.7) |
 
 ## Goal
-A user without this repository can create, build and run a gokotlin project from published artifacts only. The JVM artifacts come from **JitPack** (owner decision 2026-12-03), not Maven Central.
+A user without this repository can create, build and run a gokt project from published artifacts only. The JVM artifacts come from **JitPack** (owner decision 2026-12-03), not Maven Central.
 
 ## Scope
 - in: **Go modules.** Tags `rt/vX.Y.Z` and `bind/vX.Y.Z` (subdirectory module tags) on https://github.com/CaspianVahagn/gokotlin. `go get github.com/CaspianVahagn/gokotlin/rt@vX.Y.Z` and `go install github.com/CaspianVahagn/gokotlin/bind/...@vX.Y.Z` work through the public Go proxy. Unchanged by the JitPack decision.
@@ -29,7 +29,7 @@ A user without this repository can create, build and run a gokotlin project from
   - The release order: rt/bind tags, the `vX.Y.Z` tag, the JitPack build (pre-warm), then the GitHub Release.
   - Version lockstep (T24).
   - The Kotlin-upgrade checklist.
-  - The IntelliJ compatibility table (gokotlin version -> tested IDE build) from `docs/ide.md`.
+  - The IntelliJ compatibility table (gokt version -> tested IDE build) from `docs/ide.md`.
   - The JitPack coordinates and the `settings.gradle.kts` snippet for users.
 - in: **A dry-run mode** usable without credentials and tested locally: `publishToMavenLocal`, a temp Go proxy dir, and a scaffold resolving from `mavenLocal()` the same coordinates JitPack will serve. Optionally a real JitPack build of a test tag on a branch.
 - out: Maven Central and Sonatype signing. Owner decision 2026-12-03: JitPack only for the alpha phase; the move to Maven Central and the Gradle Plugin Portal after alpha is **S8-16**.

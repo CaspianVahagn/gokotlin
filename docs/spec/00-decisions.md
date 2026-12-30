@@ -1,6 +1,6 @@
 # 00 · Decisions
 
-Goal: gokotlin **0.1.0 POC** = milestones **M0–M3** of `gokotlin-implementation-plan.md` (pipeline, Kotlin feel, real programs, consuming Go libraries).
+Goal: gokt **0.1.0 POC** = milestones **M0–M3** of `gokotlin-implementation-plan.md` (pipeline, Kotlin feel, real programs, consuming Go libraries).
 Dialect rules D1–D22 of the plan §2 are locked and not repeated here.
 
 Status: `DECIDED` = stated by the user · `PLAN` = fixed by the implementation plan · `ASSUMED` = chosen by Claude, revisit in [open questions](../open-questions.md).

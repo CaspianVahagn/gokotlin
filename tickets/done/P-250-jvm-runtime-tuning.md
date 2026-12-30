@@ -8,7 +8,7 @@
 | Spec | docs/research/2026-12-compiler-cost-and-bootstrap.md (cold build table, "Cheap JVM-level levers"); ADR-0032; ADR-0033 (toolchain provisioning) |
 
 ## Goal
-Every compiler JVM that gokotlin starts (native `gokt` delegation, `gokt-jvm`, Gradle `javaexec`, the warm worker) starts from a JDK 25 AOT cache and runs with measured heap, GC and JIT settings, so a cold build is ~40 % faster and no process grows beyond a stated memory bound.
+Every compiler JVM that gokt starts (native `gokt` delegation, `gokt-jvm`, Gradle `javaexec`, the warm worker) starts from a JDK 25 AOT cache and runs with measured heap, GC and JIT settings, so a cold build is ~40 % faster and no process grows beyond a stated memory bound.
 
 ## Scope
 - in: **AOT cache** (JEP 483/514/515): one cache per toolchain (compiler jars + JDK), created by a training build of a bundled sample (`gokt setup`, the toolchain download of the native `gokt`, the Gradle plugin on first use; in the background or on first build: decide and measure), stored next to the toolchain (`~/.gokt/...`); passed as `-XX:AOTCache` by the native `gokt`, the `gokt-jvm` start script, the Gradle plugin's `javaexec` and `WarmCompilers`. A stale or foreign cache must never fail a build (check the JVM's behaviour on a classpath or JDK mismatch; recreate it then).

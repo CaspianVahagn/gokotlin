@@ -8,7 +8,7 @@
 | Spec | ADR-0021 (variance), Q124 (`Iterable<T>` is `rt.Iterable[T]`), `IrToGo.exprAs` / `convertGo` / `collectionHole` |
 
 ## Goal
-A user class implementing `Iterable<Sq>` that goes where an `Iterable<Shape>` is expected is converted or a gokotlin diagnostic, never a vet error.
+A user class implementing `Iterable<Sq>` that goes where an `Iterable<Shape>` is expected is converted or a gokt diagnostic, never a vet error.
 
 ## Scope
 - in: `class Bag(...) : Iterable<Sq>`, `fun asShapes(b: Bag): Iterable<Shape> = b` is today `cannot use b (variable of type *Bag) as rt.Iterable[Shape] value in return statement: *Bag does not implement rt.Iterable[Shape] (wrong type for method Iterator)` (verified 2026-12-11). The same inside a function type (`() -> Bag` as `() -> Iterable<Shape>`). P-201's checks cover the collections of the stdlib only (`collectionHole`); a user class is no collection there.

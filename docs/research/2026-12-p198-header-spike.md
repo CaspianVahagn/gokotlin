@@ -1,4 +1,4 @@
-# Research: does a header form of a gokotlin library remove its cost from a consumer's build? (P-198 spike, 2026-12-11)
+# Research: does a header form of a gokt library remove its cost from a consumer's build? (P-198 spike, 2026-12-11)
 
 Input for the ADR-0045 amendment of P-198. Owner decision 2026-12-11: before choosing between B (call the library's own Go module) and B' (keep the `gen/` layout, copy the library's Go generated once), measure whether a **header form** of a library removes the library's frontend cost from a consumer's build. Nothing here is production code; the throwaway prototype is listed at the end.
 

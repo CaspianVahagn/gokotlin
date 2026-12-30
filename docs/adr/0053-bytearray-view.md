@@ -10,7 +10,7 @@ Accepted (owner 2026-12-14: "fix that", on the gokt-1brc findings)
 
 ## Context
 
-P-312. Porting benhoyt/go-1brc to gokotlin (`../gokotlin/gokt-1brc`) showed that gokotlin cannot name a range of a `ByteArray` without copying it. The Go solutions are written around `b[i:j]`:
+P-312. Porting benhoyt/go-1brc to gokt (`../gokotlin/gokt-1brc`) showed that gokt cannot name a range of a `ByteArray` without copying it. The Go solutions are written around `b[i:j]`:
 
 - the station of a row is looked up as `m[string(b[:semi])]`, which the Go compiler does without an allocation;
 - a block is read behind the bytes kept from the last one with `f.Read(buf[readStart:])`;

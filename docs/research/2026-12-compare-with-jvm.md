@@ -22,7 +22,7 @@ The programs have 236,683 lines. The 915 that ran on both sides have 4,575 cases
 
 Ordered by severity. Each small program was run on both sides. "Programs" counts those of the 1000 with this cause (a program has the first cause that ends it).
 
-| Cause (`tests/compare/causes.txt`) | Judgement | Programs | Small program | JVM | gokotlin |
+| Cause (`tests/compare/causes.txt`) | Judgement | Programs | Small program | JVM | gokt |
 |---|---|---|---|---|---|
 | `empty-sublist` | silently wrong, minor: another exception | 4 | `listOf<Int>().subList(3, 1)` | `IndexOutOfBoundsException` | `IllegalArgumentException` (the same for a list with elements, `listOf(1).subList(5, 3)`; won't fix, 2026-12-30) |
 | `unused-result` | invalid Go | 22 | `val x = listOf(1).fold(0) { a, b -> b }` without a read of `x`; the same for `reduce`, `mapOf(1 to 2).values.first()`, `firstNotNullOfOrNull`; `listOf(2).firstOrNull().let { println("q") }` | runs | `declared and not used: x` (`_t2`) |
@@ -53,7 +53,7 @@ kotlinc compiles it in the usual time; the compiler was stopped after 165 second
 
 These came from earlier versions of the rules or from seed 2, not from the 1000 programs above. `orEmpty` and `mapNotNull` were run again as small programs.
 
-| Judgement | Small program | gokotlin |
+| Judgement | Small program | gokt |
 |---|---|---|
 | invalid Go | `val s: String? = "b"; s.orEmpty().padStart(3, 'x')`, `"b".orEmpty().drop(5)`: `orEmpty()` of a value that Kotlin knows to be a `String` | `cannot use s (variable of type *string) as string value in argument to strutil.PadStart` |
 | invalid Go (seed 2, not made small) | `when (maxOf(-3L, 4000000000L)) { (listOf<Long>(10L).minOrNull() ?: 4000000000L) -> ... }`: `constant-max` in another place | `mismatched types int and int64` |

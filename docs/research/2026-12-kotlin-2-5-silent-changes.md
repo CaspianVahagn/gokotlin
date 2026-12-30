@@ -1,4 +1,4 @@
-# P-514: changes of meaning between Kotlin 2.4.21 and 2.5.0 that give no compile error in gokotlin
+# P-514: changes of meaning between Kotlin 2.4.21 and 2.5.0 that give no compile error in gokt
 
 Read only: every statement comes from the two source trees and our tree. No program was run for this file; the probes of 1 and 2 were run afterwards and confirm them (P-514).
 Paths are relative to `org/jetbrains/kotlin/`; "ours" is `/home/caspian/development/kotlin/gokotlin-laneB`.
@@ -18,7 +18,7 @@ No change was proven to give silently wrong Go.
   `TAIL_RECURSION_IN_TRY_IS_NOT_SUPPORTED` (:111-114) and `NO_TAIL_CALLS_FOUND` (:119).
 - 2.5.0: the checker is only in the IDE set, `fir/analysis/checkers/CommonIdeOnlyDeclarationCheckers.kt:23`. The command-line
   compilers report from a backend lowering, `backend/common/TailrecCheckerLowering.kt:39,52,58,64`
-  (`JvmLoweringPhases.kt:70`, `WasmLoweringPhases.kt:82`). gokotlin does not run those phases.
+  (`JvmLoweringPhases.kt:70`, `WasmLoweringPhases.kt:82`). gokt does not run those phases.
 - Ours: `compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt:157` and `:173` (`runCheckers`). Nothing else in
   our tree checks `tailrec`. The two goldens with `tailrec` contain only valid tail calls.
 - Goes wrong: an `open tailrec fun` compiles, JVM Kotlin 2.5 refuses it; the three warnings disappear.

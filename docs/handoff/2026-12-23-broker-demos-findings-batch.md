@@ -96,7 +96,7 @@ Agent rules (from memory):
    - Commit `documentation-static/`.
 6. Release prep: move CHANGELOG `## Unreleased` under `## v0.18.0-alpha (date)`, with breaking changes first (P-445, possibly P-446), and write a handoff.
 
-"Update previous projects" before the release means: build them with the tree compiler and fix any regression in gokotlin. After the release:
+"Update previous projects" before the release means: build them with the tree compiler and fix any regression in gokt. After the release:
 - bump them to the new version;
 - remove the workarounds of findings the batch fixed (the `// NG-` / `// MQ-` tags, and also `// EV-` / `// MK-` where a ticket fixed one too);
 - mark those findings fixed in each project's findings log.

@@ -8,7 +8,7 @@
 | Spec | docs/spec/01-pipeline.md#flow, docs/research/2026-12-kotlin-compiler-embedding.md |
 
 ## Goal
-Decide how gokotlin drives K2 (klib vs in-process) with a stdlib that contains no JVM/JS code, proven by a throwaway prototype.
+Decide how gokt drives K2 (klib vs in-process) with a stdlib that contains no JVM/JS code, proven by a throwaway prototype.
 
 ## Scope
 - in: prototype under `spikes/s0-01/` (deleted or kept as reference, state which), ADR, list of minimum builtins

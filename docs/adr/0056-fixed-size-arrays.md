@@ -37,7 +37,7 @@ The tables in goktmark (all are `val`, constant size 256, filled once, indexed w
 
 Constraints: arrays have identity in Kotlin (`===`, aliasing through `val a = table`) and a Go array is a value (assignment copies it). Go rejects a
 constant index outside an array's length at compile time where Kotlin throws at run time. Kotlin compiler internals stay in `frontend-bridge` (ADR-0001),
-no reflection in generated Go, the IDE model is plain Kotlin (no syntax gokotlin's IDE support does not know).
+no reflection in generated Go, the IDE model is plain Kotlin (no syntax gokt's IDE support does not know).
 
 ## Decision
 
@@ -67,7 +67,7 @@ can tell its Go type without a whole-module analysis.
 | `.also { it[c] = true }` / `.apply { this[c] = true }` | the body runs on the declared array: `func() (t [256]bool) { it := t[:]; ...; return }()` for a top-level value, a block on `p.t` in a constructor | `it` is a slice over the new array; if `it` escapes the lambda the declaration does not qualify (the returned array would be a copy) |
 | `Array(N) { init(it) }` | a loop that fills the zero value | |
 
-A constant index outside `0 until N` (`t[300]` on a 256-entry table) is reported as a gokotlin error (`.kt:line:col`): Go would not compile it, and Kotlin
+A constant index outside `0 until N` (`t[300]` on a 256-entry table) is reported as a gokt error (`.kt:line:col`): Go would not compile it, and Kotlin
 would throw at run time. A non-constant index out of range panics as for a slice today and becomes the same `IndexOutOfBoundsException`.
 
 `t[:]` needs an addressable `t`: a package variable, or a field reached through the receiver pointer (`p.t[:]`, classes are `*T`). Both hold for every

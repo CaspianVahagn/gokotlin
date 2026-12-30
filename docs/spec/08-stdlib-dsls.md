@@ -82,7 +82,7 @@ flowchart TD
 ### 0.5 Inline, reified, lambdas
 
 - Mapping and configuration lambdas are `inline` (they become statements in the caller). A lambda that Go stores or calls later (walk callback, `t.Cleanup`, `ReplaceAttr`) is `noinline` / `crossinline` and becomes one Go func literal.
-- `reified` only where it buys a Go type for a **zero value**: `var v T` for `decodeJson<List<X>>()` and `queryValue<Long>()` (X5). A class `T` is a diagnostic: Go's `var v T` of a gokotlin class is a nil `*T`, and `new(T)` skips the constructor, its defaults and `init`. This rejects B's `json.fromJson<User>()` and `response.json<List<User>>()` for classes; the target form `decodeJson(User())` keeps the defaults (ADR-0038 amendment P-237, `r.json(Order())`).
+- `reified` only where it buys a Go type for a **zero value**: `var v T` for `decodeJson<List<X>>()` and `queryValue<Long>()` (X5). A class `T` is a diagnostic: Go's `var v T` of a gokt class is a nil `*T`, and `new(T)` skips the constructor, its defaults and `init`. This rejects B's `json.fromJson<User>()` and `response.json<List<User>>()` for classes; the target form `decodeJson(User())` keeps the defaults (ADR-0038 amendment P-237, `r.json(Order())`).
 
 ### 0.6 Generated Go: target and known noise
 
@@ -413,7 +413,7 @@ classDiagram
     +readOnly Boolean
   }
   class GoError {
-    <<gokotlin>>
+    <<gokt>>
     +isNoRows Boolean
   }
   DB ..> Tx : transaction block receiver
@@ -658,7 +658,7 @@ classDiagram
     +encode(v) Unit
   }
   class GoError {
-    <<gokotlin>>
+    <<gokt>>
     +jsonSyntaxOffset Long?
   }
   Reader ..> Decoder : creates
@@ -1350,7 +1350,7 @@ classDiagram
     +terminateGracefully(grace) Unit
   }
   class GoError {
-    <<gokotlin>>
+    <<gokt>>
     +exitCode Int?
     +stderrText String
   }

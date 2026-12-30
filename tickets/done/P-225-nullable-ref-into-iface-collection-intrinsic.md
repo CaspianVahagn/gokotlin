@@ -36,7 +36,7 @@ Silently wrong, pre-existing. Check other intrinsics with an element parameter (
   already right and are in the golden. Golden `nullable_ref_into_iface_collection` (interface `Named?` and open class `Shape?` elements, null and non-null; expected
   output written by hand from Kotlin's semantics).
 - Deviations from ticket/spec (+ ADR link): set `add` is not a case: a `MutableSet<Named?>` (a nullable class key) is the P-18 diagnostic ("a nullable key is a Go
-  pointer"), not silently wrong; a `MutableSet<Any?>` was already covered by P-203. `fill` of a `MutableList` and `ArrayDeque` do not exist in the gokotlin stdlib.
+  pointer"), not silently wrong; a `MutableSet<Any?>` was already covered by P-203. `fill` of a `MutableList` and `ArrayDeque` do not exist in the gokt stdlib.
 - Findings / open questions added to docs/open-questions.md: Q572 resolved (moved to close_questions.md); Q575 (a nullable value class `Label?`, the box `*Label`,
   given to a `Named?` local / argument / collection element is stored as the box, so `n is Label` is false).
 - Verification (targeted only, owner rule): `./gradlew goldenTest -Pcase=nullable_ref_into_iface_collection`: PASS (`.go` written with `-PupdateGolden`, `gofmt -l`

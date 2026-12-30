@@ -1,4 +1,4 @@
-# gokotlin
+# gokt
 
 Kotlin dialect compiled to idiomatic Go source; `go build` does the rest. Compiler runs on the JVM at build time only.
 Current target: **0.1.0 POC = milestones M0–M3** (pipeline, core language, type system + exceptions, consuming Go libraries). Export to Go (S6), coroutines (S7), full tooling (S8) and hardening (S9) are out of scope.
@@ -98,4 +98,5 @@ Implementation of ticket chunks can be orchestrated with the `implementation-sen
 - Go code in `rt/` and `bind/`: gofmt, `go vet`, table-driven tests, no third-party deps except `golang.org/x/tools` in `bind/`.
 - Kotlin compiler internals change every release: keep usages few, named in ADR-0001, and inside `frontend-bridge` (IR API in `backend` is allowed).
 - Scratch files, clones, benchmarks and build copies go in `/mnt/volume1/agent-scratchpad/<ticket-or-task>/`, never in `/var/tmp` or `/tmp`. Delete that folder when the ticket is done, after checking it for unpushed work.
+- **Names in text (ADR-0071):** the application is `gokt`. In Markdown files and texts for users, "gokotlin" is only the name of the repository, a module, a package or a path. In the docs site, the READMEs and the user docs every "Kotlin" in prose is "Kotlin®" (not in code, not in "Kotlin Foundation"), without a possessive ("the Kotlin® order", not "Kotlin's order"). gokt is a compiler, not a dialect.
 - Do not commit unless asked. Never commit `build/`, `out/` or generated bindings.

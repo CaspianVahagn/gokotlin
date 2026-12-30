@@ -8,7 +8,7 @@
 | Spec | docs/ide.md, intellij-plugin/src/main/kotlin/gokotlin/intellij/GoktSettings.kt, GoktLaunch.kt |
 
 ## Goal
-Run and Debug of a gokotlin project work in IntelliJ right after `install.sh` / `go install`, also when the IDE is started from the desktop; each of the three tools is detected, and can be set by hand in Settings | Tools | gokotlin.
+Run and Debug of a gokt project work in IntelliJ right after `install.sh` / `go install`, also when the IDE is started from the desktop; each of the three tools is detected, and can be set by hand in Settings | Tools | gokt.
 
 ## Problem
 - An IDE started from the desktop has no login-shell PATH: `~/.local/bin` (`install.sh`), `~/go/bin` (`go install`, `dlv`), a Go below `/usr/local/go/bin` or a mise/asdf install are missing.

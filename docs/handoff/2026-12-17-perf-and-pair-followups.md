@@ -24,7 +24,7 @@ Trap: the Go module cache had been cleaned. That showed as 3 e2e SKIPs and a `la
 
 | Measure | v0.11.0-alpha | tree |
 |---|---:|---:|
-| goktmark `_data.md`, gokotlin / Go | 0.76 | 0.87 (ns/op -12.0 %) |
+| goktmark `_data.md`, gokt / Go | 0.76 | 0.87 (ns/op -12.0 %) |
 | goktmark README `-gfm` | 0.75 | 0.83 (ns/op -13.1 %) |
 | gokt-realword articles / article / login rps | 0.96 / 1.03 / 1.27 | 0.95 / 1.04 / 1.32 (noise) |
 

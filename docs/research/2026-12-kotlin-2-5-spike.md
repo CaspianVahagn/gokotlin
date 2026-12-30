@@ -70,7 +70,7 @@ The tripwire of S0-09c watches `@IntrinsicConstEvaluation`. The evaluator of 2.5
 
 ## Reused IR lowerings
 
-gokotlin reuses `FunctionInlining` and `InlineFunctionResolver`. Their sources, and those of the helpers they need (`InlineFunctionBodyPreprocessor`, `DeepCopyIrTreeWithSymbols`, `DeepCopySymbolRemapper`, `AbstractValueUsageTransformer`, `PreSerializationLoweringContext`, `PreSerializationSymbols`, `SharedVariablesManager`), are **unchanged**. In `ir/inline` four files differ, all about checks and phase names that we do not use. `ForLoopsLowering` is our own code and not Kotlin's.
+gokt reuses `FunctionInlining` and `InlineFunctionResolver`. Their sources, and those of the helpers they need (`InlineFunctionBodyPreprocessor`, `DeepCopyIrTreeWithSymbols`, `DeepCopySymbolRemapper`, `AbstractValueUsageTransformer`, `PreSerializationLoweringContext`, `PreSerializationSymbols`, `SharedVariablesManager`), are **unchanged**. In `ir/inline` four files differ, all about checks and phase names that we do not use. `ForLoopsLowering` is our own code and not Kotlin's.
 
 ## Language features of 2.5 that are on by default
 
@@ -90,7 +90,7 @@ Each was checked with a small program against JVM Kotlin 2.5.0.
 
 ## Value classes
 
-Full value classes are **experimental** upstream: the feature has no language version, needs `-Xfull-value-classes` on the JVM and marks binaries as pre-release. gokotlin has it switched on since P-347. Destructuring by name and `inline value class` are stable in 2.5.
+Full value classes are **experimental** upstream: the feature has no language version, needs `-Xfull-value-classes` on the JVM and marks binaries as pre-release. gokt has it switched on since P-347. Destructuring by name and `inline value class` are stable in 2.5.
 
 | Form | 2.4.21 | 2.5.0 with our compiler | Class | Effort |
 |---|---|---|---|---|

@@ -8,7 +8,7 @@
 | Spec | `stdlib/ext/concurrent/Concurrent.kt`, ADR-0039 |
 
 ## Goal
-A server written in gokotlin gets the right accept loop from the library, so that nobody writes the spinning one again.
+A server written in gokt gets the right accept loop from the library, so that nobody writes the spinning one again.
 
 ## Scope
 - in: the API of the decision below, tried on the two loops of P-792; a change of its behaviour goes back to the owner

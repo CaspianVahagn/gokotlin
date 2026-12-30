@@ -8,7 +8,7 @@
 | Spec | docs/dialect.md (classes, value classes, data classes), Q790, P-310 |
 
 ## Goal
-Decide how gokotlin can give small immutable types (`Segment(start, stop, padding)`, `Pair<Int, Int>` results) Go's value semantics (no heap allocation, `[]Segment` contiguous), and write the ADR.
+Decide how gokt can give small immutable types (`Segment(start, stop, padding)`, `Pair<Int, Int>` results) Go's value semantics (no heap allocation, `[]Segment` contiguous), and write the ADR.
 
 ## Scope
 - in: options: multi-property value classes (`-XXLanguage:+FullValueClasses` is already on; today reported unsupported); an annotation (`@GoStruct`) for final data classes without identity use; `Pair`/`Triple` return values as Go multiple results; Go structs held by value from bindings (`time.Time`, Q790). For each: semantics (identity, `===`, nullability = pointer?), interop, generics, cost in the compiler. Measure with goktmark: allocs/op are 3.7x upstream's (38.9k vs 10.6k on `_data.md`), mostly Segment / SingleLineValue / Pair.
@@ -21,7 +21,7 @@ Decide how gokotlin can give small immutable types (`Segment(start, stop, paddin
 - [x] ADR with the chosen option, rejected ones and numbers (a prototype golden or hand-written Go for the goktmark `Segment` case).
 
 ## Notes
-Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-332, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
+Source: goktmark README "gokt findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-332, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
 
 ## Completion note
 - Date: 2026-12-16
@@ -35,7 +35,7 @@ Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`
   - FIR / fir2ir spike (reverted, not in the diff): `FullValueClasses` on in `Session.kt`, `ValueClassGuard` ignored: a three-property value class
     resolves and fir2ir generates `equals` / `hashCode` / `toString`; `===` is a FIR error, `copy` and `componentN` do not exist; the four single-property
     value-class goldens differ only in the `//line` of generated members (origin `GENERATED_FULL_VALUE_CLASS_MEMBER`).
-  - Hand-written Go, `docs/research/2026-12-p332-struct-values/` (before = gokotlin output of `before/shapes.kt.txt`, after = the proposed Go):
+  - Hand-written Go, `docs/research/2026-12-p332-struct-values/` (before = gokt output of `before/shapes.kt.txt`, after = the proposed Go):
     allocs/op 71 -> 7 (`ArrayList<Segment>`), 264 -> 72 (`Text.value` merges), 96 -> 0 (`open` pair + `Block` element), 136 -> 72 (`time.Time` field);
     costs: `Segment?` box 0 -> 1, a value through an interface in a non-inlined callee 0 -> 64 per 64 calls; `rt.Opt`-like nullable 0.
   - goktmark profile on a `/tmp` copy (project untouched): `_data.md` 19567 allocs/op, README `-gfm` 9247; per-site table and the counters

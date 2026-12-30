@@ -28,6 +28,6 @@ The lines `swallowed` are as on the JVM; each later `emit` sets the result of `f
 - Date: 2026-12-27
 - Summary: `rt/flow.go`: `FlowFirst` keeps the first value; an element emitted after the stop of `FlowFirst` / `FlowTake` throws Kotlin's `IllegalStateException` (`Flow exception transparency is violated: ...`); the caught stop is an `AbortFlowException` (a `CancellationException`) with Kotlin's message.
 - Limits, ticket P-710: the lambdas of `map` / `filter` / `onEach` between such a body and `first` / `take` run once more; an `emit` after a swallowed exception of the collector is let through. The check for both is a flag per `emit` in `rt.NewFlow`, measured 8.8 to 11.3 ns per `emit`: not taken, programs must not get slower.
-- Deviations: `firstOrNull` of a flow does not exist in gokotlin, so there is nothing to check.
+- Deviations: `firstOrNull` of a flow does not exist in gokt, so there is nothing to check.
 - Findings: Q275 closed.
 - Verification: probe against JVM Kotlin (117 lines, also `--prod`); golden `flow_stop_swallowed` (new), `TestFlowEmitAfterTheStop`; `go vet`, `go test` in `rt`.

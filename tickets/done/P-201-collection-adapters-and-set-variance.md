@@ -8,7 +8,7 @@
 | Spec | ADR-0021 (variance), ADR-0004 (lists), `IrToGo.convertGo`, `IrToGo.exprAs` (`iterableOf`, `listValue`) |
 
 ## Goal
-A covariant use of a collection inside a function type, and of a `Set`, is converted or a gokotlin diagnostic with `.kt:line:col`, never Go that `go vet` rejects.
+A covariant use of a collection inside a function type, and of a `Set`, is converted or a gokt diagnostic with `.kt:line:col`, never Go that `go vet` rejects.
 
 ## Scope
 - in: `convertGo` (the adapter closure of a function type) has no case for a collection whose Go type differs other than a `List` of another element type and a map (P-194): `() -> MutableList<Int>` as `() -> List<Int>` emits `return f()` of a `*[]int` where `[]int` is needed, `() -> List<Sq>` as `() -> Iterable<Shape>` returns a `[]*Sq` as an `rt.Iterable[Shape]`, `() -> Set<Sq>` as `() -> Set<Shape>` a set of another Go type (all vet errors, verified 2026-12-11). A single value has the conversions (`listValue` / `rt.ListOrNil`, `iterableOf` / `rt.SliceIterable`): the adapter could share them over a Go value.

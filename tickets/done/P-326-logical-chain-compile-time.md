@@ -21,7 +21,7 @@ A chain of N `c in a..b ||` terms compiles in time linear in N; upstream goldmar
 - [x] Definition of Done (CLAUDE.md) satisfied (no user-visible behaviour change besides compile time: no docs edits; release note in CHANGELOG `Unreleased / Fixed`).
 
 ## Notes
-Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-326, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
+Source: goktmark README "gokt findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-326, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
 
 ## Completion note
 - Date: 2026-12-15
@@ -39,7 +39,7 @@ Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`
   | `when (r)` of `in a..b` branches, comma conditions | 22 | 0.5 s (not exponential) | 0.5 s (200: 0.5 s) |
   | `else if` chain as a value (not logical) | 14 / 22 / 64 / 200 | - | 2.6 s (first) / 1.5 s / 1.3 s / 1.1 s |
 
-  The mixed shape (operands with inlined lambdas, elvis, calls; three chains per function) is 0.8 s at 64, 1.7 s at 200, 4-5 s at 400: the growth there is in the Kotlin frontend's data-flow analysis (`LogicSystem.joinFlow`, jstack), not in gokotlin; at about 800 operands the frontend itself overflows the stack.
+  The mixed shape (operands with inlined lambdas, elvis, calls; three chains per function) is 0.8 s at 64, 1.7 s at 200, 4-5 s at 400: the growth there is in the Kotlin frontend's data-flow analysis (`LogicSystem.joinFlow`, jstack), not in gokt; at about 800 operands the frontend itself overflows the stack.
 - Equivalence: the bench sources (12 shapes: `||`, `&&`, calls, a hoisting last operand, `when` with ranges, comma conditions, subjectless `when`, `while` condition, constant `switch`, mixed operands as a return value / argument / `if` condition / `val`, an `else if` chain as a value with a branch that needs statements) at n = 1, 2, 3, 5, 12 compiled with the old and the new lowering: all 60 `.go` files byte-identical (`GOKT_CHAIN_BENCH_OUT=<dir>`).
 - goktmark: a scratch golden with goldmark's `EastAsianWidth` as upstream has it (228 conditions in 5 branches, 173 in one `||`; also as `when (r.code)` with comma conditions) and a 29-operand `||` of `unicode.Is(..)` compiled, ran and matched Go's results; compile + go build + run 10 s; removed afterwards. The workaround in goktmark (`util/UtilCjk.kt`, README row MK-03) is to be removed there per the Notes.
 - Deviations from ticket/spec (+ ADR link): the time-bound test is a driver test (`LogicalChainCompileTimeTest`, it needs the frontend to build IR), not a backend unit test. The 200-branch `when (c) { in a..b -> }` is an `if` / `return` chain in Go, as before the fix (WhenLowering makes a Go `switch` only of constant conditions; a `when` of constants, also in the golden, is one): "unchanged in shape" holds, a `switch` for ranges would be a new feature.

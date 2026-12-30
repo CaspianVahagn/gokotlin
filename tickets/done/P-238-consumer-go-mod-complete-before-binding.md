@@ -8,7 +8,7 @@
 | Spec | ADR-0045 #5, `cli/.../Dependencies.kt` (`syncGoMod`, `completeGoMod`), `cli/.../Main.kt` `bindStubs` |
 
 ## Goal
-`gokt build` of a fresh consumer of a gokotlin library (go.mod with only `rt`, no go.sum, empty module cache) succeeds on the first try.
+`gokt build` of a fresh consumer of a gokt library (go.mod with only `rt`, no go.sum, empty module cache) succeeds on the first try.
 
 ## Scope
 - in: `syncGoMod` today only runs `go mod edit -require=m@v` for the libraries' direct requirements (skipping their `// indirect` ones), and `completeGoMod` (P-179) runs only **after** a successful compile. So the binder loads packages from an incomplete graph: `missing go.sum entry ...` (empty cache, GK-080) or packages bound from the wrong versions (cascades like `Unresolved reference 'newStyle'`, `Return type mismatch ... Cmd?`). Fix: when `syncGoMod` changed `go.mod`, or `go.sum` lacks entries, complete the module graph and checksums before binding (e.g. `go mod download` of the added modules + `go list -mod=mod -deps` of the bound packages, or `go get m@v`); also add the library's new direct requirement's `go.sum` entry (GK-059 P5-02 note: robfig/cron). When completion fails (offline), stop with one line: `go.mod and go.sum are incomplete for the dependencies: run go mod tidy` instead of a Kotlin error cascade.
@@ -34,7 +34,7 @@ Verified by reading the code (order of `syncGoMod` → bind → compile → `com
   more, GK-059's cascade). (3) `BindRunner` sets `GOFLAGS=-mod=mod` only when `GOFLAGS` is unset; genki's builder image has `GOFLAGS=-buildvcs=false`, so the binder's `go list` is
   `-mod=readonly` (GK-080's `missing go.sum entry`; in the fixture `transitive binding skipped` and `Unresolved reference 's'`).
 - Summary: `cli/.../Dependencies.kt`: `syncGoMod` takes every `require` line of the libraries, `// indirect` included (Go's own semantics for a required module's `require` list;
-  `rt`, other gokotlin libraries and modules the project `replace`s excluded as before); a new module that every library marks `// indirect` is appended as an `// indirect` line,
+  `rt`, other gokt libraries and modules the project `replace`s excluded as before); a new module that every library marks `// indirect` is appended as an `// indirect` line,
   new direct ones and raised versions go through **one** `go mod edit -require=... -require=...` (was one process per module); returns `GoModSync(direct, indirect)`. New
   `completeSums`: when `go.mod` was just written or `go.sum` lacks the `go.mod` checksum (required version) or a code checksum (that version or higher) of one of those modules
   (`sumsComplete`, reads the files only), `go mod download <module paths>` (build-list versions; with explicit arguments it writes the code and `go.mod` checksums and those of the

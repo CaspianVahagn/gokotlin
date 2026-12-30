@@ -8,7 +8,7 @@
 | Spec | docs/export.md, docs/open-questions.md (Q412), `gradle-plugin/` (ADR-0026) |
 
 ## Goal
-A Gradle project that uses the gokotlin plugin runs `./gradlew goktExport`, `goktApiDump` and `goktApiCheck` (the last one hooked into `check`), like `goktBuild` and `goktTest`.
+A Gradle project that uses the gokt plugin runs `./gradlew goktExport`, `goktApiDump` and `goktApiCheck` (the last one hooked into `check`), like `goktBuild` and `goktTest`.
 
 ## Scope
 - in: `gokt-api` built or installed next to `gokt-bind` by the plugin (`go build ./cmd/gokt-api` from `bindDir`, else `go install github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@<version>`; the CLI already finds a sibling of `GOKT_BIND`, `GOKT_API` names it explicitly); tasks `goktApiDump`, `goktApiCheck` (`strict` property, `api.txt` input and output declared, `check` depends on it when `api.txt` exists), `goktExport` (`exportDir`, `noLine`; `--check` as `goktExportCheck`); the tasks go through the warm worker where `goktBuild` does; TestKit tests.

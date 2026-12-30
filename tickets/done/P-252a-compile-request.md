@@ -26,7 +26,7 @@ Everything a build decides before compiling (project layout, `gokt.yaml`, depend
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
-The launcher is gokotlin compiled to Go, so this is dogfooding (ADR-0033: the launcher showcases interop): gaps in the dialect found here become tickets, not workarounds. Keep the JVM entry point small: it is the unit a later native image would build (postponed 2026-12-12).
+The launcher is gokt compiled to Go, so this is dogfooding (ADR-0033: the launcher showcases interop): gaps in the dialect found here become tickets, not workarounds. Keep the JVM entry point small: it is the unit a later native image would build (postponed 2026-12-12).
 
 ## Completion note
 - Date: 2026-12-12

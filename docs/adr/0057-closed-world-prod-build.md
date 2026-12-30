@@ -134,7 +134,7 @@ code that compiles in dev for type reasons):
 - kind (b): a call on a receiver whose static class has exactly one implementation `K` is a call on `K`. `K` must be importable from the call site
   without a new import edge (K in the caller's package or the interface's package; the prototype hit a Go import cycle otherwise), and nameable there (an
   unexported `K` of another package gets a generated helper in `K`'s package). The conversion must fail on a nil receiver as the interface call did
-  (a nil-dereference panic, gokotlin's NullPointerException), not with Go's `TypeAssertionError` of a plain `x.(*K)` (Q991).
+  (a nil-dereference panic, gokt's NullPointerException), not with Go's `TypeAssertionError` of a plain `x.(*K)` (Q991).
 - kind (c): a test the hierarchy decides is `x != nil` / `false` (the operand is still evaluated when it is a call), a cast to a one-implementation target
   is the concrete assertion, the last `is` of a `when` chain that the earlier branches decide is the `default` of the type switch.
 - kind (a) (make an open class final) is a representation change and found no site in the three projects: not in the first version.

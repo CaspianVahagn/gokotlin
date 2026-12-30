@@ -8,7 +8,7 @@
 | Spec | Go `embed` package; ADR-0033 (launcher), ADR-0026 (Gradle plugin source sets); new ADR-0041 |
 
 ## Goal
-A gokotlin program ships files inside its binary the way a Go program does, through `//go:embed`, and the launcher's `gokt init` files are plain files in `launcher/src/main/resources/` instead of a 100 KB Kotlin file of base64 chunks.
+A gokt program ships files inside its binary the way a Go program does, through `//go:embed`, and the launcher's `gokt init` files are plain files in `launcher/src/main/resources/` instead of a 100 KB Kotlin file of base64 chunks.
 
 ## Scope
 - in:

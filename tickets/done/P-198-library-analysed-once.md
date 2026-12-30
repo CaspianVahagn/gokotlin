@@ -1,4 +1,4 @@
-# P-198 · Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B)
+# P-198 · Analyse and generate a gokt library once, not in every consumer (ADR-0045 B)
 
 | Field | Value |
 |---|---|
@@ -8,7 +8,7 @@
 | Spec | ADR-0045 #7 ("Header linking later (B)") and its P-183 amendment; ADR-0030 (export-mode names); ADR-0032 option C |
 
 ## Goal
-The second program that uses an unchanged gokotlin library does not analyse, lower and generate the library's sources again.
+The second program that uses an unchanged gokt library does not analyse, lower and generate the library's sources again.
 
 ## Scope
 - in: a decision between ADR-0045 B (the consumer analyses the library's API only and calls the library's own Go module) and a variant that keeps the `gen/` layout (the consumer analyses declarations and `inline` bodies only and copies the library's Go, generated once per import path prefix); the cache key of the library's result (its sources, resources, `gokt.yaml`, the compiler, the bindings it was analysed with); the naming contract between the library's Go and the consumer's calls (overload mangling, `@PublishedApi`, default arguments, class-model helpers, `internal` names).

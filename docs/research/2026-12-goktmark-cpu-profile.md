@@ -1,6 +1,6 @@
 # goktmark vs goldmark: where the CPU goes (P-368, 2026-12-17)
 
-goktmark v0.11.0-alpha (gokotlin port of goldmark v2.2.0, built with gokotlin v0.11.0-alpha) converts at 0.81x (`_data.md`) and 0.73x
+goktmark v0.11.0-alpha (gokt port of goldmark v2.2.0, built with gokt v0.11.0-alpha) converts at 0.81x (`_data.md`) and 0.73x
 (README `-gfm`) of upstream's MB/s with equal allocations (10828 / 10625 and 5903 / 5937 allocs/op). This note profiles both, attributes the
 gap to generated-Go patterns and sorts the causes into compiler / rt and port side.
 

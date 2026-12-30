@@ -1,4 +1,4 @@
-# gokt-mqqt: smells in the generated Go (gokotlin 0.18.0-alpha)
+# gokt-mqqt: smells in the generated Go (gokt 0.18.0-alpha)
 
 Project `~/development/gokotlin/gokt-mqqt` (read only). Measured on copies of `gen/` with a throwaway line classifier, unused-declaration
 lister and allocation harness (not kept). Line counts = non-blank, non-comment, non-`//line`, tests excluded.
@@ -172,7 +172,7 @@ expected). Unused `equals`/`copy`/`toString` are API.
 
 ## Not checked
 Bounds checks, v5 end to end (only object-level benchmarks), QoS 2, the store under load, config/auth/broker packages line by line, the SQLite
-driver's allocations. No gokotlin build was run: the `getOrPut` repro and the cause of #6 need confirmation. Alloc harness ran with GOMAXPROCS=2;
+driver's allocations. No gokt build was run: the `getOrPut` repro and the cause of #6 need confirmation. Alloc harness ran with GOMAXPROCS=2;
 ns figures are from a shared machine (allocs and bytes are exact).
 
 One line on the app (not the compiler): a `Publish` per subscriber and a `PubAck` object per ack are design allocations that a hand-written Go broker avoids by encoding straight from the `Message`.

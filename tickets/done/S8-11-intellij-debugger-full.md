@@ -1,4 +1,4 @@
-# S8-11 · IntelliJ debugger for gokotlin: complete breakpoint and stepping experience
+# S8-11 · IntelliJ debugger for gokt: complete breakpoint and stepping experience
 
 | Field | Value |
 |---|---|
@@ -8,7 +8,7 @@
 | Spec | docs/adr/0011-ide-debugging.md (spike answers); docs/debugging.md; docs/spec/02-go-ast-and-emitter.md (`//line` emission); docs/adr/0008-try-catch-closure.md; docs/adr/0002-inheritance-lowering.md |
 
 ## Goal
-Debugging a gokotlin program in IntelliJ feels like debugging Kotlin/JVM. All breakpoint kinds are set in `.kt` files. Stepping stays in user code.
+Debugging a gokt program in IntelliJ feels like debugging Kotlin/JVM. All breakpoint kinds are set in `.kt` files. Stepping stays in user code.
 Variables show Kotlin names and values. No GoLand, no `--break` flags and no manual attach are needed.
 
 ## Starting point (S8-08, S8-09)
@@ -19,7 +19,7 @@ Variables show Kotlin names and values. No GoLand, no `--break` flags and no man
   This ticket completes the feature set on top of it.
 
 ## Scope
-- in: **breakpoint kinds** in `.kt` files of gokotlin modules. Each is translated to Delve, and set / removed / enabled while the session runs:
+- in: **breakpoint kinds** in `.kt` files of gokt modules. Each is translated to Delve, and set / removed / enabled while the session runs:
   - line breakpoints, including lines inside lambdas: a lambda body is a Go func literal with its own `//line`, so a line with code both before
     and inside the lambda needs a lambda-vs-line choice, as Kotlin/JVM offers
   - conditional breakpoints. Delve evaluates Go expressions, so the condition is written in Go syntax over the generated names (`x > 3`,
@@ -44,7 +44,7 @@ Variables show Kotlin names and values. No GoLand, no `--break` flags and no man
   traces (`rt/throwable.go` `kotlinFunction`). Library frames are collapsed. Goroutines appear as threads (the Go plugin already has a goroutine view: reuse it)
 - in: **variables view**:
   - hide temporaries (`_t<n>`) and lowering internals; show `self` as `this`
-  - renderers for the gokotlin representations: nullable box `*int` → value or `null`; `*rt.Lazy[T]` → value or "not initialized";
+  - renderers for the gokt representations: nullable box `*int` → value or `null`; `*rt.Lazy[T]` → value or "not initialized";
     `rt.Pair`/`Triple`; `MutableList` (ADR-0004) → elements; enums → entry name; data classes → `toString`-like summary;
     `rt.Throwable` → class + message (+ cause)
   - values of open classes through `self` show the subclass fields
@@ -107,9 +107,9 @@ Variables show Kotlin names and values. No GoLand, no `--break` flags and no man
   2. Right-click the breakpoint at line 64: Condition `i == 3` stops once with `i = 3`; clear it, set Hit count `3` (field "Hit count"): stops when `i = 2` (third hit); `>= 3` stops at i = 2, 3, 4.
   3. Right-click a breakpoint at line 65: tick "Evaluate and log", expression `i`, untick Suspend: the Debug console shows `0 1 2 3 4` and the program is not suspended.
   4. Click the gutter of line 6 (`open fun describe()`), choose "Method describe": Debug stops at `Shape.describe` (line 5 area) called on a `Square`; the same on line 9 (`override fun area()`): stops in `Square.area` called from `describe`.
-  5. View Breakpoints (Ctrl+Shift+F8) | + | gokotlin Exception, class `IllegalStateException`, Caught and Uncaught: Debug stops at line 27 (`throw IllegalStateException("too big")`) twice (guarded(3) and the `runCatching` one), the stack shows `guarded` / `main`. Untick Caught: the program runs to its end (the exception of line 47 is an `IllegalArgumentException`). Set the class `IllegalArgumentException` with only Uncaught: stops at line 47 (`throw` in `fail`).
+  5. View Breakpoints (Ctrl+Shift+F8) | + | gokt Exception, class `IllegalStateException`, Caught and Uncaught: Debug stops at line 27 (`throw IllegalStateException("too big")`) twice (guarded(3) and the `runCatching` one), the stack shows `guarded` / `main`. Untick Caught: the program runs to its end (the exception of line 47 is an `IllegalArgumentException`). Set the class `IllegalArgumentException` with only Uncaught: stops at line 47 (`throw` in `fail`).
   6. Breakpoint at line 68 (`println(guarded(1))`), Step Into (F7) repeatedly: stops at 27, 28, then back in `main`; never in `rt`, a `func1` frame, `fun guarded` (25) or `try {` (26). Step Into at line 52 (`println(shape.describe())`) enters `Shape.describe`, not `fmt.Println`.
-  7. Breakpoint at line 70 (`runCatching { guarded(5) }`), Step Over (F8): next stop line 71 on a `.kt` line. Setting Tools | gokotlin | "Show library frames" shows the Go frames again.
+  7. Breakpoint at line 70 (`runCatching { guarded(5) }`), Step Over (F8): next stop line 71 on a `.kt` line. Setting Tools | gokt | "Show library frames" shows the Go frames again.
   8. Variables at line 72: `shape` shows `name` and `side` (the subclass fields, no `self`), `counter` has `label` (its lazy value `"counter"`) and `total`, `xs` / `doubled` list the elements, `color` is `Color.GREEN`, `point` is `Point(x=1, y=2)`, `pair` is `("a", 1)`, `present` 7, `absent` null, `r` `Success(-1)`, no `_t1` / `_t3`; in `Counter.add` (line 16) the first variable is `this`. Evaluate `i * 2` or `c.Total` (Go) works; `present?.plus(1)` fails with the Kotlin-syntax hint.
   9. A breakpoint on the comment on line 1: it is marked invalid, the tooltip gives the reason (no Go code for the line) and the next line with code (the breakpoint is not moved). A breakpoint on a line inside an `inline fun` (add one to a copy of the file) is invalid with "inlined: set the breakpoint at the call site".
   10. Smart Step Into (Shift+F7) on line 52 (`println(shape.describe())`) offers `describe` and `println`; choosing `describe` stops in it.

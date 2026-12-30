@@ -27,7 +27,7 @@ Five shapes from goktmark produce the Go a person would write.
 - [x] Definition of Done (CLAUDE.md) satisfied.
 
 ## Notes
-Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-337, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
+Source: goktmark README "gokt findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-337, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
 
 ## Completion note (2026-12-16)
 

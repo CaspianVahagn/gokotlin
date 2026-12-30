@@ -19,7 +19,7 @@ The common Kotlin operations goktmark reached for resolve and compile to plain G
 - [x] Definition of Done (CLAUDE.md) satisfied.
 
 ## Notes
-Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-335, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
+Source: goktmark README "gokt findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-335, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
 
 ## Completion note (2026-12-16)
 - Summary: nothing of the scope resolved before (probe: every item failed to resolve; `===` of arrays was a diagnostic). Added: all eight primitive arrays `any/none/all/count` (with and without predicate), `forEach`, `forEachIndexed`, `indexOfFirst`, `contains` (`x in a`), `lastIndex` (also `Array<*>`), as inline `asList()` forms (plain `for range` loops, `slices.Contains` for `contains`); `MutableList/MutableSet.addAll(Array)`; `Map.contains` (`k in m`); `Collection<Int/Long/Double>.sum()` and `Set<...>.sum()` (a `Set` is no `Collection` in Go, so a separate overload); `emptyArray<T>()`; `HashMap(map)` / `LinkedHashMap(map)` (`maps.Clone`); `StringBuilder.length` (`Len()`, bytes); `a === b` / `!==` of two arrays is `rt.SameArray` (`unsafe.SliceData` + len), IrToGo `operator`.

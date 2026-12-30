@@ -83,3 +83,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0068 | any-pass-through-not-type-guessing | Accepted (owner 2026-12-27) | P-743 |
 | 0069 | jvm-only-annotations | Accepted (owner 2026-12-29) | P-514 |
 | 0070 | context-parameters-are-leading-go-parameters | Accepted (owner 2026-12-29: support them) | P-810 |
+| 0071 | name-gokt-and-the-kotlin-trademark | Accepted (owner 2026-12-30) | P-850 |

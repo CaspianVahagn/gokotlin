@@ -4,7 +4,7 @@ The owner pasted this second opinion ("B") into `docs/spec/08-stdlib-dsls.md` on
 
 ## Second Opinion: 
 
-I would design these as a set of small, compiler-shipped DSLs under gokotlin.*, following the same philosophy as your gokotlin.http DSL:
+I would design these as a set of small, compiler-shipped DSLs under gokt.*, following the same philosophy as your gokotlin.http DSL:
 
 - Kotlin syntax on the surface.
 - Go standard library semantics underneath.
@@ -15,7 +15,7 @@ I would design these as a set of small, compiler-shipped DSLs under gokotlin.*, 
 
 I looked at the project and the HTTP DSL. I particularly like the fact that newServeMux { } compiles to an ordinary http.NewServeMux() and HandleFunc, rather than introducing a framework or a new routing abstraction. That's the design principle I'd extend to the other packages.
 
-gokotlin
+gokt
 
 +1
 
@@ -268,7 +268,7 @@ val content = readText("config.json")
 
     writeText(
         "output.txt",
-        "Hello from gokotlin!"
+        "Hello from gokt!"
     )
 
     val exists = fileExists("config.json")
@@ -766,7 +766,7 @@ w.text("Hello ${r.pathValue("name")}")
     expect(response.body).toBe("Hello Alice")
 }
 
-This is the kind of code that makes gokotlin attractive.
+This is the kind of code that makes gokt attractive.
 
 Request builder
 
@@ -994,7 +994,7 @@ Should generate ordinary Go transaction code, not instantiate a Kotlin DSL runti
 
 5. Errors should remain predictable
 
-This is particularly important in gokotlin because Go errors become exceptions.
+This is particularly important in gokt because Go errors become exceptions.
 
 I'd establish a consistent policy:
 
@@ -1089,7 +1089,7 @@ The DSL should always be optional.
 
 10. My favorite example: putting everything together
 
-This is what I think a small gokotlin backend should eventually look like:
+This is what I think a small gokt backend should eventually look like:
 
 kotlin
 
@@ -1206,7 +1206,7 @@ Final recommendation
 
 There is one principle I'd be particularly strict about:
 
-Don't make gokotlin look like Kotlin/JVM with Go underneath. Make it look like the best possible Kotlin syntax for writing Go.
+Don't make gokt look like Kotlin/JVM with Go underneath. Make it look like the best possible Kotlin syntax for writing Go.
 
 That means resisting the temptation to create:
 
@@ -1221,8 +1221,8 @@ Instead, create small, composable DSLs that compile into readable, idiomatic Go.
 
 The existing HTTP DSL is a very good template for this. I'd even use its documentation format for every new DSL: overview, Kotlin example, generated Go, API reference, behavior and differences from ordinary Kotlin.
 
-That gives gokotlin a recognizable design language without making the standard library feel like a foreign ecosystem.
+That gives gokt a recognizable design language without making the standard library feel like a foreign ecosystem.
 
-gokotlin
+gokt
 
 +1

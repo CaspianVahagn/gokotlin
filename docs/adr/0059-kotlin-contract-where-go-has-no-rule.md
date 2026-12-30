@@ -12,10 +12,10 @@ Accepted (owner, 2026-12-24).
 
 The plan says: Kotlin syntax, and Go semantics where the two differ. That does not decide the case of a Kotlin standard library function that has no counterpart in Go.
 
-`x.coerceIn(min, max)` with `min > max` is such a case. Kotlin throws `IllegalArgumentException`. gokotlin 0.18.0-alpha returns whatever its `if` chain gives, and
+`x.coerceIn(min, max)` with `min > max` is such a case. Kotlin throws `IllegalArgumentException`. gokt 0.18.0-alpha returns whatever its `if` chain gives, and
 `docs/dialect.md` described that wrongly ("returns `min`"). For `coerceIn(5, 3)`:
 
-| value | gokotlin 0.18.0-alpha | `min(max(v, lo), hi)` | `max(min(v, hi), lo)` | Kotlin |
+| value | gokt 0.18.0-alpha | `min(max(v, lo), hi)` | `max(min(v, hi), lo)` | Kotlin |
 |---|---|---|---|---|
 | 1 | 5 | 3 | 5 | throws |
 | 4 | 5 | 3 | 5 | throws |

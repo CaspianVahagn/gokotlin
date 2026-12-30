@@ -8,7 +8,7 @@
 | Spec | docs/adr/0010-ide-analysis-model.md, docs/ide.md#IntelliJ plugin |
 
 ## Goal
-IntelliJ shows no false errors in gokotlin sources or `stdlib/src`: the `:ide-*` and `:stdlib` modules are analysed without a JDK, as `gokt` and the `-PideProbe` compile do.
+IntelliJ shows no false errors in gokt sources or `stdlib/src`: the `:ide-*` and `:stdlib` modules are analysed without a JDK, as `gokt` and the `-PideProbe` compile do.
 
 ## Finding (2026-12-02, user report + probe)
 - IDE, `tests/e2e/gin_sqlite/.../app/web/Handlers.kt:34`: `body.title.isEmpty()` is `Unresolved reference 'isEmpty'`; `stdlib/src/kotlin/String.kt:9` is red: `Class 'String' is not abstract and does not implement abstract member: fun subSequence(p0: Int, p1: Int): CharSequence!`. `gokt build` / `run` and the e2e test are fine.
@@ -18,7 +18,7 @@ IntelliJ shows no false errors in gokotlin sources or `stdlib/src`: the `:ide-*`
 ## Scope
 - in: find a way for the `:ide-*` / `:stdlib` modules to have no JDK in IntelliJ that survives a Gradle sync. Candidates to evaluate, cheapest first:
   1. Gradle model: a module SDK of "none" from the import (e.g. no `jvmToolchain`, `idea` plugin settings, a Kotlin target without JDK such as a metadata-only / common source set);
-  2. the gokotlin plugin (S8-09): after sync, clear the module SDK of the modules `GoktModules` detects (`ProjectDataImportListener` or similar), or another Kotlin IDE extension that drops the JDK;
+  2. the gokt plugin (S8-09): after sync, clear the module SDK of the modules `GoktModules` detects (`ProjectDataImportListener` or similar), or another Kotlin IDE extension that drops the JDK;
   3. a manual step in `docs/ide.md` (Project Structure, module SDK `<No SDK>`) only as a fallback, with how long it survives.
 - in: an IDE-side check the probe cannot replace (plugin test with `BasePlatformTestCase` + `myFixture.checkHighlighting` on a fixture with `-no-jdk` semantics, or a documented manual check).
 - out: the S8-06 Gradle-plugin model as a whole (S8-06); debugger work (S8-11).
@@ -39,9 +39,9 @@ IntelliJ shows no false errors in gokotlin sources or `stdlib/src`: the `:ide-*`
 
 ## Completion note
 - Date: 2026-12-02
-- Summary: the gokotlin IntelliJ plugin sets the module SDK of the analysis modules (`<root>.ide-*[.main|.test]`, `<root>.stdlib.*` when `ide-*` modules exist) to none after every Gradle import (`ProjectDataImportListener` via `<projectListeners>`) and at project startup (`ProjectActivity`): `GoktModuleSdk.kt`, `plugin.xml`. Option 1 (Gradle model): the SDK comes from the IDEA model's `javaLanguageSettings.jdk` (toolchain, else Gradle JVM); the `idea` DSL has no "no SDK" value and a JDK-less Kotlin target means a KMP rewrite of 157 modules / probe / stubs: not attempted. Option 3 (manual `<No SDK>`) kept as a documented fallback; a sync resets it.
+- Summary: the gokt IntelliJ plugin sets the module SDK of the analysis modules (`<root>.ide-*[.main|.test]`, `<root>.stdlib.*` when `ide-*` modules exist) to none after every Gradle import (`ProjectDataImportListener` via `<projectListeners>`) and at project startup (`ProjectActivity`): `GoktModuleSdk.kt`, `plugin.xml`. Option 1 (Gradle model): the SDK comes from the IDEA model's `javaLanguageSettings.jdk` (toolchain, else Gradle JVM); the `idea` DSL has no "no SDK" value and a JDK-less Kotlin target means a KMP rewrite of 157 modules / probe / stubs: not attempted. Option 3 (manual `<No SDK>`) kept as a documented fallback; a sync resets it.
 - Deviations from ticket/spec (+ ADR link): docs/adr/0014-ide-modules-without-jdk.md, ADR-0010 amended.
 - Findings / open questions added to docs/open-questions.md: Q187 resolved (GUI check pending).
 - Acceptance: criterion 1 (IDE: String.kt / Handlers.kt clean, `"x"[0]` is Byte, Ctrl+click) is a manual step, written to docs/ide.md as pending user verification; criterion 2: no build change, probe unchanged (0 `e: file:` lines for gin_sqlite); criterion 3 green; criterion 4 docs/ide.md, ADR-0014, plugin README.
 - Verification: `./gradlew -p intellij-plugin test buildPlugin` green (`GoktModuleSdkTest`, 4 tests, heavy fixture; tests the SDK logic only: the light/heavy fixture cannot set `-Xstdlib-compilation`, so "K2 maps no JDK classes" and the import hook firing are not covered headlessly); `./gradlew -PideProbe :ide-e2e-gin_sqlite:compileKotlin` 0 `e: file:`; `./gradlew check :cli:test e2eTest --rerun-tasks --no-build-cache` BUILD SUCCESSFUL.
-- User verification (2026-12-02): the IDE errors are gone. Side effect: the "Project JDK is not defined / Setup SDK" banner on gokotlin files (Q189).
+- User verification (2026-12-02): the IDE errors are gone. Side effect: the "Project JDK is not defined / Setup SDK" banner on gokt files (Q189).

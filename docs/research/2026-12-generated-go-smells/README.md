@@ -1,4 +1,4 @@
-# Smells and redundancies in generated Go (2026-12-24, gokotlin 0.18.0-alpha)
+# Smells and redundancies in generated Go (2026-12-24, gokt 0.18.0-alpha)
 
 Five projects, one analysis each (generated Go read next to its Kotlin source, patterns counted by script, speed claims measured on edited
 copies): [gokt-realword](realworld.md), [goktmark](goktmark.md), [nats-gokt](nats.md), [gokt-mqqt](mqtt.md),

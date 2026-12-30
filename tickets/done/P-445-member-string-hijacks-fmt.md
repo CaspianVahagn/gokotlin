@@ -12,7 +12,7 @@ A Kotlin method that is not `toString()` never becomes the `fmt.Stringer` of its
 
 ## Scope
 - in:
-  - MQ-002 (major, silently wrong): `class Cursor(var pos: Int) { fun string(): String { pos++; return "s$pos" } }`; `println(c)` on JVM prints `Cursor@...` and leaves `pos` at 0; in gokotlin the exported Go name of `string()` is `String()`, `fmt` calls it, the output differs and the state changes. The same for other method names that Go treats specially (`Error() string`, `Format`, `GoString`, `MarshalJSON`/`UnmarshalJSON`, `MarshalText`, `Unwrap`, `Is`, `As`, `Len`/`Less`/`Swap` for `sort.Interface`?): decide which ones the exported naming (D22) must mangle when the Kotlin member is not an override of the matching Go interface method, write the list into dialect.md.
+  - MQ-002 (major, silently wrong): `class Cursor(var pos: Int) { fun string(): String { pos++; return "s$pos" } }`; `println(c)` on JVM prints `Cursor@...` and leaves `pos` at 0; in gokt the exported Go name of `string()` is `String()`, `fmt` calls it, the output differs and the state changes. The same for other method names that Go treats specially (`Error() string`, `Format`, `GoString`, `MarshalJSON`/`UnmarshalJSON`, `MarshalText`, `Unwrap`, `Is`, `As`, `Len`/`Less`/`Swap` for `sort.Interface`?): decide which ones the exported naming (D22) must mangle when the Kotlin member is not an override of the matching Go interface method, write the list into dialect.md.
 - out: deliberate implementations: an `override fun string()` of a bound Go interface, `toString()` (which already is `String()`).
 
 ## Acceptance criteria

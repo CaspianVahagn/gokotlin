@@ -31,7 +31,7 @@ The two standard forms of a Kotlin DSL name a function like the thing it builds:
 
 ## Consequences
 
-- **Breaking** for Go code that calls `Scene_2` / `Cannon_2` of a gokotlin program or library.
+- **Breaking** for Go code that calls `Scene_2` / `Cannon_2` of a gokt program or library.
 - The export check no longer rejects these two shapes: the name does not depend on declaration order.
 - Adding a class `Scene` to a package renames its builder `Scene` to `BuildScene`; before it renamed it to `Scene_2`.
 

@@ -67,7 +67,7 @@ inline-able lambdas, `rt.Widen*`, `rt.Opt`) are not a cost in the two real proje
 | `Lazy` | clears `init` after the first `Get` (the closure and its captures are released) | ok |
 | `HashMap` | `Remove` zeroes the entry, `compact` rebuilds entries and the bucket map when more than half are dead (a Go map would not shrink its buckets) | ok |
 | `RunDeferred` | `(*list)[:n-1]` keeps the popped closure in the backing array until the function returns | trivial, **P-357** zeroes it |
-| Sub-slices | `view` (`rt/bytes.go`) is the same array: `ByteArray` <-> `[]byte` conversions never copy and keep the whole array alive, exactly as a Go slice does. `SliceRange` is `a[from:last]`. `ByteBuilder.Bytes()` caps the capacity so an `append` cannot overwrite the builder | no gokotlin-specific retention |
+| Sub-slices | `view` (`rt/bytes.go`) is the same array: `ByteArray` <-> `[]byte` conversions never copy and keep the whole array alive, exactly as a Go slice does. `SliceRange` is `a[from:last]`. `ByteBuilder.Bytes()` caps the capacity so an `append` cannot overwrite the builder | no gokt-specific retention |
 | `defer` in a loop from a lowering | none: goldens have **1** DEFER_IN_LOOP and it is the Kotlin `defer { }` of `defer.kt` inside a `for`, which Kotlin defines as function-end. The `try` / `finally` lowering uses `func() { defer ... }()` blocks, so a loop does not accumulate defers | ok |
 | Goroutines in generated code | goktmark 0, realworld 1 (`go func() { server.ListenAndServe }` stopped by `Shutdown`), genki 23: all written by the user (`go { }`), whether they stop is the program's | not a compiler smell |
 | Finalizers | none in rt | ok |
@@ -88,7 +88,7 @@ that would make them fail, so they are a confirmation, not a search.
 | LOOPVAR_CAPTURE | 1 | 0 | 10 | 22 | harmless since Go 1.22 (per-iteration variables; go.mod says 1.26). goktmark's one is a closure inside a lowered `all { }` loop that mentions `it` |
 | ANY_TYPE (`any` density) | 85 over 52 files | 13 over 8 files | 130 over 84 files | 1041 | `any` appears for Kotlin `Any`, `...any` of Go calls and erased generics (`rt.Is[T](x any)`); 1.6 per file in goktmark. Not a smell at this density |
 
-Real gokotlin smells found: none that costs memory. One readability item (`_ = element`).
+Real gokt smells found: none that costs memory. One readability item (`_ = element`).
 
 ## Recommendation: escape budget in `goldenTest`
 
@@ -207,7 +207,7 @@ fresh-`Markdown` series is exactly flat at 1296 KiB, so nothing is retained per 
 the same (and keeps a higher HeapInuse: 2.2 MB against 1.5 MB).
 
 gokt-realword, both servers (`/tmp/bench-results/rw-heap.sh`): 4 rounds of 8 s, 16 clients, per scenario; after each round `/debug/pprof/heap?gc=1`, then
-`/debug/vars` memstats and the goroutine count. HeapInuse KiB after the forced GC (reference Go server `ref`, gokotlin `gokt`):
+`/debug/vars` memstats and the goroutine count. HeapInuse KiB after the forced GC (reference Go server `ref`, gokt `gokt`):
 
 | scenario | server | round 0 | 1 | 2 | 3 | 4 | requests per round | goroutines |
 |---|---|--:|--:|--:|--:|--:|--:|--:|
@@ -240,7 +240,7 @@ better and `login` p99 is better): not explained by the allocation profile; expl
 
 ## P-398: realworld p99 tail (2026-12-19)
 
-Cause: **project-side, not gokotlin.** The port runs its two read handlers (`GET /api/articles`, `GET /api/articles/{slug}`) inside `db.transaction { ... }`; the Go reference runs the same queries on the pool without a transaction. With `db.SetMaxOpenConns(1)` (both servers, in-memory SQLite) a transaction holds the only connection for the whole request, and `database/sql` hands a freed connection to a **random** waiter (`connRequests.TakeRandom()`, `database/sql/sql.go`). That makes the tail.
+Cause: **project-side, not gokt.** The port runs its two read handlers (`GET /api/articles`, `GET /api/articles/{slug}`) inside `db.transaction { ... }`; the Go reference runs the same queries on the pool without a transaction. With `db.SetMaxOpenConns(1)` (both servers, in-memory SQLite) a transaction holds the only connection for the whole request, and `database/sql` hands a freed connection to a **random** waiter (`connRequests.TakeRandom()`, `database/sql/sql.go`). That makes the tail.
 
 Setup: tree compiler at master 68632f27 (`gokt-jvm build`, rt of the tree through `replace`), Go 1.27.5, Ryzen 7 3700X (16 threads), load 0.2 at the start; loadgen and server share the machine (16 clients, 8 s per run, A B B A, `/tmp/p398-work/gokt-realword`, a copy: the owner's repo `git status` identical before and after). Raw files: `/tmp/p398-results/` (`a*-<server>-<scenario>.txt`, `repro.txt`, `gctrace/`, `e1-*`, `e2-*`, the two diffs `e1-ref-tx.diff`, `e2-port-no-tx.diff`, scripts `run.sh`, `abba.sh`).
 
@@ -249,15 +249,15 @@ Setup: tree compiler at master 68632f27 (`gokt-jvm build`, rt of the tree throug
 | scenario | server | p50 (4 runs) | p99 (4 runs) | rps |
 |---|---|---|---|---|
 | articles | Go reference | 10.9 .. 11.5 ms | 28.9 .. 30.6 ms | 1280 .. 1343 |
-| articles | gokotlin | 8.8 .. 9.6 ms | 53.9 .. 61.6 ms | 1165 .. 1299 |
+| articles | gokt | 8.8 .. 9.6 ms | 53.9 .. 61.6 ms | 1165 .. 1299 |
 | article | Go reference | 4.16 .. 4.37 ms | 10.0 .. 10.2 ms | 3447 .. 3604 |
-| article | gokotlin | 3.09 .. 3.28 ms | 19.0 .. 19.9 ms | 3476 .. 3646 |
+| article | gokt | 3.09 .. 3.28 ms | 19.0 .. 19.9 ms | 3476 .. 3646 |
 
 The gap is stable (2x), not noise.
 
 ### Ruled out: GC
 
-`GODEBUG=gctrace=1`, `articles`, 8 s, both servers (`gctrace/`): reference 564 / 573 GCs, gokotlin 439 / 440 (fewer, both 4 MB goal, 3->3->1 MB), stop-the-world 0.02 to 0.1 ms, concurrent phase 0.2 to 0.5 ms, 0 to 1 % CPU. No assist or pause explains a 25 ms excess. The extra mallocs per request (+41 %, the `**time.Time` scans) cost p50 / throughput at most; the port's p50 is lower anyway.
+`GODEBUG=gctrace=1`, `articles`, 8 s, both servers (`gctrace/`): reference 564 / 573 GCs, gokt 439 / 440 (fewer, both 4 MB goal, 3->3->1 MB), stop-the-world 0.02 to 0.1 ms, concurrent phase 0.2 to 0.5 ms, 0 to 1 % CPU. No assist or pause explains a 25 ms excess. The extra mallocs per request (+41 %, the `**time.Time` scans) cost p50 / throughput at most; the port's p50 is lower anyway.
 
 ### Mechanism and the numbers it predicts
 
@@ -281,7 +281,7 @@ E1 moves the Go reference from 30 to 63 ms (its p99 becomes worse than the port'
 
 ### Verdict
 
-Not a gokotlin cost: no compiler or rt change moves the tail. **Project-side suggestion for the port** (owner applies): run the read handlers `handleGetArticles` and `handleGetArticlesSlug` (and the other read-only ones: feed, comments, profile, tags) on `DB` instead of `db.transaction { }`, as the reference does. `Queries` takes a `Tx` only because the write handlers need one; keep a `Queries(DB)` next to `Queries(Tx)` (the DSL has `queryAll` / `queryFirst` / `queryValue` / `execContext` on `DB` and `Tx` alike, so the class body is the same). Keep a transaction only where several statements must see one snapshot; the reference reads without one. Alternatively `db.setMaxOpenConns(n)` with a file database: not the benchmark's setup.
+Not a gokt cost: no compiler or rt change moves the tail. **Project-side suggestion for the port** (owner applies): run the read handlers `handleGetArticles` and `handleGetArticlesSlug` (and the other read-only ones: feed, comments, profile, tags) on `DB` instead of `db.transaction { }`, as the reference does. `Queries` takes a `Tx` only because the write handlers need one; keep a `Queries(DB)` next to `Queries(Tx)` (the DSL has `queryAll` / `queryFirst` / `queryValue` / `execContext` on `DB` and `Tx` alike, so the class body is the same). Keep a transaction only where several statements must see one snapshot; the reference reads without one. Alternatively `db.setMaxOpenConns(n)` with a file database: not the benchmark's setup.
 
 A note for the docs, not a ticket: a `db.transaction { }` around a read on a one-connection pool serialises requests and gives a long tail under concurrent load (documented Go behaviour). Whether `docs/` should say so is the owner's call.
 
@@ -296,7 +296,7 @@ comparison measured two designs. The reference in `gokt-realword/reference/realw
 pattern as its other handlers: `BeginTx`, deferred `Rollback`, `Commit` before the response; `listArticlesWithFilters` takes `sqlite.DBTX` so it
 runs in the transaction instead of waiting for the only connection). `go vet`, `go build` and its tests pass. Expected p99 with the change: as E1
 (the reference with a transaction, 62 to 65 ms on `articles`), i.e. the same tail as the port: the tail is a property of one connection plus one
-transaction per request, not of gokotlin. Re-measure at the next bench run.
+transaction per request, not of gokt. Re-measure at the next bench run.
 
 ## Findings of the idle-machine part
 

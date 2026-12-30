@@ -12,7 +12,7 @@
 When an inline function is called with a constant argument, the inlined comparisons on it are decided at compile time and the dead branches disappear: `args.drop(1)` has no `if 1 < 0 {`.
 
 ## Scope
-- in: a gokotlin lowering after inlining that, **only inside code that comes from inlining** (inlined function bodies, `IrInlinedFunctionBlock` / returnable blocks of the inliner, fused loops), folds
+- in: a gokt lowering after inlining that, **only inside code that comes from inlining** (inlined function bodies, `IrInlinedFunctionBlock` / returnable blocks of the inliner, fused loops), folds
   - comparisons `<`, `<=`, `>`, `>=`, `==`, `!=` of two integer / char / boolean constants (64-bit semantics: `Int` is Go `int`, D1; no 32-bit arithmetic anywhere, S0-09),
   - `!`, `&&`, `||` with constant operands,
   - `if` / `when` branches whose condition is now constant (drop false branches, a true branch becomes the else / the whole expression),

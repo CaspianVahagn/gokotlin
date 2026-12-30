@@ -10,7 +10,7 @@ Accepted (Gradle-side evidence complete; the IntelliJ GUI check is pending user 
 
 ## Context
 
-S8-03: a gokotlin `.kt` file opened in IntelliJ had no highlighting, unresolved imports and no run entry. The dialect sources (`stdlib/src`, `tests/golden`, `tests/debug`, `tests/e2e/*`, `tests/cli/*`) were in no Gradle source set; the stdlib declares `package kotlin` (ADR-0001, stdlib-compilation mode) and would clash with the JVM stdlib; the `go.*` stubs (ADR-0009) exist only after `gokt build`. Question of the spike: can the bundled Kotlin plugin (K2) analyse a plain Gradle module whose only stdlib is `stdlib/src`, without a custom IntelliJ plugin?
+S8-03: a gokt `.kt` file opened in IntelliJ had no highlighting, unresolved imports and no run entry. The dialect sources (`stdlib/src`, `tests/golden`, `tests/debug`, `tests/e2e/*`, `tests/cli/*`) were in no Gradle source set; the stdlib declares `package kotlin` (ADR-0001, stdlib-compilation mode) and would clash with the JVM stdlib; the `go.*` stubs (ADR-0009) exist only after `gokt build`. Question of the spike: can the bundled Kotlin plugin (K2) analyse a plain Gradle module whose only stdlib is `stdlib/src`, without a custom IntelliJ plugin?
 
 ## Decision
 
@@ -82,5 +82,5 @@ Not verified: the IntelliJ editor opening `tests/golden/go_iface_writer/go_iface
 
 ## Amendment (S8-13): the module SDK, see ADR-0014
 
-The IDE ignores `-no-jdk` and analyses against the module SDK, which maps `kotlin.String` / collections to `java.*`. The probe honours `-no-jdk` and cannot see these errors (it was only reproduced by removing the argument). The gokotlin plugin clears the module SDK of the analysis modules (ADR-0014); the probe stays the check for everything else.
+The IDE ignores `-no-jdk` and analyses against the module SDK, which maps `kotlin.String` / collections to `java.*`. The probe honours `-no-jdk` and cannot see these errors (it was only reproduced by removing the argument). The gokt plugin clears the module SDK of the analysis modules (ADR-0014); the probe stays the check for everything else.
 

@@ -8,7 +8,7 @@
 | Spec | docs/adr/0030-export-to-go.md (section 6), plan S6.9, ADR-0022 (versions), ADR-0028 (publishing), docs/open-questions.md (Q288 Q289 Q290 Q294) |
 
 ## Goal
-A Go developer without JDK or Kotlin `go get`s a gokotlin library from a tagged repository and builds against it; `gokt export` produces that tree.
+A Go developer without JDK or Kotlin `go get`s a gokt library from a tagged repository and builds against it; `gokt export` produces that tree.
 
 ## Open decisions
 | # | Question | Options | Assumed (recommendation) |
@@ -24,7 +24,7 @@ A Go developer without JDK or Kotlin `go get`s a gokotlin library from a tagged 
 ## Deliverables
 - `cli/.../Export.kt` (new) + unit tests; `compiler/driver` writer option for the line directives and the import root.
 - `tests/interop/consumer/` (library tree, consumer module, `go test ./...`), runner support in `tests/runner` (JDK-less step).
-- `docs/export.md` (new: how to publish a gokotlin library for Go users; versions, `rt`, the Go proxy), `docs/dialect.md` chapter finished, Q288 Q289 Q290 Q294 resolved.
+- `docs/export.md` (new: how to publish a gokt library for Go users; versions, `rt`, the Go proxy), `docs/dialect.md` chapter finished, Q288 Q289 Q290 Q294 resolved.
 
 ## Acceptance criteria
 - [ ] The consumer test passes with `java` not on `PATH` (the step fails if it is: the check is real).

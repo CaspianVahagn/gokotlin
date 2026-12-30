@@ -8,7 +8,7 @@
 | Spec | docs/dialect.md#go-binding-stubs-s5-04, #calling-go-s5-07, #json-dsl-p-276, #net-http-dsl-p-98, ADR-0009, ADR-0048, ADR-0038 (P-287 amendment) |
 
 ## Goal
-Remove the gaps the RealWorld API port hit. The project is `../gokotlin/gokt-realword` (README section "gokotlin findings", repros and workarounds in the code): 784 Kotlin lines against 1909 Go lines for the handlers, 149 requests response-identical to the Go original (`scripts/parity.sh`), 89 tests.
+Remove the gaps the RealWorld API port hit. The project is `../gokotlin/gokt-realword` (README section "gokt findings", repros and workarounds in the code): 784 Kotlin lines against 1909 Go lines for the handlers, 149 requests response-identical to the Go original (`scripts/parity.sh`), 89 tests.
 
 ## Split (2026-12-15)
 | RW | Ticket |
@@ -109,7 +109,7 @@ Ordered by cost to the port. `RW-n` is the number in the project's README.
 - [ ] Definition of Done (CLAUDE.md) satisfied for each change
 
 ## Notes
-- Source: `/home/caspian/development/gokotlin/gokt-realword/README.md` "gokotlin findings" (2026-12-15); the workarounds are in the code (`auth/Jwt.kt`, the request body classes, `Main.kt` middleware).
+- Source: `/home/caspian/development/gokotlin/gokt-realword/README.md` "gokt findings" (2026-12-15); the workarounds are in the code (`auth/Jwt.kt`, the request body classes, `Main.kt` middleware).
 - What worked well (keep): `db.transaction(ctx) { }`, `queryFirstOrNull`, `w.json(v, status)`, `newServeMux { get(..) }`, `select { onReceive; onDone }`; no hand-written Go and no reflection of its own in the app.
 
 ## Completion note (2026-12-19)

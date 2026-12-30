@@ -8,7 +8,7 @@
 | Spec | docs/dialect.md "Classes" (not-yet list), "Sealed classes"; plan §3.2 naming; docs/adr/0002-inheritance-lowering.md; Q184 |
 
 ## Goal
-A class, data class, enum, interface or object declared inside a class or interface compiles, so `sealed class Lookup { class Found(val t: Todo) : Lookup(); data object Missing : Lookup() }` is idiomatic gokotlin.
+A class, data class, enum, interface or object declared inside a class or interface compiles, so `sealed class Lookup { class Found(val t: Todo) : Lookup(); data object Missing : Lookup() }` is idiomatic gokt.
 
 ## Scope
 - in: nested (static) classes, interfaces, objects, data classes and enums inside classes, interfaces and objects, any depth; referenced as `Outer.Inner` from the same and other Kotlin packages

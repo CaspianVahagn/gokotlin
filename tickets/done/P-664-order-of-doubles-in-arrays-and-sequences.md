@@ -13,7 +13,7 @@ The sorting and `min` functions of arrays and sequences order `Double` and `Floa
 ## Evidence
 Found by P-650 with a comparison against the JVM, 2026-12-26 (`nan = Float.NaN`). They are intrinsics (`slices.Sort`, `rt.SortedOrdered`) and generic functions that P-650 does not touch.
 
-| Kotlin | JVM | gokotlin |
+| Kotlin | JVM | gokt |
 |---|---|---|
 | `listOf(1f, nan, -0f, 2f).toTypedArray().sorted()` | `[-0.0, 1.0, 2.0, NaN]` | `[NaN, -0.0, 1.0, 2.0]` |
 | `listOf(1f, nan, -0f, 2f).asSequence().sorted().toList()` | `[-0.0, 1.0, 2.0, NaN]` | `[NaN, -0.0, 1.0, 2.0]` |

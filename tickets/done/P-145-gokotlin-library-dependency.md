@@ -1,4 +1,4 @@
-# P-145 · gokotlin-to-gokotlin library dependency that keeps the Kotlin surface (GK-001)
+# P-145 · gokt-to-gokotlin library dependency that keeps the Kotlin surface (GK-001)
 
 | Field | Value |
 |---|---|
@@ -8,11 +8,11 @@
 | Spec | [ADR-0045](../../docs/adr/0045-gokotlin-library-dependency.md) (decided), [ADR-0030](../../docs/adr/0030-export-to-go.md), [ADR-0038](../../docs/adr/0038-stdlib-ext-sources.md), `docs/research/2026-12-genki-findings-review.md#gk-001` |
 
 ## Goal
-A gokotlin project can depend on another gokotlin project and use its Kotlin API (receiver lambdas, default arguments, sealed types, `inline` functions), not only the Go API that `gokt export` produces.
+A gokt project can depend on another gokt project and use its Kotlin API (receiver lambdas, default arguments, sealed types, `inline` functions), not only the Go API that `gokt export` produces.
 
 ## Scope
 - in: an ADR choosing the mechanism; the `gokt.yaml` key; compiling, binding and IDE view of the dependency; `gokt build/run/test`; the Gradle plugin if the key needs it.
-- out: publishing/versioning of gokotlin libraries through a registry (new ticket if needed); Go consumers of an exported library (ADR-0030, unchanged).
+- out: publishing/versioning of gokt libraries through a registry (new ticket if needed); Go consumers of an exported library (ADR-0030, unchanged).
 
 ## Deliverables
 - ADR-0045 is decided (source dependency now, header linking later); implement its Decision 1-6 and settle its two open points (library `go.mod` requires, lock file or not)
@@ -21,7 +21,7 @@ A gokotlin project can depend on another gokotlin project and use its Kotlin API
 - e2e project with a library project and an app project that uses its DSL
 
 ## Acceptance criteria
-- [x] the diagnostics of ADR-0045 §5 have golden/CLI tests: `internal` of a dependency, package collision, Go import of a gokotlin dependency, `fun main` in a library, `path:` in a fetched library
+- [x] the diagnostics of ADR-0045 §5 have golden/CLI tests: `internal` of a dependency, package collision, Go import of a gokt dependency, `fun main` in a library, `path:` in a fetched library
 - [x] a `module:` dependency is fetched with `go mod download` and versions resolve with MVS (test with a local Go proxy, as `releaseDryRun` does)
 - [x] an app project calls a library's receiver-lambda DSL with default arguments and an exhaustive `when` over the library's sealed type; `gokt build`, `gokt run`, `gokt test` work
 - [x] the library's `inline` functions inline in the app

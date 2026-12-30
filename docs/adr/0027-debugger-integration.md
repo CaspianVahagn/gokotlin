@@ -44,7 +44,7 @@ flowchart LR
 | hit count | our "Hit count" field: `3` = the third hit (`== 3`), `>= 3`, `% 2` | `hitCond` |
 | log point | the platform's "Evaluate and log" / "Log message" and suspend policy NONE | a normal breakpoint; the process evaluates the expression with `Eval`, passes the text to `breakpointReached`, which logs it and does not suspend. Delve tracepoints are not used: through the API a tracepoint still stops the target, so they bring nothing |
 | method | a `fun` line offers "Method f": `scope` METHOD with the function and its class plus the subclasses (PSI, by simple super-type names) | `ListFunctions` with the regex of `GoktNames.functionPattern`, then one `CreateBreakpoint {functionName}` per match (a base struct `main.(*ShapeBase).Describe` and each override `main.(*Square).Describe`) |
-| exception | View Breakpoints, "+": gokotlin Exception, class filter, caught / uncaught (section 2) | section 2 |
+| exception | View Breakpoints, "+": gokt Exception, class filter, caught / uncaught (section 2) | section 2 |
 | temporary, Run to Cursor | `runToPosition`, the platform's temporary breakpoint | a breakpoint of its own, removed at the next stop |
 
 Every breakpoint is registered over the session, while the program runs too (`DelveSession.edit`: halt, apply, continue), and again when its properties change (an `XBreakpointListener`).
@@ -75,7 +75,7 @@ Option (b) was rejected: a hook emitted only under `--debug` needs a flag from t
 4b. Step Over / Into go by lines: another statement of the line the command began on in the same frame (same function, same stack depth) is not a stop. This is what the JVM debugger does; it hides the `for { }` of an inlined `runCatching`, whose statements are all mapped to its line.
 5. Generated glue: the line of a `fun` header (the prologue is mapped to the declaration), of `try {`; the constructor functions (`NewX`, `initX`: the `initBase` chain of ADR-0002) except code of an `init { }` block or a member property initialiser (PSI). A stop that Delve reports at the closing brace of a generated constructor is on the line after the class header: it is the constructor function that decides.
 
-A breakpoint hit while stepping is shown; the "same line" hits of a `try` line are not (`GoktStopReview`), and a hit that the plugin lets through keeps the step going (a `step` goes on stepping, it is not turned into a `continue`). The setting "show library frames" (Tools | gokotlin) switches the filter and the frame collapsing off.
+A breakpoint hit while stepping is shown; the "same line" hits of a `try` line are not (`GoktStopReview`), and a hit that the plugin lets through keeps the step going (a `step` goes on stepping, it is not turned into a `continue`). The setting "show library frames" (Tools | gokt) switches the filter and the frame collapsing off.
 
 **Smart Step Into** lists the calls of the line (PSI, source order); the chosen one is reached by stepping with the filter until a frame of that function appears, or the line is left.
 
@@ -91,7 +91,7 @@ A breakpoint hit while stepping is shown; the "same line" hits of a `try` line a
 
 ### 6. Evaluate and conditions
 
-Go syntax over the generated names (`DelveSession.eval`): `this`, `null` and escaped names are translated, nothing else. Kotlin-looking input (`?.`, `!!`, `?:`, `is`, templates, `.size`, `it`) that Delve rejects gets the hint "gokotlin evaluates Go syntax over the generated names ..." in the error. A Kotlin to Go expression translator is a later ticket (ticket "out").
+Go syntax over the generated names (`DelveSession.eval`): `this`, `null` and escaped names are translated, nothing else. Kotlin-looking input (`?.`, `!!`, `?:`, `is`, templates, `.size`, `it`) that Delve rejects gets the hint "gokt evaluates Go syntax over the generated names ..." in the error. A Kotlin to Go expression translator is a later ticket (ticket "out").
 
 ## Consequences
 

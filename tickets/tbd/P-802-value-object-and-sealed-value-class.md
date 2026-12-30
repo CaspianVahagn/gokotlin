@@ -16,7 +16,7 @@ The remaining forms of the full value classes of Kotlin 2.5 work, or are refused
 - out: support for these two (decision below); `copy vars` (not in 2.5)
 
 ## Decision (owner, 2026-12-29)
-`value object` is supported. `sealed value class` and `abstract value class` stay refused: gokotlin is a dialect, the form is experimental in Kotlin, and through the base type it would need an allocation for most values. The message names the way out, a sealed interface with value classes. Entry in the Won't fix list of `CHANGELOG.md`, amendment of ADR-0055.
+`value object` is supported. `sealed value class` and `abstract value class` stay refused: gokt is a dialect, the form is experimental in Kotlin, and through the base type it would need an allocation for most values. The message names the way out, a sealed interface with value classes. Entry in the Won't fix list of `CHANGELOG.md`, amendment of ADR-0055.
 
 ## Deliverables
 - ADR-0055 amendment, goldens, docs

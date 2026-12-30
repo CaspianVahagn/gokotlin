@@ -1,4 +1,4 @@
-# P-109 · Bubble Tea showcase: a full interactive TUI in gokotlin (interop sandbox, e2e regression gate)
+# P-109 · Bubble Tea showcase: a full interactive TUI in gokt (interop sandbox, e2e regression gate)
 
 | Field | Value |
 |---|---|
@@ -8,7 +8,7 @@
 | Spec | ADR-0040 (alternatives: the Bubble Tea DSL), the P-102 spike |
 
 ## Goal
-A full Bubble Tea application written in gokotlin, with a small Kotlin DSL over it, as the sandbox for a complex interop task and a regression gate (`e2eTest`) for it.
+A full Bubble Tea application written in gokt, with a small Kotlin DSL over it, as the sandbox for a complex interop task and a regression gate (`e2eTest`) for it.
 
 ## Scope
 - in:

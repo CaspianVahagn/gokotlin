@@ -18,7 +18,7 @@ Amended in P-399 (2026-12-19, end of section 3): `ptr(v)` of a Go struct variabl
 Every class of the program is a heap object in Go (`*T`, D11, spec 04 "class reference = `*T`; struct copy never implicit"), a `Pair` / `Triple` is
 `*rt.Pair[A, B]` (ADR-0007), and a bound Go struct is held by pointer (ADR-0009, D11). Go programs use struct values for small immutable data: a field
 `Value text.SingleLineValue` inside a node, a `[]Segment` that is one array, `Open(...) (ast.Node, State)` with two results, `CreatedAt time.Time`.
-gokotlin allocates where Go does not:
+gokt allocates where Go does not:
 
 - **MK-04 / MK-22** (goktmark, the goldmark port): after GM-07 and GM-08, `_data.md` costs 19566 allocs/op (upstream goldmark 10625), README `-gfm` 9246
   (upstream 5936). The largest sites are `SingleLineValue` objects (4713 / 1754 per conversion), the parser's `Block` elements (1721 / 774), the
@@ -51,7 +51,7 @@ off, `irDump` and four goldens, then reverted:
 
 So Kotlin already gives the semantics a struct value needs (no identity, no mutation, structural `equals`), checked by FIR in both the compiler and the IDE.
 
-**2. Hand-written Go**, `docs/research/2026-12-p332-struct-values/` (a Go module, `GOWORK=off`): `before/shapes.go` is gokotlin's output (a42adf08, `//line`
+**2. Hand-written Go**, `docs/research/2026-12-p332-struct-values/` (a Go module, `GOWORK=off`): `before/shapes.go` is gokt's output (a42adf08, `//line`
 removed) of `before/shapes.kt.txt`, the goktmark shapes (`Segment`, `SingleLineValue` in `Text`, `BlockParser.open(): Pair<Node, State>?`, `Block` in an
 `ArrayList`, `Row(createdAt: Time)`); `after/shapes.go` is the same file edited by hand to what this ADR proposes. The same workloads run on both
 (`TestSameResults` pins equal results), `go test -bench . -benchmem -count=3`, allocs/op and B/op identical in all runs (busy machine: no ns/op claims):
@@ -150,14 +150,14 @@ comma-ok machinery: a null test reads `ok`, a smart cast `b`), and any other rea
 
 #### Amended in P-514 (2026-12-29): what Kotlin 2.5 changes for value classes
 
-Measured with `kotlinc` 2.5.0 and `-Xfull-value-classes` on the JVM; gokotlin follows it, except for `@JvmInline`.
+Measured with `kotlinc` 2.5.0 and `-Xfull-value-classes` on the JVM; gokt follows it, except for `@JvmInline`.
 
 - **`( )` reads by name** (owner, 2026-12-28). `val (stop, start) = a` is `a.stop` and `a.start`; `componentN` is not called. `val [x, y] = a` is by position and needs `componentN`. The Go is a field
   read per name. The meaning of an existing line can change without an error, so the compiler warns where a name is a property at another position (`VALUE_CLASS_READ_BY_NAME`, a warning that
   Kotlin does not have). The explicit form `(val stop, val start) = a` is silent.
 - **The typed `equals(other: Segment)`** no longer decides `==`: a warning (`TYPED_EQUALS_NOT_USED`), unless `equals(other: Any?)` is overridden too.
 - **`@JvmInline`** changes nothing: there is one kind of value class, and the compiler warns that the annotation has no effect (ADR-0069). On the JVM such a class is an inline class (one property,
-  `( )` calls `componentN()`, no typed `equals`); this is the one point of this list where gokotlin differs.
+  `( )` calls `componentN()`, no typed `equals`); this is the one point of this list where gokt differs.
 
 Rejected: reading by position as before, because the same source would mean different things on the JVM and here; an error instead of the warning, because the line is valid Kotlin.
 
@@ -187,7 +187,7 @@ only: the members an override follows up to the ones that override nothing; all 
 qualifies when it is a top-level function or a member of a class, object or interface of the program (origin `DEFINED`), not `inline`, not an accessor, not
 an `operator` (the conventions call it in shapes of their own), not a local function, not a member of a `fun interface`, not a Go stub, intrinsic or
 `external`, nothing of the stdlib. The niche is the first component whose Kotlin type is a non-null class (final, open, abstract, sealed), object or
-interface (not a `fun interface`) of the program or a gokotlin library, not a value class or enum; without one the results end with `ok bool`. The
+interface (not a `fun interface`) of the program or a gokt library, not a value class or enum; without one the results end with `ok bool`. The
 implementation keeps the pair as the expression form of a call ("box canonical", as P-348's `rt.Opt`): `rt.MakePair[A, B](f())` / `rt.MakeTriple`, for a
 nullable result `rt.MakePairNil1` / `MakePairNil2` / `MakeTripleNil1..3` (nil when the niche is nil) or `rt.MakePairOk` / `rt.MakeTripleOk` (new in rt), so
 every existing use of a pair stays correct; the uses that do not need it read the results: `GoMultiResultLowering` groups `val (a, b) = f()` (also with
@@ -253,7 +253,7 @@ reflection: `convertAssignRows` reaches its `reflect.Pointer` case, sets the var
 **Cost (measured, Go 1.27, a `database/sql` driver that returns two `time.Time` columns, 100 rows per query):** `Scan(&a, &b)` 908 allocs/op,
 70 us/op; `Scan(a, b)` 508 allocs/op, 30 us/op. Two allocations per time column and row: the heap cell of the variable and `reflect.New`.
 
-**Why the compiler does not pass `v` for `ptr(v)`.** `*T` and `**T` are different targets for a Go function that takes `any`, and gokotlin does not
+**Why the compiler does not pass `v` for `ptr(v)`.** `*T` and `**T` are different targets for a Go function that takes `any`, and gokt does not
 know what the callee does with the pointer. Counterexamples (the same Go probe):
 
 | Kotlin | `&v` (today) | `v` (the rewrite) |
@@ -325,7 +325,7 @@ source-level effect. `gokt api-dump`: phase 1 adds `type X struct` with value re
 ## Alternatives rejected
 
 - **`@GoStruct` on final data classes.** Kotlin gives a data class identity (`===`, `synchronized`, identity in `IdentityHashMap`-like code) and allows `var`
-  properties: value semantics would be a silent change wherever an alias is mutated or compared by identity. gokotlin would need its own checker for
+  properties: value semantics would be a silent change wherever an alias is mutated or compared by identity. gokt would need its own checker for
   identity uses (including through generics and `Any`), and the IDE would not run it (no compiler plugin in IntelliJ; P-310's reasoning). The value class
   gives the same Go with the checks done by Kotlin's FIR. What a data class has and a value class lacks (`copy`, `componentN`) is written by hand or comes
   with Kotlin's name-based destructuring.
@@ -334,7 +334,7 @@ source-level effect. `gokt api-dump`: phase 1 adds `type X struct` with value re
   be a box again (the `Segment?` row above). Multiple results remove the pair instead.
 - **An opt-in annotation for multiple results (`@GoResults`) in 0.10.x.** Possible without an API break, but an annotation that only changes performance is
   noise in every interface, and an exported `(A, B)` is the idiomatic Go API anyway. Kept as the fallback of Q811.
-- **Struct values chosen per site by the compiler (escape analysis in gokotlin).** The representation is part of the declaration's Go type (fields, slices,
+- **Struct values chosen per site by the compiler (escape analysis in gokt).** The representation is part of the declaration's Go type (fields, slices,
   signatures, exported API) and must be the same in every compilation unit; Go's escape analysis already handles the per-site part.
 - **The niche for nullable struct values** (`Block?` as `Block` with `Node == nil` meaning null, goldmark's convention): no flag and idiomatic, but only for
   classes with a non-null reference property, and a second rule next to `rt.Opt`. Kept as an option in Q812; the niche *is* used for nullable pair results

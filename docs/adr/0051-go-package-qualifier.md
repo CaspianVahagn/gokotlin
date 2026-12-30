@@ -10,7 +10,7 @@ Accepted
 
 ## Context
 
-P-295 (GK-028, Q502). Go code names a package and then its member: `sha256.New()`, `json.Marshal(v)`, `yaml.Marshal(v)`. gokotlin had two forms, the star import (`import go.crypto.sha256.*`, then `new()`) and the member import (`import go.crypto.sha256.new`). With both, `json.marshal` and `yaml.marshal` cannot be read side by side (the member import needs an alias, the star import makes `marshal` ambiguous). `import go.crypto.sha256` was Kotlin's `Packages cannot be imported`, which P-165 turned into one clear diagnostic.
+P-295 (GK-028, Q502). Go code names a package and then its member: `sha256.New()`, `json.Marshal(v)`, `yaml.Marshal(v)`. gokt had two forms, the star import (`import go.crypto.sha256.*`, then `new()`) and the member import (`import go.crypto.sha256.new`). With both, `json.marshal` and `yaml.marshal` cannot be read side by side (the member import needs an alias, the star import makes `marshal` ambiguous). `import go.crypto.sha256` was Kotlin's `Packages cannot be imported`, which P-165 turned into one clear diagnostic.
 
 The stubs of ADR-0009 put Go package `crypto/sha256` into the Kotlin package `go.crypto.sha256`, one file per Go package. Kotlin imports a declaration, never a package: for `import go.crypto.sha256` the import resolver looks up the name `sha256` in the package `go.crypto` (`FirImportResolveTransformer`: the parent of the imported name is the package), and the import checker accepts it when a classifier or a callable of that name exists there (`FirImportsChecker.checkCanBeImported`: class first, then top-level callables, then `PACKAGE_CANNOT_BE_IMPORTED`). So the form needs a declaration named `sha256` in `go.crypto`.
 

@@ -12,14 +12,14 @@ Accepted (owner, 2026-12-07; P-102). Owner direction: huh instead of a hand-buil
 
 ## Context
 
-The native `gokt` (ADR-0033, P-51) is a gokotlin program (`launcher/`, generated Go committed as the module `gokt/`). Its output today is plain lines (`gokt: downloading ...`). The owner wants a pretty setup flow in it: choose a JDK, confirm a download, enter a value, wait on a spinner, see a progress bar, in Rosé Pine colours (P-102b: JDK choice before any download; P-102c: project checks and a command palette). The launcher is mostly a *setup flow*, not a fully interactive TUI: that is what Charm's `huh` (forms and prompts on top of Bubble Tea) is for. Standalone use (`gokt init`, `run`, `build` without Gradle) and the gate `launcherCheck` (byte-identical output against the JVM CLI) stay.
+The native `gokt` (ADR-0033, P-51) is a gokt program (`launcher/`, generated Go committed as the module `gokt/`). Its output today is plain lines (`gokt: downloading ...`). The owner wants a pretty setup flow in it: choose a JDK, confirm a download, enter a value, wait on a spinner, see a progress bar, in Rosé Pine colours (P-102b: JDK choice before any download; P-102c: project checks and a command palette). The launcher is mostly a *setup flow*, not a fully interactive TUI: that is what Charm's `huh` (forms and prompts on top of Bubble Tea) is for. Standalone use (`gokt init`, `run`, `build` without Gradle) and the gate `launcherCheck` (byte-identical output against the JVM CLI) stay.
 
 Owner goals for this work (2026-12-07):
 
-1. **Use a fairly complex third-party Go library from gokotlin to expose gokotlin's shortcomings** and show where the compiler, the binder and the runtime can be optimised. Every gap is a Q row and, where it matters, a ticket.
+1. **Use a fairly complex third-party Go library from gokt to expose gokt's shortcomings** and show where the compiler, the binder and the runtime can be optimised. Every gap is a Q row and, where it matters, a ticket.
 2. **A feature-rich UI through a simpler Kotlin DSL.** The Go library is large; the Kotlin code the launcher author writes should be small and clean.
 
-The launcher is the "live by example" showcase of how gokotlin builds its own CLI. A larger binary is fine within reason (a budget is part of the decision, section 5).
+The launcher is the "live by example" showcase of how gokt builds its own CLI. A larger binary is fine within reason (a budget is part of the decision, section 5).
 
 This ADR is the result of two spikes in a scratch directory (`p102-spike`, not in the repository): the first with Bubble Tea v2 directly (projects `tui`, `tui2`), the second with huh (project `huh`), both built with the checkout's compiler and run on a pseudo terminal.
 
@@ -133,7 +133,7 @@ Plain output is also chosen automatically for: `CI` set and not `false` / `0`; `
 
 **Decision.** Kotlin package `gokotlin.tui`, directory `launcher/src/main/kotlin/tui/`, generated Go package `tui` (copied to `gokt/tui/` by the sync, section 1). Rules for exportability, checked in review: no import of any launcher declaration; only `kotlin.*`, `gokotlin.*` and the `go.*` stubs of the Charm modules; KDoc on all public API; no top-level mutable state (the theme is a parameter with the Rosé Pine default); streams and environment come from parameters with the process as default; the plain fallback of every helper lives in the DSL.
 
-The DSL is where gokotlin's shortcomings are *absorbed*: it is written in clean Kotlin, and any unavoidable workaround carries a `// Qnnn` comment naming the open row, so removing it after a fix is a search. Shape (the target; it compiles once P-107 and P-108 land, except where noted):
+The DSL is where gokt's shortcomings are *absorbed*: it is written in clean Kotlin, and any unavoidable workaround carries a `// Qnnn` comment naming the open row, so removing it after a fix is a search. Shape (the target; it compiles once P-107 and P-108 land, except where noted):
 
 ```kotlin
 // raw stubs: what a user would write against huh (Q456: `!!` at every link, Q457: Value copies)
@@ -163,7 +163,7 @@ progress(total) { step -> download(step) }    // a line `\r` + bar.viewAs(p) (Q4
 - **Result holders:** `select`, `confirm`, `input` return a `Field<T>` holder with `.value` that the DSL binds to the huh field (through `Value(&holder.value)` once P-107 is done, through `Accessor[T]` once P-108 is done; whichever lands first, behind the same API). Until then the DSL keeps the holder and copies back after `run()` (`// Q457`).
 - **Validators** are `(T) -> String?` (a message or null); the DSL turns a message into the `throw` that becomes the Go `error` (Q461).
 - **Plain fallback inside each helper:** `select` / `confirm` / `input` take the default under `--yes` / plain / CI, ask a numbered line prompt only when `--accessible` is set or stdin is a terminal and `--plain` was given; `withSpinner` prints the old line; `progress` prints the old line. The launcher code never asks whether it is on a terminal.
-- **Exportability.** The DSL needs classes (field holders, `RosePine : Theme`), so it cannot be an ADR-0038 ext source (all-inline). A later export is a gokotlin library module (`gokt export`, S6) or an ADR-0038 amendment; a follow-up ticket when the owner wants it. A Bubble Tea DSL is **not** in this package (it is P-109); the Rosé Pine palette may be shared (P-109 decides).
+- **Exportability.** The DSL needs classes (field holders, `RosePine : Theme`), so it cannot be an ADR-0038 ext source (all-inline). A later export is a gokt library module (`gokt export`, S6) or an ADR-0038 amendment; a follow-up ticket when the owner wants it. A Bubble Tea DSL is **not** in this package (it is P-109); the Rosé Pine palette may be shared (P-109 decides).
 
 ### 4. Theme: Rosé Pine as a huh `Theme`
 
@@ -194,10 +194,10 @@ Part of P-102a: a page in `../gokotlinDocs/src/content/docs/guide/` ("Using a la
 ## Alternatives considered
 
 - **Hand-built Bubble Tea DSL for the launcher (the first draft, spike 1):** not rejected on merit, **moved to P-109** as a showcase. It compiled and ran, but it means the launcher author writes models, messages and a type switch for what is a setup flow, and it needs P-103 to P-105 (three compiler fixes, one of them a silent-failure bug) before it even compiles without hand patches. huh gives the widgets, the theme hook and an accessible mode, and the DSL over it is smaller. P-109 keeps the Bubble Tea path alive as the sandbox for complex interop and as an `e2eTest` regression gate.
-- **Hand-rolled ANSI, no dependencies:** rejected: the owner wants a real library to exercise gokotlin (goal 1).
+- **Hand-rolled ANSI, no dependencies:** rejected: the owner wants a real library to exercise gokt (goal 1).
 - **huh v1 (`github.com/charmbracelet/huh`) with Bubble Tea v1:** the same interop surface on the old API; a second Charm major next to P-109. Not chosen.
 - **`tview` / `tcell`:** widgets without the Elm loop and without the Rosé Pine ecosystem; not what the owner asked.
-- **A TUI binary separate from `gokt`, hand-written Go:** breaks "the launcher stays a gokotlin application".
+- **A TUI binary separate from `gokt`, hand-written Go:** breaks "the launcher stays a gokt application".
 - **The DSL as an ADR-0038 extension (`stdlib/ext/tui`):** not possible all-inline (classes); later through an export module or an ADR-0038 amendment.
 - **Patching the generated Go in the sync script instead of fixing P-107 / P-108:** the `Value` copy is a *silent* failure; patching it in a release step would hide a real compiler gap, which is exactly what goal 1 is meant to expose.
 

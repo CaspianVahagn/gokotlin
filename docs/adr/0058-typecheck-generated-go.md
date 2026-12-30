@@ -30,7 +30,7 @@ The cold cost is the compile of the dependencies into the build cache, which the
    binary, `bind/internal/check`): `go/packages` loads the packages of `gen/` from source with type information and their imports from export data (no `NeedDeps`).
    The JVM compiler does not check: it has no `go.mod` completion and no Go tool in the request path (ADR-0033 amendment P-252/P-253), and every command reaches the
    native `gokt` first.
-2. All of `gen/` is checked, the packages of gokotlin libraries (they are generated into `gen/` with the program, ADR-0045) included, `_test.go` files for
+2. All of `gen/` is checked, the packages of gokt libraries (they are generated into `gen/` with the program, ADR-0045) included, `_test.go` files for
    `gokt test`. An incremental subset is not worth the saving: unchanged packages are build-cache hits.
 3. A problem is `gokt: internal error: the compiler generated Go that does not type-check ...` with up to 10 lines `gen/x.go:L:C: <Go message> (Kotlin: path.kt:line)`,
    the Kotlin origin being the `//line` directive above the position (the directives are switched off while parsing, so the Go position stays the generated one),

@@ -20,7 +20,7 @@
 - [x] docs/dialect.md value classes section updated; Definition of Done satisfied. (docs site edits listed for the sentinel; full gate by the sentinel)
 
 ## Notes
-Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-327, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
+Source: goktmark README "gokt findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-327, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
 
 ## Completion note
 - Date: 2026-12-15

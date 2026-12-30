@@ -8,7 +8,7 @@
 | Spec | goktmark `PLAN.md`, README findings table |
 
 ## Goal
-Index of the gokotlin findings of the goktmark port; every MK item has a ticket (or a won't-fix decision), in priority order.
+Index of the gokt findings of the goktmark port; every MK item has a ticket (or a won't-fix decision), in priority order.
 
 ## Items → tickets (priority order)
 

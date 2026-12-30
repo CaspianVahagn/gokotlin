@@ -15,7 +15,7 @@ The plugin runs `goktSync` only after a Gradle sync (`GoktSyncRunner`). Editing 
 
 ## Scope
 - in:
-  - **Watch.** An `AsyncFileListener` or `BulkFileListener` watches `go.mod` and `gokt.yaml` of a gokotlin project (`GoktModules.projectDir`).
+  - **Watch.** An `AsyncFileListener` or `BulkFileListener` watches `go.mod` and `gokt.yaml` of a gokt project (`GoktModules.projectDir`).
   - **Import changes.** A document or PSI change listener on `.kt` files under `src/` notices changes to the set of `import go.…` lines. Debounce: run on save, at most one run in flight, coalesce repeats.
   - **Run.** Run `goktSync` in the background, through the existing `GoktSyncRunner` path (Build tool window, cancellable).
   - **Refresh.** Afterwards, refresh the VFS of `build/gokt/bindings` (and stdlib, `dependencies.txt`) recursively and synchronously enough that the indexer sees the new files. Re-import the Gradle project only when the set of source roots changed (`dependencies.txt` changed). No loop: the runner's existing `selfTriggered` guard.

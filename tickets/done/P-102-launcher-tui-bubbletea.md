@@ -1,6 +1,6 @@
 # P-102 · Native `gokt` launcher setup UI on charmbracelet huh (proof of concept): spike, ADR, plan
 
-> **Owner direction 2026-12-07 (after the first spike):** huh instead of a hand-built Bubble Tea DSL (the launcher is a setup flow); goals: (1) a complex third-party Go library exposes gokotlin's shortcomings, (2) a feature-rich UI through a simple Kotlin DSL. The Bubble Tea path became the showcase ticket P-109. Requirements 2 and 3 below read "huh" and "DSL over huh" now; ADR-0040 is the current text.
+> **Owner direction 2026-12-07 (after the first spike):** huh instead of a hand-built Bubble Tea DSL (the launcher is a setup flow); goals: (1) a complex third-party Go library exposes gokt's shortcomings, (2) a feature-rich UI through a simple Kotlin DSL. The Bubble Tea path became the showcase ticket P-109. Requirements 2 and 3 below read "huh" and "DSL over huh" now; ADR-0040 is the current text.
 
 | Field | Value |
 |---|---|
@@ -10,10 +10,10 @@
 | Spec | ADR-0033, docs/dev-setup.md (launcher), docs/release.md "The native launcher", docs/ide.md (Gradle plugin tasks) |
 
 ## Goal
-Show that a real, pretty terminal UI can be written in gokotlin: the native `gokt` launcher (still a gokotlin application in `launcher/`, generated Go committed in `gokt/`) uses Charm's Bubble Tea (+ Lip Gloss, Bubbles) through a Kotlin DSL, and gains JDK discovery with a choice, project readiness checks, and a Gradle-aware command surface. Colour scheme: Rosé Pine.
+Show that a real, pretty terminal UI can be written in gokt: the native `gokt` launcher (still a gokt application in `launcher/`, generated Go committed in `gokt/`) uses Charm's Bubble Tea (+ Lip Gloss, Bubbles) through a Kotlin DSL, and gains JDK discovery with a choice, project readiness checks, and a Gradle-aware command surface. Colour scheme: Rosé Pine.
 
 ## Owner requirements (2026-12-07; ticket approved as written 2026-12-07)
-1. The launcher stays a gokotlin application (Kotlin sources in `launcher/`, `./gradlew launcherSync`, gate `launcherCheck`).
+1. The launcher stays a gokt application (Kotlin sources in `launcher/`, `./gradlew launcherSync`, gate `launcherCheck`).
 2. Bubble Tea is the TUI toolkit; prompts, spinners, progress bars and lists are pretty; colours from Rosé Pine.
 3. A Kotlin DSL over Bubble Tea makes the TUI code attractive. For now it lives in the launcher, but it is designed to be exported later as its own library (no launcher types in it, own package).
 4. JDK discovery before any download: SDKMAN, mise, asdf and other managers are checked; the user chooses which JDK to use (P-102b).
@@ -22,7 +22,7 @@ Show that a real, pretty terminal UI can be written in gokotlin: the native `gok
 7. Standalone setup keeps working: `gokt init`, `run`, `build` without Gradle as today.
 
 ## Research step (this ticket)
-- **Spike:** a minimal Bubble Tea program in gokotlin (a `Model` class implementing `tea.Model`: `init`, `update` with `when (msg) { is KeyMsg -> ... }`, `view`; a spinner and a progress bar from Bubbles; Lip Gloss styles), built with the checkout's compiler. Record every interop gap (type switches on Go message types, `tea.Cmd` = `func() tea.Msg`, Go generics in Bubbles, value receivers, method values, multiple results of `Update`) as Q rows, with a ticket where it blocks.
+- **Spike:** a minimal Bubble Tea program in gokt (a `Model` class implementing `tea.Model`: `init`, `update` with `when (msg) { is KeyMsg -> ... }`, `view`; a spinner and a progress bar from Bubbles; Lip Gloss styles), built with the checkout's compiler. Record every interop gap (type switches on Go message types, `tea.Cmd` = `func() tea.Msg`, Go generics in Bubbles, value receivers, method values, multiple results of `Update`) as Q rows, with a ticket where it blocks.
 - **Versions:** Bubble Tea / Lip Gloss / Bubbles major version (v2 if stable and bindable), module paths, Go version requirement within the supported range (ADR-0034).
 - **ADR-0040** "Launcher TUI on Bubble Tea":
   - third-party Go dependencies in the `gokt` module (today it requires only `rt`): size of `go install`, licences (MIT, compatible with Apache-2.0, ADR-0035), pinning, `go.sum` committed;

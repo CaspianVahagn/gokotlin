@@ -1,4 +1,4 @@
-# S8-03 · IDE support: IntelliJ analyses gokotlin sources (highlighting, completion, Go imports, run)
+# S8-03 · IDE support: IntelliJ analyses gokt sources (highlighting, completion, Go imports, run)
 
 | Field | Value |
 |---|---|
@@ -8,13 +8,13 @@
 | Spec | gokotlin-implementation-plan.md §S8 (S8.4); docs/spec/07-test-harness-and-cli.md#gokt-build--gokt-run-s8-01-lite; docs/adr/0001-frontend-configuration.md; docs/adr/0009-go-binding-stubs.md |
 
 ## Goal
-A gokotlin `.kt` file opened in IntelliJ (e.g. `tests/e2e/io_writer/src/main/kotlin/Main.kt`) gets highlighting, resolved imports (`go.fmt.fprintf`,
-`go.io.Writer`), completion, type and parameter hints against the gokotlin stdlib and the Go binding stubs, and can be run from the IDE.
+A gokt `.kt` file opened in IntelliJ (e.g. `tests/e2e/io_writer/src/main/kotlin/Main.kt`) gets highlighting, resolved imports (`go.fmt.fprintf`,
+`go.io.Writer`), completion, type and parameter hints against the gokt stdlib and the Go binding stubs, and can be run from the IDE.
 
 ## Problem (observed 2026-12-02)
 - The dialect sources (`stdlib/src/**`, `tests/golden/*.kt`, `tests/debug/*.kt`, `tests/e2e/*/src/main/kotlin`, `tests/cli/*/src/main/kotlin`) are in
   no Gradle source set, so IntelliJ treats them as loose files: no resolution, no hints.
-- The gokotlin stdlib declares `package kotlin` (stdlib-compilation mode, ADR-0001). Inside a normal Kotlin/JVM module it would clash with the
+- The gokt stdlib declares `package kotlin` (stdlib-compilation mode, ADR-0001). Inside a normal Kotlin/JVM module it would clash with the
   JVM stdlib (`kotlin.String`, `List`, `lazy`, `require`, ...).
 - `import go.<pkg>.*` refers to stubs that only exist after `gokt build` / the golden runner (`build/gokt/bindings/go/**.kt`); the IDE does not
   know that directory.
@@ -32,7 +32,7 @@ A gokotlin `.kt` file opened in IntelliJ (e.g. `tests/e2e/io_writer/src/main/kot
   `-Pcase=<name>`, `e2eTest`; documented how to add one for a user project.
 - in: `docs/ide.md` (new): the IntelliJ setup checklist (Gradle JVM = Temurin 25, open via Gradle import, do not accept "Configure Kotlin",
   what highlights and what does not), plus the Kotlin LSP setup the plan names (S8.4) if it works with the same model.
-- out: a custom IntelliJ plugin (gutter run icons for `fun main`, gokotlin diagnostics in the editor such as "unsupported construct",
+- out: a custom IntelliJ plugin (gutter run icons for `fun main`, gokt diagnostics in the editor such as "unsupported construct",
   automatic stub regeneration on `go.mod` change): only if the spike shows the Gradle-model route cannot give resolution; then a separate
   ticket. Debugger integration (S8.5). VS Code.
 
@@ -61,7 +61,7 @@ A gokotlin `.kt` file opened in IntelliJ (e.g. `tests/e2e/io_writer/src/main/kot
   `NON_MEMBER_FUNCTION_NO_BODY` etc. per file with `@file:Suppress`; check the IDE honours the same).
 - Precedent for the compiler configuration: `compiler/frontend-bridge` (FrontendBridge.kt, Session.kt) and ADR-0001; stub output: S5-04
   (`compiler/driver/.../stubgen`), `GoBindings.kt` for the per-project binding run.
-- If K2 IDE mode rejects `-Xstdlib-compilation`, fallback to evaluate before a plugin: a generated "IDE stdlib" jar of the gokotlin
+- If K2 IDE mode rejects `-Xstdlib-compilation`, fallback to evaluate before a plugin: a generated "IDE stdlib" jar of the gokt
   declarations under their real package names (no bodies) used as the module's stdlib.
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->

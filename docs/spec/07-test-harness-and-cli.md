@@ -59,7 +59,7 @@ Case files in `tests/golden/<case>/<case>.*` (S8-04: one directory per case, so 
 | `.out` | expected stdout | yes unless `.err` |
 | `.go` | expected generated Go | optional |
 | `.panic` | expected `file.kt:line` substring in panic trace | optional |
-| `.err` | expected gokotlin/frontend diagnostics | optional (negative case) |
+| `.err` | expected gokt/frontend diagnostics | optional (negative case) |
 | `.warn` | expected warnings of a case that compiles, all of them in report order (P-293); without it the warnings are not compared | optional |
 | `.vet` | `go vet` must fail and report each line (a substring) of it; for Go that is wrong on purpose and that a compiler warning names (P-293, golden `slog_pair_warning`) | optional |
 | `.escape` | what `go build -gcflags=-m` (Go's inlining and escape analysis) must print for the case's package, one substring per line; `!text`: must not print it; `#` lines are comments. Checked after the `.go` comparison, before the run, FAIL kind `escape` (P-331, goldens `notnull_slice_no_box`, `inline_pair_destructure`, `inline_pair_escape`) | optional |

@@ -11,7 +11,7 @@
 Support `defer {}`, `go {}`, `ptr(x)` and `deref(p)` as compiler intrinsics emitting the Go constructs.
 
 ## Scope
-- in: runtime-free stubs in the gokotlin stdlib: `defer(block: () -> Unit)`, `go(block: () -> Unit)`, `ptr<T>(x: T): T`, `deref<T>(p: T): T`
+- in: runtime-free stubs in the gokt stdlib: `defer(block: () -> Unit)`, `go(block: () -> Unit)`, `ptr<T>(x: T): T`, `deref<T>(p: T): T`
 - in: mapping per spec table: `defer func() { ... }()`, `go func() { ... }()`, `&x`, `*p`
 - in: `defer` runs at function exit in LIFO order, closure captures per S1-07
 - out: `Chan`/`select` (S5-06); `goErrors {}` (post-POC); structured concurrency (S7)

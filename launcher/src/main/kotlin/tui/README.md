@@ -1,6 +1,6 @@
 # gokotlin.tui
 
-A small Kotlin DSL over [`charm.land/huh/v2`](https://github.com/charmbracelet/huh): forms with select / multi-select / confirm / input / note, a spinner, a progress line, a Rose Pine theme, and a plain-mode fallback inside every helper. It is the setup UI of the native `gokt` launcher (P-102a, ADR-0040) and the example of how a gokotlin program uses a large Go library.
+A small Kotlin® DSL over [`charm.land/huh/v2`](https://github.com/charmbracelet/huh): forms with select / multi-select / confirm / input / note, a spinner, a progress line, a Rose Pine theme, and a plain-mode fallback inside every helper. It is the setup UI of the native `gokt` launcher (P-102a, ADR-0040) and the example of how a gokt program uses a large Go library.
 
 The package imports nothing of the launcher: only `kotlin.*`, `gokotlin.*` and the `go.*` stubs of `charm.land/huh/v2` (+ `huh/spinner`), `charm.land/lipgloss/v2`, `charm.land/bubbles/v2/progress` and `github.com/charmbracelet/x/term`. The launcher generates it next to its program (`gen/gokotlin/tui`), and `scripts/launcher-sync.sh` copies the Go to `gokt/tui/`.
 
@@ -60,4 +60,4 @@ What stays after the gap tickets (P-103..P-120) fixed the rest: each one is a wo
 
 ## Export
 
-The DSL has classes (holders, `RosePine : Theme`), so it is not an ADR-0038 extension source (all-inline). Publishing it as a library is a follow-up (`gokt export`, S6): copy `tui/` into a gokotlin library module, keep the `require`s of `launcher/go.mod`.
+The DSL has classes (holders, `RosePine : Theme`), so it is not an ADR-0038 extension source (all-inline). Publishing it as a library is a follow-up (`gokt export`, S6): copy `tui/` into a gokt library module, keep the `require`s of `launcher/go.mod`.

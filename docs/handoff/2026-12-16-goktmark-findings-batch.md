@@ -3,7 +3,7 @@
 ## State
 
 - **Release v0.9.0-alpha** is out (owner script, 2026-12-15; tag on 7bd69db5). gokt-realword and goktmark build against it (no snapshot `replace` any more).
-- **gokotlin `master`** (not pushed), 13 commits after `v0.9.0-alpha`, one per ticket plus ticket/bookkeeping commits:
+- **gokt `master`** (not pushed), 13 commits after `v0.9.0-alpha`, one per ticket plus ticket/bookkeeping commits:
 
 | Ticket | Commit | What |
 |---|---|---|
@@ -55,10 +55,10 @@
 
 ## goktmark (`~/development/gokotlin/goktmark`, own git repo, not pushed)
 
-- Done: GM-01 .. GM-06 (c9baec7, then ee301b1 = v0.9.0-alpha). Spec 652/652, parity 2120 outputs / 0 diffs, `markdown { }` configuration DSL, README sections "DSL" and "Idiomatic Kotlin", findings MK-01..MK-32 each with a gokotlin ticket.
+- Done: GM-01 .. GM-06 (c9baec7, then ee301b1 = v0.9.0-alpha). Spec 652/652, parity 2120 outputs / 0 diffs, `markdown { }` configuration DSL, README sections "DSL" and "Idiomatic Kotlin", findings MK-01..MK-32 each with a gokt ticket.
 - Smoke numbers (not for the record, load average ~5): `_data.md` 38.9k allocs/op vs upstream 10.6k, ~7.3 ms vs ~3.9 ms; README `-gfm` 21.7k vs 5.9k, ~3.0 ms vs 2.0 ms. Binary 5.1 MiB stripped vs 2.8 MiB (MK-24 / P-330).
 - **Optimize goktmark, in this order:**
-  1. After the next gokotlin release (or against a snapshot like gokt-realword did): remove the workarounds of the fixed findings at every `// MK-nn` site and set their README rows to `fixed in <version>/P-3xx, workaround removed`:
+  1. After the next gokt release (or against a snapshot like gokt-realword did): remove the workarounds of the fixed findings at every `// MK-nn` site and set their README rows to `fixed in <version>/P-3xx, workaround removed`:
      - MK-03 (P-326): `util/UtilCjk.kt` range tables → upstream's `||` chains / `switch` (the P-326 agent compiled goldmark's real `EastAsianWidth`, 228 conditions, in 10 s total).
      - MK-05 (P-328): `text/Reader.kt` `var left = n` → `var n = n`.
      - MK-11 (P-328): `renderer/Renderer.kt` member back to `protected`.

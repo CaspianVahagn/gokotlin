@@ -31,6 +31,6 @@ The triggers of P-436 already reached `gokt bind` for a set up directory (P-683)
 
 Tests: `GoktStandaloneTest.testAChangeRunsGoktBindAndNoGradle` (import, `go.mod` and `gokt.yaml` on disk, setting off, no external system task), `testASourceDirectoryThatIsNotBelowSrc`, `testTheFirstFileOfANewSourceDirectory`, `GoktStandaloneRealTest.testANewGoImportResolvesAfterSaving` (real `gokt`: unresolved, save, resolved after about 4 s; no other file of the project changed). The real test does not highlight while the run writes: in two runs the test daemon (`waitForAllThingsBeforeDaemonStart`) stayed in a dumb mode that began while it waited, and never returned. Whether that is only the test harness is a point of the owner's check in P-685.
 
-Limits: a `.kt` file written outside the IDE that adds an `import go.*` without a change of `go.mod` or `gokt.yaml` starts nothing (as with `goktSync`); **Set Up gokotlin** or the next project open picks it up.
+Limits: a `.kt` file written outside the IDE that adds an `import go.*` without a change of `go.mod` or `gokt.yaml` starts nothing (as with `goktSync`); **Set Up gokt** or the next project open picks it up.
 
 Verification: see P-685.

@@ -26,5 +26,5 @@ A run of the launcher tests leaves nothing in the temporary directory of the mac
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
-- First choice: Go's `t.TempDir()`, if a gokotlin test can reach its `testing.T`; else one parent directory per test program that is removed at its end.
+- First choice: Go's `t.TempDir()`, if a gokt test can reach its `testing.T`; else one parent directory per test program that is removed at its end.
 - A program that a test has started and that still runs must not write into a removed directory.

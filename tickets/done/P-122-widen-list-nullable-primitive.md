@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Stage / WP | post-POC, found by koktbench (gokotlin weather API), Q478 |
+| Stage / WP | post-POC, found by koktbench (gokt weather API), Q478 |
 | Depends on | — |
 | Route | scout |
 | Spec | ADR-0021 (`rt.WidenList`), Q88, Q212 |

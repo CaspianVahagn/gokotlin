@@ -25,6 +25,6 @@ Source that uses the names of Kotlin 2.5 compiles where the meaning is the same.
 
 2026-12-25. Probe E4 passed: `typealias CodePoint = Char` compiles beside `fun CodePoint(code: Int)`, a user file needs `@OptIn(ExperimentalUnicodeApi::class)` (the stdlib got `RequiresOptIn` and `OptIn`, `stdlib/src/kotlin/OptIn.kt`), and the IDE probe (`goktProbe` of `ide-golden-unicode_names`) reports nothing. The names of ADR-0061 are in `stdlib/src/kotlin/text/unicode/CodePoint.kt`; `rt/strutil/codepoints.go`.
 
-Goldens `unicode_names` (expected output compared with a JVM run over Java's code point functions, as Kotlin 2.4.21 has no `kotlin.text.unicode`; broken UTF-8 is gokotlin only), `unicode_names_rejected`; `string_order_utf16_explicit` changed for the move.
+Goldens `unicode_names` (expected output compared with a JVM run over Java's code point functions, as Kotlin 2.4.21 has no `kotlin.text.unicode`; broken UTF-8 is gokt only), `unicode_names_rejected`; `string_order_utf16_explicit` changed for the move.
 
 Deviations: a callable reference (`::CodePoint`) is the usual diagnostic for a stdlib function. `codePointAt`, `codePointCount` and `codePointBefore` exist on `String` only, not on `CharArray` or `StringBuilder`. No publish of the docs site.

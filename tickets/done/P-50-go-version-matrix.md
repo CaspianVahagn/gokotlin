@@ -8,7 +8,7 @@
 | Spec | docs/open-questions.md Q17 Q9; ADR-0022 ("The Go version matrix (P-05) runs in Woodpecker"); spec 06-go-interop.md (binding cache, `goVersion`) |
 
 ## Goal
-Know which Go versions gokotlin supports, test them in CI, and regenerate the binding goldens per version so a Go upgrade is a reviewed diff, not a surprise.
+Know which Go versions gokt supports, test them in CI, and regenerate the binding goldens per version so a Go upgrade is a reviewed diff, not a surprise.
 
 ## Findings that shape the ticket
 - **`go 1.27` is the language line everywhere**: `rt/go.mod`, `bind/go.mod`, `go.work`, `cli/src/main/resources/init/templates/go.mod.tmpl`, every e2e `go.mod`. With `GOTOOLCHAIN=auto` (this machine's default) an older `go` binary **downloads 1.27** and runs it, so a matrix of `go1.26` over these files tests 1.27 N times. A real matrix needs `GOTOOLCHAIN=local` and a lower `go` line; the supported minimum is whatever `rt` and the generated code actually use (iterators, `for range int`, generic aliases, `min`/`max`, `slices`, `maps`, `sync.OnceValue`, `atomic.Pointer`...): unknown, to be found by bisection (step 1).

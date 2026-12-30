@@ -23,7 +23,7 @@ GG-014 (`~/development/gokotlin/gokt-gg/3d-transform/docs/gokotlin-findings.md`)
 
 ## Completion note
 - Date: 2026-12-26
-- Summary: `infix` on every `zip` without a transform, on `Comparator.then` / `thenDescending`, and a new `infix fun <T : Comparable<T>> T.compareTo` (`rt.Compare`). Golden `zip_infix`. Comparison of the modifiers: every `fun` of the sources jar of kotlin-stdlib 2.4.21 (common and JVM) against `stdlib/src/kotlin`, by receiver, name and number of parameters. Missing in gokotlin: `infix` of `zip`, `then`, `thenDescending`, `compareTo` (fixed). `operator` is missing only textually, on overrides of `compareTo` that inherit it, and on the two parameter `String.contains(other, ignoreCase)`, which `in` cannot use. Extra in gokotlin: `operator` on members that inherit it in Kotlin (`get`, `set`, `contains`, `iterator`, `next`).
+- Summary: `infix` on every `zip` without a transform, on `Comparator.then` / `thenDescending`, and a new `infix fun <T : Comparable<T>> T.compareTo` (`rt.Compare`). Golden `zip_infix`. Comparison of the modifiers: every `fun` of the sources jar of kotlin-stdlib 2.4.21 (common and JVM) against `stdlib/src/kotlin`, by receiver, name and number of parameters. Missing in gokt: `infix` of `zip`, `then`, `thenDescending`, `compareTo` (fixed). `operator` is missing only textually, on overrides of `compareTo` that inherit it, and on the two parameter `String.contains(other, ignoreCase)`, which `in` cannot use. Extra in gokt: `operator` on members that inherit it in Kotlin (`get`, `set`, `contains`, `iterator`, `next`).
 - Deviations from ticket/spec: none
 - Findings / open questions added: none
 - Verification: golden `zip_infix`, probe SAME with JVM Kotlin (but for the order of a set).

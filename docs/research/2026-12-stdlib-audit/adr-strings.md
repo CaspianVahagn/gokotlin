@@ -36,7 +36,7 @@ Research of 2026-12-25. Read from sources only; nothing was compiled or run. Go 
 | `for (c in s)` walks code points | Q68 |
 | `padStart` / `padEnd` count code points | Q81, P-12 |
 | Go has a rule or the mapped library function has one: Go wins, documented. Else Kotlin's contract with its exceptions | ADR-0059 items 1 and 2 |
-| "Generated Go never uses reflection for gokotlin's own features" | `docs/dialect.md:2750` (owner 2026-12-14); no ADR of its own |
+| "Generated Go never uses reflection for gokt's own features" | `docs/dialect.md:2750` (owner 2026-12-14); no ADR of its own |
 | No API that is new in Go 1.27 | ADR-0034 Consequences |
 
 **What ADR-0020 leaves open:** it speaks of indexes. It does not speak of a *count of characters* as an argument (`take(n)`, `chunked(n)`), of the index handed to a lambda, or of `count()`.
@@ -159,7 +159,7 @@ Traps:
 
 - **Proposed wording for (e):** "An *index* counts bytes, a *number of characters* counts code points: `take`, `drop`, `takeLast`, `dropLast`, `chunked`, `windowed`, `padStart`, `padEnd`. For a byte limit use `substring(0, n)`."
 - **Recommendation:** (e). It equals JVM Kotlin for all text up to U+FFFF, removes the mix with `first()` and `takeWhile`, and keeps UTF-8 valid. It is a breaking change of behaviour, and Q371 leaves the won't-fix list. If the owner keeps Q371, then (b) with the difference written into the table.
-- **Not checked:** how often `take(index)` occurs in real gokotlin programs. The uses I read in `launcher/` have list receivers.
+- **Not checked:** how often `take(index)` occurs in real gokt programs. The uses I read in `launcher/` have list receivers.
 - **Question: do `take(n)` and `drop(n)` keep counting bytes, or does everything that takes a *number of characters* count characters, like `padStart`?**
 
 ### A3 · ADR-0020: writing one character of a `StringBuilder`
@@ -221,7 +221,7 @@ No ADR speaks against it. `import go.regexp.*` works today and the launcher uses
 | wrong type or missing argument (exception) | text in the output | diagnostic |
 
 **Go produced.** (F1) concatenation, as a string template: `strconv.Itoa(n) + "-" + name`. (F2) `fmt.Sprintf("%05d|%-5s", n, name)`.
-**Is `fmt.Sprintf` allowed?** The rule forbids reflection for gokotlin's own features. `fmt` handles `int`, `string`, `float64`, `bool` by a type switch ("Some types can be done without reflection", `fmt/print.go`), generated Go already contains `fmt.Println` and `fmt.Sprint` (`Templates.kt:62`), and `rt` imports `fmt`. It is acceptable when only basic types are passed; the compiler converts everything else to text first. Each argument is boxed. `go vet` checks the format as well.
+**Is `fmt.Sprintf` allowed?** The rule forbids reflection for gokt's own features. `fmt` handles `int`, `string`, `float64`, `bool` by a type switch ("Some types can be done without reflection", `fmt/print.go`), generated Go already contains `fmt.Println` and `fmt.Sprint` (`Templates.kt:62`), and `rt` imports `fmt`. It is acceptable when only basic types are passed; the compiler converts everything else to text first. Each argument is boxed. `go vet` checks the format as well.
 **Recommendation:** F1 when there are only plain `%s`, `%d`, `%c`, `%n`, `%%`; F2 with basic types when there are widths or flags; `%f` always through `rt.FormatFixed`.
 
 **A format that is not constant:** (1) diagnostic that names `go.fmt.sprintf` (Go's syntax) as the way out; (2) an interpreter of Java's format in `rt` with `any` arguments. Handing it to `fmt.Sprintf` unchanged would be silently wrong (`%b`, `%n`, `%.2f`). **Recommendation:** (1), and (2) only when a program needs it.

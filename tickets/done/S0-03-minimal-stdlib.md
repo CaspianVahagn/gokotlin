@@ -1,4 +1,4 @@
-# S0-03 · Minimal gokotlin stdlib (builtins) + build wiring
+# S0-03 · Minimal gokt stdlib (builtins) + build wiring
 
 | Field | Value |
 |---|---|
@@ -8,7 +8,7 @@
 | Spec | docs/spec/01-pipeline.md#flow, docs/spec/00-decisions.md |
 
 ## Goal
-`stdlib/` holds the gokotlin `kotlin.*` declarations and is the **only** stdlib the frontend sees.
+`stdlib/` holds the gokt `kotlin.*` declarations and is the **only** stdlib the frontend sees.
 
 ## Scope
 - in: builtins from `docs/research/s0-01-builtins.md`; `Any`, `Nothing`, `Unit`, `Boolean`, `Int`, `Long`, `Double`, `Char`, `String`, `Array`, `println`; `@GoIntrinsic`-free intrinsic marker for `println` (temporary, S2-06 generalises); Gradle task building it in stdlib-compilation mode per ADR-0001

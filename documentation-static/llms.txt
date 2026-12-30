@@ -1,11 +1,11 @@
-# gokotlin
+# gokt
 
-> Write Kotlin, ship Go: a Kotlin dialect that compiles to readable Go source.
+> gokt is a compiler and Gradle plugin that turns Kotlin® source code into readable Go and native binaries. It supports a large part of Kotlin®, with some documented differences to fit Go.
 
 ## Documentation Sets
 
-- [Abridged documentation](https://caspianvahagn.github.io/gokotlin/llms-small.txt): a compact version of the documentation for gokotlin, with non-essential content removed
-- [Complete documentation](https://caspianvahagn.github.io/gokotlin/llms-full.txt): the full documentation for gokotlin
+- [Abridged documentation](https://caspianvahagn.github.io/gokotlin/llms-small.txt): a compact version of the documentation for gokt, with non-essential content removed
+- [Complete documentation](https://caspianvahagn.github.io/gokotlin/llms-full.txt): the full documentation for gokt
 
 ## Notes
 

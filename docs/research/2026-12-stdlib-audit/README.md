@@ -1,6 +1,6 @@
 # Audit of the standard library, 0.19.0-alpha (2026-12-25)
 
-Question: which everyday functions of Kotlin's standard library (lists, strings, maps, sets, sequences, ranges, numbers, arrays) are missing in gokotlin, and do the existing ones behave as on the JVM?
+Question: which everyday functions of Kotlin's standard library (lists, strings, maps, sets, sequences, ranges, numbers, arrays) are missing in gokt, and do the existing ones behave as on the JVM?
 
 Method: each line of the three probe files is one expression. `audit.py` runs them on JVM Kotlin 2.4.21 and with a `gokt`, and compares the printed result or the exception. The probes are a hand-written selection of common calls, not the full API.
 

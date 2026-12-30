@@ -41,7 +41,7 @@ flowchart LR
 - Full integration is two tickets:
   - **S8-09**: the IntelliJ plugin base, a `.kt` line breakpoint type sent to Delve as `file.kt:line`, Run / Debug on `fun main`
     (`gokt debug` + auto attach). It depends on S8-06 in the index. **Proposed, not yet confirmed by the owner**: drop that dependency and
-    detect gokotlin modules from the ADR-0010 `:ide-*` setup, so S8-09 can start before the Gradle plugin.
+    detect gokt modules from the ADR-0010 `:ide-*` setup, so S8-09 can start before the Gradle plugin.
   - **S8-11**: the complete debugger. Conditional / hit-count / logpoint / method / exception breakpoints, lambda breakpoints, validation of
     unmapped lines, step filters (skip `rt`, try closures, `initBase`), Kotlin frame names, variable renderers (hide `_t<n>`, `this`,
     nullable boxes, Lazy, lists, enums), Go-syntax evaluation with a hint.

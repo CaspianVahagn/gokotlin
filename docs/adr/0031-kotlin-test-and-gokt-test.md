@@ -14,7 +14,7 @@ Plan S8.3 maps `kotlin.test` to `go test`. Today there is no `kotlin.test` in th
 
 ## Decision (owner 2026-12-03: P-45 decisions 1-4 as recommended)
 
-1. `kotlin.test` is a gokotlin stdlib package written in Kotlin; assertions throw `AssertionError` (a `Throwable`, so `assertFailsWith` is an ordinary `try`/`catch`).
+1. `kotlin.test` is a gokt stdlib package written in Kotlin; assertions throw `AssertionError` (a `Throwable`, so `assertFailsWith` is an ordinary `try`/`catch`).
 2. The lowering finds `@Test` functions (top-level and in classes, one instance per test) and emits, per Go package, a `*_test.go` file with `func TestName(t *testing.T)` wrappers; each wrapper runs the test body inside one `defer`/`recover` that turns an `AssertionError` (or any uncaught exception) into `t.Fatalf` with the Kotlin position.
 3. `@BeforeTest` / `@AfterTest` become calls in the wrapper; `@Ignore` becomes `t.Skip`.
 4. Test sources are `src/test/kotlin`, generated into the same Go package as `src/main/kotlin`.
