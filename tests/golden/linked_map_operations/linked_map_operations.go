@@ -1033,9 +1033,9 @@ loop7:
 //line linked_map_operations.kt:27:65
 	_t20 := []int{1, 2, 3}
 //line linked_map_operations.kt:27:65
-	result_32 := []*rt.Pair[string, int]{}
-//line linked_map_operations.kt:27:65
 	n_1 := len(_t20)
+//line linked_map_operations.kt:27:65
+	result_32 := make([]*rt.Pair[string, int], 0, min(s.Len(), n_1))
 //line linked_map_operations.kt:27:65
 	if n_1 > 0 {
 //line linked_map_operations.kt:27:65

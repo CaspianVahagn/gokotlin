@@ -382,25 +382,27 @@ func Others() {
 //line with_index_lazy.kt:77:5
 	fmt.Println(last)
 	fmt.Println(rt.ToString(seen))
-	_t1 := []string{"a", "b"}
+	_t1 := []int{4, 5, 6}
 //line with_index_lazy.kt:79:41
-	result := []string{}
+	_t2 := []string{"a", "b"}
 //line with_index_lazy.kt:79:41
-	n := len(_t1)
+	n := len(_t2)
+//line with_index_lazy.kt:79:41
+	result := make([]string, 0, min(len(_t1), n))
 //line with_index_lazy.kt:79:41
 	if n > 0 {
 //line with_index_lazy.kt:79:41
 		i_1 := 0
 //line with_index_lazy.kt:79:41
-		for index_3, value_2 := range []int{4, 5, 6} {
+		for index_3, value_2 := range _t1 {
 //line with_index_lazy.kt:79:41
-			_t2 := _t1[i_1]
+			_t3 := _t2[i_1]
 //line with_index_lazy.kt:79:66
 			i := index_3
 //line with_index_lazy.kt:79:69
 			x := value_2
 //line with_index_lazy.kt:79:41
-			result = append(result, _t2+strconv.Itoa(i)+strconv.Itoa(x))
+			result = append(result, _t3+strconv.Itoa(i)+strconv.Itoa(x))
 //line with_index_lazy.kt:79:41
 			i_1++
 //line with_index_lazy.kt:79:41
@@ -412,21 +414,23 @@ func Others() {
 	}
 //line with_index_lazy.kt:79:5
 	fmt.Println(rt.ToString(result))
-	_t3 := []int{}
+	_t4 := []int{4}
 //line with_index_lazy.kt:80:35
-	result_2 := []*rt.Pair[rt.IndexedValue[int], int]{}
+	_t5 := []int{}
 //line with_index_lazy.kt:80:35
-	n_1 := len(_t3)
+	n_1 := len(_t5)
+//line with_index_lazy.kt:80:35
+	result_2 := make([]*rt.Pair[rt.IndexedValue[int], int], 0, min(len(_t4), n_1))
 //line with_index_lazy.kt:80:35
 	if n_1 > 0 {
 //line with_index_lazy.kt:80:35
 		i_2 := 0
 //line with_index_lazy.kt:80:35
-		for index_4, value_3 := range []int{4} {
+		for index_4, value_3 := range _t4 {
 //line with_index_lazy.kt:80:35
 			a_1 := rt.IndexedValue[int]{Index: index_4, Value: value_3}
 //line with_index_lazy.kt:80:35
-			result_2 = append(result_2, &rt.Pair[rt.IndexedValue[int], int]{First: a_1, Second: _t3[i_2]})
+			result_2 = append(result_2, &rt.Pair[rt.IndexedValue[int], int]{First: a_1, Second: _t5[i_2]})
 //line with_index_lazy.kt:80:35
 			i_2++
 //line with_index_lazy.kt:80:35
@@ -438,26 +442,26 @@ func Others() {
 	}
 //line with_index_lazy.kt:80:5
 	fmt.Println(rt.ToString(result_2))
-	_t4 := Three()
+	_t6 := Three()
 //line with_index_lazy.kt:81:21
-	result_3 := make([]rt.IndexedValue[int], 0, len(*_t4))
+	result_3 := make([]rt.IndexedValue[int], 0, len(*_t6))
 //line with_index_lazy.kt:81:21
 	index := 0
 //line with_index_lazy.kt:81:21
-	for _, value := range *_t4 {
+	for _, value := range *_t6 {
 //line with_index_lazy.kt:81:33
 		result_3 = append(result_3, rt.IndexedValue[int]{Index: index, Value: value})
 //line with_index_lazy.kt:81:21
 		index++
 	}
 //line with_index_lazy.kt:81:45
-	_t5 := Three()
+	_t7 := Three()
 //line with_index_lazy.kt:81:53
-	result_4 := make([]rt.IndexedValue[int], 0, len(*_t5))
+	result_4 := make([]rt.IndexedValue[int], 0, len(*_t7))
 //line with_index_lazy.kt:81:53
 	index_1 := 0
 //line with_index_lazy.kt:81:53
-	for _, value := range *_t5 {
+	for _, value := range *_t7 {
 //line with_index_lazy.kt:81:65
 		result_4 = append(result_4, rt.IndexedValue[int]{Index: index_1, Value: value})
 //line with_index_lazy.kt:81:53
@@ -465,11 +469,11 @@ func Others() {
 	}
 //line with_index_lazy.kt:81:5
 	fmt.Println(rt.Equals(result_3, result_4))
-	_t6 := Three()
+	_t8 := Three()
 //line with_index_lazy.kt:82:33
-	result_5 := make([]rt.IndexedValue[int], 0, len(*_t6))
+	result_5 := make([]rt.IndexedValue[int], 0, len(*_t8))
 //line with_index_lazy.kt:82:33
-	for index_5, value_4 := range *_t6 {
+	for index_5, value_4 := range *_t8 {
 //line with_index_lazy.kt:82:33
 		element := rt.IndexedValue[int]{Index: index_5, Value: value_4}
 //line with_index_lazy.kt:82:33

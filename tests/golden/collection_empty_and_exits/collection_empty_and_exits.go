@@ -747,9 +747,9 @@ loop5:
 	fmt.Println(rt.ToString(result_4))
 	_t16 := []string{"a", "b"}
 //line collection_empty_and_exits.kt:76:15
-	result_5 := []*rt.Pair[int, string]{}
-//line collection_empty_and_exits.kt:76:15
 	n := len(_t16)
+//line collection_empty_and_exits.kt:76:15
+	result_5 := []*rt.Pair[int, string]{}
 //line collection_empty_and_exits.kt:76:15
 	if n > 0 {
 //line collection_empty_and_exits.kt:76:15

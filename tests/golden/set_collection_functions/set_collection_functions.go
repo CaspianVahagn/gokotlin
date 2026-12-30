@@ -499,9 +499,9 @@ func main() {
 	fmt.Println(len(result_2))
 	_t3 := []int{1, 2, 3}
 //line set_collection_functions.kt:29:15
-	result_11 := []*rt.Pair[int, int]{}
-//line set_collection_functions.kt:29:15
 	n := len(_t3)
+//line set_collection_functions.kt:29:15
+	result_11 := make([]*rt.Pair[int, int], 0, min(len(s), n))
 //line set_collection_functions.kt:29:15
 	if n > 0 {
 //line set_collection_functions.kt:29:15

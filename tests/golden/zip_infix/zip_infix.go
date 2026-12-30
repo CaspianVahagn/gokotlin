@@ -78,15 +78,17 @@ func main() {
 	}
 //line zip_infix.kt:10:5
 	fmt.Println(rt.ToString(result))
-	result_1 := []*rt.Pair[int, string]{}
+	_t1 := map[int]struct{}{1: {}}
 //line zip_infix.kt:11:13
 	n_1 := len(other)
+//line zip_infix.kt:11:13
+	result_1 := make([]*rt.Pair[int, string], 0, min(len(_t1), n_1))
 //line zip_infix.kt:11:13
 	if n_1 > 0 {
 //line zip_infix.kt:11:13
 		i := 0
 //line zip_infix.kt:11:13
-		for a_1 := range map[int]struct{}{1: {}} {
+		for a_1 := range _t1 {
 //line zip_infix.kt:11:13
 			result_1 = append(result_1, &rt.Pair[int, string]{First: a_1, Second: other[i]})
 //line zip_infix.kt:11:13
@@ -118,35 +120,35 @@ func main() {
 	}
 //line zip_infix.kt:12:5
 	fmt.Println(rt.ToString(result_2))
-	_t1 := []int{1, 2}
+	_t2 := []int{1, 2}
 //line zip_infix.kt:13:13
-	_t2 := []string{"a", "b"}
+	_t3 := []string{"a", "b"}
 //line zip_infix.kt:13:13
 	var n_2 int
 //line zip_infix.kt:13:13
-	if len(_t1) < len(_t2) {
-//line zip_infix.kt:13:13
-		n_2 = len(_t1)
-	} else {
+	if len(_t2) < len(_t3) {
 //line zip_infix.kt:13:13
 		n_2 = len(_t2)
+	} else {
+//line zip_infix.kt:13:13
+		n_2 = len(_t3)
 	}
 //line zip_infix.kt:13:13
 	result_3 := make([]*rt.Pair[int, string], 0, n_2)
 //line zip_infix.kt:13:13
 	for i := 0; i < n_2; i++ {
 //line zip_infix.kt:13:13
-		result_3 = append(result_3, &rt.Pair[int, string]{First: _t1[i], Second: _t2[i]})
+		result_3 = append(result_3, &rt.Pair[int, string]{First: _t2[i], Second: _t3[i]})
 	}
 //line zip_infix.kt:13:5
 	fmt.Println(rt.ToString(result_3))
-	_t3 := []int{1, 2}
+	_t4 := []int{1, 2}
 //line zip_infix.kt:14:13
 	var n_3 int
 //line zip_infix.kt:14:13
-	if len(_t3) < len(other) {
+	if len(_t4) < len(other) {
 //line zip_infix.kt:14:13
-		n_3 = len(_t3)
+		n_3 = len(_t4)
 	} else {
 //line zip_infix.kt:14:13
 		n_3 = len(other)
@@ -156,15 +158,15 @@ func main() {
 //line zip_infix.kt:14:13
 	for i := 0; i < n_3; i++ {
 //line zip_infix.kt:14:13
-		result_4 = append(result_4, &rt.Pair[int, string]{First: _t3[i], Second: other[i]})
+		result_4 = append(result_4, &rt.Pair[int, string]{First: _t4[i], Second: other[i]})
 	}
 //line zip_infix.kt:14:5
 	fmt.Println(rt.ToString(result_4))
-	_t4 := []string{"q"}
+	_t5 := []string{"q"}
 //line zip_infix.kt:15:13
-	result_5 := []*rt.Pair[int, string]{}
+	n_4 := len(_t5)
 //line zip_infix.kt:15:13
-	n_4 := len(_t4)
+	result_5 := make([]*rt.Pair[int, string], 0, min(len(list), n_4))
 //line zip_infix.kt:15:13
 	if n_4 > 0 {
 //line zip_infix.kt:15:13
@@ -172,7 +174,7 @@ func main() {
 //line zip_infix.kt:15:13
 		for _, a_3 := range list {
 //line zip_infix.kt:15:13
-			result_5 = append(result_5, &rt.Pair[int, string]{First: a_3, Second: _t4[i]})
+			result_5 = append(result_5, &rt.Pair[int, string]{First: a_3, Second: _t5[i]})
 //line zip_infix.kt:15:13
 			i++
 //line zip_infix.kt:15:13
@@ -184,35 +186,35 @@ func main() {
 	}
 //line zip_infix.kt:15:5
 	fmt.Println(rt.ToString(result_5))
-	_t5 := []int{1, 2}
+	_t6 := []int{1, 2}
 //line zip_infix.kt:16:13
-	_t6 := []int{3, 4}
+	_t7 := []int{3, 4}
 //line zip_infix.kt:16:13
 	var n_5 int
 //line zip_infix.kt:16:13
-	if len(_t5) < len(_t6) {
-//line zip_infix.kt:16:13
-		n_5 = len(_t5)
-	} else {
+	if len(_t6) < len(_t7) {
 //line zip_infix.kt:16:13
 		n_5 = len(_t6)
+	} else {
+//line zip_infix.kt:16:13
+		n_5 = len(_t7)
 	}
 //line zip_infix.kt:16:13
 	result_6 := make([]*rt.Pair[int, int], 0, n_5)
 //line zip_infix.kt:16:13
 	for i := 0; i < n_5; i++ {
 //line zip_infix.kt:16:13
-		result_6 = append(result_6, &rt.Pair[int, int]{First: _t5[i], Second: _t6[i]})
+		result_6 = append(result_6, &rt.Pair[int, int]{First: _t6[i], Second: _t7[i]})
 	}
 //line zip_infix.kt:16:5
 	fmt.Println(rt.ToString(result_6))
-	_t7 := []int{1, 2}
+	_t8 := []int{1, 2}
 //line zip_infix.kt:17:13
 	var n_6 int
 //line zip_infix.kt:17:13
-	if len(_t7) < len(other) {
+	if len(_t8) < len(other) {
 //line zip_infix.kt:17:13
-		n_6 = len(_t7)
+		n_6 = len(_t8)
 	} else {
 //line zip_infix.kt:17:13
 		n_6 = len(other)
@@ -222,51 +224,51 @@ func main() {
 //line zip_infix.kt:17:13
 	for i := 0; i < n_6; i++ {
 //line zip_infix.kt:17:13
-		result_7 = append(result_7, &rt.Pair[int, string]{First: _t7[i], Second: other[i]})
+		result_7 = append(result_7, &rt.Pair[int, string]{First: _t8[i], Second: other[i]})
 	}
 //line zip_infix.kt:17:5
 	fmt.Println(rt.ToString(result_7))
-	_t8 := []int{1, 2}
+	_t9 := []int{1, 2}
 //line zip_infix.kt:18:13
-	_t9 := []string{"z", "w"}
+	_t10 := []string{"z", "w"}
 //line zip_infix.kt:18:13
 	var n_7 int
 //line zip_infix.kt:18:13
-	if len(_t8) < len(_t9) {
-//line zip_infix.kt:18:13
-		n_7 = len(_t8)
-	} else {
+	if len(_t9) < len(_t10) {
 //line zip_infix.kt:18:13
 		n_7 = len(_t9)
+	} else {
+//line zip_infix.kt:18:13
+		n_7 = len(_t10)
 	}
 //line zip_infix.kt:18:13
 	result_8 := make([]*rt.Pair[int, string], 0, n_7)
 //line zip_infix.kt:18:13
 	for i := 0; i < n_7; i++ {
 //line zip_infix.kt:18:13
-		result_8 = append(result_8, &rt.Pair[int, string]{First: _t8[i], Second: _t9[i]})
+		result_8 = append(result_8, &rt.Pair[int, string]{First: _t9[i], Second: _t10[i]})
 	}
 //line zip_infix.kt:18:5
 	fmt.Println(rt.ToString(result_8))
-	_t10 := append([]rune{}, []rune("abc")...)
+	_t11 := append([]rune{}, []rune("abc")...)
 //line zip_infix.kt:19:13
-	_t11 := append([]rune{}, []rune("de")...)
+	_t12 := append([]rune{}, []rune("de")...)
 //line zip_infix.kt:19:13
 	var n_8 int
 //line zip_infix.kt:19:13
-	if len(_t10) < len(_t11) {
-//line zip_infix.kt:19:13
-		n_8 = len(_t10)
-	} else {
+	if len(_t11) < len(_t12) {
 //line zip_infix.kt:19:13
 		n_8 = len(_t11)
+	} else {
+//line zip_infix.kt:19:13
+		n_8 = len(_t12)
 	}
 //line zip_infix.kt:19:13
 	result_9 := make([]*rt.Pair[rune, rune], 0, n_8)
 //line zip_infix.kt:19:13
 	for i := 0; i < n_8; i++ {
 //line zip_infix.kt:19:13
-		result_9 = append(result_9, &rt.Pair[rune, rune]{First: _t10[i], Second: _t11[i]})
+		result_9 = append(result_9, &rt.Pair[rune, rune]{First: _t11[i], Second: _t12[i]})
 	}
 //line zip_infix.kt:19:5
 	fmt.Println(rt.ToString(result_9))
@@ -285,7 +287,7 @@ func main() {
 	words := []string{"bb", "a", "ccc", "aa"}
 	first := byLength
 //line zip_infix.kt:25:19
-	_t12 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t13 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line zip_infix.kt:25:30
 		c := first.Compare(a, b)
 //line zip_infix.kt:25:30
@@ -299,12 +301,12 @@ func main() {
 //line zip_infix.kt:25:19
 	result_10 := append([]string{}, words...)
 //line zip_infix.kt:25:19
-	slices.SortStableFunc(result_10, _t12.Compare)
+	slices.SortStableFunc(result_10, _t13.Compare)
 //line zip_infix.kt:25:5
 	fmt.Println(rt.ToString(result_10))
 	first_1 := byLength
 //line zip_infix.kt:26:19
-	_t13 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t14 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line zip_infix.kt:26:30
 		c := first_1.Compare(a, b)
 //line zip_infix.kt:26:30
@@ -318,7 +320,7 @@ func main() {
 //line zip_infix.kt:26:19
 	result_11 := append([]string{}, words...)
 //line zip_infix.kt:26:19
-	slices.SortStableFunc(result_11, _t13.Compare)
+	slices.SortStableFunc(result_11, _t14.Compare)
 //line zip_infix.kt:26:5
 	fmt.Println(rt.ToString(result_11))
 	fmt.Println(rt.Compare(1, 2))

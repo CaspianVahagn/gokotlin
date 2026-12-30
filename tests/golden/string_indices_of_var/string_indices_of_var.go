@@ -126,9 +126,9 @@ func Walked() {
 	fmt.Println(strconv.Itoa(_t5) + " " + rt.ToString(result_2) + " " + strconv.Itoa(total) + " " + strconv.Itoa(n))
 	_t10 := append([]rune{}, []rune(u)...)
 //line string_indices_of_var.kt:34:23
-	result_3 := []*rt.Pair[int, rune]{}
-//line string_indices_of_var.kt:34:23
 	n_1 := len(_t10)
+//line string_indices_of_var.kt:34:23
+	result_3 := make([]*rt.Pair[int, rune], 0, min(rt.RangeCap(0, len(u)-1, 1), n_1))
 //line string_indices_of_var.kt:34:23
 	if n_1 > 0 {
 //line string_indices_of_var.kt:34:23

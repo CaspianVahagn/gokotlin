@@ -861,7 +861,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-789 | A `List`, `Map`, `Lazy` or `ArrayDeque` of `() -> T` in an override with `T` = `Unit` whose interface is used as a type: a diagnostic for every read, an internal error for `Lazy` and `ArrayDeque` (found by P-784) | — | drone |
 | [x] | P-790 | **Silently wrong.** `===` of two references to one `ArrayDeque` was always false (found by P-789; 0.21.0-alpha) | P-499 | sentinel |
 | [ ] | P-791 | The launcher tests leave their temporary directories behind (7048 in `/tmp`, 1840 in `/var/tmp`; after 0.21.0-alpha) | — | scout |
-| [ ] | P-792 | Showcase: the accept loops of nats-gokt and gokt-mqqt use a full CPU core when the process has no file descriptors left; two scripts are not executable (viability review; after 0.21.0-alpha) | P-514 | scout |
+| [x] | P-792 | Showcase: the accept loops of nats-gokt and gokt-mqqt use a full CPU core when the process has no file descriptors left; two scripts are not executable (viability review; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-793 | `gokotlin.concurrent`: an accept loop with a growing pause after a failure; API proposal first (viability review; after 0.21.0-alpha) | P-792 | scout |
 | [x] | P-794 | **Silently different.** A warning for code that relies on a 32-bit `Int`: `h = h * 31 + c.code`, `1 shl 33` (viability review; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-795 | An option that reports collection chains that do not fuse and the call that prevents it (viability review; after 0.21.0-alpha) | P-514 | major |

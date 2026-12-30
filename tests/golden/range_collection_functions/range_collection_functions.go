@@ -176,9 +176,9 @@ func main() {
 	fmt.Println(rt.ToString(result_4))
 	_t2 := []int{1, 2}
 //line range_collection_functions.kt:18:20
-	result_5 := []int{}
-//line range_collection_functions.kt:18:20
 	n := len(_t2)
+//line range_collection_functions.kt:18:20
+	result_5 := make([]int, 0, min(3, n))
 //line range_collection_functions.kt:18:20
 	if n > 0 {
 //line range_collection_functions.kt:18:20

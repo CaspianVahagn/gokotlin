@@ -357,9 +357,9 @@ func Functions() {
 //line view_reads_var_first.kt:56:20
 	_t2 := []int{4, 5, 6, 7}
 //line view_reads_var_first.kt:56:20
-	result := []*rt.Pair[int, int]{}
-//line view_reads_var_first.kt:56:20
 	n_1 := len(_t2)
+//line view_reads_var_first.kt:56:20
+	result := make([]*rt.Pair[int, int], 0, min(rt.RangeCap(1, _t1, 1), n_1))
 //line view_reads_var_first.kt:56:20
 	if n_1 > 0 {
 //line view_reads_var_first.kt:56:20
