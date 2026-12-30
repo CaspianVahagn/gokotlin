@@ -13,7 +13,7 @@ The owner's CI is Woodpecker on a Raspberry Pi (ADR-0022, P-05). It runs the loc
 ## Runner
 
 - **One Raspberry Pi 4 with 8 GB, one runner.** Woodpecker polls GitHub: there are no webhooks, no fork pull request builds and no secrets. Set `WOODPECKER_MAX_WORKFLOWS=1` on the agent so that one pipeline runs at a time (the agent setting, not the pipeline file).
-- **Caps** are flags of every Gradle call, so local builds keep the settings of `gradle.properties`: `-Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2`. The Gradle daemon's heap is verified (the daemon runs with `-Xmx2g`); the Kotlin® daemon's heap is passed the same way but its process was not observed, since every compile came from the cache.
+- **Caps** are flags of every Gradle call, so local builds keep the settings of `gradle.properties`: `-Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2`. The Gradle daemon's heap is verified (the daemon runs with `-Xmx2g`); the Kotlin daemon's heap is passed the same way but its process was not observed, since every compile came from the cache.
 - **Image**: `golang:1.27.2-bookworm` (linux/arm64 variant; it has Go, gofmt, gcc for `go test -race` and curl). The toolchain comes from `mise.toml` through `mise install`: Temurin 25 and Gradle 9.5.0. mise is pinned in `.woodpecker/toolchain.sh` (`MISE_VERSION`, installed from mise.run once per cache volume). Delve is pinned in the goldens step (`dlv@v1.27.2`, installed with the image's Go).
 - **Steps run in order in one workspace.** A failing step stops the pipeline and its name says which part of the gate broke.
 
@@ -109,7 +109,7 @@ If a push run on the Pi exceeds about 30 min, move the goldens or the launcher c
 - The local Go is a custom build (`go1.27.2-X:nodwarf5`, Q9: no effect on the goldens); CI uses the official `golang:1.27.2` image (the gate) and the images of the matrix.
 - Debug goldens (Delve) on linux/arm64 are untested (ADR-0022 expects `//line` differences). Recorded as Q392.
 - The mise installer is `curl | sh` from mise.run, pinned by version but not checksummed (Q397).
-- Gradle's Kotlin® daemon heap flag is passed but its process was not observed (see Runner).
+- Gradle's Kotlin daemon heap flag is passed but its process was not observed (see Runner).
 
 ## Re-running
 

@@ -14,7 +14,8 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.0-alpha** (Kotlin 2.5) | what is merged, P-816, P-817; P-810 only if it is ready when these two are, else 0.23.0. No other ticket is started before the release |
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792, P-840, P-841, P-842, P-845, P-846 (proposed 2026-12-30); also P-826, P-827, P-820 when they are ready |
-| **0.22.3-alpha and later** (rare cases, messages, docs, cleanup) | P-850 (before all others), P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-847 and P-848 (first), P-838, P-843, P-844, P-849 |
+| **0.22.3-alpha** (the name gokt in the program and the IntelliJ plugin, the new texts and logo, two silently wrong results) | P-850, P-847, P-848 |
+| **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-838, P-843, P-844, P-849 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
