@@ -888,7 +888,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-815 | `withIndex()` of a list is a list and not a lazy `Iterable`: writes during a walk, `==`, `last { }` (found by P-808; also in 0.21.0-alpha) | P-812, P-814 | major |
 | [x] | P-816 | **Silently wrong.** A Go method with a pointer receiver on a named slice changes a copy after a smart cast or inside `with`: `if (n != null) n.add(..)` of an `ErrorList?` (found by P-799; also in 0.21.0-alpha) | P-799 | major |
 | [x] | P-817 | A warning for a `tailrec` call that makes a lambda, an object or an `Int?` new in each round, with the way out (owner, 2026-12-29) | P-807 | major |
-| [ ] | P-818 | The nil checks of an exported `tailrec` function run in each round of the loop (0.22.x) | P-807 | major |
+| [x] | P-818 | The nil checks of an exported `tailrec` function run in each round of the loop (0.22.x) | P-807 | major |
 | [x] | P-819 | **Accepted by mistake.** An anonymous object or local class in a function that misses an abstract member, overrides a `final` one or hides one without `override` (found by P-810; also in 0.21.0-alpha) | P-810 | major |
 | [x] | P-820 | `for (i in a..b)` with an own `operator fun rangeTo` that returns `IntRange` is refused (found by P-810) | — | scout |
 | [x] | P-821 | Internal error: `withIndex()` of a `val` that holds a map view, `val vs = m.values; vs.withIndex()` (found by P-814) | P-814 | major |

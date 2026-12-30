@@ -2,6 +2,12 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased (0.22.4-alpha)
+
+### Changed
+
+- P-818: in a `tailrec` function that Go may call, the test for a nil slice or map (`if xs == nil { xs = []int{} }`) stands once before the loop and no longer in each round, where no round can give the parameter a nil one; the same for the first statement of an `equals` (`other = rt.Erase(other)`). Results are the same.
+
 ## v0.22.3-alpha (2026-12-30)
 
 The application is called **gokt** now, in the program, the Gradle plugin and the IntelliJ plugin. Two results that were silently wrong are corrected.
