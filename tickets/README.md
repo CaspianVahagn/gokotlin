@@ -876,7 +876,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-802 | Kotlin 2.5 value classes: `value object`; `sealed` / `abstract value class` stay refused with a way out (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-803 | Kotlin 2.5 stdlib: the missing part of `kotlin.text.unicode`, `ifOrNull`, `onTrue`, `TAU` and others (spike of P-514; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-804 | Kotlin 2.5: switch the new constant evaluation on without wrong values for unsigned numbers and text (spike of P-514; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-805 | Diagnostics that recommend `-X` flags gokt does not have (spike of P-514; after 0.21.0-alpha) | P-514 | drone |
+| [x] | P-805 | Diagnostics that recommend `-X` flags gokt does not have (spike of P-514; after 0.21.0-alpha) | P-514 | drone |
 | [x] | P-806 | **Silently wrong.** `hashCode()` of a data class is not cut to 32 bits: `D(1.0, 2.0).hashCode()` is 34327232512, Kotlin's is -32505856 (spike of P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-807 | `tailrec` is no loop in Go: a depth of 50 million ends in a fatal stack overflow (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |

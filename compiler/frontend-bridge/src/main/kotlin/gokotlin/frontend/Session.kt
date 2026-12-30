@@ -251,7 +251,7 @@ internal object Pipeline {
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
             val header = file?.path in headerPaths
             // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
-            val kept = all.filterNot { it in goCasts || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
+            val kept = all.filterNot { it in goCasts || MissingFeatures.saidTwice(it) || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
             val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
             // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
             val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list) { goModules }
@@ -259,7 +259,7 @@ internal object Pipeline {
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for ((d, message) in rewritten) {
                 val (line, col) = if (d is KtDiagnosticWithoutSource) 0 to 0 else d.firstRange.let { lineCol(text, it.startOffset) }
-                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: ContextualReferences.render(d) ?: VarargOverride.render(d) ?: ArrayDequeMismatch.render(d) ?: LinkedMismatch.render(d) ?: d.renderMessage(), d.factoryName)
+                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: ContextualReferences.render(d) ?: VarargOverride.render(d) ?: ArrayDequeMismatch.render(d) ?: LinkedMismatch.render(d) ?: MissingFeatures.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
         // like kotlinc, which prints equal messages once: a `var` with weaker access than the overridden one is reported for its getter and its setter
