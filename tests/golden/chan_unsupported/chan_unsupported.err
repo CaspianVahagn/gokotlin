@@ -3,3 +3,4 @@ chan_unsupported.kt:12:9: error: unsupported: an `if` in a `select` block (only 
 chan_unsupported.kt:20:9: error: unsupported: `onReceive` with something other than a lambda literal as its block
 chan_unsupported.kt:27:9: error: unsupported: more than one `default` in a `select`
 chan_unsupported.kt:32:16: error: unsupported: `send` used as a value (it is a statement)
+chan_unsupported.kt:46:36: error: unsupported: a `select` whose cases all return or throw, in this place (it never has a value); write it as a statement of its own before this one

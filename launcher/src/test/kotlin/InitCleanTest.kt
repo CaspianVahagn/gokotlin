@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class InitCleanTest {
+class InitCleanTest : TempDirTest() {
     private fun opts(dir: String, module: String? = "example.com/demo", name: String? = null, force: Boolean = false, localRt: String? = null) =
         InitOptions(dir, module, name, force, localRt, "v1.2.3", false)
 

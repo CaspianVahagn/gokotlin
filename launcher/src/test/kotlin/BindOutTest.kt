@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** P-682: `gokt bind --out` without the Go commands: the refused directories, the copies of go.mod and go.sum, GOFLAGS, sources.txt (cli's BindOutTest runs the command itself). */
-class BindOutTest {
+class BindOutTest : TempDirTest() {
     @Test
     fun `GOFLAGS name the copy and keep the flags of the user`() {
         assertEquals("-mod=mod -modfile=/o/go.mod", modFileGoFlags("", "/o/go.mod"))

@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** `gokt add --move-root` (P-174; `gokt-jvm add` runs it since P-252d): the text rewrites table-checked, and a move on disk. launcherCheck pins a whole flow (launcher/testdata/scaffold.txt). */
-class MoveRootTest {
+class MoveRootTest : TempDirTest() {
     private val v = "v1.2.3"
 
     /** The plugin line of a split root script, `ROOT(<line>)`, after checking the text around it. */

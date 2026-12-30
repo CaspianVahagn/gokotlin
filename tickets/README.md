@@ -15,8 +15,9 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792, P-840, P-841, P-842, P-845, P-846 (proposed 2026-12-30); also P-826, P-827, P-820 when they are ready |
 | **0.22.3-alpha** (the name gokt in the program and the IntelliJ plugin, the new texts and logo, two silently wrong results) | P-850, P-847, P-848 |
-| **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-854, P-855, P-856, P-853, P-825, P-835, P-836, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
-| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-839 (measure first) |
+| **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-861, P-854, P-855, P-856, P-853, P-825, P-835, P-836, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
+| **0.22.5-alpha** (proposed 2026-12-30: one rare silently wrong result, internal errors, messages) | P-864, P-857, P-858, P-859, P-860, P-862, P-865 |
+| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-866, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
 A bug found from now on joins 0.22.0 only if that release caused it (compare with 0.21.0-alpha); every other one gets a ticket for 0.22.x.
@@ -861,7 +862,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-788 | A `String?` given to a parameter `T?` with `T` = `Any` (`Box<Any>(k)` of `class Box<T>(val v: T?)`, `show<Any>(k)`): Go that does not type-check, `cannot infer T` of `rt.OptBox` (found by P-786; 0.21.0-alpha) | — | drone |
 | [x] | P-789 | A `List`, `Map`, `Lazy` or `ArrayDeque` of `() -> T` in an override with `T` = `Unit` whose interface is used as a type: a diagnostic for every read, an internal error for `Lazy` and `ArrayDeque` (found by P-784) | — | drone |
 | [x] | P-790 | **Silently wrong.** `===` of two references to one `ArrayDeque` was always false (found by P-789; 0.21.0-alpha) | P-499 | sentinel |
-| [ ] | P-791 | The launcher tests leave their temporary directories behind (7048 in `/tmp`, 1840 in `/var/tmp`; after 0.21.0-alpha) | — | scout |
+| [x] | P-791 | The launcher tests leave their temporary directories behind (7048 in `/tmp`, 1840 in `/var/tmp`; after 0.21.0-alpha) | — | scout |
 | [x] | P-792 | Showcase: the accept loops of nats-gokt and gokt-mqqt use a full CPU core when the process has no file descriptors left; two scripts are not executable (viability review; after 0.21.0-alpha) | P-514 | scout |
 | [ ] | P-793 | `gokotlin.concurrent`: an accept loop with a growing pause after a failure; API proposal first (viability review; after 0.21.0-alpha) | P-792 | scout |
 | [x] | P-794 | **Silently different.** A warning for code that relies on a 32-bit `Int`: `h = h * 31 + c.code`, `1 shl 33` (viability review; after 0.21.0-alpha) | P-514 | major |
@@ -895,7 +896,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-822 | `u.indices` of a `String` in a `var` is refused with a message about `rangeTo` (found by P-814) | P-814 | major |
 | [x] | P-823 | **Silently random.** In a cancelled coroutine a `send` or `receive` that need not wait fails in half the runs (found by P-787) | P-787 | major |
 | [x] | P-824 | `close()` while a sender waits loses its element: won't fix, documented (owner, 2026-12-29; found by P-787) | P-787 | major |
-| [ ] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |
+| [x] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |
 | [x] | P-826 | Internal error: an `internal inline` function that calls a `private` function of its file, used from another package (found by P-819) | P-819 | major |
 | [x] | P-827 | Internal error under `gokt test`: a main source that uses a test declaration of its own package (found by P-809) | P-809 | scout |
 | [x] | P-828 | `==` of two map entries is refused without a way out (found by P-812) | P-812 | major |
@@ -905,28 +906,38 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-832 | `xs.sumOf { 2 }` and `mapNotNull { null }` are refused: common Kotlin (found by P-797) | P-797 | major |
 | [x] | P-833 | Small findings of P-797: `orEmpty` gives a `*string`, `?:` as a condition, two destructuring lambdas, `subList` of an empty list | P-797 | major |
 | [x] | P-834 | Golden runs leave every test program in the Go build cache: 62 GB in two days (found by the owner) | - | scout |
-| [ ] | P-835 | `xs.flatMap { sequenceOf(it) }` is refused: the overload for a `Sequence` is missing (found by P-832) | P-832 | scout |
-| [ ] | P-836 | `return select<Int> { onReceive(ch) { return it } }`: a `select` as a value whose cases all return is refused (found by P-832) | P-832 | scout |
+| [x] | P-835 | `xs.flatMap { sequenceOf(it) }` is refused: the overload for a `Sequence` is missing (found by P-832) | P-832 | scout |
+| [x] | P-836 | `return select<Int> { onReceive(ch) { return it } }`: a `select` as a value whose cases all return is refused (found by P-832) | P-832 | scout |
 | [x] | P-837 | `f(sh is Sq)` as an argument of an inline function whose parameter is `Any?` is refused with a wrong message (found by P-826) | — | major |
-| [ ] | P-838 | A driver test looks up the newest `rt` on the network and fails in the hour after a release | — | scout |
+| [x] | P-838 | A driver test looks up the newest `rt` on the network and fails in the hour after a release | — | scout |
 | [ ] | P-839 | Measure: `sortedBy { }` that computes each key once instead of 27,096 times for 1000 elements (owner, 2026-12-29; 0.23.0) | — | major |
 | [x] | P-840 | `m.forEach { (a, b) -> object : R { ... a ... } }` over a map: internal error `undefined: a` (found by P-830; 0.22.2) | P-830 | major |
 | [x] | P-841 | The Go compiler crashes on the Go of a `takeWhile` whose condition holds a `last { true }` (found by P-830; 0.22.3) | P-830 | major |
 | [x] | P-842 | `(x.takeIf { it != 10 } ?: 42) + 10` is an internal error, `cannot convert _t1 (*int) to type int` (found by the comparison with seed 2; 0.22.2) | P-830 | major |
-| [ ] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
+| [x] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
 | [ ] | P-844 | Showcase: gokt-mqqt stops only after 10 s when a connection has not sent CONNECT; failures without a log line (found by P-792; 0.22.3) | P-792 | scout |
 | [x] | P-845 | **Silently wrong**: an `object` in `m.forEach { e -> }` reads `e.value` as it was when the object was made, not after a write to the map (found by P-840; 0.22.2) | P-840 | major |
 | [x] | P-846 | Golden `coroutines_papercuts` fails now and then under load: a job is cancelled before it has started (0.22.2) | — | major |
 | [x] | P-847 | **Silently wrong**, rare: the entry of a map that is written during the walk is not live in the initializer of a top-level property, through `asSequence()`, and after a write through `val f = ::put` (found by P-845; 0.22.3) | P-845 | major |
 | [x] | P-848 | **Silently wrong**, rare style: a `continue` or `break` in `finally` does not cancel a `return` of the `try` (found by the comparison with seed 3; 0.22.3) | — | major |
-| [ ] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
-| [ ] | P-851 | **Silently wrong**, rare: two `init` blocks that each declare a local of the same name, captured by an `object`: the second object gets the first value (found by P-847; 0.22.4) | — | major |
+| [x] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
+| [x] | P-851 | **Silently wrong**, rare: two `init` blocks that each declare a local of the same name, captured by an `object`: the second object gets the first value (found by P-847; 0.22.4) | — | major |
 | [ ] | P-852 | Spike: GraalVM native image of compiler and backend, gokt without a JDK (found by the look at kotlin-compiler-go; future ticket, after the 0.22.x bug fixes) | — | major |
 | [x] | P-854 | **Silently wrong**: a null `Any?` against a null `List?`, `Set?` or `Map?` is not equal, against an empty one it is (found by P-828; 0.22.4) | — | major |
 | [x] | P-855 | A nullable `Pair` from an `if` in a top-level property is an internal error (found by P-828; 0.22.4) | — | major |
 | [x] | P-856 | `compareTo` of a value of the type `Comparable<T>` is refused without a way out (found by P-828; 0.22.4) | — | major |
 | [x] | P-853 | gokt-realworld: login is 13 % slower than the original Go program (found by the comparison with Kotlin Multiplatform; 0.22.4) | — | major |
 | [x] | P-850 | The program calls itself gokt: help, messages, plugins, templates, header of generated files (ADR-0071; first after 0.22.2) | — | scout |
+| [ ] | P-857 | A `+` of two sequences with different element types is an internal error (found by P-849; 0.22.x) | — | major |
+| [ ] | P-858 | A `lateinit` local that an `object` captures is an internal error (found by P-851; 0.22.x) | — | major |
+| [ ] | P-859 | `lazy { object : R { .. } }` is an internal error; way out `lazy<R> { .. }` (found by P-851; 0.22.x) | — | major |
+| [ ] | P-860 | `sorted()` on a `List<Nothing>` is refused as ambiguous (found by P-849; 0.22.x) | — | major |
+| [ ] | P-861 | **Silently wrong**, rare: `==` of two `ChannelResult`s compares pointers (found by P-825; 0.22.4) | P-825 | major |
+| [ ] | P-862 | Internal error: `if` with two sequences of different element types; four misleading messages (found by P-835; 0.22.5) | — | major |
+| [ ] | P-863 | `flatMapIndexedTo` and `String.flatMapIndexed` are missing (found by P-835; 0.23.0) | P-835 | scout |
+| [ ] | P-864 | **Silently wrong**, rare: a value class over a nullable list that holds null reads as null in a `T` (found by P-854; 0.22.5) | P-854 | major |
+| [ ] | P-865 | Internal errors: a nullable value class with several properties in a companion object and in an enum; `Level.MID::compareTo` (found by P-855; 0.22.5) | P-855 | major |
+| [ ] | P-866 | `rt.Compare` finds an inherited `compareTo` by reflection: a typed Go method instead (found by P-856; 0.23.0) | P-856 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

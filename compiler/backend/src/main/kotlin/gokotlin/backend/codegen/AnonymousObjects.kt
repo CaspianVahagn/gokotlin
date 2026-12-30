@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.irAttribute
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
@@ -27,6 +28,12 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
  * read or assign ([captures], in the order of their first use: the struct fields its constructor sets), and what makes it unsupported ([problem]).
  */
 class AnonymousAnalysis(val captures: List<IrDeclaration>, val problem: Pair<IrElement, String>?)
+
+/**
+ * P-851: this constructor call of an anonymous object is in a copy of the code that the object was written in; the variables and local functions of that code that the members of
+ * the object name, with those of the copy. Lookups only.
+ */
+internal var IrConstructorCall.captureCopies: Map<IrDeclaration, IrDeclaration>? by irAttribute(copyByDefault = true)
 
 /**
  * Anonymous objects of the user's code (S3-17, S3-26). A captured value is a field set at construction: a parameter or a `val` is copied, a `var`
@@ -107,6 +114,21 @@ object AnonymousObjects {
             d.accept(visitor, null)
         }
         return objects
+    }
+
+    /** The variables, parameters and local functions declared in [e], each with its copy in [copy], which `deepCopyWithSymbols` made of [e]; in the order of the tree. */
+    fun copiesOf(e: IrElement, copy: IrElement): Map<IrDeclaration, IrDeclaration> {
+        fun declared(root: IrElement): List<IrDeclaration> {
+            val found = ArrayList<IrDeclaration>()
+            root.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) {
+                    if (element is IrVariable || element is IrValueParameter || element is IrSimpleFunction) found += element
+                    element.acceptChildren(this, null)
+                }
+            }, null)
+            return found
+        }
+        return declared(e).zip(declared(copy)).toMap(LinkedHashMap())
     }
 
     /** The captured values of [c] that are constructor parameters ([GoktOrigins.CAPTURED_VALUE], `lower.CapturedValues`): the last ones, and arguments of the call. */

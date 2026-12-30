@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
  * P-252b: the parts of `gokt export`, `gokt api-*` and `gokt debug` that the native `gokt` now does itself (NativeExport.kt, NativeApi.kt, NativeDebug.kt). The whole commands
  * are compared with the JVM CLI's in cli/.../NativeCommandsTest.kt and in step 4 of scripts/check-launcher.sh.
  */
-class NativeCommandsTest {
+class NativeCommandsTest : TempDirTest() {
     private fun requires(m: ExportGoMod): List<String> = m.requires.map { "${it.module} ${it.version}" + if (it.indirect) " indirect" else "" }
 
     @Test

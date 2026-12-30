@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** P-493: the `rt` of `go.mod` against the compiler's version. The messages are the ones the CLI test (RtVersionTest) and the Gradle plugin test expect. */
-class RtCheckTest {
+class RtCheckTest : TempDirTest() {
     private val compiler = "v0.19.0-alpha"
     private val module = "module example.com/demo\n\ngo 1.26\n"
 

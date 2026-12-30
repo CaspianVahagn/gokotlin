@@ -1,0 +1,3 @@
+nothing_lambdas_unsupported.kt:4:16: error: unsupported: a map with `Nothing` values, which no code ever makes (use `forEach` for a lambda without a value, or give the type: `associateWith<Int, String> { }`)
+nothing_lambdas_unsupported.kt:5:16: error: unsupported: map key type Nothing: only primitive integers, Char, Boolean, String, enums, value classes, data classes of such fields and plain classes (identity) keep Kotlin's equals as a Go map key; use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key
+nothing_lambdas_unsupported.kt:6:29: error: unsupported: a MutableSet<Nothing> as Set<String> (the Go set types differ; copy it with `map<Nothing, String> { it }.toSet()`)

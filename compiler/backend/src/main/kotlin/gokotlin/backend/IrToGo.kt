@@ -861,7 +861,7 @@ class IrToGo(
 
         override fun goType(e: IrElement, t: IrType): GoType? =
             TypeMapper.map(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy`, `rt.Pair` ... need the import of rt
-                ?: run {
+                ?: if (TypeMapper.isNothing(t)) GoType.Struct() else run {
                     if (FuncTypes.isSuspendReference(t)) unsuspendedReference(e, "")
                     else unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: noGoType(t))
                     null
@@ -878,7 +878,7 @@ class IrToGo(
                     "a value of type `Unit?` (write an `if`: `if (x != null) f(x) else g()` for `x?.let { f(it) } ?: g()`; `isSuccess` or `exceptionOrNull()` of a `Result<Unit>` for `getOrNull()`)"
                 TypeMapper.fqName(t.makeNotNull()) == "kotlin.CharSequence" -> "$type (the only text type here is `String`: write `String`)"
                 hasRange(t) -> "$type: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)"
-                // P-832: a `List<Nothing>` has one; a sequence, a function or a sort of it does not
+                // P-832, P-849: a list, a set, a sequence and a function of `Nothing` have one; this is for any other type with it
                 hasNothing(t) -> "$type has no Go type: `Nothing` has no value. Give the type of the elements: `mapNotNull<Int, String> { null }`, `emptyList<String>()`"
                 else -> "$type has no Go type"
             }
@@ -1170,7 +1170,7 @@ class IrToGo(
                 val n = if (p.name.asString().let { it.startsWith("<anonymous parameter") || it == "<unused var>" }) "_" else local(p, p) ?: "_"
                 val elem = p.varargElementType
                 // P-348: a `Segment?` parameter is `rt.Opt[Segment]` ([declType])
-                Param(n, (if (elem != null && p === regular.last()) goType(p, elem) else if (TypeMapper.isUnit(p.type)) GoType.Struct() else declType(p, p)) ?: GoType.Any())
+                Param(n, (if (elem != null && p === regular.last()) goType(p, elem) else if (TypeMapper.isNoResult(p.type)) GoType.Struct() else declType(p, p)) ?: GoType.Any())
             }
             // P-349: a `Pair` / `Triple` result of a function whose root declares one is the Go results of its components ([PairResults])
             // P-374: an `X?` result of a value class with several properties is `(X, bool)` ([OptResults])
@@ -1319,6 +1319,8 @@ class IrToGo(
                 terminate(stmts)
                 // the body of the tail `try` cannot complete (Kotlin checked that), but Go has to see it as well
                 if (tail != null && !TryShapes.terminating(stmts.lastOrNull())) stmts += unreachable(pos(tail.t))
+                // P-849: `{ it }` over a `List<Nothing>`: a read of a value of the type `Nothing` ends a path for Kotlin, and Go has no statement for it
+                if (hasNothingValue(f, body) && !TryShapes.terminating(stmts.lastOrNull())) stmts += unreachable(pos(f))
             } else if (f in unitResults) {
                 if (!TryShapes.terminating(stmts.lastOrNull())) stmts += Return(listOf(unitValue(pos(f))), pos(f))
             } else if (loop == null) dropTrailingReturn(stmts) // falling off the end is the bare `return` (Q255)
@@ -1741,7 +1743,7 @@ class IrToGo(
                 override fun visitClass(declaration: org.jetbrains.kotlin.ir.declarations.IrClass) { classes++; try { super.visitClass(declaration) } finally { classes-- } }
                 // an anonymous object lifted out of the function (LocalObjectLowering) reads its captures where it is made (S3-17): a field of its struct, not the Go local
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { d ->
+                    names.captured(expression).forEach { d ->
                         (d as? IrValueDeclaration)?.symbol?.takeIf { it in optCandidates }?.let { inClass += it }
                     }
                     super.visitConstructorCall(expression)
@@ -1931,7 +1933,7 @@ class IrToGo(
                 override fun visitFunctionReference(expression: IrFunctionReference) { found(expression.symbol); super.visitFunctionReference(expression) }
                 // an anonymous object is made where it is read: the values it captures are read there (S3-17)
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found((it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol) }
+                    names.captured(expression).forEach { found((it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol) }
                     super.visitConstructorCall(expression)
                 }
             }
@@ -1995,6 +1997,23 @@ class IrToGo(
             } else {
                 out += Assign(listOf(Ident(name)), ":=", listOf(lit), p)
             }
+        }
+
+        /**
+         * True when [f] has a parameter of the type `Nothing`, or its [body] itself, not a function in it, a variable (the element of a `List<Nothing>` in a loop) or a read of one.
+         * The declaration counts because the lowerings drop a read whose value nothing takes.
+         */
+        private fun hasNothingValue(f: IrFunction, body: IrBlockBody): Boolean {
+            var found = f.parameters.any { TypeMapper.isNothing(it.type) }
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { if (TypeMapper.isNothing(expression.type)) found = true }
+                override fun visitVariable(declaration: IrVariable) { if (TypeMapper.isNothing(declaration.type)) found = true else super.visitVariable(declaration) }
+                override fun visitFunction(declaration: IrFunction) {}
+                override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+                override fun visitClass(declaration: IrClass) {}
+            }, null)
+            return found
         }
 
         private fun callsItself(f: IrSimpleFunction): Boolean {
@@ -2248,9 +2267,9 @@ class IrToGo(
             else -> false
         }
 
-        /** Whether [e] as a statement is its operand alone: a cast that needs no check, or a type test (P-833), which cannot fail. */
+        /** Whether [e] as a statement is its operand alone: a cast that needs no check, a type test (P-833), which cannot fail, or a lambda as a `Comparator` that nothing calls (P-849). */
         private fun isOperandOnly(e: IrTypeOperatorCall) = when (e.operator) {
-            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> true
+            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.SAM_CONVERSION -> true
             else -> false
         }
 
@@ -6032,7 +6051,9 @@ class IrToGo(
             val p = pos(c)
             val args = c.arguments
             when (kotlinFunction(c)) {
-                "defer", "go", "send", "select" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement)"); return null }
+                // P-836: only one without a value comes here, in a place where no statement can stand (the channel of a case)
+                "select" -> { unsupported(c, "a `select` whose cases all return or throw, in this place (it never has a value); write it as a statement of its own before this one"); return null }
+                "defer", "go", "send" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement)"); return null }
                 "zeroValue" -> return zeroValue(c, p)
                 // `ptr(x)` is `&x`: Go takes the address of a variable only
                 // a field of a class of the program (`ptr(p.count)`) and an element of a list or an array (`ptr(xs[i])`) are addressable as well (Q152)
@@ -6976,6 +6997,9 @@ class IrToGo(
                 param.type.substitute(substitution(at, callee)).let { listWidens(a.type, it) || elementsConvert(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-821: a list, a `Collection` or a set given to an `Iterable` receiver or parameter that Go holds as the interface (`rt.IndexedIterable` of a `val vs = m.values`): its view, as anywhere else
             param != null && at is IrFunctionAccessExpression && TypeMapper.isIterable(param.type) -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-849: `none + sequenceOf("a")` with a `Sequence<Nothing>`: Go infers one element type for both
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isSequence(a.type) && typeArgOf(a.type, 0)?.let(TypeMapper::isNothing) == true && TypeMapper.isSequence(param.type) ->
+                exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
             param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-662: `seq.map { println(it) }`: the Go function has a `func(T) R`; where Go has no result for `Unit` ([IntrinsicSpec.unitTarget]), the template takes the `func()`
@@ -7719,8 +7743,10 @@ class IrToGo(
             val suspending = FuncTypes.isSuspendType(fromType)
             val ctxArg = if (suspending) listOf<GoExpr>(Ident(GoNameRules.CTX, p)) else emptyList()
             val call = Call(f, ctxArg + names.mapIndexed { i, n -> convertGo(Ident(n, p), to[i], from[i], at) }, pos = p)
+            // P-849: a `(String) -> Int` seen as `(Nothing) -> Int`: no value to call it with
+            val uncalled = (0 until from.size - 1).any { TypeMapper.isNothing(to[it]) && !TypeMapper.isNothing(from[it]) }
             // a `() -> Unit` seen as `() -> Any`: the call is a statement (it has no Go result), then the value is `Unit` (Q258, ADR-0003)
-            val stmts: List<GoStmt> = if (TypeMapper.isNoResult(to.last())) listOf(ExprStmt(call, p))
+            val stmts: List<GoStmt> = if (uncalled) listOf(unreachable(p)) else if (TypeMapper.isNoResult(to.last())) listOf(ExprStmt(call, p))
                 else if (TypeMapper.isNothing(from.last())) listOf(ExprStmt(call, p), unreachable(p))
                 else if (TypeMapper.isUnit(from.last())) listOf(ExprStmt(call, p), Return(listOf(convertGo(CompositeLit(GoType.Struct(), emptyList(), p), to.last(), to.last(), at)), p))
                 else listOf(Return(listOf(convertGo(call, from.last(), to.last(), at)), p))
@@ -7757,7 +7783,9 @@ class IrToGo(
             val named = simple && (x as? Ident)?.name != "yield"
             val s: GoExpr = if (named) x else Ident("s", p)
             val bool = listOf(Param(null, GoType.Named(null, "bool")))
-            val each = FuncLit(Signature(listOf(Param("x", from)), bool), Block(listOf(Return(listOf(Call(Ident("yield", p), listOf(convertGo(Ident("x", p), a, b, at)), pos = p)), p)), p), p)
+            // P-849: a sequence of `Nothing` has no element to give, but what is in front of it still runs
+            val next = if (TypeMapper.isNothing(a)) unreachable(p) else Return(listOf(Call(Ident("yield", p), listOf(convertGo(Ident("x", p), a, b, at)), pos = p)), p)
+            val each = FuncLit(Signature(listOf(Param("x", from)), bool), Block(listOf(next), p), p)
             val lit = FuncLit(Signature(listOf(Param("yield", GoType.Func(Signature(listOf(Param(null, to)), bool)))), emptyList()), Block(listOf(ExprStmt(Call(s, listOf(each), pos = p), p)), p), p)
             if (named) return lit
             val body = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", s, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))

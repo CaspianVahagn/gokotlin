@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The port of `gokt.yaml` (P-251): the table of compiler/driver/src/test/kotlin/gokotlin/driver/ProjectConfigTest.kt, the same values and the same `gokt.yaml:<line>` problems. */
-class GoktYamlTest {
+class GoktYamlTest : TempDirTest() {
     private fun error(text: String): String = assertFailsWith<GoktYamlException> { GoktYaml.parse(text) }.message!!
 
     @Test

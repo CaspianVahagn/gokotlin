@@ -126,6 +126,15 @@ public inline fun <C : MutableSet<in Char>> String.filterTo(destination: C, pred
 public inline fun <C : MutableList<in Char>> String.filterNotTo(destination: C, predicate: (Char) -> Boolean): C = walkChars().filterNotTo(destination, predicate)
 public inline fun <C : MutableSet<in Char>> String.filterNotTo(destination: C, predicate: (Char) -> Boolean): C = walkChars().filterNotTo(destination, predicate)
 public inline fun <R, C : MutableList<in R>> String.flatMapTo(destination: C, transform: (Char) -> List<R>): C = walkChars().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <R, C : MutableList<in R>> String.flatMapTo(destination: C, transform: (Char) -> Set<R>): C = walkChars().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <R, C : MutableList<in R>> String.flatMapTo(destination: C, transform: (Char) -> Iterable<R>): C = walkChars().flatMapTo(destination, transform)
+public inline fun <R, C : MutableSetLike<in R>> String.flatMapTo(destination: C, transform: (Char) -> List<R>): C = walkChars().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <R, C : MutableSetLike<in R>> String.flatMapTo(destination: C, transform: (Char) -> Set<R>): C = walkChars().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <R, C : MutableSetLike<in R>> String.flatMapTo(destination: C, transform: (Char) -> Iterable<R>): C = walkChars().flatMapTo(destination, transform)
 public inline fun String.toHashSet(): MutableSet<Char> = walkChars().toHashSet()
 public inline fun String.slice(indices: Iterable<Int>): List<Char> = toList().slice(indices)
 public inline fun <R> String.foldRight(initial: R, operation: (Char, acc: R) -> R): R = toList().foldRight(initial, operation)

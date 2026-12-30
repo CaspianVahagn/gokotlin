@@ -57,7 +57,7 @@ func TestCloseChannelWith(t *testing.T) {
 			check("send", thrown(func() { Send(ctx, tc.ch, 2) }), tc.send)
 			check("trySend", TrySend(tc.ch, 2).ExceptionOrNull(), tc.send)
 			check("trySend getOrThrow", thrown(func() { TrySend(tc.ch, 2).ThrowFailure() }), tc.send)
-			check("tryReceive getOrThrow", thrown(func() { TryReceive(tc.ch).ThrowFailure() }), tc.receive)
+			check("tryReceive getOrThrow", thrown(func() { TryReceive(tc.ch).ThrowFailure() }), "IllegalStateException") // P-825
 			if got := thrown(func() { NewChannelIterator(tc.ch).HasNext(ctx) }); got != tc.cause {
 				t.Errorf("hasNext: %v", got)
 			}

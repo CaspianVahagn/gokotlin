@@ -224,3 +224,6 @@ public fun <T, V> unwiden(iterator: V): T
 /** P-832: the list [xs] of `Nothing`, which is always empty (or null, as the result then), as the list of `T` that a call expects; the compiler puts it there (NothingElements). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WidenList[\$T0](\$0)")
 public fun <T> emptyAs(xs: List<Nothing>?): List<T>
+
+/** P-849: [emptyAs] for a set [xs] of `Nothing`, which is always empty. */
+public inline fun <T> emptySetAs(xs: Set<Nothing>): Set<T> = emptySet<T>()

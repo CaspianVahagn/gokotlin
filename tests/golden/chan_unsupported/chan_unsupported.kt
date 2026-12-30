@@ -40,3 +40,8 @@ fun main() {
     twoDefaults()
     asValue(ch)
 }
+
+// P-836: a `select` whose cases all return is a statement; there is no place for one in the channel of a case
+fun channelOfCase(ch: Chan<Int>): Int {
+    return select<Int> { onReceive(select<Chan<Int>> { default { return 1 } }) { return it } }
+}

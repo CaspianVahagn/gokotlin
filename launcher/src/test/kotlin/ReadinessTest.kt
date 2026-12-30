@@ -15,7 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** P-102c: every readiness check on fixture projects in temporary directories (no network, no Go, no JDK started), the fixes, and the version helpers. */
-class ReadinessTest {
+class ReadinessTest : TempDirTest() {
     private val v = "v1.2.3"
     private val good = ReadinessEnv("go1.26.2", 25, v)
 

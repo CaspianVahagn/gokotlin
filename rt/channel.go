@@ -186,10 +186,25 @@ func (r *ChannelResult[T]) ThrowFailure() {
 	if cause := r.ExceptionOrNull(); cause != nil {
 		panic(cause)
 	}
+	holder := "Failed"
 	if r.state == resultClosed {
-		panic(NewClosedReceiveChannelException(Ptr(channelClosed)))
+		holder = "Closed(null)"
 	}
-	panic(NewIllegalStateException(Ptr("Trying to call 'getOrThrow' on a failed channel result: Failed"), nil))
+	panic(NewIllegalStateException(Ptr("Trying to call 'getOrThrow' on a failed channel result: "+holder), nil))
+}
+
+// String is Kotlin's `toString` (P-825): `Value(5)` of a success, `Value(Failed)` of a failure, `Closed(null)` or `Closed(` and the cause of a closed
+// channel. The value is read as a component of a tuple is: a nil slice or map is null.
+func (r *ChannelResult[T]) String() string {
+	switch r.state {
+	case resultSuccess:
+		return "Value(" + ToString(component(r.value)) + ")"
+	case resultFailed:
+		return "Value(Failed)"
+	case resultClosed:
+		return "Closed(null)"
+	}
+	return "Closed(" + ThrowableText(r.ExceptionOrNull()) + ")"
 }
 
 // ReceiveCatching is `ch.receiveCatching()`: like Receive, but a closed channel is a closed result, not an exception.

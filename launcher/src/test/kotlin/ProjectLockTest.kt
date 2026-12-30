@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** P-761: the lock of a project's `gen/` and the check that `gokt test` has tests to run. */
-class ProjectLockTest {
+class ProjectLockTest : TempDirTest() {
     @Test
     fun `the lock is a file with the process number that the release removes`() {
         val root = tempDir()

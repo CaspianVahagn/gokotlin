@@ -9,8 +9,11 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
+import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.makeNullable
@@ -27,11 +30,15 @@ import org.jetbrains.kotlin.name.Name
  * whose parameter is a list of something else, it becomes that list, `gokotlin.internal.emptyAs<String>(e)`, before the inliners: they put an argument in the place of the parameter, and the
  * loop of `e + listOf("a")` would append the elements of a `[]struct{}`. Go could not infer the `T` of a generic function from it either. Every other place (a variable, a result, an
  * element) is converted where the Go is made, as any list with another element type.
+ *
+ * P-849: a `Set<Nothing>` (`map[struct{}]struct{}`) becomes `emptySetAs<String>(e)` in the same place.
  */
 class NothingElements : GoktLowering {
     @OptIn(InternalSymbolFinderAPI::class)
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        val helper by lazy { ctx.irBuiltIns.symbolFinder.findFunctions(CallableId(FqName("gokotlin.internal"), Name.identifier("emptyAs"))).single() }
+        fun helper(name: String) = lazy { ctx.irBuiltIns.symbolFinder.findFunctions(CallableId(FqName("gokotlin.internal"), Name.identifier(name))).single() }
+        val listHelper by helper("emptyAs")
+        val setHelper by helper("emptySetAs")
         val calls = WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))
         for (file in module.files) file.transformChildrenVoid(object : IrElementTransformerVoid() {
             override fun visitFunctionAccess(expression: IrFunctionAccessExpression): IrExpression {
@@ -40,14 +47,19 @@ class NothingElements : GoktLowering {
                 val types = calls.substitution(expression) ?: return expression
                 for ((i, p) in expression.symbol.owner.parameters.withIndex()) {
                     val a = expression.arguments[i]?.takeIf { ofNothing(it.type) && p.kind != IrParameterKind.DispatchReceiver } ?: continue
-                    val element = IterableSources.elementType(p.type.substitute(types))?.takeIf { !it.isNothing() } ?: continue
-                    val list = ctx.irBuiltIns.listClass.typeWith(element).let { if (a.type.isMarkedNullable()) it.makeNullable() else it }
-                    expression.arguments[i] = IrCallImpl(a.startOffset, a.endOffset, list, helper, 1).also { it.typeArguments[0] = element; it.arguments[0] = a }
+                    val element = elementType(p.type.substitute(types))?.takeIf { !it.isNothing() } ?: continue
+                    val set = TypeMapper.isSet(a.type)
+                    val type = (if (set) ctx.irBuiltIns.setClass else ctx.irBuiltIns.listClass).typeWith(element).let { if (a.type.isMarkedNullable()) it.makeNullable() else it }
+                    expression.arguments[i] = IrCallImpl(a.startOffset, a.endOffset, type, if (set) setHelper else listHelper, 1).also { it.typeArguments[0] = element; it.arguments[0] = a }
                 }
                 return expression
             }
         })
     }
 
-    private fun ofNothing(t: IrType): Boolean = TypeMapper.isSliceViewOrNullable(t) && IterableSources.elementType(t)?.isNothing() == true
+    /** The element type of a parameter; a `SetLike<T>` is the receiver of the functions of sets (`s + "a"`). */
+    private fun elementType(t: IrType): IrType? =
+        IterableSources.elementType(t) ?: ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type.takeIf { t.classFqName?.asString() == "kotlin.collections.SetLike" }
+
+    private fun ofNothing(t: IrType): Boolean = (TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isSet(t)) && IterableSources.elementType(t)?.isNothing() == true
 }

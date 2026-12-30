@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
@@ -1628,7 +1629,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val field = tableField(c, expression.symbol.owner) ?: return expression
                 if (x to field in path) return expression
                 val stored = elements.stored(x, field) ?: return expression
-                val copy = stored.deepCopyWithSymbols(parent).transform(resolver(path + (x to field)), null)
+                val copy = copied(stored, parent).transform(resolver(path + (x to field)), null)
                 return if (entryArgumentPure(copy, vars)) copy else expression
             }
         }
@@ -1896,19 +1897,22 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun substitute(expr: IrExpression, args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>, e: IrEnumEntry, c: IrClass,
                            parent: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent): IrExpression {
         val self = c.thisReceiver!!
-        return expr.deepCopyWithSymbols(parent).transform(object : IrElementTransformerVoid() {
+        return copied(expr, parent).transform(object : IrElementTransformerVoid() {
             override fun visitGetValue(expression: IrGetValue): IrExpression {
                 if (expression.symbol == self.symbol) return IrGetEnumValueImpl(e.startOffset, e.endOffset, self.type, e.symbol)
-                return args[expression.symbol]?.deepCopyWithSymbols(parent) ?: expression
+                return args[expression.symbol]?.let { copied(it, parent) } ?: expression
             }
         }, null)
     }
+
+    /** A copy of [e] in [parent] whose locals have the Go names of those of [e] (P-851). */
+    private fun copied(e: IrExpression, parent: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent): IrExpression = e.deepCopyWithSymbols(parent).also { names.nameCopy(e, it) }
 
     /**
      * P-359: the IR that [ClassHost.inFunction] analyses for code printed from copies ([substitute]): the copies themselves, whose locals (the `it` of an inlined `map` in
      * a lambda argument) are not those of the constructor's body, so their reads would be unknown to the code generator (`for range` without its variable).
      */
-    private fun emitted(statements: List<IrStatement>, type: IrType): IrElement {
+    private fun emitted(statements: List<IrStatement>, type: IrType): IrExpression {
         val holder = org.jetbrains.kotlin.ir.expressions.impl.IrCompositeImpl(org.jetbrains.kotlin.ir.UNDEFINED_OFFSET, org.jetbrains.kotlin.ir.UNDEFINED_OFFSET, type)
         holder.statements.addAll(statements)
         return holder
@@ -1950,7 +1954,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 !(s is IrSetField && s.symbol.owner.correspondingPropertySymbol?.owner?.parent === c) && s !is IrEnumConstructorCall && s !is IrDelegatingConstructorCall && s !is org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
             }
             if (statements.isEmpty()) continue
-            val copies = statements.map { substituteStatement(it, run.args, e, c, run.ctor) }
+            val copies = substituteStatements(statements, run.args, e, c, run.ctor)
             val ok = host.inFunction(run.ctor, emitted(copies, c.defaultType)) {
                 val reported = ArrayList<GoStmt>()
                 for (s in copies) host.statement(s, reported)
@@ -2064,16 +2068,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return found
     }
 
-    private fun substituteStatement(s: IrStatement, args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>, e: IrEnumEntry, c: IrClass,
-                                    parent: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent): IrStatement {
-        val self = c.thisReceiver!!
-        return s.deepCopyWithSymbols(parent).transform(object : IrElementTransformerVoid() {
-            override fun visitGetValue(expression: IrGetValue): IrExpression {
-                if (expression.symbol == self.symbol) return IrGetEnumValueImpl(e.startOffset, e.endOffset, self.type, e.symbol)
-                return args[expression.symbol]?.deepCopyWithSymbols(parent) ?: expression
-            }
-        }, null) as IrStatement
-    }
+    /** Copies of [list] as [substitute] makes one of an expression, all at once: a local that one statement declares is read by the next (P-851). */
+    private fun substituteStatements(list: List<IrStatement>, args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>, e: IrEnumEntry, c: IrClass,
+                                     parent: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent): List<IrStatement> =
+        (substitute(emitted(list, c.defaultType), args, e, c, parent) as IrContainerExpression).statements
 
     private fun userInterface(t: IrType): IrClass? = TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE }
 
@@ -3355,7 +3353,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val targs = host.typeArguments(c, ctor, cls.typeParameters, classArgs, args) ?: return null
         // an anonymous object takes its captured values as the last arguments, read where the object is made (S3-17)
         // (P-580, P-581: the arguments of the call have the ones that are constructor parameters)
-        val captured = names.anonymousObject(cls)?.captures.orEmpty().filter { !AnonymousObjects.isPassed(it, cls) }.map { d -> readValue(c, d) ?: return null }
+        val captured = names.captured(c).filter { !AnonymousObjects.isPassed(it, cls) }.map { d -> readValue(c, d) ?: return null }
         return Call(QualifiedName.expr(name), args.args + captured, args.ellipsis, targs, pos = host.pos(c))
     }
 
@@ -3389,6 +3387,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun readValue(at: IrElement, d: IrDeclaration): GoExpr? {
         capturedField(at, d)?.let { return it }
+        if (!names.isDeclared(d)) {
+            // P-851: the object would get whatever else has the name
+            host.unsupported(at, "anonymous object that shares `${(d as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name}` with code that runs in several places; make the object in a function that declares `${d.name}`")
+            return null
+        }
         // `this` of an enclosing class is its receiver (the struct pointer of an open class, S3-29): the value it captures
         if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver) return receiverIdent(d, at) ?: run { host.unsupported(at, "this of a class that is not generated"); null }
         val read = if (d is IrValueDeclaration) host.valueRead(at, d) else host.localFunctionRead(at, d as IrSimpleFunction)

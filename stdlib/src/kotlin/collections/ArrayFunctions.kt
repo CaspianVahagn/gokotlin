@@ -177,6 +177,8 @@ public inline fun <T, R : Any> ArraySource<T>.mapIndexedNotNull(transform: (inde
 public inline fun <T, R> ArraySource<T>.flatMap(transform: (T) -> Set<R>): List<R> = asList().flatMap(transform)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, R> ArraySource<T>.flatMap(transform: (T) -> Iterable<R>): List<R> = asList().flatMap(transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> ArraySource<T>.flatMap(transform: (T) -> Sequence<R>): List<R> = asList().flatMap(transform)
 public inline fun <T> ArraySource<T>.dropWhile(predicate: (T) -> Boolean): List<T> = asList().dropWhile(predicate)
 public inline fun <T, K> ArraySource<T>.distinctBy(selector: (T) -> K): List<T> = asList().distinctBy(selector)
 public inline fun <T : Any> ArraySource<T?>.requireNoNulls(): List<T> = asList().requireNoNulls()
@@ -202,6 +204,19 @@ public inline fun <T, C : MutableSet<in T>> ArraySource<T>.filterNotTo(destinati
 public inline fun <T, C : MutableList<in T>> ArraySource<T>.filterIndexedTo(destination: C, predicate: (index: Int, T) -> Boolean): C = asList().filterIndexedTo(destination, predicate)
 public inline fun <T : Any, C : MutableList<in T>> ArraySource<T?>.filterNotNullTo(destination: C): C = asList().filterNotNullTo(destination)
 public inline fun <T, R, C : MutableList<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> List<R>): C = asList().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> Set<R>): C = asList().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> Iterable<R>): C = asList().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> Sequence<R>): C = asList().flatMapTo(destination, transform)
+public inline fun <T, R, C : MutableSetLike<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> List<R>): C = asList().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> Set<R>): C = asList().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> Iterable<R>): C = asList().flatMapTo(destination, transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> ArraySource<T>.flatMapTo(destination: C, transform: (T) -> Sequence<R>): C = asList().flatMapTo(destination, transform)
 public inline fun <T> ArraySource<T>.toHashSet(): MutableSet<T> = asList().toHashSet()
 public inline fun <T> ArraySource<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int, truncated: String = "..."): String = asList().joinToString(separator, prefix, postfix, limit, truncated)
 public inline fun <T> ArraySource<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int, truncated: String = "...", transform: (T) -> String): String = asList().joinToString(separator, prefix, postfix, limit, truncated, transform)
@@ -234,6 +249,9 @@ public inline infix fun <T, R> ArraySource<T>.zip(other: List<R>): List<Pair<T, 
 public inline fun <T, R, V> ArraySource<T>.zip(other: List<R>, transform: (T, R) -> V): List<V> = asList().zip(other, transform)
 public inline fun <T, V> ArraySource<T>.associateWith(valueSelector: (T) -> V): Map<T, V> = asList().associateWith(valueSelector)
 public inline fun <T, V, M : MutableMap<in T, in V>> ArraySource<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M = asList().associateWithTo(destination, valueSelector)
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, R> ArraySource<T>.flatMapIndexed(transform: (index: Int, T) -> Iterable<R>): List<R> = asList().flatMapIndexed(transform)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> ArraySource<T>.flatMapIndexed(transform: (index: Int, T) -> Sequence<R>): List<R> = asList().flatMapIndexed(transform)
 public inline fun <T> ArraySource<T>.asIterable(): Iterable<T> = asList()
 public inline fun <T> ArraySource<T>.slice(indices: Iterable<Int>): List<T> = asList().slice(indices)

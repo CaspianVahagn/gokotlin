@@ -3,7 +3,7 @@
 package main
 
 //line ../../../src/main/kotlin/Build.kt:3:7
-const GOKT_VERSION = "0.22.2-alpha"
+const GOKT_VERSION = "0.22.3-alpha"
 
 //line ../../../src/main/kotlin/Build.kt:4:7
 const KOTLIN_VERSION = "2.5.0"

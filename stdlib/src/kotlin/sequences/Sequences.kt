@@ -155,7 +155,7 @@ public fun <T> Sequence<T>.takeWhile(predicate: (T) -> Boolean): Sequence<T>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqDropWhile(\$0, \$1)")
 public fun <T> Sequence<T>.dropWhile(predicate: (T) -> Boolean): Sequence<T>
 
-/** [transform] returns a `Sequence` (Kotlin also takes an `Iterable`; not provided). */
+/** [transform] returns a `Sequence`; the overloads for a `List`, a `Set` and an `Iterable` are below. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqFlatMap(\$0, \$1)")
 public fun <T, R> Sequence<T>.flatMap(transform: (T) -> Sequence<R>): Sequence<R>
 
@@ -651,6 +651,54 @@ public fun <T, R> Sequence<T>.flatMap(transform: (T) -> Set<R>): Sequence<R>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqFlatMapIterable(\$0, \$1)")
 public fun <T, R> Sequence<T>.flatMap(transform: (T) -> Iterable<R>): Sequence<R>
 
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Sequence<T>.flatMapIndexed(crossinline transform: (index: Int, T) -> List<R>): Sequence<R> = seq { `yield` ->
+    var index = 0
+    for (element in this) {
+        for (inner in transform(index++, element)) {
+            if (!`yield`(inner)) {
+                return@seq
+            }
+        }
+    }
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Sequence<T>.flatMapIndexed(crossinline transform: (index: Int, T) -> Set<R>): Sequence<R> = seq { `yield` ->
+    var index = 0
+    for (element in this) {
+        for (inner in transform(index++, element)) {
+            if (!`yield`(inner)) {
+                return@seq
+            }
+        }
+    }
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Sequence<T>.flatMapIndexed(crossinline transform: (index: Int, T) -> Iterable<R>): Sequence<R> = seq { `yield` ->
+    var index = 0
+    for (element in this) {
+        for (inner in transform(index++, element)) {
+            if (!`yield`(inner)) {
+                return@seq
+            }
+        }
+    }
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Sequence<T>.flatMapIndexed(crossinline transform: (index: Int, T) -> Sequence<R>): Sequence<R> = seq { `yield` ->
+    var index = 0
+    for (element in this) {
+        for (inner in transform(index++, element)) {
+            if (!`yield`(inner)) {
+                return@seq
+            }
+        }
+    }
+}
+
 /** Windows of [size] elements, each [step] after the one before; each is a new list. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqWindowed(\$0, \$1, \$2, \$3)")
 public fun <T> Sequence<T>.windowed(size: Int, step: Int = 1, partialWindows: Boolean = false): Sequence<List<T>>
@@ -938,6 +986,28 @@ public inline fun <T, R : Any, C : MutableSetLike<in R>> Sequence<T>.mapNotNullT
 public inline fun <T, C : MutableSetLike<in T>> Sequence<T>.filterTo(destination: C, predicate: (T) -> Boolean): C = walk().filterTo(destination, predicate)
 
 public inline fun <T, C : MutableSetLike<in T>> Sequence<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C = walk().filterNotTo(destination, predicate)
+
+public inline fun <T, R, C : MutableList<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> List<R>): C = walk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> Set<R>): C = walk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> Iterable<R>): C = walk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> Sequence<R>): C = walk().flatMapTo(destination, transform)
+
+public inline fun <T, R, C : MutableSetLike<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> List<R>): C = walk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> Set<R>): C = walk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> Iterable<R>): C = walk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> Sequence<T>.flatMapTo(destination: C, transform: (T) -> Sequence<R>): C = walk().flatMapTo(destination, transform)
 
 public inline fun <T> Sequence<T>.joinTo(buffer: StringBuilder, separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int = -1, truncated: String = "..."): StringBuilder = walk().joinTo(buffer, separator, prefix, postfix, limit, truncated)
 
