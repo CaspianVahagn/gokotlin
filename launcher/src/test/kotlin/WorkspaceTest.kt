@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** P-172: the native `gokt` at the root of a workspace (no `go.mod`): its detection, the task list of every project, the readiness of the root and a line per project. */
-class WorkspaceTest {
+class WorkspaceTest : TempDirTest() {
     private val v = "v1.2.3"
     private val good = ReadinessEnv("go1.26.2", 25, v)
 

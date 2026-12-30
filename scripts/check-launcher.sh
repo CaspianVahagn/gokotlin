@@ -69,7 +69,11 @@ stripped=$(size_of "$work/bin/gokt-stripped"); unstripped=$(size_of "$gokt")
 echo "   size: stripped $stripped bytes ($((stripped / 1000000)).$((stripped / 100000 % 10)) MB), unstripped $unstripped bytes ($((unstripped / 1000000)).$((unstripped / 100000 % 10)) MB), budget ${budget_mb} MB stripped"
 [ "$stripped" -le $((budget_mb * 1000000)) ] || die "the stripped launcher is $stripped bytes, over the budget of $budget_mb MB (ADR-0040 section 5)"
 # the tests run on the JVM compiler, independent of the launcher that is under test
-(cd "$repo/launcher" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" test 2>&1 | tail -3)
+# P-791: the tests remove their temporary directories. They get an own TMPDIR, so that what one leaves is seen here (a class that uses tempDir() without TempDirTest)
+mkdir -p "$work/testtmp"
+(cd "$repo/launcher" && env TMPDIR="$work/testtmp" GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" test 2>&1 | tail -3)
+left=$(find "$work/testtmp" -maxdepth 1 -name 'gokt-launcher-test-*')
+[ -z "$left" ] || die "the launcher tests left temporary directories (does the test class extend TempDirTest?): $(head -3 <<<"$left")"
 
 # a project that builds against the checkout (--local-rt), the same one for the JVM CLI and the launcher
 scaffold() { # <dir> <program source>

@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** P-102c: the task list (the JSON of the plugin task `goktTasks`, the text of `gradlew tasks --all`), its cache, the palette entries and the plain `gokt tasks` text. */
-class TasksTest {
+class TasksTest : TempDirTest() {
     /** What `./gradlew -q goktTasks` prints, with a custom task of the build script (and an escape in its description), among Gradle's own lines. */
     private val json = "> Configure project :\n[{\"name\":\"build\",\"group\":\"build\",\"description\":\"Assembles and tests this project.\"}," +
         "{\"name\":\"deployDocs\",\"group\":\"publishing\",\"description\":\"Publishes the \\\"docs\\\"\\nto the site\"}," +

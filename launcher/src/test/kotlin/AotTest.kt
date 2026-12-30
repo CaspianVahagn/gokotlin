@@ -5,7 +5,7 @@ import kotlin.test.assertTrue
 import go.path.filepath.join
 
 /** P-250: the start-up cache options of a delegated command (the same rules as `CompilerJvm` of the JVM side, `AotCacheTest` of the cli checks the same values there). */
-class AotTest {
+class AotTest : TempDirTest() {
     private fun env(vararg pairs: Pair<String, String>): (String) -> String {
         val m = mutableMapOf<String, String>()
         for (p in pairs) m[p.first] = p.second

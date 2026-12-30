@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
  * P-206 (Q553): the native `gokt add` finds the program with the text rule [mainDeclaredIn]; the shared corpus `tests/main-detection` says what it must find (the `<text>`
  * column of expected.txt), the same corpus that cli's MainDetectionCorpusTest runs through the parse and the Gradle plugin's rule (`gokt-jvm add` runs this one, P-252d).
  */
-class MainDeclarationTest {
+class MainDeclarationTest : TempDirTest() {
     private class Case(val name: String, val text: Boolean)
 
     private fun cases(): List<Case> {

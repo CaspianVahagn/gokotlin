@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 import go.path.filepath.join
 
 /** P-254: the parts of `gokt serve` that need no JVM (the daemon itself is tested by the cli's `ServeTest` and the plugin's TestKit tests). */
-class ServeTest {
+class ServeTest : TempDirTest() {
     private fun env(vararg pairs: Pair<String, String>): (String) -> String {
         val m = mutableMapOf<String, String>()
         for (p in pairs) m[p.first] = p.second

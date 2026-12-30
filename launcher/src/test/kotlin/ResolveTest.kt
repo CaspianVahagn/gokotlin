@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * P-252a: the project resolution of a build in the native `gokt` (Resolve.kt): the root, the sources, the dependency graph with the messages of the JVM CLI, the go.mod helpers,
  * the request and the response of the JVM compiler, the command line of `build|run|test`.
  */
-class ResolveTest {
+class ResolveTest : TempDirTest() {
     private fun project(dir: String, module: String, files: List<Pair<String, String>>): String {
         writeText(join(dir, "go.mod"), "module $module\n\ngo 1.26\n")
         for (f in files) writeText(join(dir, f.first), f.second)

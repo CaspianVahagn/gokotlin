@@ -10,7 +10,7 @@ import go.path.filepath.join
 
 private const val SHA = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-class ToolchainTest {
+class ToolchainTest : TempDirTest() {
     private fun fakeJdk(version: String): String {
         val home = tempDir()
         mkdirAll(join(home, "bin"), ModePerm)

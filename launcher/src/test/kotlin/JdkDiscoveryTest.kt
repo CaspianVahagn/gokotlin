@@ -17,7 +17,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** P-102b: the sources of the JDK discovery on fake directory trees, the order, the stored choice, the project pin and the choice form. */
-class JdkDiscoveryTest {
+class JdkDiscoveryTest : TempDirTest() {
     /** Makes a fake JDK at [home] (any directory: `release` and an empty `bin/java`). */
     private fun fakeJdkAt(home: String, version: String, vendor: String = "Eclipse Adoptium"): String {
         mkdirAll(join(home, "bin"), ModePerm)

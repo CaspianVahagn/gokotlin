@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * The pieces of the native no-op build (P-251) that the cross-check test (cli/.../NativeDigestTest.kt) does not single out: the options it decides on, the files java.nio
  * sees, the `replace` targets and the go.work warning. The digest itself is compared with the JVM's there.
  */
-class NoopBuildTest {
+class NoopBuildTest : TempDirTest() {
     @Test
     fun `the options of gokt build as the JVM CLI reads them, anything else is the JVM's`() {
         val none = parseBuildFlags(emptyList())!!

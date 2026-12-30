@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** `gokt init --workspace` and `gokt add` (P-169, P-170; `gokt-jvm add` runs these since P-252d): the text edits table-driven, and the files of a workspace. */
-class AddTest {
+class AddTest : TempDirTest() {
     private val B = BuildFiles.BEGIN
     private val E = BuildFiles.END
     private val S = BuildFiles.SETTINGS_INTRO
