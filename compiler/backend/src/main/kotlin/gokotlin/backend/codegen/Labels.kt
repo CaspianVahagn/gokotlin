@@ -12,10 +12,14 @@ import java.util.IdentityHashMap
  * Names: the Kotlin label (`outer@ for` -> `outer:`), `loop` for an unnamed loop; a repeated name gets a number (`outer2`),
  * because Go labels are unique per function while Kotlin labels are only unique per nesting. Names follow the order of first use,
  * so the output is deterministic.
+ *
+ * P-841: a function literal shares the names of the function [around] it, although Go gives it labels of its own: `go build` crashes (`ssagen.(*state).stmt`) where the body of a `for`
+ * over a Go function (a sequence) has a label that a literal of the same function has too. Go 1.27 keeps the first label of a name and Go 1.26 the last one
+ * (`rangefunc.computeBranchNext`), so neither order is safe.
  */
-class Labels {
+class Labels(around: Labels? = null) {
     private val names = IdentityHashMap<IrLoop, String>() // lookup only, never iterated
-    private val taken = LinkedHashSet<String>()
+    private val taken: MutableSet<String> = around?.taken ?: HashSet() // lookups only
 
     fun nameFor(loop: IrLoop): String = names.getOrPut(loop) {
         val kotlin = loop.label
@@ -41,7 +45,7 @@ class Labels {
     private val selects = IdentityHashMap<IrElement, String>() // lookup only, never iterated
 
     /** The label of a `select` that a `return@case` leaves (P-31): `_sel1`, `_sel2`, ... in the order of first use. */
-    fun selectFor(select: IrElement): String = selects.getOrPut(select) { "_sel" + (selects.size + 1) }
+    fun selectFor(select: IrElement): String = selects.getOrPut(select) { generateSequence(1) { it + 1 }.map { "_sel$it" }.first(taken::add) }
 
     fun selectUsed(select: IrElement): Boolean = selects.containsKey(select)
 

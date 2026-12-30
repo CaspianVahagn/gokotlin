@@ -345,7 +345,7 @@ func main() {
 //line collection_empty_and_exits.kt:54:33
 		var _t1 int
 //line collection_empty_and_exits.kt:54:33
-	loop:
+	loop2:
 //line collection_empty_and_exits.kt:54:33
 		for {
 //line collection_empty_and_exits.kt:54:33
@@ -357,7 +357,7 @@ func main() {
 //line collection_empty_and_exits.kt:54:33
 					_t1 = element
 //line collection_empty_and_exits.kt:54:33
-					break loop
+					break loop2
 				}
 //line collection_empty_and_exits.kt:54:33
 				count++
@@ -561,7 +561,7 @@ func main() {
 	c := NewCountdown(5)
 	var _t4 int
 //line collection_empty_and_exits.kt:65:15
-loop:
+loop3:
 //line collection_empty_and_exits.kt:65:15
 	for {
 //line collection_empty_and_exits.kt:65:15
@@ -573,7 +573,7 @@ loop:
 //line collection_empty_and_exits.kt:65:15
 			_t4 = element
 //line collection_empty_and_exits.kt:65:15
-			break loop
+			break loop3
 		}
 //line collection_empty_and_exits.kt:65:15
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
@@ -637,7 +637,7 @@ loop:
 	fmt.Println(holds)
 	var _t9 int
 //line collection_empty_and_exits.kt:71:15
-loop2:
+loop4:
 //line collection_empty_and_exits.kt:71:15
 	for {
 //line collection_empty_and_exits.kt:71:15
@@ -653,7 +653,7 @@ loop2:
 //line collection_empty_and_exits.kt:71:15
 				_t9 = element
 //line collection_empty_and_exits.kt:71:15
-				break loop2
+				break loop4
 			}
 //line collection_empty_and_exits.kt:71:15
 			count++
@@ -665,7 +665,7 @@ loop2:
 	fmt.Println(_t9)
 	var _t11 *int
 //line collection_empty_and_exits.kt:72:15
-loop3:
+loop5:
 //line collection_empty_and_exits.kt:72:15
 	for {
 //line collection_empty_and_exits.kt:72:15
@@ -679,7 +679,7 @@ loop3:
 //line collection_empty_and_exits.kt:72:15
 				_t11 = rt.Ptr(it)
 //line collection_empty_and_exits.kt:72:15
-				break loop3
+				break loop5
 			}
 		}
 //line collection_empty_and_exits.kt:72:15
@@ -793,7 +793,7 @@ loop3:
 	fmt.Println(rt.ToString(result_6))
 	var _t18 rt.IndexedValue[int]
 //line collection_empty_and_exits.kt:78:27
-loop4:
+loop6:
 //line collection_empty_and_exits.kt:78:27
 	for {
 //line collection_empty_and_exits.kt:78:27
@@ -813,7 +813,7 @@ loop4:
 //line collection_empty_and_exits.kt:78:27
 				_t18 = element
 //line collection_empty_and_exits.kt:78:27
-				break loop4
+				break loop6
 			}
 		}
 //line collection_empty_and_exits.kt:78:27

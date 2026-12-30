@@ -435,7 +435,7 @@ func main() {
 //line equals_null_in_collections_more.kt:33:54
 		var _t2 bool
 //line equals_null_in_collections_more.kt:33:54
-	loop:
+	loop2:
 //line equals_null_in_collections_more.kt:33:54
 		for {
 //line equals_null_in_collections_more.kt:33:54
@@ -445,7 +445,7 @@ func main() {
 //line equals_null_in_collections_more.kt:33:54
 					_t2 = true
 //line equals_null_in_collections_more.kt:33:54
-					break loop
+					break loop2
 				}
 			}
 //line equals_null_in_collections_more.kt:33:54
@@ -686,7 +686,7 @@ func main() {
 //line equals_null_in_collections_more.kt:69:67
 		var _t2 bool
 //line equals_null_in_collections_more.kt:69:67
-	loop:
+	loop3:
 //line equals_null_in_collections_more.kt:69:67
 		for {
 //line equals_null_in_collections_more.kt:69:67
@@ -696,7 +696,7 @@ func main() {
 //line equals_null_in_collections_more.kt:69:67
 					_t2 = true
 //line equals_null_in_collections_more.kt:69:67
-					break loop
+					break loop3
 				}
 			}
 //line equals_null_in_collections_more.kt:69:67
