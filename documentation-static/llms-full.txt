@@ -294,7 +294,7 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 | 0011 IDE debugging                            | `gokt debug` over Delve                                                                                                                                                                                                                                                                                                        | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0012 IntelliJ debugger                        | own `XDebugProcess`                                                                                                                                                                                                                                                                                                            | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0013 blank import, plain named types          | `@GoBlankImport`, typealiases                                                                                                                                                                                                                                                                                                  | [Go interop](/gokotlin/decisions/go-interop/), [Interfaces](/gokotlin/decisions/interfaces/) |
-| 0014 IDE modules without JDK                  | plugin sets an empty `gokotlin` SDK (no classes)                                                                                                                                                                                                                                                                               | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0014 IDE modules without JDK                  | plugin sets an empty `gokt` SDK (no classes)                                                                                                                                                                                                                                                                                   | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0015 nested classes                           | lowered to file level, joined names                                                                                                                                                                                                                                                                                            | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
 | 0016 struct tags                              | typed annotations, compiler builds the text                                                                                                                                                                                                                                                                                    | [Go interop](/gokotlin/decisions/go-interop/)                                                |
 | 0017 class model gaps                         | enum bodies, lazy companions, `lateinit`, SAM                                                                                                                                                                                                                                                                                  | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
@@ -3233,7 +3233,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 * The default `//line` path is relative to the directory of the generated Go file (`../../../src/main/kotlin/Main.kt` for `gen/cmd/app/Main.go`), so Go resolves it to the project’s own source and the binary holds no build-machine path ([ADR-0011](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0011-ide-debugging.md)). A moved `gen/` tree no longer resolves.
 * `gokt build --debug` uses absolute `//line` paths and builds with `-gcflags=all=-N -l`; `gokt debug` starts Delve headless and registers `.kt` breakpoints ([ADR-0011](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0011-ide-debugging.md)). Breakpoints in the generated `.go` file never hit, because lines with a directive are not in the DWARF line table. Inlined stdlib code keeps the call-site line, so stepping into an inline function is not possible.
 * **An own debugger in the IntelliJ plugin** ([ADR-0012](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0012-intellij-plugin-debugger.md), [ADR-0027](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0027-debugger-integration.md)). The Go plugin’s breakpoint type is `final` and checks the PSI language is Go, so it ignores `.kt` files, and its debug process has no extension points. A small `XDebugProcess` over Delve’s JSON-RPC owns the session, which makes conditions, log points, step filters and Kotlin frame names possible. It works in any 2026.2 IDE with the Kotlin plugin.
-* **IDE analysis model** ([ADR-0010](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0010-ide-analysis-model.md), [ADR-0014](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0014-ide-modules-without-jdk.md)). gokt declares `package kotlin` and has no JDK, so a normal Kotlin module would clash with the JVM stdlib. Analysis-only Gradle modules per dialect root pass the compiler’s arguments and generated stubs; the gokt plugin replaces the module SDK by an empty `gokotlin` SDK without classes, because IntelliJ ignores `-no-jdk`. An empty SDK rather than none: with no SDK the Kotlin plugin shows “Project JDK is not defined / Setup SDK” on every file, and it does not check whether the SDK is a JDK.
+* **IDE analysis model** ([ADR-0010](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0010-ide-analysis-model.md), [ADR-0014](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0014-ide-modules-without-jdk.md)). gokt declares `package kotlin` and has no JDK, so a normal Kotlin module would clash with the JVM stdlib. Analysis-only Gradle modules per dialect root pass the compiler’s arguments and generated stubs; the gokt plugin replaces the module SDK by an empty `gokt` SDK without classes, because IntelliJ ignores `-no-jdk`. An empty SDK rather than none: with no SDK the Kotlin plugin shows “Project JDK is not defined / Setup SDK” on every file, and it does not check whether the SDK is a JDK.
 
 ## Warm compiler, native launcher, Gradle plugin
 
@@ -6544,7 +6544,7 @@ Every array type (`IntArray`, `Array<T>`, and so on) has the reading functions o
 
 `m.keys`, `m.values` and `m.entries` kept in a variable are a copy: `val vs = m.values; m[3] = 4` leaves `vs` as it was, where the Kotlin view follows the map. Read `m.values` again, or use a `linkedMapOf`, whose views are live.
 
-The entry of a lambda is live, as in Kotlin: in `m.forEach { e -> }`, `e.value` after `m[1] = "w"` is `"w"`, also in a closure or an `object` that the lambda makes. `val v = e.value` or `(k, v)` keeps the value of the step.
+The entry of a lambda is live, as in Kotlin: in `m.forEach { e -> }`, `e.value` after `m[1] = "w"` is `"w"`, also in a closure or an `object` that the lambda makes. `val v = e.value` or `(k, v)` keeps the value of the step. The same holds in a chain such as `m.asSequence().map { e -> }` or `m.entries.sortedBy { }.map { }`, in the initializer of a property, and for a write through a reference (`val f = ::put; f(m)`). In a sequence, a write counts when the compiler can see it. Where a function passed as a parameter writes the map, read `m.getValue(e.key)`.
 
 A view or a range at a call reads its variable before the other arguments run, as in Kotlin: `(1..n).fold(run { n = 9; 0 }) { a, x -> a + x }` walks to the old `n`, and the Go has `_t1 := n` in front. Where nothing before the loop can change the variable, there is no temporary.
 
@@ -22897,7 +22897,7 @@ Write chains so they fuse:
 * `produce { }` always closes its channel: with the exception when the block fails, with the `CancellationException` when it is cancelled. A consumer in another scope gets the buffer, then that exception. `ch.close(cause)` and `receiveCatching().exceptionOrNull()` exist.
 * Close a channel only after its senders have ended (`senders.joinAll(); ch.close()`): `close()` makes a waiting `send` throw, and its element is lost (a difference to Kotlin).
 * In a cancelled coroutine a `send` / `receive` that need not wait completes, one that would wait throws the `CancellationException`; use `ensureActive()` in a loop that must stop.
-* `keys`, `values` and `entries` of a map kept in a `val` are a copy; read `m.values` again after a change, or use `linkedMapOf`, whose views are live. The entry `e` of `m.forEach { e -> }` is live, also in a closure or an `object`; `val v = e.value` and `(k, v)` are copies.
+* `keys`, `values` and `entries` of a map kept in a `val` are a copy; read `m.values` again after a change, or use `linkedMapOf`, whose views are live. The entry `e` of `m.forEach { e -> }` is live, also in a closure or an `object`; `val v = e.value` and `(k, v)` are copies. Also live in `m.asSequence().map { e -> }`, `m.entries.sortedBy { }.map { }` and a property initializer; in a sequence, not after a write by a function value that is a parameter: read `m.getValue(e.key)`.
 * `IndexedValue(i, x)` is supported, but `===`, `is` / `as` from `Any` and use as a map key or set element are diagnostics.
 * `.gokt-marks` lists declarations of the main sources only, not of tests or fixtures; `gokt test` writes the same Go for the main sources as `gokt build`.
 * A `var` that Kotlin smart-casts after an assignment is read at its declared Go type. If the compiler reports the smart cast, write `val xs: <declared type> = q` and use `xs`.
@@ -23341,7 +23341,7 @@ The JVM distribution’s `gokt-jvm` runs the native `gokt` for every command exc
 
 [Section titled “The palette, tasks and doctor”](#the-palette-tasks-and-doctor)
 
-Inside a project `gokt` knows the Gradle build (it needs the wrapper, `gradlew`, the `gokotlin` plugin task `goktTasks` lists the tasks):
+Inside a project `gokt` knows the Gradle build (it needs the wrapper, `gradlew`, the gokt plugin task `goktTasks` lists the tasks):
 
 * `gokt` without arguments on a terminal opens a list of the commands and the Gradle tasks of the project, each with its description. Type to filter, Enter runs the line (a Gradle task through `./gradlew`, its output streamed; a command that needs arguments asks for them). Without a terminal, in CI, with `--plain` or `--yes`, or outside a project, it prints the usage as before.
 
@@ -23484,13 +23484,13 @@ gokt serve --status   # one line per running daemon: pid, version, builds, idle 
 gokt serve --stop     # stop every daemon of your user (each after the compile in progress)
 ```
 
-`gokt serve --status` prints, for example: `gokt: compiler daemon 4711 (gokotlin v0.7.0, toolchain 3f2a9c0d12e4b5a6): up 12 min, 37 builds (fresh one after 200), idle 2 min of 10 min, heap 412 MB used of 1024 MB committed (limit 2048 MB), resident 1395 MB`. Exit codes: 0 ok, 1 the daemon cannot be started, 2 usage error.
+`gokt serve --status` prints, for example: `gokt: compiler daemon 4711 (gokt v0.7.0, toolchain 3f2a9c0d12e4b5a6): up 12 min, 37 builds (fresh one after 200), idle 2 min of 10 min, heap 412 MB used of 1024 MB committed (limit 2048 MB), resident 1395 MB`. Exit codes: 0 ok, 1 the daemon cannot be started, 2 usage error.
 
 ## `gokt doctor` and `gokt setup`
 
 [Section titled “gokt doctor and gokt setup”](#gokt-doctor-and-gokt-setup)
 
-`gokt doctor` only looks: a missing JDK 25 or compiler of the project’s version is a `--` line (`no JDK 25 found: the first build downloads Temurin 25 into ~/.gokt/jdk`, `gokotlin v0.8.1-alpha is not cached: the first build downloads its jars`) and exit 0. `gokt doctor --fix` applies project fixes and replaces an outdated JDK that gokt downloaded earlier, nothing else. To fetch everything before the first build, for example in a container image or before going offline, run `gokt setup`: it downloads the JDK (when none is found), the compiler jars and `gokt-bind` of the project’s version (`--version <X.Y.Z>` for another one; `gokt --version` keeps Go’s `vX.Y.Z`), and builds nothing. Then it creates the compiler’s start-up cache (a training build of a small bundled project, about 15 s, no network), so the first build of the project starts fast; without `gokt setup` the first build creates it in the background.
+`gokt doctor` only looks: a missing JDK 25 or compiler of the project’s version is a `--` line (`no JDK 25 found: the first build downloads Temurin 25 into ~/.gokt/jdk`, `gokt v0.8.1-alpha is not cached: the first build downloads its jars`) and exit 0. `gokt doctor --fix` applies project fixes and replaces an outdated JDK that gokt downloaded earlier, nothing else. To fetch everything before the first build, for example in a container image or before going offline, run `gokt setup`: it downloads the JDK (when none is found), the compiler jars and `gokt-bind` of the project’s version (`--version <X.Y.Z>` for another one; `gokt --version` keeps Go’s `vX.Y.Z`), and builds nothing. Then it creates the compiler’s start-up cache (a training build of a small bundled project, about 15 s, no network), so the first build of the project starts fast; without `gokt setup` the first build creates it in the background.
 
 ## `gokt test`
 
@@ -23616,7 +23616,7 @@ gokt run
 `gokt run` prints:
 
 ```text
-HELLO, GOKOTLIN
+HELLO, GOKT
 ```
 
 The first run is slower because it downloads the toolchain once.
@@ -23632,7 +23632,7 @@ import go.strings.toUpper
 
 
 fun main() {
-    println(toUpper("hello, gokotlin"))
+    println(toUpper("hello, gokt"))
 }
 ```
 
@@ -23750,7 +23750,7 @@ Set these Gradle properties in `~/.gradle/gradle.properties`, or pass them with 
 
 3. Sync Gradle. The gokt IntelliJ plugin then runs `goktSync` in the background (stdlib sources, Go stubs, `gen/`), so a version bump or a changed `import go.*` needs no manual task; it re-imports once when a fresh clone had no stubs yet. All projects of one Gradle build share that one run, and it uses few workers when memory is short; below 3 GB of available memory it does not start and the IDE tells you. Without the plugin run `./gradlew goktSync` and sync again, or put it on the Gradle tool window’s right-click menu, Execute After Sync.
 
-4. The modules of a gokt project get no JDK on purpose, so the IDE uses the gokt stdlib instead of the JDK classes. The gokt IntelliJ plugin gives them the empty `gokotlin` SDK (no classes) after each sync; Project Structure, Modules, `<project>.main` shows Module SDK `gokotlin`. If you see “Project JDK is not defined”, do not click “Setup SDK”: it would put the JDK back.
+4. The modules of a gokt project get no JDK on purpose, so the IDE uses the gokt stdlib instead of the JDK classes. The gokt IntelliJ plugin gives them the empty `gokt` SDK (no classes) after each sync; Project Structure, Modules, `<project>.main` shows Module SDK `gokt`. If you see “Project JDK is not defined”, do not click “Setup SDK”: it would put the JDK back.
 
    Without the plugin: set Project Structure, Modules, `<project>.main`, Module SDK to `<No SDK>` after each sync (if `isEmpty` or `!in` show up red, that is the cause). The “Project JDK is not defined” banner then stays; Settings, Advanced Settings, Kotlin, “Enable Kotlin autoconfiguration” off hides it, but in every project of that IDE.
 
@@ -24417,7 +24417,7 @@ The root has no `go.mod`, but the native `gokt` knows it is a workspace (its `se
 ```text
 $ gokt tasks
 ...
-gokotlin tasks (./gradlew, goktTasks):
+gokt tasks (./gradlew, goktTasks):
   :app-a:goktApiCheck      Fails, printing - and + lines, when the exported Go surface differs from api.txt (gokt api-check)
   ...
   :app-a:goktRun           Builds and runs the program (gokt run); program arguments: --args="a b"
@@ -24432,7 +24432,7 @@ hello, app-a
 ```text
   workspace readiness (.../multi):
   ok   go                go1.26.2
-  ok   plugin            gokotlin Gradle plugin v0.8.1-alpha
+  ok   plugin            gokt Gradle plugin v0.8.1-alpha
   ok   gradle            wrapper Gradle 9.5.0
   ok   gradle.properties configuration cache is on
   --   mise              no mise.toml / .tool-versions: no tool versions are pinned
@@ -24709,7 +24709,7 @@ A gokt project is a Go module with the Kotlin sources in `src/main/kotlin`.
 
 [Section titled “gen/”](#gen)
 
-`gokt build` rewrites the whole `gen/` directory. Add it to `.gitignore` (`gokt init` does). Every generated file starts with `// Code generated by gokotlin. DO NOT EDIT.` and is `gofmt`- and `go vet`-clean.
+`gokt build` rewrites the whole `gen/` directory. Add it to `.gitignore` (`gokt init` does). Every generated file starts with `// Code generated by gokt. DO NOT EDIT.` and is `gofmt`- and `go vet`-clean.
 
 ## Kotlin packages become Go packages
 
