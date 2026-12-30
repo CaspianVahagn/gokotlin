@@ -66,7 +66,7 @@
 <table>
 <thead>
 <tr>
-<th>Kotlin®</th>
+<th>Kotlin</th>
 <th>Go</th>
 </tr>
 </thead>
@@ -148,7 +148,7 @@
 <ul>
 <li>Cleanup errors are dropped where Go drops them: closing a file that was only read, and removing a temporary file or directory. The close that completes a write is checked and thrown.</li>
 <li>A call that ends a function is a <code dir="auto">defer</code> of that function. Elsewhere, the block is a function literal around the <code dir="auto">defer</code>.</li>
-<li>The scanner’s error is checked as every Go error is: a Kotlin® exception that a Kotlin®-written reader returned through Go is thrown as itself, not wrapped in a new <code dir="auto">GoError</code> (since 0.8.1-alpha). A plain Go error is thrown as a <code dir="auto">GoError</code>, as before.</li>
+<li>The scanner’s error is checked as every Go error is: a Kotlin exception that a Kotlin-written reader returned through Go is thrown as itself, not wrapped in a new <code dir="auto">GoError</code> (since 0.8.1-alpha). A plain Go error is thrown as a <code dir="auto">GoError</code>, as before.</li>
 <li><code dir="auto">writeAtomic</code> leaves <code dir="auto">path</code> untouched when the block throws: the temporary file is closed and removed.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="not-offered">Not offered</h2><a class="sl-anchor-link" href="#not-offered"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Not offered”</span></a></div>
