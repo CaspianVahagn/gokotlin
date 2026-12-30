@@ -911,7 +911,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-839 | Measure: `sortedBy { }` that computes each key once instead of 27,096 times for 1000 elements (owner, 2026-12-29; 0.23.0) | — | major |
 | [ ] | P-840 | `m.forEach { (a, b) -> object : R { ... a ... } }` over a map: internal error `undefined: a` (found by P-830; 0.22.2) | P-830 | major |
 | [ ] | P-841 | The Go compiler crashes on the Go of a `takeWhile` whose condition holds a `last { true }` (found by P-830; 0.22.3) | P-830 | major |
-| [ ] | P-842 | `(x.takeIf { it != 10 } ?: 42) + 10` is an internal error, `cannot convert _t1 (*int) to type int` (found by the comparison with seed 2; 0.22.2) | P-830 | major |
+| [x] | P-842 | `(x.takeIf { it != 10 } ?: 42) + 10` is an internal error, `cannot convert _t1 (*int) to type int` (found by the comparison with seed 2; 0.22.2) | P-830 | major |
 | [ ] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |

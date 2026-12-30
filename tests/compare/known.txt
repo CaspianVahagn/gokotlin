@@ -1,5 +1,4 @@
 # P-797: the differences of the generated programs that are known (docs/release.md). Program, build, kind, signature, cause (causes.txt).
-s1p0058 dev INVALID_GO eb9f26e3 elvis-condition
 s1p0086 dev DIFFERENT 724ecbec empty-sublist
 s1p0086 prod DIFFERENT 724ecbec empty-sublist
 s1p0138 dev INVALID_GO deb8bc4b constant-index

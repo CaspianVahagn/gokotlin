@@ -21,6 +21,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-832: **`xs.sumOf { 2 }`, `xs.sumOf { if (it > 0) 1 else 0 }`, `when`, `try` and blocks that end in a literal compile**, for every receiver, with the result `Int` (`UInt` for `2u`), as in Kotlin. They were an "Overload resolution ambiguity".
 - P-832: `xs.mapNotNull { null }` and `xs.map { error("x") }` compile: a `List<Nothing>` is an empty list that can be given where any list is expected (was `unsupported: a collection of Nothing`). A map with `Nothing` values, a set and a `Sequence` of `Nothing` stay unsupported.
 - P-832: `ns.firstOrNull() ?: "none"` and `val s: String? = ns[0]` of `val ns = listOf(null, null)` were an internal error.
+- P-842: `(x.takeIf { it != 10 } ?: 42) + 10` where the compiler can tell that the left side of `?:` is not null (`x` is a `val` with a constant, an inline function returns its receiver or its argument). The nullable value itself was the operand: an internal error (`cannot convert _t1 (variable of type *int) to type int`), or `unsupported: operator compareTo is not supported on ? and Int`. The same in a condition (`if (b.takeIf { .. } ?: false)`), for `"b".orEmpty().padStart(3, 'x')`, and for `Long`, `Double`, `Boolean`, `Char` and enum values.
+- P-842: `f(run { if (run { a = 3; true }) return; a })`: a jump behind a condition that does something and is then `true`, inside an operand, an argument or the right side of `?:`, was an internal error (`cannot convert struct{}{}`). The branches after such a condition are left out; `go vet` called them unreachable.
 
 ## v0.22.1-alpha (2026-12-29)
 

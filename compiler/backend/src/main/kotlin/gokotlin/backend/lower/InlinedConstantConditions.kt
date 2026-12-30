@@ -698,7 +698,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         private fun asResult(w: IrWhen, branch: IrExpression): IrExpression {
             // the braces of the branch: a block around one expression is that expression, one of statements joins the statements around the `when`
             val only = ((branch as? IrBlock)?.takeIf { it !is IrReturnableBlock && it.origin == null }?.statements?.singleOrNull() as? IrExpression)?.takeIf { it.type == branch.type }
-            val result = only ?: branch
+            val result = (only ?: branch).let { unboxed(it, w.type) ?: it }
             if (result is IrBlock && result !is IrReturnableBlock && result.origin == null) wrappers += result
             if (result.type.isNothing()) { jumps += result; if (result is IrThrow) throws += result }
             if (result.type == w.type) return result
@@ -708,6 +708,13 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 if (result.type.isNothing()) { jumps += it; if (result is IrThrow) throws += it }
             }
         }
+
+        /**
+         * P-842: the `else` of an elvis is its temporary, an `Int?` for the `Int` of the `when`. Of a `when` that stays the branches are converted where they are stored; the value of a
+         * decided one is an operand, whose type is the only thing that says that the box is to be read. Null when [value] is no such box.
+         */
+        private fun unboxed(value: IrExpression, type: IrType): IrExpression? =
+            if (value.type.isMarkedNullable() && value.type.makeNotNull() == type && TypeMapper.withIdentityNames { TypeMapper.isBoxed(value.type) }) IrTypeOperatorCallImpl(value.startOffset, value.endOffset, type, IrTypeOperator.IMPLICIT_CAST, type, value) else null
 
         private fun unitBlock(w: IrWhen): IrExpression = IrBlockImpl(w.startOffset, w.endOffset, w.type, null)
 

@@ -1688,6 +1688,7 @@ private class FunctionLowering(
             }
             out += condPre
             kept += IrBranchImpl(b.startOffset, b.endOffset, cond, branchBody(b.result, target))
+            if (isTrueConst(cond)) break // P-842: `if (run { a = 3; true }) throw e else 3`: no branch runs after it
             i++
         }
         chainOf(w, kept, out, target)

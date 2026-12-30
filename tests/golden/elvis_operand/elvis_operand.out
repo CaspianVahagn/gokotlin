@@ -1,0 +1,28 @@
+val 17
+condition
+comparison
+the condition itself
+right 3, both 35, minus -7
+template 8 7
+index 7 8
++= 19
+argument 708
+compareTo 1
+list [7, 8]
+pair (7, 1.0)
+any 7 true
+lambda 8
+body 4 21, top 15, property 5, default 7
+inline 6 8 2 1 4
+Long 15
+Double 1.25
+Boolean false
+String abc! 3
+Char d
+value class Id(v=5) 5
+enum 1
+chain 17
+let 18
+run 17
+75 40 1234567
+11
