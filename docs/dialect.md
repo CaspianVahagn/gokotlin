@@ -1131,7 +1131,7 @@ func (p *Point) Len() int          { return p.X + p.Y }
 - Not yet: `inner` classes (a nested class is supported, see below), delegated properties other than `by lazy` (S3-16). Each is reported as `unsupported: ...` with the ticket. `data` (S3-02), `object` / `companion` (S3-03) and `value` (S3-14) are supported.
 - **Nested classes (P-15, ADR-0015).** A class, data class, enum, interface or object declared inside a class, interface or object (not `inner`, not inside a companion object) is an ordinary Go type whose name is the outer chain joined: `Lookup.Found` is `LookupFound` (`NewLookupFound`), a nested object `Shape.Unit` is the type `shapeUnit` with the value `ShapeUnit`. Refer to it as `Lookup.Found` in Kotlin, from any package. On a clash with a top-level name (`BoxItem` next to `Box.Item`) the top-level class keeps its name and the nested one becomes `BoxItem_2` (`NewBoxItem_2`). `toString` prints the simple Kotlin name (`Failed(reason=x)`). An `inner class` is `unsupported` (it needs an outer reference).
 - Nullable references: see [Nullability](#nullability-s3-09).
-- Property initialisers and `init` blocks of a class without a primary constructor are copied into every constructor that does not delegate with `this(...)`.
+- Property initialisers and `init` blocks of a class without a primary constructor are copied into every constructor that does not delegate with `this(...)`. One that makes an anonymous object which captures a local of it (`init { val s = 10; x = object : R { override fun read() = s } }`) is an unexported method instead, `func (a *A) initBlock()`, that each of them calls (P-851, golden `init_object_constructors`).
 
 ### Interfaces (S3-05)
 

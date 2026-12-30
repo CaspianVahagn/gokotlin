@@ -1734,7 +1734,7 @@ class IrToGo(
                 override fun visitClass(declaration: org.jetbrains.kotlin.ir.declarations.IrClass) { classes++; try { super.visitClass(declaration) } finally { classes-- } }
                 // an anonymous object lifted out of the function (LocalObjectLowering) reads its captures where it is made (S3-17): a field of its struct, not the Go local
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { d ->
+                    names.captured(expression).forEach { d ->
                         (d as? IrValueDeclaration)?.symbol?.takeIf { it in optCandidates }?.let { inClass += it }
                     }
                     super.visitConstructorCall(expression)
@@ -1924,7 +1924,7 @@ class IrToGo(
                 override fun visitFunctionReference(expression: IrFunctionReference) { found(expression.symbol); super.visitFunctionReference(expression) }
                 // an anonymous object is made where it is read: the values it captures are read there (S3-17)
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found((it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol) }
+                    names.captured(expression).forEach { found((it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol) }
                     super.visitConstructorCall(expression)
                 }
             }

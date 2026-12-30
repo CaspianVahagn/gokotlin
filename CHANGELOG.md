@@ -2,6 +2,14 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased (0.22.4-alpha)
+
+### Fixed
+
+- P-851: **an `object` in an `init` block or in a property initializer captures the local of its own block. Silently wrong before:** with `init { val s = a + 1; x = object : R { override fun read() = s } }` and a second block that declares `s` again, the second object got the value of the first. The same cause gave an internal error (`undefined: s`) where the local has a name that Go does not have (`type`), the name of the receiver in Go, or stands in an argument of the superclass constructor (`class X(a: Int) : W(run { val s = a + 1; object : R { .. } })`), and the message `call of f: no Go method` for a local function.
+- P-851: **a constructor parameter keeps its value when a local of an `init` block has its name and an `object` reads the parameter later. Silently wrong before:** `class F(s: Int) { init { val s = s + 2; .. }; val y = object : R { override fun read() = s } }` gave `y` the value of the local.
+- P-851: objects in the constructors of an enum may capture a parameter of the constructor, a property and `ordinal`, two `init` blocks of an enum may declare a local of the same name, and a lambda that is an argument of an entry may have a local called `type`; these were internal errors, the last one a wrong message.
+
 ## v0.22.3-alpha (2026-12-30)
 
 The application is called **gokt** now, in the program, the Gradle plugin and the IntelliJ plugin. Two results that were silently wrong are corrected.
