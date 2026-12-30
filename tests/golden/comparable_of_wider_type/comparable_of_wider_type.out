@@ -1,0 +1,6 @@
+2 true -2 -1
+b2 [b2, b3] [2, 1] b5
+2 2 Golf(score=1) [Golf(score=3), Golf(score=2), Golf(score=1)]
+true true
+1 true 2 100 100
+100 50 100

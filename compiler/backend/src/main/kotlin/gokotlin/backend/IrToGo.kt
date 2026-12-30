@@ -6100,6 +6100,7 @@ class IrToGo(
             classes.companionMemberCall(c)?.let { return it }
             classes.inheritedSuperMember(c)?.let { return it.second }
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
+            if (isComparableCompare(c)) return comparableCall(c) // before the members: `interface Shape : Comparable<Shape>` has no method of its own
             if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
             if (callee.name.asString() == "noWhenBranchMatchedException" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return noWhenBranchMatched(p)
@@ -7321,13 +7322,13 @@ class IrToGo(
         private fun nilCollectionToAny(g: GoExpr, from: IrType, p: SourcePos?): GoExpr =
             nilCollectionAny(from)?.let { Call(Selector(Ident(imports.use(Templates.RT)), it), listOf(g), pos = p) } ?: g
 
-        /** [g], a Go value of the Kotlin type [from], as a value of its supertype [to] where Go would not convert it by itself (a nil pointer in an interface, a value in a box). */
         /**
          * P-854: [g], the operand [e] of an `rt.Equals` that meets an `Any?` or another value whose type is only known at run time: null of a nullable list, array, map or set is
          * the nil interface ([nilCollectionToAny]), as in an `Any?`. A nil slice would be the empty list for `rt.Equals`, which has no static type to tell the two apart.
          */
         private fun nullable(e: IrExpression, g: GoExpr): GoExpr = nilCollectionToAny(g, e.type, pos(e))
 
+        /** [g], a Go value of the Kotlin type [from], as a value of its supertype [to] where Go would not convert it by itself (a nil pointer in an interface, a value in a box). */
         private fun convertGo(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr {
             val p = pos(at)
             val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
@@ -9584,6 +9585,7 @@ class IrToGo(
             // `a < b` on Char (and mixed numeric types) arrives as `less(a.compareTo(b), 0)`
             val cmp = args[0] as? IrCall
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && isTypeParamCompare(cmp)) return compareCall(cmp)?.let { Binary(kind.op, it, BasicLit.int(0, p), p) }
+            if (cmp != null && (args[1] as? IrConst)?.value == 0 && isComparableCompare(cmp)) return comparableCall(cmp)?.let { Binary(kind.op, it, BasicLit.int(0, p), p) }
             // P-74: `d > time.Second` on a named Go integer type arrives as `less(compareTo(d, Second), 0)`: the Go comparison
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && cmp.arguments.size == 2 && GoStub.ofFunction(cmp.symbol.owner)?.let { it.recv == "operator" && it.name == "compareTo" } == true) {
                 val l = cmp.arguments[0]?.let { expr(it) } ?: return null
@@ -9873,6 +9875,35 @@ class IrToGo(
             fun value(t: IrType): IrType = if (TypeMapper.isOpt(t)) TypeMapper.optBase(t) else t
             val type = value(a.type).let { ta -> value(b.type).let { tb -> if (boundedBy(ta, tb)) tb else ta } }
             return Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(exprAs(a, type) ?: return null, exprAs(b, type) ?: return null), pos = pos(c))
+        }
+
+        /**
+         * P-856: true for `c.compareTo(b)` (also from `c < b`) of a [c] whose static type is `Comparable<T>` itself, an `any` in Go, or an interface or abstract class of the program
+         * that only inherits the `compareTo` of `Comparable` (`interface Shape : Comparable<Shape>`), which has no Go method for it. An enum has none either, but its ordinals.
+         */
+        private fun isComparableCompare(c: IrCall): Boolean {
+            val callee = c.symbol.owner
+            if (callee.name.asString() != "compareTo" || c.arguments.size != 2) return false
+            val parent = callee.parent as? IrClass ?: return false
+            if (parent.kotlinFqName.asString() == "kotlin.Comparable") return c.arguments[0]?.type?.classFqName?.asString() == "kotlin.Comparable"
+            if (parent.kind != ClassKind.INTERFACE && parent.kind != ClassKind.CLASS) return false // an enum, or an entry with a body: `int(a) - int(b)`
+            return callee.isFakeOverride && names.method(callee) == null && StdlibMembers.overridesComparable(callee)
+        }
+
+        /**
+         * P-856: `rt.CompareTo(c, b)`: what the `Comparable<T>` holds is known at run time only. [b] is a value of the `T`, which Go infers from it; it is written where the Go value
+         * says another type (`null`, a subclass). A `T` whose `compareTo` is the one of its base class is compared as the base class, whose Go method takes that.
+         */
+        private fun comparableCall(c: IrCall): GoExpr? {
+            val b = c.arguments[1] ?: return null
+            val declared = c.symbol.owner.parameters[1].type.substitute(substitution(c, c.symbol.owner))
+            val type = declared.classOrNull?.owner?.takeIf { it.typeParameters.isEmpty() && TypeMapper.userClass(declared) === it }?.let(::comparableCompareTo)
+                ?.parameters?.singleOrNull { it.kind == IrParameterKind.Regular }?.type?.takeIf { t -> t.classOrNull != null && t.classOrNull != declared.classOrNull && TypeMapper.userClass(t) != null }
+                ?.let { if (declared.isMarkedNullable()) it.makeNullable() else it } ?: declared
+            val receiver = expr(c.arguments[0] ?: return null) ?: return null
+            val other = exprAs(b, type)?.let { typedForAny(b, it) } ?: return null
+            val targs = if ((b as? IrConst)?.value == null && b is IrConst || hasOwnGoType(b, other, type) || TypeMapper.map(b.type) != TypeMapper.map(type)) listOf(goType(c, type) ?: return null) else emptyList()
+            return Call(Selector(Ident(imports.use(Templates.RT)), "CompareTo"), listOf(receiver, other), targs = targs, pos = pos(c))
         }
 
         /** P-240 (GK-091): the Go stub class of [callee] when it is the `toString()` that a Go type inherits from `Any` (a fake override in the stub class), else null. */
