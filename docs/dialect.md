@@ -4034,6 +4034,14 @@ Each item is outside the current release, with its reason or the decision that k
 - `@Throws` on a member of an interface, of an open class or of an abstract class (P-39, [ADR-0030](adr/0030-export-to-go.md) #5, `tests/golden/export_throws_unsupported`): the implementers could not follow the extra result.
 - A class that gets a Go method of a supertype member with another Go signature, or two Go interfaces whose method of the same name differ (P-46, `tests/golden/go_iface_open_unsupported`).
 - Callable references to declarations with context parameters (`::work` of a `context(l: Log) fun work()`): write a lambda, `{ work() }` (P-810; see "Lambdas with receiver").
+- The syntax that Kotlin 2.5 has only behind a compiler argument (P-805, `tests/golden/missing_features_unsupported`; what to write instead: `tests/golden/missing_features_ways`). gokt has no compiler arguments, and the error names the other way to write it:
+  - collection literals `[1, 2]` and `operator fun of`: `listOf(1, 2)`, `setOf(1, 2)`, `arrayOf(1, 2)`, a function called by its name;
+  - `companion { }` blocks and `companion fun A.f()`: a `companion object`;
+  - a context argument by name, `work(1, l = log)`: `context(log) { work(1) }`;
+  - `val (a = x) = p`: `(val a = x) = p`, which is Kotlin 2.5 without an argument;
+  - a `typealias` inside a function: at the top level or in a class;
+  - `error class` and types such as `Int | NotFound`: a nullable type, a sealed interface or an exception.
+- `@ConsistentCopyVisibility` and `@ExposedCopyVisibility` do not exist. A `data class` whose primary constructor is not public has a public `copy()`, as in Kotlin, with a warning; `@Suppress("DATA_CLASS_COPY_VISIBILITY_WILL_BE_CHANGED_WARNING")` in front of the class accepts it (P-805, `tests/golden/data_class_copy_warning`).
 - `select` clauses other than `onReceive`, `onReceiveOk`, `onSend` and `default` (S5-06), and a `select` with more than one `default` (`tests/golden/chan_unsupported`).
 - `defer` with something other than a lambda literal, `defer` used as a value, and `ptr` of an expression that is not addressable (S5-05, `tests/golden/interop_unsupported`).
 - Calls on a function reference that need the reflection of the function (`::f.name`), see D19 (`tests/golden/function_type_unsupported`).

@@ -1,0 +1,16 @@
+missing_features_unsupported.kt:2:11: error: companion blocks are not available in gokt; declare the members in a companion object: companion object { ... }
+missing_features_unsupported.kt:3:49: error: an 'operator fun of' is for collection literals, which are not available in gokt; remove 'operator' and call the function by its name
+missing_features_unsupported.kt:6:1: error: error classes and types such as Int | NotFound are not available in gokt; return a nullable type or a sealed interface, or throw an exception
+missing_features_unsupported.kt:6:7: error: Cannot access 'kotlin.RichError' which is a supertype of 'NotFound'. Check your module classpath for missing or conflicting dependencies.
+missing_features_unsupported.kt:6:7: error: Unresolved reference '<init>'.
+missing_features_unsupported.kt:9:13: error: error classes and types such as Int | NotFound are not available in gokt; return a nullable type or a sealed interface, or throw an exception
+missing_features_unsupported.kt:12:15: error: companion blocks are not available in gokt; declare the members in a companion object: companion object { ... }
+missing_features_unsupported.kt:13:13: error: collection literals are not available in gokt; call the function that makes the collection: listOf(1, 2), mutableListOf(1, 2), setOf(1, 2), arrayOf(1, 2)
+missing_features_unsupported.kt:14:15: error: collection literals are not available in gokt; call the function that makes the collection: listOf(1, 2), mutableListOf(1, 2), setOf(1, 2), arrayOf(1, 2)
+missing_features_unsupported.kt:15:5: error: No context argument for 'l: Log' found.
+missing_features_unsupported.kt:15:13: error: a context argument cannot be passed by name in gokt; put the value in scope around the call: context(value) { ... }
+missing_features_unsupported.kt:16:12: error: a destructuring by name needs 'val' or 'var' in front of each name, inside the parentheses: (val a = first, val b = second) = pair
+missing_features_unsupported.kt:16:19: error: a destructuring by name needs 'val' or 'var' in front of each name, inside the parentheses: (val a = first, val b = second) = pair
+missing_features_unsupported.kt:17:13: error: a destructuring by name needs 'val' or 'var' in front of each name, inside the parentheses: (val a = first, val b = second) = pair
+missing_features_unsupported.kt:18:34: error: a destructuring by name needs 'val' or 'var' in front of each name, inside the parentheses: (val a = first, val b = second) = pair
+missing_features_unsupported.kt:19:5: error: a type alias inside a function is not available in gokt; declare it at the top level of the file or in a class
