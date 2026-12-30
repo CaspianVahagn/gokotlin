@@ -1296,8 +1296,8 @@ class IrToGo(
                     if (other) "; call it with the type parameters of ${f.name} themselves, or write a loop" else "; write a loop if it can get that deep")
             }
             generatedEquals(f, body)?.let { return it }
-            val stmts = ArrayList<GoStmt>(varargEntry(f))
-            stmts += equalsEntry(f)
+            val stmts = ArrayList<GoStmt>()
+            if (loop != null) loop.entry(varargEntry(f), equalsEntry(f)) else stmts += varargEntry(f) + equalsEntry(f)
             if (defersInTry(body)) {
                 // Q151: a `defer` in a try block would run when the try closure exits; the function keeps its deferred blocks in a list and runs them at its end
                 val list = freshTemp()

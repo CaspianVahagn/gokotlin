@@ -514,12 +514,16 @@ object GoTidy {
     /** P-807: calls [onName] with every name in [node], those that it declares too, before it [onDeclare] with the latter and [onAddress] with the one in `&x`. */
     internal fun names(node: GoNode, onDeclare: (String) -> Unit = {}, onAddress: (String) -> Unit = {}, onName: (String) -> Unit = {}) = Walk(onAddress = onAddress, onDeclare = onDeclare, onName = onName).node(node)
 
+    /** P-818: calls [onNode] with every statement and expression in [node], an outer one before those in it. */
+    internal fun nodes(node: GoNode, onNode: (GoNode) -> Unit) = Walk(onNode = onNode, onName = {}).node(node)
+
     /** Calls [onName] with every identifier, declared name and type-switch binding under a node (and [FUNC_LIT] for a function literal), in source order; before it [onSelected] with the name in `x.sel`
-     * [onRead] with the one in `*x`, [onAddress] with the one in `&x` and [onDeclare] with a variable that is declared there. */
-    private class Walk(val onGoto: () -> Unit = {}, val onSelected: (String) -> Unit = {}, val onRead: (String) -> Unit = {}, val onAddress: (String) -> Unit = {}, val onDeclare: (String) -> Unit = {}, val onName: (String) -> Unit) {
+     * [onRead] with the one in `*x`, [onAddress] with the one in `&x` and [onDeclare] with a variable that is declared there; [onNode] with every node. */
+    private class Walk(val onGoto: () -> Unit = {}, val onSelected: (String) -> Unit = {}, val onRead: (String) -> Unit = {}, val onAddress: (String) -> Unit = {}, val onDeclare: (String) -> Unit = {}, val onNode: (GoNode) -> Unit = {}, val onName: (String) -> Unit) {
         fun node(n: GoNode) { when (n) { is GoStmt -> stmt(n); is GoExpr -> expr(n); else -> {} } }
 
         fun stmt(s: GoStmt) {
+            onNode(s)
             when (s) {
                 is Block -> s.stmts.forEach(::stmt)
                 is ExprStmt -> expr(s.expr)
@@ -543,6 +547,7 @@ object GoTidy {
         }
 
         fun expr(e: GoExpr) {
+            onNode(e)
             when (e) {
                 is Ident -> onName(e.name)
                 is FuncLit -> { onName(FUNC_LIT); e.sig.params.forEach { p -> p.name?.let { onDeclare(it); onName(it) } }; stmt(e.body) }
