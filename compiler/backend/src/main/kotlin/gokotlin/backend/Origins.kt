@@ -60,6 +60,12 @@ object GoktOrigins {
     val INIT_FUNC = IrStatementOriginImpl("GOKT_INIT_FUNC")
 
     /**
+     * The function in an [INIT_FUNC] or [ENTRY_ARGS] block. It is no function of the program: its one result is the Go value of the property, so neither
+     * [gokotlin.backend.PairResults] nor [gokotlin.backend.OptResults] gives it several (P-855).
+     */
+    val INITIALIZER = IrDeclarationOriginImpl("GOKT_INITIALIZER")
+
+    /**
      * P-323: the initializer of an enum entry without a body whose arguments are no constants (`A(listOf("x").joinToString("+"))`, `A(next())`): `IrBlock` whose only
      * statement is a function `<entry-A>` without parameters, lowered like the initializer of a top-level property: the statements that evaluate the arguments, then
      * `return` of the constructor call. ClassCodegen reads it ([gokotlin.backend.codegen.entryCall]); it is never printed as such.

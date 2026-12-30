@@ -28,6 +28,6 @@ object OptResults {
     }
 
     private fun qualifies(f: IrSimpleFunction): Boolean =
-        !f.isInline && !f.isSuspend && !f.isOperator && !f.isExternal && f.correspondingPropertySymbol == null && Builtins.intrinsic(f) == null && GoStub.ofFunction(f) == null &&
+        f.origin != GoktOrigins.INITIALIZER && !f.isInline && !f.isSuspend && !f.isOperator && !f.isExternal && f.correspondingPropertySymbol == null && Builtins.intrinsic(f) == null && GoStub.ofFunction(f) == null &&
             f.annotations.none { it.type.classFqName?.asString() == "kotlin.Throws" }
 }

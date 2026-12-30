@@ -923,7 +923,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-851 | **Silently wrong**, rare: two `init` blocks that each declare a local of the same name, captured by an `object`: the second object gets the first value (found by P-847; 0.22.4) | — | major |
 | [ ] | P-852 | Spike: GraalVM native image of compiler and backend, gokt without a JDK (found by the look at kotlin-compiler-go; future ticket, after the 0.22.x bug fixes) | — | major |
 | [x] | P-854 | **Silently wrong**: a null `Any?` against a null `List?`, `Set?` or `Map?` is not equal, against an empty one it is (found by P-828; 0.22.4) | — | major |
-| [ ] | P-855 | A nullable `Pair` from an `if` in a top-level property is an internal error (found by P-828; 0.22.4) | — | major |
+| [x] | P-855 | A nullable `Pair` from an `if` in a top-level property is an internal error (found by P-828; 0.22.4) | — | major |
 | [ ] | P-856 | `compareTo` of a value of the type `Comparable<T>` is refused without a way out (found by P-828; 0.22.4) | — | major |
 | [x] | P-853 | gokt-realworld: login is 13 % slower than the original Go program (found by the comparison with Kotlin Multiplatform; 0.22.4) | — | major |
 | [x] | P-850 | The program calls itself gokt: help, messages, plugins, templates, header of generated files (ADR-0071; first after 0.22.2) | — | scout |

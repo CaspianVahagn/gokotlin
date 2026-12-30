@@ -145,6 +145,7 @@ class ExpressionToStatementLowering : GoktLowering {
     private fun function(called: String, type: IrType, init: IrExpression, ctx: GoktContext, file: IrFile): IrSimpleFunction {
         val fn = ctx.irBuiltIns.irFactory.buildFun {
             name = Name.identifier(called)
+            origin = GoktOrigins.INITIALIZER
             returnType = type
             startOffset = init.startOffset
             endOffset = init.endOffset

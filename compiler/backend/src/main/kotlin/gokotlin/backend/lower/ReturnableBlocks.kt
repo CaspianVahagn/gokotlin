@@ -94,6 +94,7 @@ class ReturnableBlocks : GoktLowering {
         val init = body.expression
         val fn = ctx.irBuiltIns.irFactory.buildFun {
             name = Name.identifier("<init>")
+            this.origin = GoktOrigins.INITIALIZER
             returnType = init.type
             startOffset = init.startOffset
             endOffset = init.endOffset
