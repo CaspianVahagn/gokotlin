@@ -223,3 +223,9 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 
 - SQLite queries that read 5 to 7 columns cost about 20 microseconds more with `modernc.org/sqlite`. Compare the column lists and the page faults per request before you look for a gap in the generated code.
 - Code at the entry of a `tailrec` function (nil tests, `rt.Erase`) goes through `TailLoop.entry`, or it runs in every round of the loop.
+
+## A statement call or a library class that gets a new ability (P-836, P-825, P-861)
+
+- `ExpressionToStatementLowering` leaves a function alone when its `hasWork` finds nothing. A call that becomes a statement of the type `Nothing` (a `select` whose cases all return) must count there, or it works only in functions that have other work.
+- A library class that gets a `toString` must be in `READ_ONLY` of `Writes` (`TextOrder.kt`) when nothing writes to it, or a template next to one of its calls gets a needless temporary.
+- `inLibraryPackage` is false for `kotlinx.*`. A generic class there that runs the `equals`, `hashCode` or `toString` of what it holds must be named in `MemberEffects.of` (`isChannelResult`), or their effects are not seen and an earlier part of a template is read too late. A probe shows it only when a later part needs statements: `"$log ${if (a == b) { val n = log.size; n } else 0}"`.
