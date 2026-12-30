@@ -138,6 +138,38 @@ public inline fun <K, V, R> MapLike<K, V>.flatMap(transform: (Map.Entry<K, V>) -
     return result
 }
 
+// P-835: the other results of the lambda, as for `Iterable.flatMap`
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R> MapLike<K, V>.flatMap(transform: (Map.Entry<K, V>) -> Set<R>): List<R> = entryWalk().flatMap(transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R> MapLike<K, V>.flatMap(transform: (Map.Entry<K, V>) -> Iterable<R>): List<R> = entryWalk().flatMap(transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R> MapLike<K, V>.flatMap(transform: (Map.Entry<K, V>) -> Sequence<R>): List<R> = entryWalk().flatMap(transform)
+
+public inline fun <K, V, R, C : MutableList<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> List<R>): C = entryWalk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R, C : MutableList<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> Set<R>): C = entryWalk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R, C : MutableList<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> Iterable<R>): C = entryWalk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R, C : MutableList<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> Sequence<R>): C = entryWalk().flatMapTo(destination, transform)
+
+public inline fun <K, V, R, C : MutableSetLike<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> List<R>): C = entryWalk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R, C : MutableSetLike<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> Set<R>): C = entryWalk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R, C : MutableSetLike<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> Iterable<R>): C = entryWalk().flatMapTo(destination, transform)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R, C : MutableSetLike<in R>> MapLike<K, V>.flatMapTo(destination: C, transform: (Map.Entry<K, V>) -> Sequence<R>): C = entryWalk().flatMapTo(destination, transform)
+
 public inline fun <K, V> MapLike<K, V>.filterNot(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {

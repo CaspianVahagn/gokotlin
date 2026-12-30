@@ -8,6 +8,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-818: in a `tailrec` function that Go may call, the test for a nil slice or map (`if xs == nil { xs = []int{} }`) stands once before the loop and no longer in each round, where no round can give the parameter a nil one; the same for the first statement of an `equals` (`other = rt.Erase(other)`). Results are the same.
 
+### Fixed
+
+- P-835: **`xs.flatMap { sequenceOf(it) }` compiles**, also `flatMapIndexed` and `flatMapTo`, for a list, a set, an `Iterable`, an array and a map. It was `Cannot infer type for type parameter 'R'`. New with it, as in Kotlin: `flatMapIndexed` and `flatMapTo` of a `Sequence`, `flatMapTo` of a map, `flatMapTo` with a `MutableSet` as the destination or a lambda that gives a `Set` or an `Iterable`, and `flatMap` of a map with a lambda that gives a `Set` or an `Iterable`.
+
 ## v0.22.3-alpha (2026-12-30)
 
 The application is called **gokt** now, in the program, the Gradle plugin and the IntelliJ plugin. Two results that were silently wrong are corrected.
