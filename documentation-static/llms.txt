@@ -1,6 +1,6 @@
 # gokt
 
-> gokt is a compiler and Gradle plugin that turns Kotlin® source code into readable Go and native binaries. It supports a large part of Kotlin®, with some documented differences to fit Go.
+> gokt is a compiler and Gradle plugin that turns Kotlin source code into readable Go and native binaries. It supports a large part of Kotlin, with some documented differences to fit Go.
 
 ## Documentation Sets
 

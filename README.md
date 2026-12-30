@@ -1,24 +1,24 @@
 # gokt
 
-gokt is a compiler and Gradle plugin that turns Kotlin® source code into readable Go and native binaries. It supports a large part of Kotlin®, with some documented differences to fit Go.
+gokt is a compiler and Gradle plugin that turns Kotlin® source code into readable Go and native binaries. It supports a large part of Kotlin, with some documented differences to fit Go.
 
 Documentation: [caspianvahagn.github.io/gokotlin](https://caspianvahagn.github.io/gokotlin/)
 
-## A hobby project
+## Why Go?
 
-gokt is a hobby project, with no funding and no commercial interest. I love Kotlin®, and I also love Go. So this is an experiment to see how far I can "go" with agentic development: coding agents build a compiler that turns the one into the other.
+Kotlin has long been more than a JVM language. Kotlin/Native compiles it to native binaries and works with the Objective-C and Swift ecosystem on Apple platforms. If that works for Swift, why not for Go?
 
-It is an independent project, not affiliated with or endorsed by the Kotlin Foundation or JetBrains.
+The two languages fit well together, most of all in concurrency. Kotlin has coroutines and Go has goroutines: both are light enough to start by the thousands, both communicate through channels, and both wait on several channels with `select`. In gokt they meet directly: `launch` starts a goroutine, and a `Channel` is a Go channel.
 
-## Why
+Beyond that, each side brings what the other lacks. Go contributes fast builds, a single static binary, simple cross-compilation and a large ecosystem for servers and command line tools. Kotlin contributes null safety, data classes, sealed types and a concise collection API.
 
-gokt comes from liking both languages:
+## What you get
 
 - **Go at run time.** A static binary with no JVM: the example below builds to 2.9 MB (1.9 MB stripped) and runs in a few milliseconds. Goroutines, the Go garbage collector, cross-compilation and `go test` work as usual.
-- **Fast builds.** The compiler only runs when a Kotlin® source changed, and the Gradle plugin keeps it warm between builds. Go compiles the rest.
-- **The Go ecosystem.** Any Go package can be imported (`import go.strings.toUpper`, `import go.github.com.google.uuid.newString`). Go `error` results become exceptions and multiple results become tuples. A Kotlin® library can also be exported as a plain Go module for Go users.
-- **Kotlin® syntax.** Data classes, null safety, extension functions, lambdas, `when`, collection operations and string templates.
-- **Kotlin® tooling.** Projects are Gradle projects, so IntelliJ IDEA highlights, completes and navigates the Kotlin® code, including the Go packages it uses. `//line` directives make panics and the Delve debugger point at the `.kt` lines.
+- **Fast builds.** The compiler only runs when a Kotlin source changed, and the Gradle plugin keeps it warm between builds. Go compiles the rest.
+- **The Go ecosystem.** Any Go package can be imported (`import go.strings.toUpper`, `import go.github.com.google.uuid.newString`). Go `error` results become exceptions and multiple results become tuples. A Kotlin library can also be exported as a plain Go module for Go users.
+- **Kotlin syntax.** Data classes, null safety, extension functions, lambdas, `when`, collection operations and string templates.
+- **Kotlin tooling.** Projects are Gradle projects, so IntelliJ IDEA highlights, completes and navigates the Kotlin code, including the Go packages it uses. `//line` directives make panics and the Delve debugger point at the `.kt` lines.
 
 ```mermaid
 flowchart LR
@@ -55,7 +55,7 @@ gokt run          # HELLO, GOKT
 
 The first build downloads JDK 25 (when none is installed), the compiler and `gokt-bind` into `~/.gokt`; later builds start straight away.
 
-A project is a Go module with the Kotlin® sources in `src/main/kotlin`:
+A project is a Go module with the Kotlin sources in `src/main/kotlin`:
 
 ```
 demo/
@@ -126,7 +126,7 @@ Collection operations are inlined into loops, and Go packages are called directl
 
 [gokotlin-showcase](https://github.com/CaspianVahagn/gokotlin-showcase) has nine programs written in gokt, together with the Go that comes out of them. Five are ports of Go programs and are compared with the original, also with the same acceptance data:
 
-| Port | Original | Kotlin® lines, of the original | Speed, of the original |
+| Port | Original | Kotlin lines, of the original | Speed, of the original |
 |---|---|---:|---:|
 | [goktmark](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/goktmark), Markdown | [goldmark](https://github.com/yuin/goldmark) | 78 % | 0.80 to 0.91 |
 | [gokt-1brc](https://github.com/CaspianVahagn/gokotlin-showcase/tree/main/gokt-1brc), One Billion Row Challenge | [go-1brc](https://github.com/benhoyt/go-1brc) | 70 % | 0.59 to 1.26 |
@@ -140,9 +140,9 @@ Known tradeoffs: a class is a pointer in Go, so values in maps and lists can cos
 
 ## gokt at a glance
 
-Kotlin® syntax, Go semantics where the two differ. The most visible rules:
+Kotlin syntax, Go semantics where the two differ. The most visible rules:
 
-| Kotlin® | Go | Note |
+| Kotlin | Go | Note |
 |---|---|---|
 | `Int`, `Long` | `int`, `int64` | `Int` is 64-bit |
 | `String` | `string` | UTF-8; `length` is the byte length |
@@ -168,8 +168,8 @@ Full reference with the Go each construct produces: [docs/dialect.md](docs/diale
 | `gokt run [-- args]` | build, then run |
 | `gokt test` | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...` |
 | `gokt debug` | build with absolute `//line` paths and start Delve ([docs/debugging.md](docs/debugging.md)) |
-| `gokt bind` | write the Kotlin® stubs of the imported Go packages (what the IDE reads) |
-| `gokt export --out <dir>` | write a Kotlin® library as a Go module that Go users `go get` without a JDK |
+| `gokt bind` | write the Kotlin stubs of the imported Go packages (what the IDE reads) |
+| `gokt export --out <dir>` | write a Kotlin library as a Go module that Go users `go get` without a JDK |
 | `gokt api-dump`, `gokt api-check` | record and check the exported Go API in `api.txt` |
 | `gokt clean` | remove `gen/` and `build/gokt` |
 | `gokt doctor` | check Go, JDK, compiler cache, Delve and network |
@@ -179,6 +179,14 @@ Full reference with the Go each construct produces: [docs/dialect.md](docs/diale
 ## Status
 
 Alpha: the language, the Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work, and are covered by tests. Expect breaking changes before 1.0. Known limits are listed in [docs/dialect.md](docs/dialect.md). Bugs and ideas: [GitHub issues](https://github.com/CaspianVahagn/gokotlin/issues).
+
+## About the project
+
+gokt is an independent open source project, developed without funding or commercial interest, and it is meant to be used. It covers the whole way from source to binary: the compiler, a command line tool, Gradle and IntelliJ plugins, and debugging with Delve. Design decisions are written down with their reasons, every release is compared with Kotlin on the JVM, and [nine larger programs](https://github.com/CaspianVahagn/gokotlin-showcase) are built and tested with it.
+
+It is also a study in agentic development: how far one developer can take a toolchain of this size together with coding agents.
+
+gokt is not affiliated with or endorsed by the Kotlin Foundation or JetBrains.
 
 ## Documentation
 
@@ -191,4 +199,4 @@ Alpha: the language, the Go interop, coroutines, export to Go, the Gradle plugin
 
 ## License
 
-[Apache License 2.0](LICENSE), the same license as Kotlin®. The Go code that gokt generates from your sources is yours and not covered by it. A binary built from it links the `rt` runtime module, so ship the license text with it (Go license tools pick it up from the module).
+[Apache License 2.0](LICENSE), the same license as Kotlin. The Go code that gokt generates from your sources is yours and not covered by it. A binary built from it links the `rt` runtime module, so ship the license text with it (Go license tools pick it up from the module).

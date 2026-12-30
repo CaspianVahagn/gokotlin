@@ -1,6 +1,6 @@
 # Publishing a gokt library for Go developers
 
-*P-44, [ADR-0030](adr/0030-export-to-go.md) (decisions #10 to #13), plan S6.7 and S6.9.* What the Go names look like is in [dialect.md](dialect.md#export-to-go-p-37-adr-0030); this page is the workflow: how the generated Go becomes something a Go developer `go get`s **without a JDK, Kotlin® or gokt**.
+*P-44, [ADR-0030](adr/0030-export-to-go.md) (decisions #10 to #13), plan S6.7 and S6.9.* What the Go names look like is in [dialect.md](dialect.md#export-to-go-p-37-adr-0030); this page is the workflow: how the generated Go becomes something a Go developer `go get`s **without a JDK, Kotlin or gokt**.
 
 ```mermaid
 flowchart LR
@@ -12,11 +12,11 @@ flowchart LR
 
 ## The workflow
 
-1. Write the library as a project without `fun main` (`go.mod` with the module path your consumers import, Kotlin® in `src/main/kotlin`). Each Kotlin® package is a Go package.
+1. Write the library as a project without `fun main` (`go.mod` with the module path your consumers import, Kotlin in `src/main/kotlin`). Each Kotlin package is a Go package.
 2. `gokt build --export-check` while you work: an exported overload or an exported name that only got free by a number (`Show_Int`, `Counter_2`) is an error, so the names do not depend on the order of declarations. Fix with `@GoName`.
-3. `gokt export --out <dir>` writes the tree (below). `<dir>` is a directory, a branch checkout or a separate repository; the library's Kotlin® repository can also be the Go repository (`--out .` is refused, see below, so use a subdirectory or a branch).
+3. `gokt export --out <dir>` writes the tree (below). `<dir>` is a directory, a branch checkout or a separate repository; the library's Kotlin repository can also be the Go repository (`--out .` is refused, see below, so use a subdirectory or a branch).
 4. Commit the tree, **tag it** (`v1.2.3`; a module in a subdirectory is tagged `<subdirectory>/v1.2.3`), push. Nothing else is needed: the Go proxy serves the tag.
-5. In CI of the library: `gokt export --out <dir> --check` fails when a Kotlin® source changed and the committed tree was not regenerated, and `gokt api-check` (or `gokt api-check --dir <dir>`) fails when the Go API changed in a way nobody reviewed ([dialect.md](dialect.md#stability-apitxt-p-43)).
+5. In CI of the library: `gokt export --out <dir> --check` fails when a Kotlin source changed and the committed tree was not regenerated, and `gokt api-check` (or `gokt api-check --dir <dir>`) fails when the Go API changed in a way nobody reviewed ([dialect.md](dialect.md#stability-apitxt-p-43)).
 
 A consumer writes `go get example.com/lib@v1.2.3` and `import "example.com/lib/shapes"`. Nothing in an import path says `gen/`.
 
@@ -40,7 +40,7 @@ lib-go/
 
 ## Two ways to consume a library, and projects with dependencies (P-145)
 
-`gokt export` gives **Go** developers, and also gokt projects that `import go.<module>`, the exported Go API. A gokt project that wants the library's **Kotlin®** API (receiver lambdas, default arguments, a sealed type in an exhaustive `when`, `inline` functions, none of which survive as Go) depends on the library's sources instead: `dependencies:` in its `gokt.yaml` ([dialect.md](dialect.md#gokt-build--gokt-run-s8-01), [ADR-0045](adr/0045-gokotlin-library-dependency.md)). The two are not mixed for one library: `import go.<module>` of a module that is also a dependency is an error. A library you want to offer both ways needs nothing extra for the second one: the module zip that the Go proxy serves for the tag of the Kotlin® repository already holds `go.mod`, `gokt.yaml` and the Kotlin® sources, so `module: github.com/you/lib@v1.2.3` works as soon as the tag exists (keep the library project at the root of the module; only the `source` directory and its `go.mod` / `gokt.yaml` are read).
+`gokt export` gives **Go** developers, and also gokt projects that `import go.<module>`, the exported Go API. A gokt project that wants the library's **Kotlin** API (receiver lambdas, default arguments, a sealed type in an exhaustive `when`, `inline` functions, none of which survive as Go) depends on the library's sources instead: `dependencies:` in its `gokt.yaml` ([dialect.md](dialect.md#gokt-build--gokt-run-s8-01), [ADR-0045](adr/0045-gokotlin-library-dependency.md)). The two are not mixed for one library: `import go.<module>` of a module that is also a dependency is an error. A library you want to offer both ways needs nothing extra for the second one: the module zip that the Go proxy serves for the tag of the Kotlin repository already holds `go.mod`, `gokt.yaml` and the Kotlin sources, so `module: github.com/you/lib@v1.2.3` works as soon as the tag exists (keep the library project at the root of the module; only the `source` directory and its `go.mod` / `gokt.yaml` are read).
 
 When the project that you export has dependencies, **the packages of its libraries are generated into its tree** (the library is compiled with the project, not linked), with the files that their `@GoEmbed` declarations embed from the library's own `src/main/resources` (P-175), and become part of its Go surface: `api.txt` lists them under the project's module path (`<module>/shop/dsl`), and an `internal` declaration of a library that a public `inline` function of it reaches (`@PublishedApi internal`) is exported. Consumers of the exported tree do not need gokt or the library's module; they do get the library's Go packages and Go `require` lines at the versions the project resolved.
 
@@ -68,7 +68,7 @@ The path (relative to the directory of the Go file, so `shapes/src/main/kotlin/s
 
 ## Without a JDK: what the tests prove
 
-`tests/interop/consumer_lib` is a Kotlin® library; its committed tree is `tests/interop/consumer/lib`. `tests/interop/consumer` is **a pure Go module** (no Kotlin®, no `gokt`) that `require`s the tree through a `replace` and runs `go test ./...`. The runner builds it in a process where `JAVA_HOME` is unset and no directory with `java` is on `PATH`, and fails if a JDK tool is still reachable (`./gradlew interopTest`; `JdkFreeTest` pins the check). `gokt export --check` of the library project fails when the committed tree is stale, so the Go the consumer tests is the Go the Kotlin® produces.
+`tests/interop/consumer_lib` is a Kotlin library; its committed tree is `tests/interop/consumer/lib`. `tests/interop/consumer` is **a pure Go module** (no Kotlin, no `gokt`) that `require`s the tree through a `replace` and runs `go test ./...`. The runner builds it in a process where `JAVA_HOME` is unset and no directory with `java` is on `PATH`, and fails if a JDK tool is still reachable (`./gradlew interopTest`; `JdkFreeTest` pins the check). `gokt export --check` of the library project fails when the committed tree is stale, so the Go the consumer tests is the Go the Kotlin produces.
 
 ## From Gradle (P-82)
 
@@ -82,6 +82,6 @@ A project with the gokt Gradle plugin has the same commands as tasks: `./gradlew
 | `gokt export --out <dir> --no-line` | the same without `//line` comments |
 | `gokt export --out <dir> --check` | write nothing; exit 1 and list `missing` / `changed` / `stale` files when the tree differs |
 | `gokt api-dump --dir <dir> --out <dir>/api.txt` | rewrite the surface file of a tree (the export does it for you) |
-| `gokt api-check --dir <dir> --api <dir>/api.txt [--strict]` | check a downloaded tree against its `api.txt`; works without Kotlin® |
+| `gokt api-check --dir <dir> --api <dir>/api.txt [--strict]` | check a downloaded tree against its `api.txt`; works without Kotlin |
 
 `gokt api-dump` and `api-check` need the `gokt-api` tool (the native `gokt` installs it with `gokt-bind`; from a checkout `GOKT_BIND_DIR` is enough). A consumer who only has Go can build the same tool: `go run github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@v0.2.0 check -dir . -api api.txt`.

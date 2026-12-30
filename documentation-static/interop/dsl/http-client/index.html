@@ -67,7 +67,7 @@
 <table>
 <thead>
 <tr>
-<th>Kotlin®</th>
+<th>Kotlin</th>
 <th>Go</th>
 </tr>
 </thead>
@@ -123,8 +123,8 @@
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="caveats">Caveats</h2><a class="sl-anchor-link" href="#caveats"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Caveats”</span></a></div>
 <ul>
-<li>Elements that <code dir="auto">encoding/json</code> makes are Go zero values, not Kotlin® defaults. <code dir="auto">c.get("/users", listOf&lt;User&gt;())</code> decodes a list whose class elements have nil nested class properties. The defaults of a class apply to the object you pass, <code dir="auto">c.get("/users/3", User())</code>.</li>
-<li><code dir="auto">get&lt;List&lt;User&gt;&gt;()</code> is rejected, because Go cannot make a Kotlin® class from a reified type argument. Pass the target object.</li>
+<li>Elements that <code dir="auto">encoding/json</code> makes are Go zero values, not Kotlin defaults. <code dir="auto">c.get("/users", listOf&lt;User&gt;())</code> decodes a list whose class elements have nil nested class properties. The defaults of a class apply to the object you pass, <code dir="auto">c.get("/users/3", User())</code>.</li>
+<li><code dir="auto">get&lt;List&lt;User&gt;&gt;()</code> is rejected, because Go cannot make a Kotlin class from a reified type argument. Pass the target object.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="not-offered">Not offered</h2><a class="sl-anchor-link" href="#not-offered"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Not offered”</span></a></div>
 <ul>

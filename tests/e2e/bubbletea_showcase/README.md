@@ -1,6 +1,6 @@
 # bubbletea_showcase
 
-A full Bubble Tea v2 application written in gokt, with a small Kotlin® DSL on top of it (P-109). It is the sandbox for a large third-party Go
+A full Bubble Tea v2 application written in gokt, with a small Kotlin DSL on top of it (P-109). It is the sandbox for a large third-party Go
 library (Bubble Tea, Bubbles, Lip Gloss, Ultraviolet) and the regression gate for the interop features that it needed: package aliases (`tea`, `uv`),
 `tea.Cmd` in overrides, `is KeyPressMsg` on value structs, `Tick` with a struct callback, `lipgloss.Top`, `Millisecond * 100`.
 
@@ -15,7 +15,7 @@ library (Bubble Tea, Bubbles, Lip Gloss, Ultraviolet) and the regression gate fo
 | `src/main/kotlin/showcase/app/Counter.kt` | the same idea in layer 2: a state object and two lambdas |
 | `src/main/kotlin/showcase/app/Headless.kt` | the check: drives the models without a terminal and prints frames |
 
-Not in it: Bubbles text input and viewport (the huh-based launcher has forms; here the point is the message loop). The gaps that the showcase found (Q474 to Q477) are fixed by P-120, so no workaround is left; the one `rt.Ptr` that remains in the Go of `style { }` is the Go struct `Style` that a Kotlin® class holds as a pointer (ADR-0009).
+Not in it: Bubbles text input and viewport (the huh-based launcher has forms; here the point is the message loop). The gaps that the showcase found (Q474 to Q477) are fixed by P-120, so no workaround is left; the one `rt.Ptr` that remains in the Go of `style { }` is the Go struct `Style` that a Kotlin class holds as a pointer (ADR-0009).
 
 ## The check
 

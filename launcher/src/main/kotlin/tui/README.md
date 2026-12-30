@@ -1,6 +1,6 @@
 # gokotlin.tui
 
-A small Kotlin® DSL over [`charm.land/huh/v2`](https://github.com/charmbracelet/huh): forms with select / multi-select / confirm / input / note, a spinner, a progress line, a Rose Pine theme, and a plain-mode fallback inside every helper. It is the setup UI of the native `gokt` launcher (P-102a, ADR-0040) and the example of how a gokt program uses a large Go library.
+A small Kotlin DSL over [`charm.land/huh/v2`](https://github.com/charmbracelet/huh): forms with select / multi-select / confirm / input / note, a spinner, a progress line, a Rose Pine theme, and a plain-mode fallback inside every helper. It is the setup UI of the native `gokt` launcher (P-102a, ADR-0040) and the example of how a gokt program uses a large Go library.
 
 The package imports nothing of the launcher: only `kotlin.*`, `gokotlin.*` and the `go.*` stubs of `charm.land/huh/v2` (+ `huh/spinner`), `charm.land/lipgloss/v2`, `charm.land/bubbles/v2/progress` and `github.com/charmbracelet/x/term`. The launcher generates it next to its program (`gen/gokotlin/tui`), and `scripts/launcher-sync.sh` copies the Go to `gokt/tui/`.
 

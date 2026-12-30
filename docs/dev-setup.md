@@ -1,6 +1,6 @@
 # Developer setup
 
-gokt is a Kotlin® compiler that runs on the JVM at build time and emits Go source. Developing it needs a JDK for the compiler, the Gradle wrapper, and Go for the runtime and binding modules.
+gokt is a Kotlin compiler that runs on the JVM at build time and emits Go source. Developing it needs a JDK for the compiler, the Gradle wrapper, and Go for the runtime and binding modules.
 
 ## Prerequisites
 
@@ -13,7 +13,7 @@ gokt is a Kotlin® compiler that runs on the JVM at build time and emits Go sour
 | gofmt | ships with Go | Formatting generated Go | included with Go |
 | Delve | 1.27.x (optional) | Debug tests (`tests/debug`) | `go install github.com/go-delve/delve/cmd/dlv@latest` |
 
-The Kotlin® compiler (`kotlin-compiler-embeddable`) and the Gradle Kotlin® plugin are pinned to 2.5.0 in `gradle/libs.versions.toml`. Kotlin® Gradle Plugin 2.5.0 fully supports Gradle 8.14 to 9.8.1 ([compatibility table](https://kotlinlang.org/docs/gradle-configure-project.html)). The wrapper is 9.5.0, the version that the repository is tested with.
+The Kotlin compiler (`kotlin-compiler-embeddable`) and the Gradle Kotlin plugin are pinned to 2.5.0 in `gradle/libs.versions.toml`. Kotlin Gradle Plugin 2.5.0 fully supports Gradle 8.14 to 9.8.1 ([compatibility table](https://kotlinlang.org/docs/gradle-configure-project.html)). The wrapper is 9.5.0, the version that the repository is tested with.
 
 ## Setup
 
@@ -51,7 +51,7 @@ Two programs answer to `gokt` (P-51, [ADR-0033](adr/0033-native-gokt-launcher.md
 (cd gokt && go vet ./... && go build -o /dev/null ./...)   # go build ./... in gokt/ would leave a binary there
 ```
 
-The launcher's setup UI is the DSL `gokotlin.tui` (`launcher/src/main/kotlin/tui/`, README there) over `charm.land/huh/v2` (P-102a, ADR-0040). Its Go is generated into `gokt/tui/`, its modules and `go.sum` are in `launcher/go.mod` and `gokt/go.mod`, and `launcherCheck` enforces a 15 MB stripped size. Manual check of every widget (select with a Kotlin® class and with a `String`, multi-select, confirm, input with a validator, note, spinner, progress line):
+The launcher's setup UI is the DSL `gokotlin.tui` (`launcher/src/main/kotlin/tui/`, README there) over `charm.land/huh/v2` (P-102a, ADR-0040). Its Go is generated into `gokt/tui/`, its modules and `go.sum` are in `launcher/go.mod` and `gokt/go.mod`, and `launcherCheck` enforces a 15 MB stripped size. Manual check of every widget (select with a Kotlin class and with a `String`, multi-select, confirm, input with a validator, note, spinner, progress line):
 
 ```bash
 go build -o /tmp/gokt ./gokt && /tmp/gokt tui-demo        # on a terminal; GOKT_THEME=light for a light terminal, NO_COLOR=1 for no colours
