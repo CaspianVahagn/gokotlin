@@ -4,6 +4,18 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## v0.22.2-alpha (2026-12-30)
 
+A bugfix release. Common Kotlin that was refused or gave Go that does not compile works now, and results that were silently wrong are corrected (entries of a map, `withIndex()`, constants with `maxOf`).
+
+**Before you update:**
+
+- `xs.withIndex()` is no `List` any more, as in Kotlin: `.size` and `[0]` on it do not compile, use `xs.size` or `xs.withIndex().toList()` (P-815).
+- One rare form with an `object` that reads the entry of a map in a lambda is an error now, with a way out in the message (P-845, below).
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+
+**Known limits of this release** (rare, older, planned for 0.22.3): `e.value` of a map entry is the old value after a write to the map during the walk in three forms, with `asSequence()`, in the initializer of a top-level property and after a write through `val f = ::put` (P-847); a `continue` or `break` in `finally` does not cancel a `return` of the `try` (P-848).
+
+**Compared with JVM Kotlin:** 2969 generated programs of three seeds: 2929 the same, 14 refused as documented, 1 refused without need, 25 different (most of them the kind of exception of `subList` with wrong bounds). 0.22.1-alpha had 911 of 990 the same for the first seed, now 976.
+
 ### Changed (breaking first)
 
 - **Breaking** (P-815): `withIndex()` of a list is an `Iterable<IndexedValue<T>>`, as in Kotlin, no `List`. `xs.withIndex().size`, `xs.withIndex()[0]` and `val w: List<IndexedValue<T>> = xs.withIndex()` do not compile any more, as with kotlinc: write `xs.size`, or `xs.withIndex().toList()`. `rt.WithIndex` is gone; it was only called by generated code.
