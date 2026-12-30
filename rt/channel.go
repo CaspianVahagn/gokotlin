@@ -207,6 +207,49 @@ func (r *ChannelResult[T]) String() string {
 	return "Closed(" + ThrowableText(r.ExceptionOrNull()) + ")"
 }
 
+// anyChannelResult is a ChannelResult of any type argument, as Equals reads the other side.
+type anyChannelResult interface {
+	content() (held any, state int, ok bool)
+}
+
+// content is what Kotlin's result holds: the value of a success (read as in String), the cause of a closed channel (null for none), nothing for a failure;
+// state is one of the first three. It is not ok for the nil pointer, the null of a `ChannelResult<T>?`.
+func (r *ChannelResult[T]) content() (held any, state int, ok bool) {
+	switch {
+	case r == nil:
+		return nil, 0, false
+	case r.state == resultSuccess:
+		return component(r.value), resultSuccess, true
+	case r.state == resultFailed:
+		return nil, resultFailed, true
+	}
+	return r.ExceptionOrNull(), resultClosed, true
+}
+
+// Equals is Kotlin's `equals` (P-861): two successes with equal values, two failures, or two closed results with equal causes, whatever their type
+// arguments are.
+func (r *ChannelResult[T]) Equals(other any) bool {
+	o, ok := unOpt(other).(anyChannelResult)
+	if !ok {
+		return false
+	}
+	b, stateB, ok := o.content()
+	a, stateA, _ := r.content()
+	return ok && stateA == stateB && Equals(a, b)
+}
+
+// failedHash is the hash of every failure: in Kotlin the identity hash of one object, so any number that a small value does not have.
+const failedHash = 0x5f3a91c7
+
+// HashCode is Kotlin's `hashCode`: that of the value or of the cause, in 32 bits, 0 for null, and failedHash for a failure.
+func (r *ChannelResult[T]) HashCode() int {
+	held, state, _ := r.content()
+	if state == resultFailed {
+		return failedHash
+	}
+	return HashInt(HashCode(held))
+}
+
 // ReceiveCatching is `ch.receiveCatching()`: like Receive, but a closed channel is a closed result, not an exception.
 func ReceiveCatching[T any](ctx context.Context, ch <-chan T) *ChannelResult[T] {
 	var v T

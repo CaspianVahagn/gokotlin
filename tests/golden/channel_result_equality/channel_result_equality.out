@@ -1,0 +1,35 @@
+equal ints: true false true true true true
+other ints: false true false false false false
+NaN: true false true true true true
+zeros: false true false false false false
+NaN in a pair: true false true true true true
+lists: true false true true true true
+null: true false true true true true
+null and 0: false true false false false false
+null and empty: false true false false false false
+objects: false true false false false false
+own equals: true false true true true true
+nested: true false true true true true
+failed: true false true true true true
+closed: true false true true true true
+one cause: true false true true true true
+two causes: false true false false false false
+equal causes: true false true true true true
+cause and none: false true false false false false
+failed and closed: false true false false false false
+value and failed: false true false false false false
+5 3105 0 7 0
+true false true true true false
+true false false false true
+five
+true false 3008 3007
+true false 120 Box(result=Value(Failed))
+3 false true false
+one end null 2
+[Value(1), Value(2)] [1x2, 2x1]
+1 true true
+[] 2 [equals]
+[equals] 4 [equals, hash]
+[equals, hash] Value(Loud) 8 [equals, hash, text, text]
+true true true true
+true true false

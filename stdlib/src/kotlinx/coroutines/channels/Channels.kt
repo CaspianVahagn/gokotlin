@@ -138,6 +138,13 @@ public class ChannelResult<out E> private constructor() {
     /** `Value(5)`, `Value(Failed)`, or `Closed(null)` with the cause of the close (P-825). */
     @GoIntrinsic("\$0.String()")
     public override fun toString(): String
+
+    /** Two equal values, two failures, or two closed results with equal causes (P-861), as of Kotlin's value class. */
+    @GoIntrinsic("\$0.Equals(\$1)")
+    public override fun equals(other: Any?): Boolean
+
+    @GoIntrinsic("\$0.HashCode()")
+    public override fun hashCode(): Int
 }
 
 /** The value of a success, null otherwise. */

@@ -932,7 +932,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-858 | A `lateinit` local that an `object` captures is an internal error (found by P-851; 0.22.x) | — | major |
 | [ ] | P-859 | `lazy { object : R { .. } }` is an internal error; way out `lazy<R> { .. }` (found by P-851; 0.22.x) | — | major |
 | [ ] | P-860 | `sorted()` on a `List<Nothing>` is refused as ambiguous (found by P-849; 0.22.x) | — | major |
-| [ ] | P-861 | **Silently wrong**, rare: `==` of two `ChannelResult`s compares pointers (found by P-825; 0.22.4) | P-825 | major |
+| [x] | P-861 | **Silently wrong**, rare: `==` of two `ChannelResult`s compares pointers (found by P-825; 0.22.4) | P-825 | major |
 | [ ] | P-862 | Internal error: `if` with two sequences of different element types; four misleading messages (found by P-835; 0.22.5) | — | major |
 | [ ] | P-863 | `flatMapIndexedTo` and `String.flatMapIndexed` are missing (found by P-835; 0.23.0) | P-835 | scout |
 | [ ] | P-864 | **Silently wrong**, rare: a value class over a nullable list that holds null reads as null in a `T` (found by P-854; 0.22.5) | P-854 | major |
