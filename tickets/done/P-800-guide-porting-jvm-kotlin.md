@@ -29,3 +29,10 @@ Somebody who brings existing Kotlin code finds all silent differences on one pag
 - Source: the viability review of 0.21.0-alpha (owner, 2026-12-28).
 
 ## Completion note
+- Date: 2026-12-31
+- New page `guide/porting-from-jvm.mdx` in the docs sources: one row per silent difference (JVM output, gokt output, way out, link), examples, and what costs more than it looks (exceptions, a plain function call in a chain, `copy()` in a loop). Linked from the start page, the guide index, the home page and the agent reference.
+- Beyond the list of the ticket: `s[i]`, printed maps sorted by key, `m.keys` kept in a `val`, order of top-level properties, exception text, `finally` of a sequence, `split("")`, `.` and `$` of a `Regex`, string order above U+FFFF.
+- Every difference was run on the JVM (Kotlin 2.5.0) and with gokt; the examples of the page were taken out of the page and run with `compare-jvm.sh`. The two ways out that only gokt has (`toCodePoints()`, `compareToUtf16`) were run with gokt only. The times were measured with gokt on a loaded machine; the page says to compare them only with each other.
+- `favicon.svg` is not missing: it is in `public/` of the docs sources, in the built site and in `documentation-static/`.
+- No `docs/dialect.md` change: no new behaviour. `documentation-static/` is not published.
+- Verification: `pnpm run build` of the docs sources (79 pages), link and anchor check of `dist` (no broken link). The full gate was not run.
