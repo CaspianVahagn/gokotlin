@@ -1,3 +1,3 @@
 # P-797: the causes that known.txt names: `cause ticket text ::: pattern`. The ticket is `-` until there is one; `--update-known` gives a new finding the first cause whose pattern is in its message. Small programs: docs/research/2026-12-compare-with-jvm.md.
-empty-sublist P-833 `emptyList.subList(3, 1)` throws IllegalArgumentException, on the JVM an IndexOutOfBoundsException ::: jvm: .*IndexOutOfBounds\ngo: .*IllegalArgument
-in-order - `c in 'c'..run { c = 'x'; c }`: the range is evaluated first and changes the left side, which the JVM has read before; Q1491 (by design) names only the other direction
+empty-sublist - by design (Won't fix in CHANGELOG.md): `emptyList.subList(3, 1)` throws IllegalArgumentException, on the JVM an IndexOutOfBoundsException ::: jvm: .*IndexOutOfBounds\ngo: .*IllegalArgument
+in-order - `c in 'c'..run { c = 'x'; c }`: the range is evaluated first and changes the left side, which the JVM has read before; by design (Q1491, Q1497)

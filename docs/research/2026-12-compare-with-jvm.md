@@ -24,7 +24,7 @@ Ordered by severity. Each small program was run on both sides. "Programs" counts
 
 | Cause (`tests/compare/causes.txt`) | Judgement | Programs | Small program | JVM | gokotlin |
 |---|---|---|---|---|---|
-| `empty-sublist` | silently wrong, minor: another exception | 4 | `listOf<Int>().subList(3, 1)` | `IndexOutOfBoundsException` | `IllegalArgumentException` (right for a list with elements) |
+| `empty-sublist` | silently wrong, minor: another exception | 4 | `listOf<Int>().subList(3, 1)` | `IndexOutOfBoundsException` | `IllegalArgumentException` (the same for a list with elements, `listOf(1).subList(5, 3)`; won't fix, 2026-12-30) |
 | `unused-result` | invalid Go | 22 | `val x = listOf(1).fold(0) { a, b -> b }` without a read of `x`; the same for `reduce`, `mapOf(1 to 2).values.first()`, `firstNotNullOfOrNull`; `listOf(2).firstOrNull().let { println("q") }` | runs | `declared and not used: x` (`_t2`) |
 | `dead-branch` | invalid Go | 1 | `val k = 5; var a = 1; if (run { a = 2; true }) println(a) else println(k)`; the same with the variable of a `for` | `2` | `declared and not used: k` (the branch that cannot run is left out) |
 | `constant-max` | invalid Go | 2 | `val x: Long = maxOf(1L, -3L); println("x=${x}")` | `x=1` | `cannot use x (variable of type int) as int64 value in argument to strconv.FormatInt` |
