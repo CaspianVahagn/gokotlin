@@ -1,6 +1,7 @@
 // P-135: coroutine papercuts: joinAll of a list of Deferred (Q259), the multiplatform CancellationException alias (Q261), currentCoroutineContext as a
 // plain value (Q264), Mutex(locked) (Q267), async of Nothing (Q279), package-level names ctx and context (Q254), a suspend function value used at a wider type (Q256)
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.*
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -32,15 +33,17 @@ fun main() = runBlocking {
     joinAll(a4, a5)
     println(a4.await() + a5.await())
 
+    val started = Channel<Unit>()
     val job = launch {
         try {
+            started.send(Unit) // P-846: a job that is cancelled before it has started never runs
             awaitCancellation()
         } catch (e: CancellationException) {
             println("cancelled")
             throw e
         }
     }
-    yield()
+    started.receive()
     job.cancelAndJoin()
     println(currentCoroutineContext().isActive)
 

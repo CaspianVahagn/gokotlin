@@ -364,103 +364,108 @@ func Failed(ctx context.Context) {
 //line produce_failure.kt:89:9
 func Cancelled(ctx context.Context) {
 	Afterwards(ctx, "cancelled by a sibling", func(this *rt.Scope) <-chan int {
+		sent := make(chan struct{})
 		ch := rt.Produce(this, 2, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
-//line produce_failure.kt:91:42
+//line produce_failure.kt:92:42
 			_this1.Send(ctx, 1)
-//line produce_failure.kt:91:51
+//line produce_failure.kt:92:56
+			rt.Send(ctx, sent, struct{}{})
+//line produce_failure.kt:92:68
 			rt.AwaitCancellation(ctx)
 		})
-//line produce_failure.kt:92:9
+//line produce_failure.kt:93:9
 		this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-//line produce_failure.kt:92:18
-			rt.Delay(ctx, 20)
-//line produce_failure.kt:92:29
+//line produce_failure.kt:93:23
+			rt.Receive(ctx, sent)
+//line produce_failure.kt:93:34
 			panic(NewBroken("sibling"))
 		})
-//line produce_failure.kt:93:11
+//line produce_failure.kt:94:11
 		return ch
 	}, func(ctx context.Context, ch <-chan int) {
-//line produce_failure.kt:94:26
+//line produce_failure.kt:95:26
 		_t1 := rt.NewChannelIterator(ch)
-//line produce_failure.kt:94:16
+//line produce_failure.kt:95:16
 		for _t1.HasNext(ctx) {
-//line produce_failure.kt:94:21
+//line produce_failure.kt:95:21
 			x := _t1.Next()
-//line produce_failure.kt:94:30
+//line produce_failure.kt:95:30
 			fmt.Println("got " + strconv.Itoa(x))
 		}
 	})
-//line produce_failure.kt:95:5
+//line produce_failure.kt:96:5
 	Afterwards(ctx, "cancelled by itself", func(this *rt.Scope) <-chan int {
-//line produce_failure.kt:95:110
+//line produce_failure.kt:96:110
 		return rt.Produce(this, 2, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
-//line produce_failure.kt:95:65
+//line produce_failure.kt:96:65
 			_this1.Send(ctx, 1)
-//line produce_failure.kt:95:74
+//line produce_failure.kt:96:74
 			panic(rt.NewCancellationException(rt.Ptr("own"), nil))
 		})
 	}, func(ctx context.Context, ch <-chan int) {
-//line produce_failure.kt:95:132
+//line produce_failure.kt:96:132
 		_t1 := rt.NewChannelIterator(ch)
-//line produce_failure.kt:95:122
+//line produce_failure.kt:96:122
 		for _t1.HasNext(ctx) {
-//line produce_failure.kt:95:127
+//line produce_failure.kt:96:127
 			x := _t1.Next()
-//line produce_failure.kt:95:136
+//line produce_failure.kt:96:136
 			fmt.Println("got " + strconv.Itoa(x))
 		}
 	})
 	// a producer that never starts
-//line produce_failure.kt:97:5
+//line produce_failure.kt:98:5
 	rt.CoroutineScopeUnit(ctx, func(ctx context.Context, this *rt.Scope) {
 		channels := make(chan (<-chan int), 1)
+		started := make(chan struct{})
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			defer func() {
-//line produce_failure.kt:103:26
+//line produce_failure.kt:106:26
 				rt.TrySend(channels, rt.Produce(_this1, 0, func(ctx context.Context, _this2 *rt.ProducerScope[int]) {
-//line produce_failure.kt:103:44
+//line produce_failure.kt:106:44
 					_this2.Send(ctx, 1)
 				}))
-//line produce_failure.kt:100:13
+//line produce_failure.kt:102:13
 			}()
+			rt.Send(ctx, started, struct{}{})
 			rt.AwaitCancellation(ctx)
 		})
-//line produce_failure.kt:106:9
-		rt.Delay(ctx, 20)
+//line produce_failure.kt:109:17
+		rt.Receive(ctx, started)
 		job.CancelAndJoin(ctx)
 		Report(ctx, "in a cancelled scope", func(ctx context.Context) {
-//line produce_failure.kt:108:52
+//line produce_failure.kt:111:52
 			_t1 := rt.NewChannelIterator(rt.Receive(ctx, channels))
-//line produce_failure.kt:108:42
+//line produce_failure.kt:111:42
 			for _t1.HasNext(ctx) {
-//line produce_failure.kt:108:47
+//line produce_failure.kt:111:47
 				x := _t1.Next()
-//line produce_failure.kt:108:72
+//line produce_failure.kt:111:72
 				fmt.Println("got " + strconv.Itoa(x))
 			}
 		})
 	})
 }
 
-//line produce_failure.kt:113:9
+//line produce_failure.kt:116:9
 func SameScope(ctx context.Context) {
 	Report(ctx, "scope", func(ctx context.Context) {
 		rt.CoroutineScopeUnit(ctx, func(ctx context.Context, this *rt.Scope) {
 			taken := make(chan struct{})
 			ch := rt.Produce(this, 0, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
-//line produce_failure.kt:117:32
+//line produce_failure.kt:120:32
 				_this1.Send(ctx, 1)
-//line produce_failure.kt:117:47
+//line produce_failure.kt:120:47
 				rt.Receive(ctx, taken)
-//line produce_failure.kt:117:58
+//line produce_failure.kt:120:58
 				panic(NewBroken("after the first"))
 			})
-//line produce_failure.kt:118:13
+//line produce_failure.kt:121:13
 			Report(ctx, "consumer in the scope", func(ctx context.Context) {
 				_t1 := rt.NewChannelIterator(ch)
-//line produce_failure.kt:119:17
+//line produce_failure.kt:122:17
 				for _t1.HasNext(ctx) {
-//line produce_failure.kt:119:22
+//line produce_failure.kt:122:22
 					x := _t1.Next()
 					fmt.Println("got " + strconv.Itoa(x))
 					rt.Send(ctx, taken, struct{}{})
@@ -471,84 +476,84 @@ func SameScope(ctx context.Context) {
 	// in a supervisorScope nothing else is cancelled: only the channel tells
 	rt.SupervisorScopeUnit(ctx, func(ctx context.Context, this *rt.Scope) {
 		Report(ctx, "supervised", func(ctx context.Context) {
-//line produce_failure.kt:128:42
+//line produce_failure.kt:131:42
 			_t1 := rt.NewChannelIterator(CoroutineScope_numbers(this, 1, 0))
-//line produce_failure.kt:128:32
+//line produce_failure.kt:131:32
 			for _t1.HasNext(ctx) {
-//line produce_failure.kt:128:37
+//line produce_failure.kt:131:37
 				x := _t1.Next()
-//line produce_failure.kt:128:54
+//line produce_failure.kt:131:54
 				fmt.Println("got " + strconv.Itoa(x))
 			}
 		})
-//line produce_failure.kt:129:9
+//line produce_failure.kt:132:9
 		Report(ctx, "next", func(ctx context.Context) {
-//line produce_failure.kt:129:36
+//line produce_failure.kt:132:36
 			_t1 := rt.NewChannelIterator(rt.Produce(this, 0, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
-//line produce_failure.kt:129:46
+//line produce_failure.kt:132:46
 				_this1.Send(ctx, 2)
 			}))
-//line produce_failure.kt:129:26
+//line produce_failure.kt:132:26
 			for _t1.HasNext(ctx) {
-//line produce_failure.kt:129:31
+//line produce_failure.kt:132:31
 				x := _t1.Next()
-//line produce_failure.kt:129:57
+//line produce_failure.kt:132:57
 				fmt.Println("got " + strconv.Itoa(x))
 			}
 		})
 	})
 }
 
-//line produce_failure.kt:133:9
+//line produce_failure.kt:136:9
 func ClosedByTheBlock(ctx context.Context) {
 	Afterwards(ctx, "closed, then failed", func(this *rt.Scope) <-chan int {
-//line produce_failure.kt:134:105
+//line produce_failure.kt:137:105
 		return rt.Produce(this, 1, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
-//line produce_failure.kt:134:65
+//line produce_failure.kt:137:65
 			_this1.Send(ctx, 1)
-//line produce_failure.kt:134:74
+//line produce_failure.kt:137:74
 			_this1.Close()
-//line produce_failure.kt:134:83
+//line produce_failure.kt:137:83
 			panic(NewBroken("late"))
 		})
 	}, func(ctx context.Context, ch <-chan int) {
-//line produce_failure.kt:134:127
+//line produce_failure.kt:137:127
 		_t1 := rt.NewChannelIterator(ch)
-//line produce_failure.kt:134:117
+//line produce_failure.kt:137:117
 		for _t1.HasNext(ctx) {
-//line produce_failure.kt:134:122
+//line produce_failure.kt:137:122
 			x := _t1.Next()
-//line produce_failure.kt:134:131
+//line produce_failure.kt:137:131
 			fmt.Println("got " + strconv.Itoa(x))
 		}
 	})
-//line produce_failure.kt:135:5
+//line produce_failure.kt:138:5
 	Afterwards(ctx, "closed with a cause", func(this *rt.Scope) <-chan int {
-//line produce_failure.kt:140:10
+//line produce_failure.kt:143:10
 		return rt.Produce(this, 1, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
-//line produce_failure.kt:137:13
+//line produce_failure.kt:140:13
 			_this1.Send(ctx, 1)
 			_this1.CloseWith(NewBroken("first"))
 			panic(NewBroken("second"))
 		})
 	}, func(ctx context.Context, ch <-chan int) {
-//line produce_failure.kt:141:26
+//line produce_failure.kt:144:26
 		_t1 := rt.NewChannelIterator(ch)
-//line produce_failure.kt:141:16
+//line produce_failure.kt:144:16
 		for _t1.HasNext(ctx) {
-//line produce_failure.kt:141:21
+//line produce_failure.kt:144:21
 			x := _t1.Next()
-//line produce_failure.kt:141:30
+//line produce_failure.kt:144:30
 			fmt.Println("got " + strconv.Itoa(x))
 		}
 	})
 }
 
-//line produce_failure.kt:144:1
+//line produce_failure.kt:147:1
 func main() {
-//line produce_failure.kt:144:1
+//line produce_failure.kt:147:1
 	defer rt.Uncaught()
-//line produce_failure.kt:144:14
+//line produce_failure.kt:147:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		Failed(ctx)
 		Cancelled(ctx)

@@ -11,1274 +11,1278 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/regex"
 )
 
-//line flow_emit_after_catch_shapes.kt:4:1
+//line flow_emit_after_catch_shapes.kt:5:1
 type Boom struct {
 	rt.ExceptionBase
 }
 
-//line flow_emit_after_catch_shapes.kt:4:11
+//line flow_emit_after_catch_shapes.kt:5:11
 func NewBoom(m string) *Boom {
-//line flow_emit_after_catch_shapes.kt:4:11
+//line flow_emit_after_catch_shapes.kt:5:11
 	b := &Boom{}
-//line flow_emit_after_catch_shapes.kt:4:1
+//line flow_emit_after_catch_shapes.kt:5:1
 	rt.InitThrowable(&b.ThrowableBase, b, rt.Ptr(m), nil)
-//line flow_emit_after_catch_shapes.kt:4:11
+//line flow_emit_after_catch_shapes.kt:5:11
 	return b
 }
 
-//line flow_emit_after_catch_shapes.kt:4:49
+//line flow_emit_after_catch_shapes.kt:5:49
 func (b *Boom) String() string {
-//line flow_emit_after_catch_shapes.kt:4:82
+//line flow_emit_after_catch_shapes.kt:5:82
 	return "Boom: " + rt.StrString(b.Message())
 }
 
-//line flow_emit_after_catch_shapes.kt:4:1
+//line flow_emit_after_catch_shapes.kt:5:1
 func (b *Boom) Kind() string {
-//line flow_emit_after_catch_shapes.kt:4:1
+//line flow_emit_after_catch_shapes.kt:5:1
 	return "Boom"
 }
 
-//line flow_emit_after_catch_shapes.kt:6:1
+//line flow_emit_after_catch_shapes.kt:7:1
 func Text(e rt.Throwable) string {
-//line flow_emit_after_catch_shapes.kt:6:35
+//line flow_emit_after_catch_shapes.kt:7:35
 	_t1 := e.Message()
-//line flow_emit_after_catch_shapes.kt:6:35
+//line flow_emit_after_catch_shapes.kt:7:35
 	var _t2 string
-//line flow_emit_after_catch_shapes.kt:6:35
+//line flow_emit_after_catch_shapes.kt:7:35
 	if _t1 == nil {
-//line flow_emit_after_catch_shapes.kt:6:48
+//line flow_emit_after_catch_shapes.kt:7:48
 		_t2 = ""
 	} else {
-//line flow_emit_after_catch_shapes.kt:6:35
+//line flow_emit_after_catch_shapes.kt:7:35
 		_t2 = *_t1
 	}
-//line flow_emit_after_catch_shapes.kt:6:108
+//line flow_emit_after_catch_shapes.kt:7:108
 	return regex.Replace(_t2, regex.Constant("[a-z.]+\\.([A-Z]\\w+Exception)"), "$1")
 }
 
-//line flow_emit_after_catch_shapes.kt:7:9
+//line flow_emit_after_catch_shapes.kt:8:9
 func Show[T any](ctx context.Context, name string, f func(context.Context) T) {
 	fmt.Println("-- " + name)
 	defer func() {
-//line flow_emit_after_catch_shapes.kt:9:5
+//line flow_emit_after_catch_shapes.kt:10:5
 		if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:9:5
+//line flow_emit_after_catch_shapes.kt:10:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:9:56
+//line flow_emit_after_catch_shapes.kt:10:56
 				fmt.Println("threw " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e)) + " " + Text(e) + "|")
 			default:
-//line flow_emit_after_catch_shapes.kt:9:5
+//line flow_emit_after_catch_shapes.kt:10:5
 				panic(_t1)
 			}
 		}
-//line flow_emit_after_catch_shapes.kt:9:5
+//line flow_emit_after_catch_shapes.kt:10:5
 	}()
-//line flow_emit_after_catch_shapes.kt:9:11
+//line flow_emit_after_catch_shapes.kt:10:11
 	fmt.Println("= " + rt.ToStringNull(f(ctx)))
 }
 
-//line flow_emit_after_catch_shapes.kt:11:9
+//line flow_emit_after_catch_shapes.kt:12:9
 func Around(ctx context.Context, depth int, f func(context.Context)) {
-//line flow_emit_after_catch_shapes.kt:11:61
+//line flow_emit_after_catch_shapes.kt:12:61
 	if depth > 0 {
-//line flow_emit_after_catch_shapes.kt:11:72
+//line flow_emit_after_catch_shapes.kt:12:72
 		func() {
-//line flow_emit_after_catch_shapes.kt:11:72
+//line flow_emit_after_catch_shapes.kt:12:72
 			defer func() {
-//line flow_emit_after_catch_shapes.kt:11:94
+//line flow_emit_after_catch_shapes.kt:12:94
 				fmt.Println("a" + strconv.Itoa(depth))
-//line flow_emit_after_catch_shapes.kt:11:72
+//line flow_emit_after_catch_shapes.kt:12:72
 			}()
-//line flow_emit_after_catch_shapes.kt:11:78
+//line flow_emit_after_catch_shapes.kt:12:78
 			f(ctx)
-//line flow_emit_after_catch_shapes.kt:11:72
+//line flow_emit_after_catch_shapes.kt:12:72
 		}()
 	}
 }
 
-//line flow_emit_after_catch_shapes.kt:12:1
+//line flow_emit_after_catch_shapes.kt:13:1
 type Sink interface {
 	IsSink_()
 	Put(ctx context.Context, v int)
 }
 
-//line flow_emit_after_catch_shapes.kt:13:1
+//line flow_emit_after_catch_shapes.kt:14:1
 type Keep struct {
 	c func(context.Context, int)
 }
 
-//line flow_emit_after_catch_shapes.kt:13:11
+//line flow_emit_after_catch_shapes.kt:14:11
 func NewKeep(c func(context.Context, int)) *Keep {
-//line flow_emit_after_catch_shapes.kt:13:11
+//line flow_emit_after_catch_shapes.kt:14:11
 	return &Keep{c: c}
 }
 
-//line flow_emit_after_catch_shapes.kt:13:73
+//line flow_emit_after_catch_shapes.kt:14:73
 func (k *Keep) Put(ctx context.Context, v int) {
-//line flow_emit_after_catch_shapes.kt:13:91
+//line flow_emit_after_catch_shapes.kt:14:91
 	defer func() {
-//line flow_emit_after_catch_shapes.kt:13:91
+//line flow_emit_after_catch_shapes.kt:14:91
 		if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:13:91
+//line flow_emit_after_catch_shapes.kt:14:91
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:13:132
+//line flow_emit_after_catch_shapes.kt:14:132
 				fmt.Println("keep " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e)))
 			default:
-//line flow_emit_after_catch_shapes.kt:13:91
+//line flow_emit_after_catch_shapes.kt:14:91
 				panic(_t1)
 			}
 		}
-//line flow_emit_after_catch_shapes.kt:13:91
+//line flow_emit_after_catch_shapes.kt:14:91
 	}()
-//line flow_emit_after_catch_shapes.kt:13:99
+//line flow_emit_after_catch_shapes.kt:14:99
 	k.c(ctx, v)
 }
 
-//line flow_emit_after_catch_shapes.kt:13:1
+//line flow_emit_after_catch_shapes.kt:14:1
 func (k *Keep) IsSink_() {}
 
-//line flow_emit_after_catch_shapes.kt:15:9
+//line flow_emit_after_catch_shapes.kt:16:9
 func FlowCollector_gen[T any](ctx context.Context, f func(context.Context, T), v T, w T) {
-//line flow_emit_after_catch_shapes.kt:15:52
+//line flow_emit_after_catch_shapes.kt:16:52
 	func() {
-//line flow_emit_after_catch_shapes.kt:15:52
+//line flow_emit_after_catch_shapes.kt:16:52
 		defer func() {
-//line flow_emit_after_catch_shapes.kt:15:52
+//line flow_emit_after_catch_shapes.kt:16:52
 			if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:15:52
+//line flow_emit_after_catch_shapes.kt:16:52
 				switch rt.ToThrowable(_t1).(type) {
 				case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:15:91
+//line flow_emit_after_catch_shapes.kt:16:91
 					fmt.Println("gen")
 				default:
-//line flow_emit_after_catch_shapes.kt:15:52
+//line flow_emit_after_catch_shapes.kt:16:52
 					panic(_t1)
 				}
 			}
-//line flow_emit_after_catch_shapes.kt:15:52
+//line flow_emit_after_catch_shapes.kt:16:52
 		}()
-//line flow_emit_after_catch_shapes.kt:15:58
+//line flow_emit_after_catch_shapes.kt:16:58
 		f(ctx, v)
-//line flow_emit_after_catch_shapes.kt:15:52
+//line flow_emit_after_catch_shapes.kt:16:52
 	}()
-//line flow_emit_after_catch_shapes.kt:15:109
+//line flow_emit_after_catch_shapes.kt:16:109
 	f(ctx, w)
 }
 
-//line flow_emit_after_catch_shapes.kt:16:1
+//line flow_emit_after_catch_shapes.kt:17:1
 type M struct {
 	// Gives every instance an address of its own.
 	_ byte
 }
 
-//line flow_emit_after_catch_shapes.kt:16:1
+//line flow_emit_after_catch_shapes.kt:17:1
 func NewM() *M {
-//line flow_emit_after_catch_shapes.kt:16:1
+//line flow_emit_after_catch_shapes.kt:17:1
 	return &M{}
 }
 
-//line flow_emit_after_catch_shapes.kt:16:19
+//line flow_emit_after_catch_shapes.kt:17:19
 func (m *M) Ext(ctx context.Context, f func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:16:50
+//line flow_emit_after_catch_shapes.kt:17:50
 	defer func() {
-//line flow_emit_after_catch_shapes.kt:16:50
+//line flow_emit_after_catch_shapes.kt:17:50
 		if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:16:50
+//line flow_emit_after_catch_shapes.kt:17:50
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:16:89
+//line flow_emit_after_catch_shapes.kt:17:89
 				fmt.Println("ext")
 			default:
-//line flow_emit_after_catch_shapes.kt:16:50
+//line flow_emit_after_catch_shapes.kt:17:50
 				panic(_t1)
 			}
 		}
-//line flow_emit_after_catch_shapes.kt:16:50
+//line flow_emit_after_catch_shapes.kt:17:50
 	}()
-//line flow_emit_after_catch_shapes.kt:16:56
+//line flow_emit_after_catch_shapes.kt:17:56
 	f(ctx, 1)
 }
 
-//line flow_emit_after_catch_shapes.kt:17:3
+//line flow_emit_after_catch_shapes.kt:18:3
 func (m *M) All() rt.Flow[int] {
-//line flow_emit_after_catch_shapes.kt:17:45
+//line flow_emit_after_catch_shapes.kt:18:45
 	return rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, this func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:17:22
+//line flow_emit_after_catch_shapes.kt:18:22
 		m.Ext(ctx, this)
-//line flow_emit_after_catch_shapes.kt:17:29
+//line flow_emit_after_catch_shapes.kt:18:29
 		m.Ext(ctx, this)
-//line flow_emit_after_catch_shapes.kt:17:36
+//line flow_emit_after_catch_shapes.kt:18:36
 		this(ctx, 3)
 	}))
 }
 
-//line flow_emit_after_catch_shapes.kt:18:1
+//line flow_emit_after_catch_shapes.kt:19:1
 func main() {
-//line flow_emit_after_catch_shapes.kt:18:1
+//line flow_emit_after_catch_shapes.kt:19:1
 	defer rt.Uncaught()
-//line flow_emit_after_catch_shapes.kt:18:14
+//line flow_emit_after_catch_shapes.kt:19:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		sw := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:19:21
+//line flow_emit_after_catch_shapes.kt:20:21
 			func() {
-//line flow_emit_after_catch_shapes.kt:19:21
+//line flow_emit_after_catch_shapes.kt:20:21
 				defer func() {
-//line flow_emit_after_catch_shapes.kt:19:21
+//line flow_emit_after_catch_shapes.kt:20:21
 					if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:19:21
+//line flow_emit_after_catch_shapes.kt:20:21
 						switch rt.ToThrowable(_t1).(type) {
 						case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:19:60
+//line flow_emit_after_catch_shapes.kt:20:60
 							fmt.Println("c")
 						default:
-//line flow_emit_after_catch_shapes.kt:19:21
+//line flow_emit_after_catch_shapes.kt:20:21
 							panic(_t1)
 						}
 					}
-//line flow_emit_after_catch_shapes.kt:19:21
+//line flow_emit_after_catch_shapes.kt:20:21
 				}()
-//line flow_emit_after_catch_shapes.kt:19:27
+//line flow_emit_after_catch_shapes.kt:20:27
 				_this1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:19:21
+//line flow_emit_after_catch_shapes.kt:20:21
 			}()
-//line flow_emit_after_catch_shapes.kt:19:76
+//line flow_emit_after_catch_shapes.kt:20:76
 			_this1(ctx, 2)
 		}))
-//line flow_emit_after_catch_shapes.kt:20:5
-		Show[struct{}](ctx, "plain", func(ctx context.Context) struct{} {
-//line flow_emit_after_catch_shapes.kt:20:24
-			sw(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:20:34
-				panic(NewBoom("x"))
-			})
-//line flow_emit_after_catch_shapes.kt:20:19
-			return struct{}{}
-		})
 //line flow_emit_after_catch_shapes.kt:21:5
-		Show[struct{}](ctx, "lines", func(ctx context.Context) struct{} {
+		Show[struct{}](ctx, "plain", func(ctx context.Context) struct{} {
 //line flow_emit_after_catch_shapes.kt:21:24
 			sw(ctx, func(ctx context.Context, it int) {
 //line flow_emit_after_catch_shapes.kt:21:34
-				panic(NewBoom(`x
-y
-
-  z`))
+				panic(NewBoom("x"))
 			})
 //line flow_emit_after_catch_shapes.kt:21:19
 			return struct{}{}
 		})
 //line flow_emit_after_catch_shapes.kt:22:5
-		Show[struct{}](ctx, "lines2", func(ctx context.Context) struct{} {
-//line flow_emit_after_catch_shapes.kt:22:25
+		Show[struct{}](ctx, "lines", func(ctx context.Context) struct{} {
+//line flow_emit_after_catch_shapes.kt:22:24
 			sw(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:22:35
-				panic(NewBoom("x\n              y"))
+//line flow_emit_after_catch_shapes.kt:22:34
+				panic(NewBoom(`x
+y
+
+  z`))
 			})
-//line flow_emit_after_catch_shapes.kt:22:20
+//line flow_emit_after_catch_shapes.kt:22:19
 			return struct{}{}
 		})
 //line flow_emit_after_catch_shapes.kt:23:5
+		Show[struct{}](ctx, "lines2", func(ctx context.Context) struct{} {
+//line flow_emit_after_catch_shapes.kt:23:25
+			sw(ctx, func(ctx context.Context, it int) {
+//line flow_emit_after_catch_shapes.kt:23:35
+				panic(NewBoom("x\n              y"))
+			})
+//line flow_emit_after_catch_shapes.kt:23:20
+			return struct{}{}
+		})
+//line flow_emit_after_catch_shapes.kt:24:5
 		twice := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, string)) {
-//line flow_emit_after_catch_shapes.kt:23:24
+//line flow_emit_after_catch_shapes.kt:24:24
 			func() {
-//line flow_emit_after_catch_shapes.kt:23:24
+//line flow_emit_after_catch_shapes.kt:24:24
 				defer func() {
-//line flow_emit_after_catch_shapes.kt:23:24
+//line flow_emit_after_catch_shapes.kt:24:24
 					if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:23:24
+//line flow_emit_after_catch_shapes.kt:24:24
 						switch rt.ToThrowable(_t1).(type) {
 						case rt.Exception:
 						default:
-//line flow_emit_after_catch_shapes.kt:23:24
+//line flow_emit_after_catch_shapes.kt:24:24
 							panic(_t1)
 						}
 					}
-//line flow_emit_after_catch_shapes.kt:23:24
+//line flow_emit_after_catch_shapes.kt:24:24
 				}()
-//line flow_emit_after_catch_shapes.kt:23:30
+//line flow_emit_after_catch_shapes.kt:24:30
 				_this1(ctx, "a\nb")
-//line flow_emit_after_catch_shapes.kt:23:24
+//line flow_emit_after_catch_shapes.kt:24:24
 			}()
-//line flow_emit_after_catch_shapes.kt:23:71
+//line flow_emit_after_catch_shapes.kt:24:71
 			func() {
-//line flow_emit_after_catch_shapes.kt:23:71
+//line flow_emit_after_catch_shapes.kt:24:71
 				defer func() {
-//line flow_emit_after_catch_shapes.kt:23:71
+//line flow_emit_after_catch_shapes.kt:24:71
 					if _t2 := recover(); _t2 != nil {
-//line flow_emit_after_catch_shapes.kt:23:71
+//line flow_emit_after_catch_shapes.kt:24:71
 						switch e := rt.ToThrowable(_t2).(type) {
 						case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:23:115
+//line flow_emit_after_catch_shapes.kt:24:115
 							fmt.Println(Text(e) + "|")
 						default:
-//line flow_emit_after_catch_shapes.kt:23:71
+//line flow_emit_after_catch_shapes.kt:24:71
 							panic(_t2)
 						}
 					}
-//line flow_emit_after_catch_shapes.kt:23:71
+//line flow_emit_after_catch_shapes.kt:24:71
 				}()
-//line flow_emit_after_catch_shapes.kt:23:77
+//line flow_emit_after_catch_shapes.kt:24:77
 				_this1(ctx, "a\nb")
-//line flow_emit_after_catch_shapes.kt:23:71
+//line flow_emit_after_catch_shapes.kt:24:71
 			}()
-//line flow_emit_after_catch_shapes.kt:23:141
+//line flow_emit_after_catch_shapes.kt:24:141
 			func() {
-//line flow_emit_after_catch_shapes.kt:23:141
+//line flow_emit_after_catch_shapes.kt:24:141
 				defer func() {
-//line flow_emit_after_catch_shapes.kt:23:141
+//line flow_emit_after_catch_shapes.kt:24:141
 					if _t3 := recover(); _t3 != nil {
-//line flow_emit_after_catch_shapes.kt:23:141
+//line flow_emit_after_catch_shapes.kt:24:141
 						switch e := rt.ToThrowable(_t3).(type) {
 						case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:23:183
+//line flow_emit_after_catch_shapes.kt:24:183
 							fmt.Println(Text(e) + "|")
 						default:
-//line flow_emit_after_catch_shapes.kt:23:141
+//line flow_emit_after_catch_shapes.kt:24:141
 							panic(_t3)
 						}
 					}
-//line flow_emit_after_catch_shapes.kt:23:141
+//line flow_emit_after_catch_shapes.kt:24:141
 				}()
-//line flow_emit_after_catch_shapes.kt:23:147
+//line flow_emit_after_catch_shapes.kt:24:147
 				_this1(ctx, "\n")
-//line flow_emit_after_catch_shapes.kt:23:141
+//line flow_emit_after_catch_shapes.kt:24:141
 			}()
-//line flow_emit_after_catch_shapes.kt:23:209
+//line flow_emit_after_catch_shapes.kt:24:209
 			_this1(ctx, "")
 		}))
-//line flow_emit_after_catch_shapes.kt:24:5
+//line flow_emit_after_catch_shapes.kt:25:5
 		Show(ctx, "twice", func(ctx context.Context) string {
-//line flow_emit_after_catch_shapes.kt:24:34
+//line flow_emit_after_catch_shapes.kt:25:34
 			return rt.FlowFirst(ctx, twice)
 		})
-//line flow_emit_after_catch_shapes.kt:25:5
+//line flow_emit_after_catch_shapes.kt:26:5
 		Show[struct{}](ctx, "npe2", func(ctx context.Context) struct{} {
-//line flow_emit_after_catch_shapes.kt:25:20
+//line flow_emit_after_catch_shapes.kt:26:20
 			var s *string = nil
-//line flow_emit_after_catch_shapes.kt:25:46
+//line flow_emit_after_catch_shapes.kt:26:46
 			sw(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:25:56
+//line flow_emit_after_catch_shapes.kt:26:56
 				fmt.Println(len(rt.Deref(s)))
 			})
-//line flow_emit_after_catch_shapes.kt:25:18
+//line flow_emit_after_catch_shapes.kt:26:18
 			return struct{}{}
 		})
-//line flow_emit_after_catch_shapes.kt:26:5
+//line flow_emit_after_catch_shapes.kt:27:5
 		Show[struct{}](ctx, "retry loop", func(ctx context.Context) struct{} {
-//line flow_emit_after_catch_shapes.kt:26:171
+//line flow_emit_after_catch_shapes.kt:27:171
 			rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:26:33
+//line flow_emit_after_catch_shapes.kt:27:33
 				tries := 0
-//line flow_emit_after_catch_shapes.kt:26:48
+//line flow_emit_after_catch_shapes.kt:27:48
 				for {
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 					var _t1 bool
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 					func() {
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 						defer func() {
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 							if _t2 := recover(); _t2 != nil {
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 								switch e := rt.ToThrowable(_t2).(type) {
 								case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:26:113
+//line flow_emit_after_catch_shapes.kt:27:113
 									tries++
-//line flow_emit_after_catch_shapes.kt:26:122
+//line flow_emit_after_catch_shapes.kt:27:122
 									fmt.Println("t" + strconv.Itoa(tries))
-//line flow_emit_after_catch_shapes.kt:26:146
+//line flow_emit_after_catch_shapes.kt:27:146
 									if tries > 2 {
-//line flow_emit_after_catch_shapes.kt:26:157
+//line flow_emit_after_catch_shapes.kt:27:157
 										panic(e)
 									}
 								default:
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 									panic(_t2)
 								}
 							}
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 						}()
-//line flow_emit_after_catch_shapes.kt:26:69
+//line flow_emit_after_catch_shapes.kt:27:69
 						_this1(ctx, tries)
-//line flow_emit_after_catch_shapes.kt:26:82
+//line flow_emit_after_catch_shapes.kt:27:82
 						_t1 = true
-//line flow_emit_after_catch_shapes.kt:26:63
+//line flow_emit_after_catch_shapes.kt:27:63
 					}()
-//line flow_emit_after_catch_shapes.kt:26:82
+//line flow_emit_after_catch_shapes.kt:27:82
 					if _t1 {
-//line flow_emit_after_catch_shapes.kt:26:82
+//line flow_emit_after_catch_shapes.kt:27:82
 						break
 					}
 				}
 			}))(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:26:181
+//line flow_emit_after_catch_shapes.kt:27:181
 				panic(NewBoom("b"))
 			})
-//line flow_emit_after_catch_shapes.kt:26:24
+//line flow_emit_after_catch_shapes.kt:27:24
 			return struct{}{}
 		})
-//line flow_emit_after_catch_shapes.kt:27:5
+//line flow_emit_after_catch_shapes.kt:28:5
 		Show(ctx, "again same flow", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:27:31
+//line flow_emit_after_catch_shapes.kt:28:31
 			n := 0
-//line flow_emit_after_catch_shapes.kt:27:45
+//line flow_emit_after_catch_shapes.kt:28:45
 			sw(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:27:55
+//line flow_emit_after_catch_shapes.kt:28:55
 				n += it
 			})
-//line flow_emit_after_catch_shapes.kt:27:69
+//line flow_emit_after_catch_shapes.kt:28:69
 			sw(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:27:79
+//line flow_emit_after_catch_shapes.kt:28:79
 				n += it
 			})
-//line flow_emit_after_catch_shapes.kt:27:91
+//line flow_emit_after_catch_shapes.kt:28:91
 			return n
 		})
-//line flow_emit_after_catch_shapes.kt:28:5
+//line flow_emit_after_catch_shapes.kt:29:5
 		Show(ctx, "do while", func(ctx context.Context) []int {
-//line flow_emit_after_catch_shapes.kt:28:130
+//line flow_emit_after_catch_shapes.kt:29:130
 			_t4 := rt.FlowTake(rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:28:31
+//line flow_emit_after_catch_shapes.kt:29:31
 				i := 0
-//line flow_emit_after_catch_shapes.kt:28:42
+//line flow_emit_after_catch_shapes.kt:29:42
 				for {
-//line flow_emit_after_catch_shapes.kt:28:47
+//line flow_emit_after_catch_shapes.kt:29:47
 					func() {
-//line flow_emit_after_catch_shapes.kt:28:47
+//line flow_emit_after_catch_shapes.kt:29:47
 						defer func() {
-//line flow_emit_after_catch_shapes.kt:28:47
+//line flow_emit_after_catch_shapes.kt:29:47
 							if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:28:47
+//line flow_emit_after_catch_shapes.kt:29:47
 								switch rt.ToThrowable(_t1).(type) {
 								case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:28:86
+//line flow_emit_after_catch_shapes.kt:29:86
 									fmt.Println("dw")
 								default:
-//line flow_emit_after_catch_shapes.kt:28:47
+//line flow_emit_after_catch_shapes.kt:29:47
 									panic(_t1)
 								}
 							}
-//line flow_emit_after_catch_shapes.kt:28:47
+//line flow_emit_after_catch_shapes.kt:29:47
 						}()
-//line flow_emit_after_catch_shapes.kt:28:53
+//line flow_emit_after_catch_shapes.kt:29:53
 						_this1(ctx, i)
-//line flow_emit_after_catch_shapes.kt:28:47
+//line flow_emit_after_catch_shapes.kt:29:47
 					}()
-//line flow_emit_after_catch_shapes.kt:28:113
+//line flow_emit_after_catch_shapes.kt:29:113
 					i++
-//line flow_emit_after_catch_shapes.kt:28:111
+//line flow_emit_after_catch_shapes.kt:29:111
 					if i >= 3 {
-//line flow_emit_after_catch_shapes.kt:28:111
+//line flow_emit_after_catch_shapes.kt:29:111
 						break
 					}
 				}
 			})), 1)
-//line flow_emit_after_catch_shapes.kt:28:130
+//line flow_emit_after_catch_shapes.kt:29:130
 			result := []int{}
-//line flow_emit_after_catch_shapes.kt:28:130
+//line flow_emit_after_catch_shapes.kt:29:130
 			_t4(ctx, func(ctx context.Context, value int) {
-//line flow_emit_after_catch_shapes.kt:28:130
+//line flow_emit_after_catch_shapes.kt:29:130
 				result = append(result, value)
 			})
-//line flow_emit_after_catch_shapes.kt:28:138
+//line flow_emit_after_catch_shapes.kt:29:138
 			return result
 		})
-//line flow_emit_after_catch_shapes.kt:29:5
+//line flow_emit_after_catch_shapes.kt:30:5
 		Show(ctx, "labels", func(ctx context.Context) []int {
-//line flow_emit_after_catch_shapes.kt:29:135
+//line flow_emit_after_catch_shapes.kt:30:135
 			_t4 := rt.FlowTake(rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:29:32
+//line flow_emit_after_catch_shapes.kt:30:32
 			a:
-//line flow_emit_after_catch_shapes.kt:29:32
+//line flow_emit_after_catch_shapes.kt:30:32
 				for i := 1; i <= 3; i++ {
-//line flow_emit_after_catch_shapes.kt:29:48
+//line flow_emit_after_catch_shapes.kt:30:48
 					for j := 1; j <= 2; j++ {
-//line flow_emit_after_catch_shapes.kt:29:66
+//line flow_emit_after_catch_shapes.kt:30:66
 						var _t1 bool
-//line flow_emit_after_catch_shapes.kt:29:66
+//line flow_emit_after_catch_shapes.kt:30:66
 						func() {
-//line flow_emit_after_catch_shapes.kt:29:66
+//line flow_emit_after_catch_shapes.kt:30:66
 							defer func() {
-//line flow_emit_after_catch_shapes.kt:29:66
+//line flow_emit_after_catch_shapes.kt:30:66
 								recover()
-//line flow_emit_after_catch_shapes.kt:29:96
+//line flow_emit_after_catch_shapes.kt:30:96
 								fmt.Println("f")
-//line flow_emit_after_catch_shapes.kt:29:110
+//line flow_emit_after_catch_shapes.kt:30:110
 								_t1 = true
-//line flow_emit_after_catch_shapes.kt:29:66
+//line flow_emit_after_catch_shapes.kt:30:66
 							}()
-//line flow_emit_after_catch_shapes.kt:29:72
+//line flow_emit_after_catch_shapes.kt:30:72
 							_this1(ctx, i*j)
-//line flow_emit_after_catch_shapes.kt:29:66
+//line flow_emit_after_catch_shapes.kt:30:66
 						}()
-//line flow_emit_after_catch_shapes.kt:29:110
+//line flow_emit_after_catch_shapes.kt:30:110
 						if _t1 {
-//line flow_emit_after_catch_shapes.kt:29:110
+//line flow_emit_after_catch_shapes.kt:30:110
 							continue a
 						}
 					}
 				}
 			})), 1)
-//line flow_emit_after_catch_shapes.kt:29:135
+//line flow_emit_after_catch_shapes.kt:30:135
 			result_1 := []int{}
-//line flow_emit_after_catch_shapes.kt:29:135
+//line flow_emit_after_catch_shapes.kt:30:135
 			_t4(ctx, func(ctx context.Context, value int) {
-//line flow_emit_after_catch_shapes.kt:29:135
+//line flow_emit_after_catch_shapes.kt:30:135
 				result_1 = append(result_1, value)
 			})
-//line flow_emit_after_catch_shapes.kt:29:143
+//line flow_emit_after_catch_shapes.kt:30:143
 			return result_1
 		})
-//line flow_emit_after_catch_shapes.kt:30:5
+//line flow_emit_after_catch_shapes.kt:31:5
 		Show(ctx, "return finally", func(ctx context.Context) []int {
-//line flow_emit_after_catch_shapes.kt:30:119
+//line flow_emit_after_catch_shapes.kt:31:119
 			_t4 := rt.FlowTake(rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:30:53
+//line flow_emit_after_catch_shapes.kt:31:53
 				for _, it := range []int{1, 2, 3} {
-//line flow_emit_after_catch_shapes.kt:30:53
+//line flow_emit_after_catch_shapes.kt:31:53
 					for {
-//line flow_emit_after_catch_shapes.kt:30:63
+//line flow_emit_after_catch_shapes.kt:31:63
 						var _t1 bool
-//line flow_emit_after_catch_shapes.kt:30:63
+//line flow_emit_after_catch_shapes.kt:31:63
 						func() {
-//line flow_emit_after_catch_shapes.kt:30:63
+//line flow_emit_after_catch_shapes.kt:31:63
 							defer func() {
-//line flow_emit_after_catch_shapes.kt:30:63
+//line flow_emit_after_catch_shapes.kt:31:63
 								recover()
-//line flow_emit_after_catch_shapes.kt:30:90
+//line flow_emit_after_catch_shapes.kt:31:90
 								_t1 = true
-//line flow_emit_after_catch_shapes.kt:30:63
+//line flow_emit_after_catch_shapes.kt:31:63
 							}()
-//line flow_emit_after_catch_shapes.kt:30:69
+//line flow_emit_after_catch_shapes.kt:31:69
 							_this1(ctx, it)
-//line flow_emit_after_catch_shapes.kt:30:63
+//line flow_emit_after_catch_shapes.kt:31:63
 						}()
-//line flow_emit_after_catch_shapes.kt:30:90
+//line flow_emit_after_catch_shapes.kt:31:90
 						if _t1 {
-//line flow_emit_after_catch_shapes.kt:30:90
+//line flow_emit_after_catch_shapes.kt:31:90
 							break
 						}
-//line flow_emit_after_catch_shapes.kt:30:53
+//line flow_emit_after_catch_shapes.kt:31:53
 						break
 					}
 				}
 			})), 1)
-//line flow_emit_after_catch_shapes.kt:30:119
+//line flow_emit_after_catch_shapes.kt:31:119
 			result_2 := []int{}
-//line flow_emit_after_catch_shapes.kt:30:119
+//line flow_emit_after_catch_shapes.kt:31:119
 			_t4(ctx, func(ctx context.Context, value int) {
-//line flow_emit_after_catch_shapes.kt:30:119
+//line flow_emit_after_catch_shapes.kt:31:119
 				result_2 = append(result_2, value)
 			})
-//line flow_emit_after_catch_shapes.kt:30:127
+//line flow_emit_after_catch_shapes.kt:31:127
 			return result_2
 		})
-//line flow_emit_after_catch_shapes.kt:31:5
+//line flow_emit_after_catch_shapes.kt:32:5
 		Show(ctx, "around", func(ctx context.Context) []int {
-//line flow_emit_after_catch_shapes.kt:31:70
+//line flow_emit_after_catch_shapes.kt:32:70
 			_t4 := rt.FlowTake(rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:31:29
+//line flow_emit_after_catch_shapes.kt:32:29
 				Around(ctx, 1, func(ctx context.Context) {
-//line flow_emit_after_catch_shapes.kt:31:41
+//line flow_emit_after_catch_shapes.kt:32:41
 					_this1(ctx, 1)
 				})
-//line flow_emit_after_catch_shapes.kt:31:52
+//line flow_emit_after_catch_shapes.kt:32:52
 				_this1(ctx, 2)
 			}), 1)
-//line flow_emit_after_catch_shapes.kt:31:70
+//line flow_emit_after_catch_shapes.kt:32:70
 			result_3 := []int{}
-//line flow_emit_after_catch_shapes.kt:31:70
+//line flow_emit_after_catch_shapes.kt:32:70
 			_t4(ctx, func(ctx context.Context, value int) {
-//line flow_emit_after_catch_shapes.kt:31:70
+//line flow_emit_after_catch_shapes.kt:32:70
 				result_3 = append(result_3, value)
 			})
-//line flow_emit_after_catch_shapes.kt:31:78
+//line flow_emit_after_catch_shapes.kt:32:78
 			return result_3
 		})
-//line flow_emit_after_catch_shapes.kt:32:5
+//line flow_emit_after_catch_shapes.kt:33:5
 		Show(ctx, "keep", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:32:68
+//line flow_emit_after_catch_shapes.kt:33:68
 			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:32:27
+//line flow_emit_after_catch_shapes.kt:33:27
 				k := NewKeep(_this1)
-//line flow_emit_after_catch_shapes.kt:32:49
+//line flow_emit_after_catch_shapes.kt:33:49
 				k.Put(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:32:59
+//line flow_emit_after_catch_shapes.kt:33:59
 				k.Put(ctx, 2)
 			}))
-//line flow_emit_after_catch_shapes.kt:32:104
+//line flow_emit_after_catch_shapes.kt:33:104
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:32:68
+//line flow_emit_after_catch_shapes.kt:33:68
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:32:74
+//line flow_emit_after_catch_shapes.kt:33:74
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:32:68
-					_this1(ctx, it)
-				})
-			}))
-		})
-//line flow_emit_after_catch_shapes.kt:33:5
-		Show(ctx, "object", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:33:200
-			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:33:29
-				s := newMainObj1(_this1)
-//line flow_emit_after_catch_shapes.kt:33:181
-				s.Put(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:33:191
-				s.Put(ctx, 2)
-			}))
-//line flow_emit_after_catch_shapes.kt:33:236
-			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:33:200
-				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:33:206
-					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:33:200
+//line flow_emit_after_catch_shapes.kt:33:68
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:34:5
-		Show(ctx, "inline", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:34:68
+		Show(ctx, "object", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:34:200
 			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
 //line flow_emit_after_catch_shapes.kt:34:29
-				func() {
-//line flow_emit_after_catch_shapes.kt:34:29
-					defer func() {
-//line flow_emit_after_catch_shapes.kt:34:29
-						if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:34:29
-							switch e_1 := rt.ToThrowable(_t1).(type) {
-							case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:34:29
-								fmt.Println("q " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e_1)))
-							default:
-//line flow_emit_after_catch_shapes.kt:34:29
-								panic(_t1)
-							}
-						}
-//line flow_emit_after_catch_shapes.kt:34:29
-					}()
-//line flow_emit_after_catch_shapes.kt:34:37
-					_this1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:34:29
-				}()
-//line flow_emit_after_catch_shapes.kt:34:48
-				defer func() {
-//line flow_emit_after_catch_shapes.kt:34:48
-					if _t2 := recover(); _t2 != nil {
-//line flow_emit_after_catch_shapes.kt:34:48
-						switch e_2 := rt.ToThrowable(_t2).(type) {
-						case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:34:48
-							fmt.Println("q " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e_2)))
-						default:
-//line flow_emit_after_catch_shapes.kt:34:48
-							panic(_t2)
-						}
-					}
-//line flow_emit_after_catch_shapes.kt:34:48
-				}()
-//line flow_emit_after_catch_shapes.kt:34:56
-				_this1(ctx, 2)
+				s := newMainObj1(_this1)
+//line flow_emit_after_catch_shapes.kt:34:181
+				s.Put(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:34:191
+				s.Put(ctx, 2)
 			}))
-//line flow_emit_after_catch_shapes.kt:34:104
+//line flow_emit_after_catch_shapes.kt:34:236
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:34:68
+//line flow_emit_after_catch_shapes.kt:34:200
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:34:74
+//line flow_emit_after_catch_shapes.kt:34:206
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:34:68
+//line flow_emit_after_catch_shapes.kt:34:200
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:35:5
-		Show(ctx, "gen", func(ctx context.Context) string {
-//line flow_emit_after_catch_shapes.kt:35:42
-			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, string)) {
-//line flow_emit_after_catch_shapes.kt:35:26
-				FlowCollector_gen(ctx, _this1, "a", "b")
-			}))
-//line flow_emit_after_catch_shapes.kt:35:78
-			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, string)) {
-//line flow_emit_after_catch_shapes.kt:35:42
-				_t4(ctx, func(ctx context.Context, it string) {
+		Show(ctx, "inline", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:35:68
+			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:35:29
+				func() {
+//line flow_emit_after_catch_shapes.kt:35:29
+					defer func() {
+//line flow_emit_after_catch_shapes.kt:35:29
+						if _t1 := recover(); _t1 != nil {
+//line flow_emit_after_catch_shapes.kt:35:29
+							switch e_1 := rt.ToThrowable(_t1).(type) {
+							case rt.Exception:
+//line flow_emit_after_catch_shapes.kt:35:29
+								fmt.Println("q " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e_1)))
+							default:
+//line flow_emit_after_catch_shapes.kt:35:29
+								panic(_t1)
+							}
+						}
+//line flow_emit_after_catch_shapes.kt:35:29
+					}()
+//line flow_emit_after_catch_shapes.kt:35:37
+					_this1(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:35:29
+				}()
 //line flow_emit_after_catch_shapes.kt:35:48
-					fmt.Println("m " + it)
-//line flow_emit_after_catch_shapes.kt:35:42
+				defer func() {
+//line flow_emit_after_catch_shapes.kt:35:48
+					if _t2 := recover(); _t2 != nil {
+//line flow_emit_after_catch_shapes.kt:35:48
+						switch e_2 := rt.ToThrowable(_t2).(type) {
+						case rt.Exception:
+//line flow_emit_after_catch_shapes.kt:35:48
+							fmt.Println("q " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e_2)))
+						default:
+//line flow_emit_after_catch_shapes.kt:35:48
+							panic(_t2)
+						}
+					}
+//line flow_emit_after_catch_shapes.kt:35:48
+				}()
+//line flow_emit_after_catch_shapes.kt:35:56
+				_this1(ctx, 2)
+			}))
+//line flow_emit_after_catch_shapes.kt:35:104
+			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:35:68
+				_t4(ctx, func(ctx context.Context, it int) {
+//line flow_emit_after_catch_shapes.kt:35:74
+					fmt.Println("m " + strconv.Itoa(it))
+//line flow_emit_after_catch_shapes.kt:35:68
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:36:5
-		Show(ctx, "ext", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:36:29
-			_t4 := NewM().All()
-//line flow_emit_after_catch_shapes.kt:36:65
-			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:36:29
-				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:36:35
-					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:36:29
+		Show(ctx, "gen", func(ctx context.Context) string {
+//line flow_emit_after_catch_shapes.kt:36:42
+			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, string)) {
+//line flow_emit_after_catch_shapes.kt:36:26
+				FlowCollector_gen(ctx, _this1, "a", "b")
+			}))
+//line flow_emit_after_catch_shapes.kt:36:78
+			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, string)) {
+//line flow_emit_after_catch_shapes.kt:36:42
+				_t4(ctx, func(ctx context.Context, it string) {
+//line flow_emit_after_catch_shapes.kt:36:48
+					fmt.Println("m " + it)
+//line flow_emit_after_catch_shapes.kt:36:42
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:37:5
-		Show(ctx, "collector val", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:37:120
-			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:37:36
-				c := _this1
-//line flow_emit_after_catch_shapes.kt:37:50
-				func() {
-//line flow_emit_after_catch_shapes.kt:37:50
-					defer func() {
-//line flow_emit_after_catch_shapes.kt:37:50
-						if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:37:50
-							switch rt.ToThrowable(_t1).(type) {
-							case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:37:91
-								fmt.Println("cv")
-							default:
-//line flow_emit_after_catch_shapes.kt:37:50
-								panic(_t1)
-							}
-						}
-//line flow_emit_after_catch_shapes.kt:37:50
-					}()
-//line flow_emit_after_catch_shapes.kt:37:58
-					c(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:37:50
-				}()
-//line flow_emit_after_catch_shapes.kt:37:110
-				c(ctx, 2)
-			}))
-//line flow_emit_after_catch_shapes.kt:37:156
+		Show(ctx, "ext", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:37:29
+			_t4 := NewM().All()
+//line flow_emit_after_catch_shapes.kt:37:65
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:37:120
+//line flow_emit_after_catch_shapes.kt:37:29
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:37:126
+//line flow_emit_after_catch_shapes.kt:37:35
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:37:120
+//line flow_emit_after_catch_shapes.kt:37:29
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:38:5
-		Show(ctx, "lambda val", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:38:141
+		Show(ctx, "collector val", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:38:120
 			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:38:33
-				e1 := func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:38:67
-					_this1(ctx, it)
-				}
-//line flow_emit_after_catch_shapes.kt:38:79
+//line flow_emit_after_catch_shapes.kt:38:36
+				c := _this1
+//line flow_emit_after_catch_shapes.kt:38:50
 				func() {
-//line flow_emit_after_catch_shapes.kt:38:79
+//line flow_emit_after_catch_shapes.kt:38:50
 					defer func() {
-//line flow_emit_after_catch_shapes.kt:38:79
+//line flow_emit_after_catch_shapes.kt:38:50
 						if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:38:79
+//line flow_emit_after_catch_shapes.kt:38:50
 							switch rt.ToThrowable(_t1).(type) {
 							case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:38:116
-								fmt.Println("lv")
+//line flow_emit_after_catch_shapes.kt:38:91
+								fmt.Println("cv")
 							default:
-//line flow_emit_after_catch_shapes.kt:38:79
+//line flow_emit_after_catch_shapes.kt:38:50
 								panic(_t1)
 							}
 						}
-//line flow_emit_after_catch_shapes.kt:38:79
+//line flow_emit_after_catch_shapes.kt:38:50
 					}()
-//line flow_emit_after_catch_shapes.kt:38:85
-					e1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:38:79
+//line flow_emit_after_catch_shapes.kt:38:58
+					c(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:38:50
 				}()
-//line flow_emit_after_catch_shapes.kt:38:133
-				e1(ctx, 2)
+//line flow_emit_after_catch_shapes.kt:38:110
+				c(ctx, 2)
 			}))
-//line flow_emit_after_catch_shapes.kt:38:177
+//line flow_emit_after_catch_shapes.kt:38:156
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:38:141
+//line flow_emit_after_catch_shapes.kt:38:120
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:38:147
+//line flow_emit_after_catch_shapes.kt:38:126
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:38:141
+//line flow_emit_after_catch_shapes.kt:38:120
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:39:5
-		Show(ctx, "lambda val catches", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:39:180
+		Show(ctx, "lambda val", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:39:141
 			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:39:41
+//line flow_emit_after_catch_shapes.kt:39:33
 				e1 := func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:39:75
+//line flow_emit_after_catch_shapes.kt:39:67
+					_this1(ctx, it)
+				}
+//line flow_emit_after_catch_shapes.kt:39:79
+				func() {
+//line flow_emit_after_catch_shapes.kt:39:79
 					defer func() {
-//line flow_emit_after_catch_shapes.kt:39:75
+//line flow_emit_after_catch_shapes.kt:39:79
 						if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:39:75
-							switch e := rt.ToThrowable(_t1).(type) {
+//line flow_emit_after_catch_shapes.kt:39:79
+							switch rt.ToThrowable(_t1).(type) {
 							case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:39:115
-								fmt.Println("lvc " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e)))
+//line flow_emit_after_catch_shapes.kt:39:116
+								fmt.Println("lv")
 							default:
-//line flow_emit_after_catch_shapes.kt:39:75
+//line flow_emit_after_catch_shapes.kt:39:79
 								panic(_t1)
 							}
 						}
-//line flow_emit_after_catch_shapes.kt:39:75
+//line flow_emit_after_catch_shapes.kt:39:79
 					}()
-//line flow_emit_after_catch_shapes.kt:39:81
-					_this1(ctx, it)
-				}
-//line flow_emit_after_catch_shapes.kt:39:165
-				e1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:39:172
+//line flow_emit_after_catch_shapes.kt:39:85
+					e1(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:39:79
+				}()
+//line flow_emit_after_catch_shapes.kt:39:133
 				e1(ctx, 2)
 			}))
-//line flow_emit_after_catch_shapes.kt:39:216
+//line flow_emit_after_catch_shapes.kt:39:177
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:39:180
+//line flow_emit_after_catch_shapes.kt:39:141
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:39:186
+//line flow_emit_after_catch_shapes.kt:39:147
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:39:180
+//line flow_emit_after_catch_shapes.kt:39:141
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:40:5
+		Show(ctx, "lambda val catches", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:40:180
+			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:40:41
+				e1 := func(ctx context.Context, it int) {
+//line flow_emit_after_catch_shapes.kt:40:75
+					defer func() {
+//line flow_emit_after_catch_shapes.kt:40:75
+						if _t1 := recover(); _t1 != nil {
+//line flow_emit_after_catch_shapes.kt:40:75
+							switch e := rt.ToThrowable(_t1).(type) {
+							case rt.Exception:
+//line flow_emit_after_catch_shapes.kt:40:115
+								fmt.Println("lvc " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e)))
+							default:
+//line flow_emit_after_catch_shapes.kt:40:75
+								panic(_t1)
+							}
+						}
+//line flow_emit_after_catch_shapes.kt:40:75
+					}()
+//line flow_emit_after_catch_shapes.kt:40:81
+					_this1(ctx, it)
+				}
+//line flow_emit_after_catch_shapes.kt:40:165
+				e1(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:40:172
+				e1(ctx, 2)
+			}))
+//line flow_emit_after_catch_shapes.kt:40:216
+			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:40:180
+				_t4(ctx, func(ctx context.Context, it int) {
+//line flow_emit_after_catch_shapes.kt:40:186
+					fmt.Println("m " + strconv.Itoa(it))
+//line flow_emit_after_catch_shapes.kt:40:180
+					_this1(ctx, it)
+				})
+			}))
+		})
+//line flow_emit_after_catch_shapes.kt:41:5
 		body := rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:40:57
+//line flow_emit_after_catch_shapes.kt:41:57
 			func() {
-//line flow_emit_after_catch_shapes.kt:40:57
+//line flow_emit_after_catch_shapes.kt:41:57
 				defer func() {
-//line flow_emit_after_catch_shapes.kt:40:57
+//line flow_emit_after_catch_shapes.kt:41:57
 					if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:40:57
+//line flow_emit_after_catch_shapes.kt:41:57
 						switch rt.ToThrowable(_t1).(type) {
 						case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:40:96
+//line flow_emit_after_catch_shapes.kt:41:96
 							fmt.Println("bv")
 						default:
-//line flow_emit_after_catch_shapes.kt:40:57
+//line flow_emit_after_catch_shapes.kt:41:57
 							panic(_t1)
 						}
 					}
-//line flow_emit_after_catch_shapes.kt:40:57
+//line flow_emit_after_catch_shapes.kt:41:57
 				}()
-//line flow_emit_after_catch_shapes.kt:40:63
+//line flow_emit_after_catch_shapes.kt:41:63
 				_this1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:40:57
+//line flow_emit_after_catch_shapes.kt:41:57
 			}()
-//line flow_emit_after_catch_shapes.kt:40:113
+//line flow_emit_after_catch_shapes.kt:41:113
 			_this1(ctx, 2)
 		})
-//line flow_emit_after_catch_shapes.kt:41:5
+//line flow_emit_after_catch_shapes.kt:42:5
 		Show(ctx, "body value", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:41:37
+//line flow_emit_after_catch_shapes.kt:42:37
 			_t4 := rt.NewFlow(body)
-//line flow_emit_after_catch_shapes.kt:41:73
+//line flow_emit_after_catch_shapes.kt:42:73
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:41:37
+//line flow_emit_after_catch_shapes.kt:42:37
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:41:43
+//line flow_emit_after_catch_shapes.kt:42:43
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:41:37
+//line flow_emit_after_catch_shapes.kt:42:37
 					_this1(ctx, it)
 				})
 			}))
 		})
-//line flow_emit_after_catch_shapes.kt:42:5
+//line flow_emit_after_catch_shapes.kt:43:5
 		Show[struct{}](ctx, "wrong context timeout", func(ctx context.Context) struct{} {
-//line flow_emit_after_catch_shapes.kt:42:117
+//line flow_emit_after_catch_shapes.kt:43:117
 			rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:42:52
+//line flow_emit_after_catch_shapes.kt:43:52
 				r_1 := rt.WithTimeoutPair(ctx, 10, func(ctx context.Context, _this2 *rt.Scope) int {
-//line flow_emit_after_catch_shapes.kt:42:76
+//line flow_emit_after_catch_shapes.kt:43:76
 					_this1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:42:86
+//line flow_emit_after_catch_shapes.kt:43:86
 					return 5
 				})
-//line flow_emit_after_catch_shapes.kt:42:44
+//line flow_emit_after_catch_shapes.kt:43:44
 				var r *int
-//line flow_emit_after_catch_shapes.kt:42:52
+//line flow_emit_after_catch_shapes.kt:43:52
 				if r_1.Second {
-//line flow_emit_after_catch_shapes.kt:42:52
+//line flow_emit_after_catch_shapes.kt:43:52
 					r = rt.Ptr(r_1.First)
 				}
-//line flow_emit_after_catch_shapes.kt:42:90
+//line flow_emit_after_catch_shapes.kt:43:90
 				fmt.Println("r " + rt.StrInt(r))
-//line flow_emit_after_catch_shapes.kt:42:107
+//line flow_emit_after_catch_shapes.kt:43:107
 				_this1(ctx, 2)
 			}))(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:42:127
+//line flow_emit_after_catch_shapes.kt:43:127
 				fmt.Println("got " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:42:151
+//line flow_emit_after_catch_shapes.kt:43:151
 				if it == 1 {
-//line flow_emit_after_catch_shapes.kt:42:160
+//line flow_emit_after_catch_shapes.kt:43:160
 					rt.Delay(ctx, 100)
 				}
 			})
-//line flow_emit_after_catch_shapes.kt:42:35
+//line flow_emit_after_catch_shapes.kt:43:35
 			return struct{}{}
 		})
-//line flow_emit_after_catch_shapes.kt:43:5
+//line flow_emit_after_catch_shapes.kt:44:5
 		Show(ctx, "nested flows", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:43:168
+//line flow_emit_after_catch_shapes.kt:44:168
 			_t4 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:43:35
+//line flow_emit_after_catch_shapes.kt:44:35
 				inner := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this2 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:43:54
+//line flow_emit_after_catch_shapes.kt:44:54
 					func() {
-//line flow_emit_after_catch_shapes.kt:43:54
+//line flow_emit_after_catch_shapes.kt:44:54
 						defer func() {
-//line flow_emit_after_catch_shapes.kt:43:54
+//line flow_emit_after_catch_shapes.kt:44:54
 							if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:43:54
+//line flow_emit_after_catch_shapes.kt:44:54
 								switch rt.ToThrowable(_t1).(type) {
 								case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:43:93
+//line flow_emit_after_catch_shapes.kt:44:93
 									fmt.Println("in")
 								default:
-//line flow_emit_after_catch_shapes.kt:43:54
+//line flow_emit_after_catch_shapes.kt:44:54
 									panic(_t1)
 								}
 							}
-//line flow_emit_after_catch_shapes.kt:43:54
+//line flow_emit_after_catch_shapes.kt:44:54
 						}()
-//line flow_emit_after_catch_shapes.kt:43:60
+//line flow_emit_after_catch_shapes.kt:44:60
 						_this2(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:43:54
+//line flow_emit_after_catch_shapes.kt:44:54
 					}()
-//line flow_emit_after_catch_shapes.kt:43:110
+//line flow_emit_after_catch_shapes.kt:44:110
 					_this2(ctx, 2)
 				}))
-//line flow_emit_after_catch_shapes.kt:43:127
+//line flow_emit_after_catch_shapes.kt:44:127
 				inner(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:43:137
+//line flow_emit_after_catch_shapes.kt:44:137
 					fmt.Println("n " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:43:155
+//line flow_emit_after_catch_shapes.kt:44:155
 					_this1(ctx, it)
 				})
 			})
-//line flow_emit_after_catch_shapes.kt:43:204
+//line flow_emit_after_catch_shapes.kt:44:204
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:43:168
+//line flow_emit_after_catch_shapes.kt:44:168
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:43:174
+//line flow_emit_after_catch_shapes.kt:44:174
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:43:168
-					_this1(ctx, it)
-				})
-			}))
-		})
-//line flow_emit_after_catch_shapes.kt:44:5
-		Show(ctx, "transform after", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:44:57
-			_t4 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:44:38
-				_this1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:44:47
-				_this1(ctx, 2)
-			})
-//line flow_emit_after_catch_shapes.kt:44:111
-			_t5 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:44:57
-				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:44:69
-					func() {
-//line flow_emit_after_catch_shapes.kt:44:69
-						defer func() {
-//line flow_emit_after_catch_shapes.kt:44:69
-							if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:44:69
-								switch e_3 := rt.ToThrowable(_t1).(type) {
-								case rt.Throwable:
-//line flow_emit_after_catch_shapes.kt:44:69
-									_ = e_3
-								}
-							}
-//line flow_emit_after_catch_shapes.kt:44:69
-						}()
-//line flow_emit_after_catch_shapes.kt:44:83
-						_this1(ctx, it)
-//line flow_emit_after_catch_shapes.kt:44:69
-						_ = rt.ResultSuccess[struct{}](struct{}{})
-//line flow_emit_after_catch_shapes.kt:44:69
-					}()
-//line flow_emit_after_catch_shapes.kt:44:95
-					_this1(ctx, it*10)
-				})
-			}))
-//line flow_emit_after_catch_shapes.kt:44:147
-			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:44:111
-				_t5(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:44:117
-					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:44:111
+//line flow_emit_after_catch_shapes.kt:44:168
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:45:5
-		Show(ctx, "if", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:45:134
-			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:45:25
-				bad := false
-//line flow_emit_after_catch_shapes.kt:45:42
-				func() {
-//line flow_emit_after_catch_shapes.kt:45:42
-					defer func() {
-//line flow_emit_after_catch_shapes.kt:45:42
-						if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:45:42
-							switch rt.ToThrowable(_t1).(type) {
-							case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:45:81
-								bad = true
-							default:
-//line flow_emit_after_catch_shapes.kt:45:42
-								panic(_t1)
-							}
-						}
-//line flow_emit_after_catch_shapes.kt:45:42
-					}()
-//line flow_emit_after_catch_shapes.kt:45:48
-					_this1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:45:42
-				}()
-//line flow_emit_after_catch_shapes.kt:45:99
-				if bad {
-//line flow_emit_after_catch_shapes.kt:45:104
-					fmt.Println("bad")
-				} else {
-//line flow_emit_after_catch_shapes.kt:45:124
-					_this1(ctx, 2)
-				}
-			}))
-//line flow_emit_after_catch_shapes.kt:45:170
-			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:45:134
+		Show(ctx, "transform after", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:45:57
+			_t4 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:45:38
+				_this1(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:45:47
+				_this1(ctx, 2)
+			})
+//line flow_emit_after_catch_shapes.kt:45:111
+			_t5 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:45:57
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:45:140
+//line flow_emit_after_catch_shapes.kt:45:69
+					func() {
+//line flow_emit_after_catch_shapes.kt:45:69
+						defer func() {
+//line flow_emit_after_catch_shapes.kt:45:69
+							if _t1 := recover(); _t1 != nil {
+//line flow_emit_after_catch_shapes.kt:45:69
+								switch e_3 := rt.ToThrowable(_t1).(type) {
+								case rt.Throwable:
+//line flow_emit_after_catch_shapes.kt:45:69
+									_ = e_3
+								}
+							}
+//line flow_emit_after_catch_shapes.kt:45:69
+						}()
+//line flow_emit_after_catch_shapes.kt:45:83
+						_this1(ctx, it)
+//line flow_emit_after_catch_shapes.kt:45:69
+						_ = rt.ResultSuccess[struct{}](struct{}{})
+//line flow_emit_after_catch_shapes.kt:45:69
+					}()
+//line flow_emit_after_catch_shapes.kt:45:95
+					_this1(ctx, it*10)
+				})
+			}))
+//line flow_emit_after_catch_shapes.kt:45:147
+			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:45:111
+				_t5(ctx, func(ctx context.Context, it int) {
+//line flow_emit_after_catch_shapes.kt:45:117
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:45:134
+//line flow_emit_after_catch_shapes.kt:45:111
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:46:5
+		Show(ctx, "if", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:46:134
+			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:46:25
+				bad := false
+//line flow_emit_after_catch_shapes.kt:46:42
+				func() {
+//line flow_emit_after_catch_shapes.kt:46:42
+					defer func() {
+//line flow_emit_after_catch_shapes.kt:46:42
+						if _t1 := recover(); _t1 != nil {
+//line flow_emit_after_catch_shapes.kt:46:42
+							switch rt.ToThrowable(_t1).(type) {
+							case rt.Exception:
+//line flow_emit_after_catch_shapes.kt:46:81
+								bad = true
+							default:
+//line flow_emit_after_catch_shapes.kt:46:42
+								panic(_t1)
+							}
+						}
+//line flow_emit_after_catch_shapes.kt:46:42
+					}()
+//line flow_emit_after_catch_shapes.kt:46:48
+					_this1(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:46:42
+				}()
+//line flow_emit_after_catch_shapes.kt:46:99
+				if bad {
+//line flow_emit_after_catch_shapes.kt:46:104
+					fmt.Println("bad")
+				} else {
+//line flow_emit_after_catch_shapes.kt:46:124
+					_this1(ctx, 2)
+				}
+			}))
+//line flow_emit_after_catch_shapes.kt:46:170
+			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:46:134
+				_t4(ctx, func(ctx context.Context, it int) {
+//line flow_emit_after_catch_shapes.kt:46:140
+					fmt.Println("m " + strconv.Itoa(it))
+//line flow_emit_after_catch_shapes.kt:46:134
+					_this1(ctx, it)
+				})
+			}))
+		})
+//line flow_emit_after_catch_shapes.kt:47:5
 		Show[struct{}](ctx, "cancel", func(ctx context.Context) struct{} {
-//line flow_emit_after_catch_shapes.kt:46:22
+//line flow_emit_after_catch_shapes.kt:47:22
 			rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
-//line flow_emit_after_catch_shapes.kt:46:39
+//line flow_emit_after_catch_shapes.kt:47:39
+				got := make(chan struct{})
+//line flow_emit_after_catch_shapes.kt:47:66
 				j := _this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
-//line flow_emit_after_catch_shapes.kt:46:166
+//line flow_emit_after_catch_shapes.kt:47:193
 					rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this3 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:46:63
+//line flow_emit_after_catch_shapes.kt:47:90
 						for i := 1; i <= 3; i++ {
-//line flow_emit_after_catch_shapes.kt:46:79
+//line flow_emit_after_catch_shapes.kt:47:106
 							func() {
-//line flow_emit_after_catch_shapes.kt:46:79
+//line flow_emit_after_catch_shapes.kt:47:106
 								defer func() {
-//line flow_emit_after_catch_shapes.kt:46:79
+//line flow_emit_after_catch_shapes.kt:47:106
 									if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:46:79
+//line flow_emit_after_catch_shapes.kt:47:106
 										switch e := rt.ToThrowable(_t1).(type) {
 										case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:46:118
+//line flow_emit_after_catch_shapes.kt:47:145
 											fmt.Println("cc " + strconv.FormatBool(rt.Is[rt.CancellationException](e)))
 										default:
-//line flow_emit_after_catch_shapes.kt:46:79
+//line flow_emit_after_catch_shapes.kt:47:106
 											panic(_t1)
 										}
 									}
-//line flow_emit_after_catch_shapes.kt:46:79
+//line flow_emit_after_catch_shapes.kt:47:106
 								}()
-//line flow_emit_after_catch_shapes.kt:46:85
+//line flow_emit_after_catch_shapes.kt:47:112
 								_this3(ctx, i)
-//line flow_emit_after_catch_shapes.kt:46:79
+//line flow_emit_after_catch_shapes.kt:47:106
 							}()
 						}
 					}))(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:46:176
+//line flow_emit_after_catch_shapes.kt:47:203
 						fmt.Println("got " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:46:196
-						rt.Delay(ctx, 1000)
+//line flow_emit_after_catch_shapes.kt:47:227
+						rt.Send(ctx, got, struct{}{})
+//line flow_emit_after_catch_shapes.kt:47:239
+						rt.Delay(ctx, 60_000)
 					})
 				})
-//line flow_emit_after_catch_shapes.kt:46:213
-				rt.Delay(ctx, 20)
-//line flow_emit_after_catch_shapes.kt:46:226
+//line flow_emit_after_catch_shapes.kt:47:262
+				rt.Receive(ctx, got)
+//line flow_emit_after_catch_shapes.kt:47:275
 				j.CancelAndJoin(ctx)
-//line flow_emit_after_catch_shapes.kt:46:243
+//line flow_emit_after_catch_shapes.kt:47:292
 				fmt.Println("joined")
 			})
-//line flow_emit_after_catch_shapes.kt:46:20
+//line flow_emit_after_catch_shapes.kt:47:20
 			return struct{}{}
 		})
-//line flow_emit_after_catch_shapes.kt:47:5
+//line flow_emit_after_catch_shapes.kt:48:5
 		Show[struct{}](ctx, "catch in when", func(ctx context.Context) struct{} {
-//line flow_emit_after_catch_shapes.kt:47:139
+//line flow_emit_after_catch_shapes.kt:48:139
 			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:47:36
+//line flow_emit_after_catch_shapes.kt:48:36
 				for i := 1; i <= 2; i++ {
-//line flow_emit_after_catch_shapes.kt:47:59
+//line flow_emit_after_catch_shapes.kt:48:59
 					if i == 1 {
-//line flow_emit_after_catch_shapes.kt:47:69
+//line flow_emit_after_catch_shapes.kt:48:69
 						func() {
-//line flow_emit_after_catch_shapes.kt:47:69
+//line flow_emit_after_catch_shapes.kt:48:69
 							defer func() {
-//line flow_emit_after_catch_shapes.kt:47:69
+//line flow_emit_after_catch_shapes.kt:48:69
 								if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:47:69
+//line flow_emit_after_catch_shapes.kt:48:69
 									switch rt.ToThrowable(_t1).(type) {
 									case *Boom:
-//line flow_emit_after_catch_shapes.kt:47:103
+//line flow_emit_after_catch_shapes.kt:48:103
 										fmt.Println("w")
 									default:
-//line flow_emit_after_catch_shapes.kt:47:69
+//line flow_emit_after_catch_shapes.kt:48:69
 										panic(_t1)
 									}
 								}
-//line flow_emit_after_catch_shapes.kt:47:69
+//line flow_emit_after_catch_shapes.kt:48:69
 							}()
-//line flow_emit_after_catch_shapes.kt:47:75
+//line flow_emit_after_catch_shapes.kt:48:75
 							_this1(ctx, i)
-//line flow_emit_after_catch_shapes.kt:47:69
+//line flow_emit_after_catch_shapes.kt:48:69
 						}()
 					} else {
-//line flow_emit_after_catch_shapes.kt:47:127
+//line flow_emit_after_catch_shapes.kt:48:127
 						_this1(ctx, i)
 					}
 				}
 			}))
-//line flow_emit_after_catch_shapes.kt:47:168
+//line flow_emit_after_catch_shapes.kt:48:168
 			rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:47:139
+//line flow_emit_after_catch_shapes.kt:48:139
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:47:145
+//line flow_emit_after_catch_shapes.kt:48:145
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:47:139
+//line flow_emit_after_catch_shapes.kt:48:139
 					_this1(ctx, it)
 				})
 			})(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:47:178
+//line flow_emit_after_catch_shapes.kt:48:178
 				panic(NewBoom("w"))
 			})
-//line flow_emit_after_catch_shapes.kt:47:27
+//line flow_emit_after_catch_shapes.kt:48:27
 			return struct{}{}
 		})
-//line flow_emit_after_catch_shapes.kt:48:5
+//line flow_emit_after_catch_shapes.kt:49:5
 		Show(ctx, "callable", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:48:46
+//line flow_emit_after_catch_shapes.kt:49:46
 			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:48:31
+//line flow_emit_after_catch_shapes.kt:49:31
 				Source(ctx, _this1)
 			}))
-//line flow_emit_after_catch_shapes.kt:48:82
+//line flow_emit_after_catch_shapes.kt:49:82
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:48:46
+//line flow_emit_after_catch_shapes.kt:49:46
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:48:52
+//line flow_emit_after_catch_shapes.kt:49:52
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:48:46
-					_this1(ctx, it)
-				})
-			}))
-		})
-//line flow_emit_after_catch_shapes.kt:49:5
-		Show(ctx, "let", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:49:115
-			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:49:42
-				func() {
-//line flow_emit_after_catch_shapes.kt:49:42
-					defer func() {
-//line flow_emit_after_catch_shapes.kt:49:42
-						if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:49:42
-							switch rt.ToThrowable(_t1).(type) {
-							case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:49:83
-								fmt.Println("let")
-							default:
-//line flow_emit_after_catch_shapes.kt:49:42
-								panic(_t1)
-							}
-						}
-//line flow_emit_after_catch_shapes.kt:49:42
-					}()
-//line flow_emit_after_catch_shapes.kt:49:50
-					_this1(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:49:42
-				}()
-//line flow_emit_after_catch_shapes.kt:49:103
-				_this1(ctx, 2)
-			}))
-//line flow_emit_after_catch_shapes.kt:49:151
-			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:49:115
-				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:49:121
-					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:49:115
+//line flow_emit_after_catch_shapes.kt:49:46
 					_this1(ctx, it)
 				})
 			}))
 		})
 //line flow_emit_after_catch_shapes.kt:50:5
-		Show(ctx, "with", func(ctx context.Context) int {
-//line flow_emit_after_catch_shapes.kt:50:150
+		Show(ctx, "let", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:50:115
 			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:50:27
-				_t4 := []int{1, 2}
-//line flow_emit_after_catch_shapes.kt:50:48
+//line flow_emit_after_catch_shapes.kt:50:42
 				func() {
-//line flow_emit_after_catch_shapes.kt:50:48
+//line flow_emit_after_catch_shapes.kt:50:42
 					defer func() {
-//line flow_emit_after_catch_shapes.kt:50:48
+//line flow_emit_after_catch_shapes.kt:50:42
 						if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:50:48
+//line flow_emit_after_catch_shapes.kt:50:42
 							switch rt.ToThrowable(_t1).(type) {
 							case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:50:103
-								fmt.Println("with")
+//line flow_emit_after_catch_shapes.kt:50:83
+								fmt.Println("let")
 							default:
-//line flow_emit_after_catch_shapes.kt:50:48
+//line flow_emit_after_catch_shapes.kt:50:42
 								panic(_t1)
 							}
 						}
-//line flow_emit_after_catch_shapes.kt:50:48
+//line flow_emit_after_catch_shapes.kt:50:42
 					}()
-//line flow_emit_after_catch_shapes.kt:50:64
-					_this1(ctx, _t4[0])
-//line flow_emit_after_catch_shapes.kt:50:48
+//line flow_emit_after_catch_shapes.kt:50:50
+					_this1(ctx, 1)
+//line flow_emit_after_catch_shapes.kt:50:42
 				}()
-//line flow_emit_after_catch_shapes.kt:50:132
+//line flow_emit_after_catch_shapes.kt:50:103
+				_this1(ctx, 2)
+			}))
+//line flow_emit_after_catch_shapes.kt:50:151
+			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:50:115
+				_t4(ctx, func(ctx context.Context, it int) {
+//line flow_emit_after_catch_shapes.kt:50:121
+					fmt.Println("m " + strconv.Itoa(it))
+//line flow_emit_after_catch_shapes.kt:50:115
+					_this1(ctx, it)
+				})
+			}))
+		})
+//line flow_emit_after_catch_shapes.kt:51:5
+		Show(ctx, "with", func(ctx context.Context) int {
+//line flow_emit_after_catch_shapes.kt:51:150
+			_t4 := rt.NewFlow(rt.CheckedEmit(func(ctx context.Context, _this1 func(context.Context, int)) {
+//line flow_emit_after_catch_shapes.kt:51:27
+				_t4 := []int{1, 2}
+//line flow_emit_after_catch_shapes.kt:51:48
+				func() {
+//line flow_emit_after_catch_shapes.kt:51:48
+					defer func() {
+//line flow_emit_after_catch_shapes.kt:51:48
+						if _t1 := recover(); _t1 != nil {
+//line flow_emit_after_catch_shapes.kt:51:48
+							switch rt.ToThrowable(_t1).(type) {
+							case rt.Exception:
+//line flow_emit_after_catch_shapes.kt:51:103
+								fmt.Println("with")
+							default:
+//line flow_emit_after_catch_shapes.kt:51:48
+								panic(_t1)
+							}
+						}
+//line flow_emit_after_catch_shapes.kt:51:48
+					}()
+//line flow_emit_after_catch_shapes.kt:51:64
+					_this1(ctx, _t4[0])
+//line flow_emit_after_catch_shapes.kt:51:48
+				}()
+//line flow_emit_after_catch_shapes.kt:51:132
 				_this1(ctx, _t4[1])
 			}))
-//line flow_emit_after_catch_shapes.kt:50:186
+//line flow_emit_after_catch_shapes.kt:51:186
 			return rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:50:150
+//line flow_emit_after_catch_shapes.kt:51:150
 				_t4(ctx, func(ctx context.Context, it int) {
-//line flow_emit_after_catch_shapes.kt:50:156
+//line flow_emit_after_catch_shapes.kt:51:156
 					fmt.Println("m " + strconv.Itoa(it))
-//line flow_emit_after_catch_shapes.kt:50:150
+//line flow_emit_after_catch_shapes.kt:51:150
 					_this1(ctx, it)
 				})
 			}))
@@ -1286,66 +1290,66 @@ y
 	})
 }
 
-//line flow_emit_after_catch_shapes.kt:52:9
+//line flow_emit_after_catch_shapes.kt:53:9
 func Source(ctx context.Context, c func(context.Context, int)) {
-//line flow_emit_after_catch_shapes.kt:52:45
+//line flow_emit_after_catch_shapes.kt:53:45
 	func() {
-//line flow_emit_after_catch_shapes.kt:52:45
+//line flow_emit_after_catch_shapes.kt:53:45
 		defer func() {
-//line flow_emit_after_catch_shapes.kt:52:45
+//line flow_emit_after_catch_shapes.kt:53:45
 			if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:52:45
+//line flow_emit_after_catch_shapes.kt:53:45
 				switch rt.ToThrowable(_t1).(type) {
 				case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:52:86
+//line flow_emit_after_catch_shapes.kt:53:86
 					fmt.Println("src")
 				default:
-//line flow_emit_after_catch_shapes.kt:52:45
+//line flow_emit_after_catch_shapes.kt:53:45
 					panic(_t1)
 				}
 			}
-//line flow_emit_after_catch_shapes.kt:52:45
+//line flow_emit_after_catch_shapes.kt:53:45
 		}()
-//line flow_emit_after_catch_shapes.kt:52:53
+//line flow_emit_after_catch_shapes.kt:53:53
 		c(ctx, 1)
-//line flow_emit_after_catch_shapes.kt:52:45
+//line flow_emit_after_catch_shapes.kt:53:45
 	}()
-//line flow_emit_after_catch_shapes.kt:52:106
+//line flow_emit_after_catch_shapes.kt:53:106
 	c(ctx, 2)
 }
 
-//line flow_emit_after_catch_shapes.kt:33:37
+//line flow_emit_after_catch_shapes.kt:34:37
 type mainObj1 struct {
 	_this_flow func(context.Context, int)
 }
 
-//line flow_emit_after_catch_shapes.kt:33:37
+//line flow_emit_after_catch_shapes.kt:34:37
 func newMainObj1(_this_flow func(context.Context, int)) *mainObj1 {
-//line flow_emit_after_catch_shapes.kt:33:37
+//line flow_emit_after_catch_shapes.kt:34:37
 	return &mainObj1{_this_flow: _this_flow}
 }
 
-//line flow_emit_after_catch_shapes.kt:33:70
+//line flow_emit_after_catch_shapes.kt:34:70
 func (m *mainObj1) Put(ctx context.Context, v int) {
-//line flow_emit_after_catch_shapes.kt:33:88
+//line flow_emit_after_catch_shapes.kt:34:88
 	defer func() {
-//line flow_emit_after_catch_shapes.kt:33:88
+//line flow_emit_after_catch_shapes.kt:34:88
 		if _t1 := recover(); _t1 != nil {
-//line flow_emit_after_catch_shapes.kt:33:88
+//line flow_emit_after_catch_shapes.kt:34:88
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line flow_emit_after_catch_shapes.kt:33:127
+//line flow_emit_after_catch_shapes.kt:34:127
 				fmt.Println("obj " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e)))
 			default:
-//line flow_emit_after_catch_shapes.kt:33:88
+//line flow_emit_after_catch_shapes.kt:34:88
 				panic(_t1)
 			}
 		}
-//line flow_emit_after_catch_shapes.kt:33:88
+//line flow_emit_after_catch_shapes.kt:34:88
 	}()
-//line flow_emit_after_catch_shapes.kt:33:94
+//line flow_emit_after_catch_shapes.kt:34:94
 	m._this_flow(ctx, v)
 }
 
-//line flow_emit_after_catch_shapes.kt:33:37
+//line flow_emit_after_catch_shapes.kt:34:37
 func (m *mainObj1) IsSink_() {}

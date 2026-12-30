@@ -3,6 +3,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -44,7 +45,8 @@ fun main() {
         val u = sequence { R("u").use { yield(1); yield(2) } }
         println(flow { for (x in u) emit(x) }.take(1).toList())
         println(withTimeoutOrNull(20) { for (x in sequence { try { var i = 0; while (true) yield(i++) } catch (e: Throwable) { println("WRONG timeout") } }) delay(1); 1 })
-        val j = launch { for (x in s) { println("in job $x"); delay(1000) } }; delay(100); j.cancel(); j.join(); println("cancelled")
+        val started = Channel<Unit>()
+        val j = launch { for (x in s) { println("in job $x"); started.send(Unit); delay(60_000) } }; started.receive(); j.cancel(); j.join(); println("cancelled")
     }
     println(try { sequence { yield(1); yield(2) }.map { if (it == 2) boom("map") else it }.toList() } catch (e: IllegalStateException) { e.message })
 }

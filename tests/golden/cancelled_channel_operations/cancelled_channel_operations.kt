@@ -92,9 +92,11 @@ suspend fun lastWords() = coroutineScope {
 // a producer that is cancelled still fills its buffer, and a consumer that is cancelled still empties it
 suspend fun producers() = coroutineScope {
     val hand = Channel<ReceiveChannel<Int>>(1)
+    val started = Channel<Unit>()
     val job = launch {
         hand.send(produce(capacity = 3) {
             try {
+                started.send(Unit)
                 awaitCancellation()
             } catch (e: CancellationException) {
                 for (i in 1..9) println(result { send(i); "sent $i" })
@@ -103,7 +105,7 @@ suspend fun producers() = coroutineScope {
         })
     }
     val ch = hand.receive()
-    delay(50)
+    started.receive()
     job.cancelAndJoin()
     cancelled {
         println(result { ch.consumeEach { println("got $it") }; "end" })

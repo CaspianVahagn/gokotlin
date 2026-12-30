@@ -1,5 +1,6 @@
 // P-710: the shapes in which a flow body can go on after an exception of `emit`, and the text of the exception that the next `emit` throws.
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 class Boom(m: String) : Exception(m) { override fun toString() = "Boom: $message" }
 // the names of the exceptions without their packages, which the JVM prints
@@ -43,7 +44,7 @@ fun main() = runBlocking<Unit> {
     show("nested flows") { flow { val inner = flow { try { emit(1) } catch (e: Exception) { println("in") }; emit(2) }; inner.collect { println("n $it"); emit(it) } }.map { println("m $it"); it }.first() }
     show("transform after") { flow { emit(1); emit(2) }.transform { runCatching { emit(it) }; emit(it * 10) }.map { println("m $it"); it }.first() }
     show("if") { flow { var bad = false; try { emit(1) } catch (e: Exception) { bad = true }; if (bad) println("bad") else emit(2) }.map { println("m $it"); it }.first() }
-    show("cancel") { coroutineScope { val j = launch { flow { for (i in 1..3) try { emit(i) } catch (e: Exception) { println("cc ${e is CancellationException}") } }.collect { println("got $it"); delay(1000) } }; delay(20); j.cancelAndJoin(); println("joined") } }
+    show("cancel") { coroutineScope { val got = Channel<Unit>(); val j = launch { flow { for (i in 1..3) try { emit(i) } catch (e: Exception) { println("cc ${e is CancellationException}") } }.collect { println("got $it"); got.send(Unit); delay(60_000) } }; got.receive(); j.cancelAndJoin(); println("joined") } }
     show("catch in when") { flow { for (i in 1..2) when { i == 1 -> try { emit(i) } catch (e: Boom) { println("w") }; else -> emit(i) } }.map { println("m $it"); it }.collect { throw Boom("w") } }
     show("callable") { flow { source(this) }.map { println("m $it"); it }.first() }
     show("let") { flow { this.let { c -> try { c.emit(1) } catch (e: Exception) { println("let") }; c.emit(2) } }.map { println("m $it"); it }.first() }

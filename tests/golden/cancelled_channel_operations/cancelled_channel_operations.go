@@ -334,160 +334,162 @@ func Producers(ctx context.Context) {
 //line cancelled_channel_operations.kt:93:27
 	rt.CoroutineScopeUnit(ctx, func(ctx context.Context, this *rt.Scope) {
 		hand := make(chan (<-chan int), 1)
+		started := make(chan struct{})
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			rt.Send(ctx, hand, rt.Produce(_this1, 3, func(ctx context.Context, _this2 *rt.ProducerScope[int]) {
 				defer func() {
-//line cancelled_channel_operations.kt:97:13
+//line cancelled_channel_operations.kt:98:13
 					if _t1 := recover(); _t1 != nil {
-//line cancelled_channel_operations.kt:97:13
+//line cancelled_channel_operations.kt:98:13
 						switch e := rt.ToThrowable(_t1).(type) {
 						case rt.CancellationException:
-//line cancelled_channel_operations.kt:100:17
+//line cancelled_channel_operations.kt:102:17
 							for i := 1; i <= 9; i++ {
-//line cancelled_channel_operations.kt:100:33
+//line cancelled_channel_operations.kt:102:33
 								fmt.Println(Result(ctx, func(ctx context.Context) string {
-//line cancelled_channel_operations.kt:100:50
+//line cancelled_channel_operations.kt:102:50
 									_this2.Send(ctx, i)
-//line cancelled_channel_operations.kt:100:68
+//line cancelled_channel_operations.kt:102:68
 									return "sent " + strconv.Itoa(i)
 								}))
 							}
-//line cancelled_channel_operations.kt:101:17
+//line cancelled_channel_operations.kt:103:17
 							panic(e)
 						default:
-//line cancelled_channel_operations.kt:97:13
+//line cancelled_channel_operations.kt:98:13
 							panic(_t1)
 						}
 					}
-//line cancelled_channel_operations.kt:97:13
+//line cancelled_channel_operations.kt:98:13
 				}()
+				rt.Send(ctx, started, struct{}{})
 				rt.AwaitCancellation(ctx)
 			}))
 		})
-//line cancelled_channel_operations.kt:105:5
+//line cancelled_channel_operations.kt:107:5
 		ch := rt.Receive(ctx, hand)
-		rt.Delay(ctx, 50)
+		rt.Receive(ctx, started)
 		job.CancelAndJoin(ctx)
 		Cancelled(ctx, func(ctx context.Context) {
 			fmt.Println(Result(ctx, func(ctx context.Context) string {
-//line cancelled_channel_operations.kt:109:29
+//line cancelled_channel_operations.kt:111:29
 				_t1 := rt.NewChannelIterator(ch)
-//line cancelled_channel_operations.kt:109:29
+//line cancelled_channel_operations.kt:111:29
 				for _t1.HasNext(ctx) {
-//line cancelled_channel_operations.kt:109:29
+//line cancelled_channel_operations.kt:111:29
 					it := _t1.Next()
-//line cancelled_channel_operations.kt:109:43
+//line cancelled_channel_operations.kt:111:43
 					fmt.Println("got " + strconv.Itoa(it))
 				}
-//line cancelled_channel_operations.kt:109:70
+//line cancelled_channel_operations.kt:111:70
 				return "end"
 			}))
 		})
 	})
 }
 
-//line cancelled_channel_operations.kt:113:1
+//line cancelled_channel_operations.kt:115:1
 func main() {
-//line cancelled_channel_operations.kt:113:1
+//line cancelled_channel_operations.kt:115:1
 	defer rt.Uncaught()
-//line cancelled_channel_operations.kt:113:14
+//line cancelled_channel_operations.kt:115:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		State(ctx, "room", nil, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:114:37
-			_t1 := make(chan int, 2)
-//line cancelled_channel_operations.kt:114:47
-			rt.Send(ctx, _t1, 1)
-//line cancelled_channel_operations.kt:114:56
-			return _t1
-		})
-//line cancelled_channel_operations.kt:115:5
-		State(ctx, "full", nil, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:115:37
-			_t1 := make(chan int, 1)
-//line cancelled_channel_operations.kt:115:47
-			rt.Send(ctx, _t1, 1)
-//line cancelled_channel_operations.kt:115:56
-			return _t1
-		})
-//line cancelled_channel_operations.kt:116:5
-		State(ctx, "empty", nil, func(ctx context.Context) chan int {
 //line cancelled_channel_operations.kt:116:37
-			return make(chan int, 2)
+			_t1 := make(chan int, 2)
+//line cancelled_channel_operations.kt:116:47
+			rt.Send(ctx, _t1, 1)
+//line cancelled_channel_operations.kt:116:56
+			return _t1
 		})
 //line cancelled_channel_operations.kt:117:5
-		State(ctx, "nobody waits", nil, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:117:43
-			return make(chan int)
+		State(ctx, "full", nil, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:117:37
+			_t1 := make(chan int, 1)
+//line cancelled_channel_operations.kt:117:47
+			rt.Send(ctx, _t1, 1)
+//line cancelled_channel_operations.kt:117:56
+			return _t1
 		})
 //line cancelled_channel_operations.kt:118:5
-		State(ctx, "a receiver waits", func(ctx context.Context, it chan int) {
-//line cancelled_channel_operations.kt:118:36
-			rt.ReceiveCatching(ctx, it)
-		}, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:118:73
-			return make(chan int)
+		State(ctx, "empty", nil, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:118:37
+			return make(chan int, 2)
 		})
 //line cancelled_channel_operations.kt:119:5
-		State(ctx, "a sender waits", func(ctx context.Context, it chan int) {
-//line cancelled_channel_operations.kt:119:34
-			rt.Send(ctx, it, 7)
-		}, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:119:61
+		State(ctx, "nobody waits", nil, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:119:43
 			return make(chan int)
 		})
 //line cancelled_channel_operations.kt:120:5
-		State(ctx, "full, a sender waits", func(ctx context.Context, it chan int) {
-//line cancelled_channel_operations.kt:120:40
-			rt.Send(ctx, it, 7)
+		State(ctx, "a receiver waits", func(ctx context.Context, it chan int) {
+//line cancelled_channel_operations.kt:120:36
+			rt.ReceiveCatching(ctx, it)
 		}, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:120:69
-			_t1 := make(chan int, 1)
-//line cancelled_channel_operations.kt:120:79
-			rt.Send(ctx, _t1, 1)
-//line cancelled_channel_operations.kt:120:88
-			return _t1
+//line cancelled_channel_operations.kt:120:73
+			return make(chan int)
 		})
 //line cancelled_channel_operations.kt:121:5
-		State(ctx, "closed", nil, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:121:39
-			_t1 := make(chan int, 2)
-//line cancelled_channel_operations.kt:121:49
-			rt.CloseChannel(_t1)
-//line cancelled_channel_operations.kt:121:58
-			return _t1
+		State(ctx, "a sender waits", func(ctx context.Context, it chan int) {
+//line cancelled_channel_operations.kt:121:34
+			rt.Send(ctx, it, 7)
+		}, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:121:61
+			return make(chan int)
 		})
 //line cancelled_channel_operations.kt:122:5
-		State(ctx, "closed, not drained", nil, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:122:52
-			_t1 := make(chan int, 2)
-//line cancelled_channel_operations.kt:122:62
+		State(ctx, "full, a sender waits", func(ctx context.Context, it chan int) {
+//line cancelled_channel_operations.kt:122:40
+			rt.Send(ctx, it, 7)
+		}, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:122:69
+			_t1 := make(chan int, 1)
+//line cancelled_channel_operations.kt:122:79
 			rt.Send(ctx, _t1, 1)
-//line cancelled_channel_operations.kt:122:74
-			rt.CloseChannel(_t1)
-//line cancelled_channel_operations.kt:122:83
+//line cancelled_channel_operations.kt:122:88
 			return _t1
 		})
 //line cancelled_channel_operations.kt:123:5
-		State(ctx, "closed with a cause", nil, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:123:52
+		State(ctx, "closed", nil, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:123:39
 			_t1 := make(chan int, 2)
-//line cancelled_channel_operations.kt:123:62
-			rt.CloseChannelWith(_t1, NewBroken("x"))
-//line cancelled_channel_operations.kt:123:82
+//line cancelled_channel_operations.kt:123:49
+			rt.CloseChannel(_t1)
+//line cancelled_channel_operations.kt:123:58
 			return _t1
 		})
 //line cancelled_channel_operations.kt:124:5
-		State(ctx, "closed with a cause, not drained", nil, func(ctx context.Context) chan int {
-//line cancelled_channel_operations.kt:124:65
+		State(ctx, "closed, not drained", nil, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:124:52
 			_t1 := make(chan int, 2)
-//line cancelled_channel_operations.kt:124:75
+//line cancelled_channel_operations.kt:124:62
 			rt.Send(ctx, _t1, 1)
-//line cancelled_channel_operations.kt:124:87
-			rt.CloseChannelWith(_t1, NewBroken("x"))
-//line cancelled_channel_operations.kt:124:107
+//line cancelled_channel_operations.kt:124:74
+			rt.CloseChannel(_t1)
+//line cancelled_channel_operations.kt:124:83
 			return _t1
 		})
 //line cancelled_channel_operations.kt:125:5
+		State(ctx, "closed with a cause", nil, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:125:52
+			_t1 := make(chan int, 2)
+//line cancelled_channel_operations.kt:125:62
+			rt.CloseChannelWith(_t1, NewBroken("x"))
+//line cancelled_channel_operations.kt:125:82
+			return _t1
+		})
+//line cancelled_channel_operations.kt:126:5
+		State(ctx, "closed with a cause, not drained", nil, func(ctx context.Context) chan int {
+//line cancelled_channel_operations.kt:126:65
+			_t1 := make(chan int, 2)
+//line cancelled_channel_operations.kt:126:75
+			rt.Send(ctx, _t1, 1)
+//line cancelled_channel_operations.kt:126:87
+			rt.CloseChannelWith(_t1, NewBroken("x"))
+//line cancelled_channel_operations.kt:126:107
+			return _t1
+		})
+//line cancelled_channel_operations.kt:127:5
 		LastWords(ctx)
 		Producers(ctx)
 	})

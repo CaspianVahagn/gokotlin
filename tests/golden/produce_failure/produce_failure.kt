@@ -88,22 +88,25 @@ suspend fun failed() {
 
 suspend fun cancelled() {
     afterwards("cancelled by a sibling", {
-        val ch = produce(capacity = 2) { send(1); awaitCancellation() }
-        launch { delay(20); throw Broken("sibling") }
+        val sent = Channel<Unit>()
+        val ch = produce(capacity = 2) { send(1); sent.send(Unit); awaitCancellation() }
+        launch { sent.receive(); throw Broken("sibling") }
         ch
     }) { ch -> for (x in ch) println("got $x") }
     afterwards("cancelled by itself", { produce(capacity = 2) { send(1); throw CancellationException("own") } }) { ch -> for (x in ch) println("got $x") }
     // a producer that never starts
     coroutineScope {
         val channels = Channel<ReceiveChannel<Int>>(1)
+        val started = Channel<Unit>()
         val job = launch {
             try {
+                started.send(Unit)
                 awaitCancellation()
             } finally {
                 channels.trySend(produce { send(1) })
             }
         }
-        delay(20)
+        started.receive()
         job.cancelAndJoin()
         report("in a cancelled scope") { for (x in channels.receive()) println("got $x") }
     }
