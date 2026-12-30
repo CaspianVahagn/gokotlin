@@ -108,7 +108,7 @@ func main() {
 	fmt.Println(int(uint(256) >> (big & 63)))
 	fmt.Println(int64(uint64(256) >> 2))
 	fmt.Println(1<<(neg&63) < 0)
-	fmt.Println(int64(-1 >> (neg & 63)))
+	fmt.Println(int64(-1) >> (neg & 63))
 	// Q38: Double.toInt() / toLong() saturate, NaN is 0
 //line numeric_edges.kt:55:5
 	huge := 1.0e30

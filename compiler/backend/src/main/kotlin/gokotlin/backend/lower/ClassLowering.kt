@@ -196,7 +196,7 @@ internal fun isDefault(field: IrField, value: IrExpression): Boolean {
     if (field.type.isMarkedNullable()) return constant != null && constant.value == null
     if (constant?.value == false) return field.type.fq() == "kotlin.Boolean"
     if (field.type.fq() !in NUMBERS) return false
-    return GoConstants.of(value)?.isZero == true
+    return GoConstants.of(value)?.isZero == true && GoConstants.isKotlinConstant(value)
 }
 
 private val NUMBERS = setOf("Int", "Long", "Short", "Byte", "Char", "Float", "Double", "UInt", "ULong", "UShort", "UByte").map { "kotlin.$it" }.toSet()

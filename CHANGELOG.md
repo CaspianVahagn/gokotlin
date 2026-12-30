@@ -13,6 +13,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-832: **`xs.sumOf { 2 }`, `xs.sumOf { if (it > 0) 1 else 0 }`, `when`, `try` and blocks that end in a literal compile**, for every receiver, with the result `Int` (`UInt` for `2u`), as in Kotlin. They were an "Overload resolution ambiguity".
 - P-832: `xs.mapNotNull { null }` and `xs.map { error("x") }` compile: a `List<Nothing>` is an empty list that can be given where any list is expected (was `unsupported: a collection of Nothing`). A map with `Nothing` values, a set and a `Sequence` of `Nothing` stay unsupported.
 - P-832: `ns.firstOrNull() ?: "none"` and `val s: String? = ns[0]` of `val ns = listOf(null, null)` were an internal error.
+- P-831: constants that Go computes itself have Kotlin's type and value everywhere. These were internal errors: `val x: Long = maxOf(1L, -3L)` and `minOf(-1.5f, 2f)` (the type `int` or `float64`), `maxOf(Long.MAX_VALUE, 5L) * 4L` (overflow), `1 / maxOf(0, 0)`, an index out of a text of constants (`("a" + 'b').substring(5)`, also `trimIndent()` and `'a'.toString()`), `(1 shl n).toDouble()`, `(300 shr n).toByte()`, `-1 ushr n` and `val x = -1L shl n`. **Silently wrong before:** `maxOf(0.1, 0.05) + 0.2` was `0.3`, not `0.30000000000000004`.
 
 ## v0.22.1-alpha (2026-12-29)
 
