@@ -1,6 +1,5 @@
 # P-797: the differences of the generated programs that are known (docs/release.md). Program, build, kind, signature, cause (causes.txt).
 s1p0026 dev INVALID_GO 3f23e2ea unused-result
-s1p0058 dev INVALID_GO eb9f26e3 elvis-condition
 s1p0078 dev INVALID_GO cbbf24b7 unused-result
 s1p0086 dev DIFFERENT 724ecbec empty-sublist
 s1p0086 prod DIFFERENT 724ecbec empty-sublist
@@ -22,7 +21,6 @@ s1p0444 dev INVALID_GO 7608e738 unused-result
 s1p0457 dev INVALID_GO 0727e83b unused-result
 s1p0463 dev INVALID_GO 2a08a9f3 unused-result
 s1p0481 dev REFUSED 946e15eb discarded-let
-s1p0482 dev REFUSED 88b5033c destruct-name
 s1p0538 dev INVALID_GO f34fb778 unused-result
 s1p0544 dev INVALID_GO 63ea5f86 unused-result
 s1p0563 dev INVALID_GO 0b251484 unused-result
@@ -33,7 +31,6 @@ s1p0600 dev INVALID_GO 91dee6fc unused-result
 s1p0622 dev REFUSED 946e15eb discarded-let
 s1p0663 dev INVALID_GO e0c38c93 unused-result
 s1p0682 dev INVALID_GO 338d98ad unused-result
-s1p0725 dev REFUSED 88b5033c destruct-name
 s1p0757 dev INVALID_GO 48d8dda1 unused-result
 s1p0772 dev INVALID_GO cbbf24b7 unused-result
 s1p0776 dev INVALID_GO e9a05fe1 unused-result

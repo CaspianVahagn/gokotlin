@@ -515,11 +515,9 @@ func main() {
 	Values(nil, 2)
 	NewBox(&[]int{1, 2}).Grow()
 	NewBox(nil).Grow()
-	_t1 := xs
+	_t1 := len(xs)
 //line nullable_range.kt:113:5
-	_t2 := len(_t1)
-//line nullable_range.kt:113:5
-	for it := 0; it < _t2; it++ {
+	for it := 0; it < _t1; it++ {
 //line nullable_range.kt:113:16
 		fmt.Print(it)
 	}

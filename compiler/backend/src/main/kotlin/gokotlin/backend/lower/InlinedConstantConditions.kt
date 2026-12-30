@@ -41,6 +41,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.isSubclassOf
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
@@ -698,7 +699,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         private fun asResult(w: IrWhen, branch: IrExpression): IrExpression {
             // the braces of the branch: a block around one expression is that expression, one of statements joins the statements around the `when`
             val only = ((branch as? IrBlock)?.takeIf { it !is IrReturnableBlock && it.origin == null }?.statements?.singleOrNull() as? IrExpression)?.takeIf { it.type == branch.type }
-            val result = only ?: branch
+            val result = notNull(only ?: branch, w.type)
             if (result is IrBlock && result !is IrReturnableBlock && result.origin == null) wrappers += result
             if (result.type.isNothing()) { jumps += result; if (result is IrThrow) throws += result }
             if (result.type == w.type) return result
@@ -707,6 +708,29 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                 wrappers += it
                 if (result.type.isNothing()) { jumps += it; if (result is IrThrow) throws += it }
             }
+        }
+
+        /**
+         * P-833: [e], the `x` of a decided `x ?: y`, whose type [type] is not nullable although `x` is read as a `String?`: Go has a pointer for that, and nothing but the `when`
+         * said that it is no null. The value that a compiler temporary got, where that is a constant or a `val` of a type without null (`"b".orEmpty()`), else a smart cast.
+         */
+        private fun notNull(e: IrExpression, type: IrType): IrExpression {
+            if (type.isMarkedNullable() || !e.type.isMarkedNullable() || e.type.classFqName == null || e.type.classFqName != type.classFqName) return e
+            var source = e
+            var steps = 0
+            val inside = HashSet<IrValueSymbol>() // what the blocks on the way declare is not known outside of them
+            fun follow() = source.type.isMarkedNullable() || (source as? IrGetValue)?.symbol?.let { it in inside } == true
+            while (follow() && steps++ < 16) source = when (val at = source) {
+                is IrGetValue -> temporaryValue(at)
+                is IrReturnableBlock -> returned(at)?.also { at.acceptVoid(object : IrVisitorVoid() {
+                    override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+                    override fun visitVariable(declaration: IrVariable) { inside += declaration.symbol; super.visitVariable(declaration) }
+                }) }
+                is IrTypeOperatorCall -> at.argument.takeIf { at.operator == IrTypeOperator.IMPLICIT_CAST }
+                else -> null
+            } ?: break
+            if (!follow() && (source is IrConst || kit.isStable(source))) return source.deepCopyWithSymbols()
+            return IrTypeOperatorCallImpl(e.startOffset, e.endOffset, type, IrTypeOperator.IMPLICIT_CAST, type, e)
         }
 
         private fun unitBlock(w: IrWhen): IrExpression = IrBlockImpl(w.startOffset, w.endOffset, w.type, null)

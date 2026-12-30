@@ -355,7 +355,10 @@ class LiveMapEntries : GoktLowering {
             val writes = MapWrites(map.type)
             val lambdas = ArrayList<IrInlinedFunctionBlock>()
             val variables = HashSet<IrValueSymbol>()
-            container.accept(object : IrVisitorVoid() {
+            // P-833: the receiver and the arguments (`fold(m2.mapValues { (a, b) -> .. }) { .. }`) are evaluated before the walk: an entry in one of them is one of another map
+            val arguments = container.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER
+            val walk = container.statements.drop(container.statements.indexOf(holder) + 1).filterNot { arguments && it is IrVariable }
+            val scan = object : IrVisitorVoid() {
                 private var inLambda = false
 
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -374,7 +377,8 @@ class LiveMapEntries : GoktLowering {
                         (!inLambda || declaration.initializer?.let { (plain(it) as? IrGetValue)?.symbol in variables } == true)) variables += declaration.symbol
                     super.visitVariable(declaration)
                 }
-            }, null)
+            }
+            for (st in walk) st.accept(scan, null)
             if (lambdas.isEmpty()) return
             var read = plain(map)
             if (!isStableRead(read)) {

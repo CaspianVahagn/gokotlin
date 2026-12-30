@@ -14,6 +14,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-832: `xs.mapNotNull { null }` and `xs.map { error("x") }` compile: a `List<Nothing>` is an empty list that can be given where any list is expected (was `unsupported: a collection of Nothing`). A map with `Nothing` values, a set and a `Sequence` of `Nothing` stay unsupported.
 - P-832: `ns.firstOrNull() ?: "none"` and `val s: String? = ns[0]` of `val ns = listOf(null, null)` were an internal error.
 - P-831: constants that Go computes itself have Kotlin's type and value everywhere. These were internal errors: `val x: Long = maxOf(1L, -3L)` and `minOf(-1.5f, 2f)` (the type `int` or `float64`), `maxOf(Long.MAX_VALUE, 5L) * 4L` (overflow), `1 / maxOf(0, 0)`, an index out of a text of constants (`("a" + 'b').substring(5)`, also `trimIndent()` and `'a'.toString()`), `(1 shl n).toDouble()`, `(300 shr n).toByte()`, `-1 ushr n` and `val x = -1L shl n`. **Silently wrong before:** `maxOf(0.1, 0.05) + 0.2` was `0.3`, not `0.30000000000000004`.
+- P-833: **the entries of another map in an argument of a function of `m.entries`.** Where the lambda writes a map or calls a function value, `m.entries.fold(other.entries.sumOf { (k, v) -> k * v }) { acc, (k, v) -> m[k] = 7; acc + v }` read the values of `m` for the keys of `other` (**silently wrong**), or was refused with `name '<destruct>' is not a valid Go identifier`.
+- P-833: `x.orEmpty()` and every `x ?: y` in an inlined function whose `x` is known to be not null (`"b".orEmpty().drop(1)`, `val s: String? = "b"; s.orEmpty().padStart(3)`, `5.or(6) + 1`), and such a `?:` as a condition (`if (true.takeIf { it } ?: run { .. })`), were internal errors: Go got the pointer. A text without null is not copied for `orEmpty()` any more.
+- P-833: a type test whose value nobody reads (`x is String` as a statement, `(x is String) xor requireNotNull(y)` with a `y` that is null) was refused.
 
 ## v0.22.1-alpha (2026-12-29)
 
