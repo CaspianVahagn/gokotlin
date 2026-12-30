@@ -2,6 +2,13 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased (0.22.3-alpha)
+
+### Fixed
+
+- P-848: **a `return`, `break` or `continue` in `finally` replaces the one that the `try` or a `catch` has taken. Silently wrong before:** `for (x in xs) { try { return "ret" } finally { if (x > 0) continue } }; return "end"` gave `ret`, in Kotlin `end`. Wrong was each pair of two different jumps where the `try` always leaves by one.
+- P-848: a function that ends with a `finally` that always jumps, `fun f(): Int { try { g() } finally { return 7 } }`, was an internal error (`missing return`).
+
 ## v0.22.2-alpha (2026-12-30)
 
 A bugfix release. Common Kotlin that was refused or gave Go that does not compile works now, and results that were silently wrong are corrected (entries of a map, `withIndex()`, constants with `maxOf`).

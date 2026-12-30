@@ -918,7 +918,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-845 | **Silently wrong**: an `object` in `m.forEach { e -> }` reads `e.value` as it was when the object was made, not after a write to the map (found by P-840; 0.22.2) | P-840 | major |
 | [x] | P-846 | Golden `coroutines_papercuts` fails now and then under load: a job is cancelled before it has started (0.22.2) | — | major |
 | [ ] | P-847 | **Silently wrong**, rare: the entry of a map that is written during the walk is not live in the initializer of a top-level property, through `asSequence()`, and after a write through `val f = ::put` (found by P-845; 0.22.3) | P-845 | major |
-| [ ] | P-848 | **Silently wrong**, rare style: a `continue` or `break` in `finally` does not cancel a `return` of the `try` (found by the comparison with seed 3; 0.22.3) | — | major |
+| [x] | P-848 | **Silently wrong**, rare style: a `continue` or `break` in `finally` does not cancel a `return` of the `try` (found by the comparison with seed 3; 0.22.3) | — | major |
 | [ ] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
 | [ ] | P-850 | The program calls itself gokt: help, messages, plugins, templates, header of generated files (ADR-0071; first after 0.22.2) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

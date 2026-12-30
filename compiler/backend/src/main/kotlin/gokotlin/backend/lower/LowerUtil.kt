@@ -239,7 +239,8 @@ internal fun IrType.fq(): String? = (this as? IrSimpleType)?.classFqName?.asStri
  */
 internal fun cannotComplete(e: IrExpression): Boolean = when {
     e.type.isNothing() || e is IrThrow -> true
-    e is IrTry -> cannotComplete(e.tryResult) && e.catches.all { cannotComplete(it.result) }
+    // P-848: nor does one whose `finally` always jumps or throws (`try { a() } finally { return 7 }`)
+    e is IrTry -> e.finallyExpression?.let(::cannotComplete) == true || cannotComplete(e.tryResult) && e.catches.all { cannotComplete(it.result) }
     // P-496: also one that ends in the middle: `{ val it = r.value; 1 }` of an inlined lambda whose argument is `Nothing`
     e is IrContainerExpression -> if (e is IrReturnableBlock) (e.statements.lastOrNull() as? IrExpression)?.let(::cannotComplete) == true else e.statements.any { (if (it is IrVariable) it.initializer else it as? IrExpression)?.let(::cannotComplete) == true }
     e is IrLoop -> e is IrWhileLoop && cannotComplete(e.condition) || (if (e is IrDoWhileLoop) endsInTrue(e.condition) else (e.condition as? IrConst)?.value == true) && !breaksOut(e)
