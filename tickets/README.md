@@ -913,7 +913,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-840 | `m.forEach { (a, b) -> object : R { ... a ... } }` over a map: internal error `undefined: a` (found by P-830; 0.22.2) | P-830 | major |
 | [x] | P-841 | The Go compiler crashes on the Go of a `takeWhile` whose condition holds a `last { true }` (found by P-830; 0.22.3) | P-830 | major |
 | [x] | P-842 | `(x.takeIf { it != 10 } ?: 42) + 10` is an internal error, `cannot convert _t1 (*int) to type int` (found by the comparison with seed 2; 0.22.2) | P-830 | major |
-| [ ] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
+| [x] | P-843 | `compareJvm -PreduceFindings` runs up to 40 rounds although nothing gets smaller (0.22.3) | — | scout |
 | [ ] | P-844 | Showcase: gokt-mqqt stops only after 10 s when a connection has not sent CONNECT; failures without a log line (found by P-792; 0.22.3) | P-792 | scout |
 | [x] | P-845 | **Silently wrong**: an `object` in `m.forEach { e -> }` reads `e.value` as it was when the object was made, not after a write to the map (found by P-840; 0.22.2) | P-840 | major |
 | [x] | P-846 | Golden `coroutines_papercuts` fails now and then under load: a job is cancelled before it has started (0.22.2) | — | major |
