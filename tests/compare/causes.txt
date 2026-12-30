@@ -1,6 +1,3 @@
 # P-797: the causes that known.txt names: `cause ticket text ::: pattern`. The ticket is `-` until there is one; `--update-known` gives a new finding the first cause whose pattern is in its message. Small programs: docs/research/2026-12-compare-with-jvm.md.
 empty-sublist P-833 `emptyList.subList(3, 1)` throws IllegalArgumentException, on the JVM an IndexOutOfBoundsException ::: jvm: .*IndexOutOfBounds\ngo: .*IllegalArgument
-unused-when-subject P-830 the variable of a `when (val r = ..)` is not used in the Go when no branch uses what it reads from it ::: \br\d+ declared and not used
-dead-branch P-830 a variable that is read only in a branch that Go does not get, because the condition ends in a constant
-unused-result P-830 a `val` or temporary that gets the result of an inlined collection function and that nothing reads ::: declared and not used
-discarded-let P-830 `runCatching { }.fold({ }, { }).let { }` whose value is not used ::: this expression as a statement has no Go translation
+in-order - `c in 'c'..run { c = 'x'; c }`: the range is evaluated first and changes the left side, which the JVM has read before; Q1491 (by design) names only the other direction

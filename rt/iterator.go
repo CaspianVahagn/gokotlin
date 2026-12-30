@@ -128,8 +128,42 @@ type indexedIterable[T any] struct {
 	src Iterable[T]
 }
 
+// Iterator counts beside the iterator of the source; a list has one that does both (P-815).
 func (v *indexedIterable[T]) Iterator() Iterator[IndexedValue[T]] {
+	switch src := v.src.(type) {
+	case SliceIterable[T]:
+		return &indexedSliceIterator[T]{xs: src}
+	case *ptrIterable[T]:
+		return &indexedPtrIterator[T]{ptrIterator[T]{p: src.p, end: len(*src.p)}}
+	}
 	return &indexedIterator[T]{src: v.src.Iterator()}
+}
+
+type indexedSliceIterator[T any] struct {
+	xs []T
+	i  int
+}
+
+func (it *indexedSliceIterator[T]) HasNext() bool { return it.i < len(it.xs) }
+
+func (it *indexedSliceIterator[T]) Next() IndexedValue[T] {
+	i := it.i
+	if i >= len(it.xs) {
+		panic(NewNoSuchElementException(nil, nil))
+	}
+	it.i = i + 1
+	return IndexedValue[T]{Index: i, Value: it.xs[i]}
+}
+
+type indexedPtrIterator[T any] struct {
+	src ptrIterator[T]
+}
+
+func (it *indexedPtrIterator[T]) HasNext() bool { return it.src.HasNext() }
+
+func (it *indexedPtrIterator[T]) Next() IndexedValue[T] {
+	i := it.src.i
+	return IndexedValue[T]{Index: i, Value: it.src.Next()}
 }
 
 type indexedIterator[T any] struct {

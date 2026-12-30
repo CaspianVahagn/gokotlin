@@ -242,24 +242,32 @@ func main() {
 	fmt.Println("keys " + strconv.Itoa(accumulator_1) + " " + strconv.Itoa(Total(wk)) + " " + rt.ToString(Texts(wk)))
 //line with_index_of_view_val.kt:58:5
 	es := rt.Entries(m)
-	we := rt.WithIndex(es)
+	we := rt.IndexedIterable(es)
 	accumulator_2 := 0
 //line with_index_of_view_val.kt:60:27
-	for _, _t3 := range we {
+	_t3 := we.Iterator()
+//line with_index_of_view_val.kt:60:27
+	for _t3.HasNext() {
+//line with_index_of_view_val.kt:60:27
+		destruct := _t3.Next()
 //line with_index_of_view_val.kt:60:41
-		i_1 := _t3.Index
+		i_1 := destruct.Index
 //line with_index_of_view_val.kt:60:44
-		e_1 := _t3.Value
+		e_1 := destruct.Value
 //line with_index_of_view_val.kt:60:27
 		accumulator_2 = accumulator_2 + i_1 + e_1.Key*10 + e_1.Value
 	}
 //line with_index_of_view_val.kt:60:5
-	fmt.Println("entries " + strconv.Itoa(accumulator_2) + " " + rt.ToString(Texts[rt.Entry[int, int]](rt.SliceIterable[rt.IndexedValue[rt.Entry[int, int]]](we))))
-	for _, _t4 := range we {
+	fmt.Println("entries " + strconv.Itoa(accumulator_2) + " " + rt.ToString(Texts(we)))
+	_t4 := we.Iterator()
+//line with_index_of_view_val.kt:61:5
+	for _t4.HasNext() {
+//line with_index_of_view_val.kt:61:10
+		_t5 := _t4.Next()
 //line with_index_of_view_val.kt:61:11
-		i := _t4.Index
+		i := _t5.Index
 //line with_index_of_view_val.kt:61:14
-		e := _t4.Value
+		e := _t5.Value
 //line with_index_of_view_val.kt:61:24
 		fmt.Println(strconv.Itoa(i) + " " + strconv.Itoa(e.Key) + " " + strconv.Itoa(e.Value))
 	}
@@ -274,22 +282,22 @@ func main() {
 	wa := rt.IndexedIterable(rt.SliceIterable[string](arr))
 	ints := []int{4, 5}
 	wi := rt.IndexedIterable(rt.SliceIterable[int](ints))
-	_t5 := rt.ToString(Texts(wa))
+	_t6 := rt.ToString(Texts(wa))
 //line with_index_of_view_val.kt:74:39
 	total := 0
 //line with_index_of_view_val.kt:74:39
-	_t6 := wa.Iterator()
+	_t7 := wa.Iterator()
 //line with_index_of_view_val.kt:74:39
-	for _t6.HasNext() {
+	for _t7.HasNext() {
 //line with_index_of_view_val.kt:74:39
-		element := _t6.Next()
+		element := _t7.Next()
 //line with_index_of_view_val.kt:74:39
 		_ = element
 //line with_index_of_view_val.kt:74:39
 		total++
 	}
 //line with_index_of_view_val.kt:74:5
-	fmt.Println("arrays " + _t5 + " " + strconv.Itoa(total) + " " + strconv.Itoa(Total(wi)) + " " + strconv.Itoa(Total(wi)))
+	fmt.Println("arrays " + _t6 + " " + strconv.Itoa(total) + " " + strconv.Itoa(Total(wi)) + " " + strconv.Itoa(Total(wi)))
 //line with_index_of_view_val.kt:76:5
 	linked := rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "a", Value: 1}, rt.Entry[string, int]{Key: "b", Value: 2})
 	lv := linked.ValueView()
@@ -299,15 +307,15 @@ func main() {
 	list := []int{1, 2}
 	c := list
 	wc := rt.IndexedIterable(rt.SliceIterable[int](c))
-	_t7 := rt.ToString(Texts(wc))
+	_t8 := rt.ToString(Texts(wc))
 //line with_index_of_view_val.kt:84:43
 	result := []rt.IndexedValue[int]{}
 //line with_index_of_view_val.kt:84:43
-	_t8 := wc.Iterator()
+	_t9 := wc.Iterator()
 //line with_index_of_view_val.kt:84:43
-	for _t8.HasNext() {
+	for _t9.HasNext() {
 //line with_index_of_view_val.kt:84:43
-		element := _t8.Next()
+		element := _t9.Next()
 //line with_index_of_view_val.kt:84:43
 		result = append(result, element)
 	}
@@ -316,11 +324,11 @@ func main() {
 //line with_index_of_view_val.kt:84:58
 	var last rt.IndexedValue[int]
 //line with_index_of_view_val.kt:84:58
-	_t9 := wc.Iterator()
+	_t10 := wc.Iterator()
 //line with_index_of_view_val.kt:84:58
-	for _t9.HasNext() {
+	for _t10.HasNext() {
 //line with_index_of_view_val.kt:84:58
-		element := _t9.Next()
+		element := _t10.Next()
 //line with_index_of_view_val.kt:84:58
 		last = element
 //line with_index_of_view_val.kt:84:58
@@ -332,7 +340,7 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line with_index_of_view_val.kt:84:5
-	fmt.Println("collection " + _t7 + " " + rt.ToString(result) + " " + rt.ToString(last))
+	fmt.Println("collection " + _t8 + " " + rt.ToString(result) + " " + rt.ToString(last))
 	nullable := []*int{rt.Ptr(1), nil}
 	fmt.Println("nullable elements " + rt.ToString(Texts(rt.IndexedIterable(rt.SliceIterable[*int](nullable)))))
 //line with_index_of_view_val.kt:88:5
@@ -342,18 +350,18 @@ func main() {
 	fmt.Println("var " + rt.ToString(Texts(wv)) + " " + rt.ToString(Texts(rt.IndexedIterable(rt.SliceIterable[int](v)))))
 //line with_index_of_view_val.kt:93:5
 	fmt.Println("result " + strconv.Itoa(Total(ValuesOf(m))) + " " + rt.ToString(Texts(OfSet(map[int]struct{}{1: {}}))) + " " + rt.ToString(Texts(OfBounded[int, []int]([]int{3}))) + " " + rt.ToString(Texts(NewHolder([]string{"h"}).Indexed)))
-	_t10 := rt.ToString(Texts(rt.IndexedIterable(NewBag([]int{7, 8}))))
+	_t11 := rt.ToString(Texts(rt.IndexedIterable(NewBag([]int{7, 8}))))
 //line with_index_of_view_val.kt:94:72
-	_t11 := []int{5}
+	_t12 := []int{5}
 //line with_index_of_view_val.kt:94:72
-	result_1 := rt.NewArrayDequeWithCapacity[int](len(_t11))
+	result_1 := rt.NewArrayDequeWithCapacity[int](len(_t12))
 //line with_index_of_view_val.kt:94:72
-	for _, element := range _t11 {
+	for _, element := range _t12 {
 //line with_index_of_view_val.kt:94:72
 		result_1.AddLast(element)
 	}
 //line with_index_of_view_val.kt:94:5
-	fmt.Println("bag " + _t10 + " deque " + rt.ToString(Texts(rt.IndexedIterable(result_1))))
+	fmt.Println("bag " + _t11 + " deque " + rt.ToString(Texts(rt.IndexedIterable(result_1))))
 //line with_index_of_view_val.kt:96:5
 	var none map[int]struct{}
 //line with_index_of_view_val.kt:96:31
@@ -369,30 +377,23 @@ func main() {
 		some = map[int]struct{}{1: {}}
 	}
 //line with_index_of_view_val.kt:98:27
-	var _t12 rt.Iterable[rt.IndexedValue[int]]
+	var _t13 rt.Iterable[rt.IndexedValue[int]]
 //line with_index_of_view_val.kt:98:27
 	if none != nil {
 //line with_index_of_view_val.kt:98:27
-		_t12 = rt.IndexedIterable(rt.SetIterable(none))
+		_t13 = rt.IndexedIterable(rt.SetIterable(none))
 	}
 //line with_index_of_view_val.kt:98:21
-	_t13 := _t12 == nil
+	_t14 := _t13 == nil
 //line with_index_of_view_val.kt:98:56
-	var _t14 rt.Iterable[rt.IndexedValue[int]]
+	var _t15 []string
 //line with_index_of_view_val.kt:98:56
 	if some != nil {
-//line with_index_of_view_val.kt:98:56
-		_t14 = rt.IndexedIterable(rt.SetIterable(some))
-	}
-//line with_index_of_view_val.kt:98:69
-	var _t15 []string
-//line with_index_of_view_val.kt:98:69
-	if _t14 != nil {
 //line with_index_of_view_val.kt:98:75
-		_t15 = Texts(_t14)
+		_t15 = Texts(rt.IndexedIterable(rt.SetIterable(some)))
 	}
 //line with_index_of_view_val.kt:98:5
-	fmt.Println("null " + strconv.FormatBool(_t13) + " " + rt.ToStringNull(_t15))
+	fmt.Println("null " + strconv.FormatBool(_t14) + " " + rt.ToStringNull(_t15))
 //line with_index_of_view_val.kt:100:5
 	f := func(x []int) rt.Iterable[rt.IndexedValue[int]] {
 //line with_index_of_view_val.kt:100:50

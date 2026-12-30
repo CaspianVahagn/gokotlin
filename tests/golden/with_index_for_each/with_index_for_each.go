@@ -200,9 +200,16 @@ func main() {
 		}
 	}
 //line with_index_for_each.kt:44:41
-	for i, e := range rt.Entries(map[string]int{"k": 1}) {
+	{
+//line with_index_for_each.kt:44:52
+		i := -1
+//line with_index_for_each.kt:44:41
+		for key := range map[string]int{"k": 1} {
+//line with_index_for_each.kt:44:41
+			i++
 //line with_index_for_each.kt:44:61
-		fmt.Println("entry " + strconv.Itoa(i) + " " + e.Key)
+			fmt.Println("entry " + strconv.Itoa(i) + " " + key)
+		}
 	}
 //line with_index_for_each.kt:45:39
 	{

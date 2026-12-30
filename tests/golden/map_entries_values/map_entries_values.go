@@ -800,9 +800,18 @@ loop:
 		fmt.Println(strconv.Itoa(a) + " " + b)
 	}
 //line map_entries_values.kt:80:5
-	for x, e := range rt.Entries(one) {
+	{
+//line map_entries_values.kt:80:11
+		x := -1
+//line map_entries_values.kt:80:5
+		for key_5, value_4 := range one {
+//line map_entries_values.kt:80:14
+			e := rt.Entry[int, string]{Key: key_5, Value: value_4}
+//line map_entries_values.kt:80:10
+			x++
 //line map_entries_values.kt:80:45
-		fmt.Println(strconv.Itoa(x) + " " + rt.ToString(e))
+			fmt.Println(strconv.Itoa(x) + " " + rt.ToString(e))
+		}
 	}
 //line map_entries_values.kt:81:41
 	_t17 := append([]rt.Entry[int, string]{}, rt.Entries(one)...)
@@ -924,16 +933,16 @@ loop:
 	fmt.Println(rt.StrString(_t26) + strconv.Itoa(best))
 	accumulator := 0
 //line map_entries_values.kt:93:23
-	for key_5 := range m {
+	for key_6 := range m {
 //line map_entries_values.kt:93:23
-		accumulator = accumulator + key_5
+		accumulator = accumulator + key_6
 	}
 //line map_entries_values.kt:93:65
 	total_3 := 0
 //line map_entries_values.kt:93:65
-	for _, value_4 := range m {
+	for _, value_5 := range m {
 //line map_entries_values.kt:93:65
-		total_3 += len(value_4)
+		total_3 += len(value_5)
 	}
 //line map_entries_values.kt:93:5
 	fmt.Println(accumulator + total_3)

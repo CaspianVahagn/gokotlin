@@ -39,6 +39,8 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * - `xs?.indices?.f()` is `xs?.(indices.f())`: one safe call that runs both (`xs?.indices?.forEach { }`, `xs?.indices?.last`);
  * - the text of `xs?.indices` (`println`, a string template, `"" + r`, `toString()`) is the text of the range in the safe call, `"null"` without a receiver.
  *
+ * P-815: the first two also for `xs?.withIndex()`, whose view is then never made.
+ *
  * The meaning is the same because the function of the range is not null and its receiver is read once, before anything else ([receiverRead]). Every other use of a range that may
  * be null (a local, a parameter, `== null`, another range after `?:`) keeps its diagnostic. The shapes are the blocks fir2ir makes for `?.` and `?:`, so this runs before the inliners, and
  * before [RegexLowering], which writes `m.range` out, and [RangeValueLowering].
@@ -74,7 +76,7 @@ class NullableRangeLowering : GoktLowering {
             if (!test.branches[0].result.type.isNothing()) return null
             val value = test.branches[1].result
             if (value !is IrGetValue || value.symbol != tmp.symbol) return null
-            val call = rangeCall(tmp.initializer) ?: return null
+            val call = viewCall(tmp.initializer) ?: return null
             val read = receiverRead(call.selector, call.tmp.symbol) ?: return null
             val range = call.selector
             val nonNull = if (read is IrTypeOperatorCall) read.type else call.tmp.type.makeNotNull()
@@ -90,7 +92,7 @@ class NullableRangeLowering : GoktLowering {
         /** `(receiver?.range)?.selector` as `receiver?.(range.selector)`; what the outer call is without a receiver is what the one call is. */
         private fun chained(e: IrBlock): IrExpression? {
             val (tmp, test) = nullTest(e) ?: return null
-            val inner = rangeCall(tmp.initializer) ?: return null
+            val inner = viewCall(tmp.initializer) ?: return null
             val otherwise = test.branches[0].result
             if (reads(otherwise, tmp.symbol) != 0) return null
             val selector = test.branches[1].result
@@ -138,6 +140,10 @@ class NullableRangeLowering : GoktLowering {
         /** [e] as a safe call whose value is a range that is null only without a receiver. */
         private fun rangeCall(e: IrExpression?): SafeCall? =
             (e as? IrBlock)?.takeIf { it.type.fq() in RANGES }?.let(::safeCall)?.takeIf { it.selector.type.let { t -> t.fq() in RANGES && !t.isMarkedNullable() } }
+
+        /** [rangeCall], or P-815: `receiver?.withIndex()`, a view that a loop walks without making it. */
+        private fun viewCall(e: IrExpression?): SafeCall? =
+            rangeCall(e) ?: (e as? IrBlock)?.takeIf { it.type.fq() == "kotlin.collections.Iterable" }?.let(::safeCall)?.takeIf { IterableSources.indexed(it.selector) != null }
 
         private fun safeCall(e: IrBlock): SafeCall? {
             if (e.origin != IrStatementOrigin.SAFE_CALL) return null

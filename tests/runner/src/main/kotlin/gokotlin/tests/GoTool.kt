@@ -1,5 +1,6 @@
 package gokotlin.tests
 
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -39,8 +40,29 @@ object GoTool {
 
     fun vet(dir: Path, all: Boolean = false): ProcResult = exec(dir, "go", "vet", if (all) "./..." else ".")
 
-    /** `go run .`; with [race] `go run -race .` (a case with a `<name>.race` marker file, S5-06: a DATA RACE report fails the run). */
-    fun run(dir: Path, race: Boolean = false): ProcResult = if (race) exec(dir, "go", "run", "-race", ".") else exec(dir, "go", "run", ".")
+    /**
+     * The program of the package in [dir], with what `go run .` shows: a failed build is the result of `go build`; a program that ends with another code than 0 gives exit 1 and
+     * `exit status N` as the last line of stderr. With [race] both get `-race` (a case with a `<name>.race` marker file, S5-06: a DATA RACE report fails the run).
+     * Not `go run` itself (P-834): since Go 1.24 it keeps every linked program in the build cache. The binary is built into `[dir]/_run` (a `_` directory: `./...` leaves it out)
+     * with the flags of `go run` (no symbols, no DWARF, no VCS stamp) and deleted afterwards. [timeoutSeconds] holds for the build and for the program, each.
+     */
+    fun run(dir: Path, race: Boolean = false, timeoutSeconds: Long = 180): ProcResult {
+        val out = dir.toAbsolutePath().resolve("_run")
+        out.toFile().deleteRecursively()
+        Files.createDirectories(out)
+        try {
+            val flags = listOfNotNull("-race".takeIf { race }, "-buildvcs=false", "-gcflags=-dwarf=false", "-ldflags=-s -w")
+            // `-o <directory>/`: a package that is not `main` is an error, as for `go run`
+            val build = exec(dir, "go", "build", *flags.toTypedArray(), "-o", "$out/", ".", timeoutSeconds = timeoutSeconds)
+            if (build.exit != 0) return build
+            val program = Files.list(out).use { it.findFirst().get() }
+            val r = exec(dir, program.toString(), timeoutSeconds = timeoutSeconds)
+            if (r.timedOut || r.exit == 0) return r
+            return ProcResult(1, r.stdout, r.stderr + "exit status ${r.exit}\n")
+        } finally {
+            out.toFile().deleteRecursively()
+        }
+    }
 
     /** `go test -count=1 -v .`; with [race] `-race` (P-45: a case with a `<name>.test` marker runs its `_test.go` files instead of the program). */
     fun test(dir: Path, race: Boolean = false): ProcResult =

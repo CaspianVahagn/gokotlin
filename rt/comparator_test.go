@@ -54,17 +54,3 @@ func TestCompareValues(t *testing.T) {
 		})
 	}
 }
-
-func TestWithIndex(t *testing.T) {
-	got := WithIndex([]string{"a", "b"})
-	want := []IndexedValue[string]{{0, "a"}, {1, "b"}}
-	if !slices.Equal(got, want) {
-		t.Errorf("got %v, want %v", got, want)
-	}
-	if got := WithIndex[int](nil); got == nil || len(got) != 0 {
-		t.Errorf("nil input must give an empty non-nil list, got %#v", got)
-	}
-	if s := got; s != nil && (IndexedValue[string]{1, "x"}).String() != "IndexedValue(index=1, value=x)" {
-		t.Errorf("String: %s", (IndexedValue[string]{1, "x"}).String())
-	}
-}

@@ -80,15 +80,19 @@ func main() {
 	fmt.Println(rt.ToString(result))
 	result_1 := []*rt.Pair[int, string]{}
 //line zip_infix.kt:11:13
-	others := rt.SliceIterable[string](other).Iterator()
+	n_1 := len(other)
 //line zip_infix.kt:11:13
-	if others.HasNext() {
+	if n_1 > 0 {
+//line zip_infix.kt:11:13
+		i := 0
 //line zip_infix.kt:11:13
 		for a_1 := range map[int]struct{}{1: {}} {
 //line zip_infix.kt:11:13
-			result_1 = append(result_1, &rt.Pair[int, string]{First: a_1, Second: others.Next()})
+			result_1 = append(result_1, &rt.Pair[int, string]{First: a_1, Second: other[i]})
 //line zip_infix.kt:11:13
-			if !others.HasNext() {
+			i++
+//line zip_infix.kt:11:13
+			if i >= n_1 {
 //line zip_infix.kt:11:13
 				break
 			}
@@ -98,15 +102,15 @@ func main() {
 	fmt.Println(rt.ToString(result_1))
 	result_2 := []*rt.Pair[int, string]{}
 //line zip_infix.kt:12:13
-	others_1 := rt.SetIterable(map[string]struct{}{"x": {}}).Iterator()
+	others := rt.SetIterable(map[string]struct{}{"x": {}}).Iterator()
 //line zip_infix.kt:12:13
-	if others_1.HasNext() {
+	if others.HasNext() {
 //line zip_infix.kt:12:13
 		for _, a_2 := range list {
 //line zip_infix.kt:12:13
-			result_2 = append(result_2, &rt.Pair[int, string]{First: a_2, Second: others_1.Next()})
+			result_2 = append(result_2, &rt.Pair[int, string]{First: a_2, Second: others.Next()})
 //line zip_infix.kt:12:13
-			if !others_1.HasNext() {
+			if !others.HasNext() {
 //line zip_infix.kt:12:13
 				break
 			}
@@ -118,19 +122,19 @@ func main() {
 //line zip_infix.kt:13:13
 	_t2 := []string{"a", "b"}
 //line zip_infix.kt:13:13
-	var n_1 int
+	var n_2 int
 //line zip_infix.kt:13:13
 	if len(_t1) < len(_t2) {
 //line zip_infix.kt:13:13
-		n_1 = len(_t1)
+		n_2 = len(_t1)
 	} else {
 //line zip_infix.kt:13:13
-		n_1 = len(_t2)
+		n_2 = len(_t2)
 	}
 //line zip_infix.kt:13:13
-	result_3 := make([]*rt.Pair[int, string], 0, n_1)
+	result_3 := make([]*rt.Pair[int, string], 0, n_2)
 //line zip_infix.kt:13:13
-	for i := 0; i < n_1; i++ {
+	for i := 0; i < n_2; i++ {
 //line zip_infix.kt:13:13
 		result_3 = append(result_3, &rt.Pair[int, string]{First: _t1[i], Second: _t2[i]})
 	}
@@ -138,19 +142,19 @@ func main() {
 	fmt.Println(rt.ToString(result_3))
 	_t3 := []int{1, 2}
 //line zip_infix.kt:14:13
-	var n_2 int
+	var n_3 int
 //line zip_infix.kt:14:13
 	if len(_t3) < len(other) {
 //line zip_infix.kt:14:13
-		n_2 = len(_t3)
+		n_3 = len(_t3)
 	} else {
 //line zip_infix.kt:14:13
-		n_2 = len(other)
+		n_3 = len(other)
 	}
 //line zip_infix.kt:14:13
-	result_4 := make([]*rt.Pair[int, string], 0, n_2)
+	result_4 := make([]*rt.Pair[int, string], 0, n_3)
 //line zip_infix.kt:14:13
-	for i := 0; i < n_2; i++ {
+	for i := 0; i < n_3; i++ {
 //line zip_infix.kt:14:13
 		result_4 = append(result_4, &rt.Pair[int, string]{First: _t3[i], Second: other[i]})
 	}
@@ -160,15 +164,19 @@ func main() {
 //line zip_infix.kt:15:13
 	result_5 := []*rt.Pair[int, string]{}
 //line zip_infix.kt:15:13
-	others_2 := rt.SliceIterable[string](_t4).Iterator()
+	n_4 := len(_t4)
 //line zip_infix.kt:15:13
-	if others_2.HasNext() {
+	if n_4 > 0 {
+//line zip_infix.kt:15:13
+		i := 0
 //line zip_infix.kt:15:13
 		for _, a_3 := range list {
 //line zip_infix.kt:15:13
-			result_5 = append(result_5, &rt.Pair[int, string]{First: a_3, Second: others_2.Next()})
+			result_5 = append(result_5, &rt.Pair[int, string]{First: a_3, Second: _t4[i]})
 //line zip_infix.kt:15:13
-			if !others_2.HasNext() {
+			i++
+//line zip_infix.kt:15:13
+			if i >= n_4 {
 //line zip_infix.kt:15:13
 				break
 			}
@@ -180,19 +188,19 @@ func main() {
 //line zip_infix.kt:16:13
 	_t6 := []int{3, 4}
 //line zip_infix.kt:16:13
-	var n_3 int
+	var n_5 int
 //line zip_infix.kt:16:13
 	if len(_t5) < len(_t6) {
 //line zip_infix.kt:16:13
-		n_3 = len(_t5)
+		n_5 = len(_t5)
 	} else {
 //line zip_infix.kt:16:13
-		n_3 = len(_t6)
+		n_5 = len(_t6)
 	}
 //line zip_infix.kt:16:13
-	result_6 := make([]*rt.Pair[int, int], 0, n_3)
+	result_6 := make([]*rt.Pair[int, int], 0, n_5)
 //line zip_infix.kt:16:13
-	for i := 0; i < n_3; i++ {
+	for i := 0; i < n_5; i++ {
 //line zip_infix.kt:16:13
 		result_6 = append(result_6, &rt.Pair[int, int]{First: _t5[i], Second: _t6[i]})
 	}
@@ -200,19 +208,19 @@ func main() {
 	fmt.Println(rt.ToString(result_6))
 	_t7 := []int{1, 2}
 //line zip_infix.kt:17:13
-	var n_4 int
+	var n_6 int
 //line zip_infix.kt:17:13
 	if len(_t7) < len(other) {
 //line zip_infix.kt:17:13
-		n_4 = len(_t7)
+		n_6 = len(_t7)
 	} else {
 //line zip_infix.kt:17:13
-		n_4 = len(other)
+		n_6 = len(other)
 	}
 //line zip_infix.kt:17:13
-	result_7 := make([]*rt.Pair[int, string], 0, n_4)
+	result_7 := make([]*rt.Pair[int, string], 0, n_6)
 //line zip_infix.kt:17:13
-	for i := 0; i < n_4; i++ {
+	for i := 0; i < n_6; i++ {
 //line zip_infix.kt:17:13
 		result_7 = append(result_7, &rt.Pair[int, string]{First: _t7[i], Second: other[i]})
 	}
@@ -222,19 +230,19 @@ func main() {
 //line zip_infix.kt:18:13
 	_t9 := []string{"z", "w"}
 //line zip_infix.kt:18:13
-	var n_5 int
+	var n_7 int
 //line zip_infix.kt:18:13
 	if len(_t8) < len(_t9) {
 //line zip_infix.kt:18:13
-		n_5 = len(_t8)
+		n_7 = len(_t8)
 	} else {
 //line zip_infix.kt:18:13
-		n_5 = len(_t9)
+		n_7 = len(_t9)
 	}
 //line zip_infix.kt:18:13
-	result_8 := make([]*rt.Pair[int, string], 0, n_5)
+	result_8 := make([]*rt.Pair[int, string], 0, n_7)
 //line zip_infix.kt:18:13
-	for i := 0; i < n_5; i++ {
+	for i := 0; i < n_7; i++ {
 //line zip_infix.kt:18:13
 		result_8 = append(result_8, &rt.Pair[int, string]{First: _t8[i], Second: _t9[i]})
 	}
@@ -244,19 +252,19 @@ func main() {
 //line zip_infix.kt:19:13
 	_t11 := append([]rune{}, []rune("de")...)
 //line zip_infix.kt:19:13
-	var n_6 int
+	var n_8 int
 //line zip_infix.kt:19:13
 	if len(_t10) < len(_t11) {
 //line zip_infix.kt:19:13
-		n_6 = len(_t10)
+		n_8 = len(_t10)
 	} else {
 //line zip_infix.kt:19:13
-		n_6 = len(_t11)
+		n_8 = len(_t11)
 	}
 //line zip_infix.kt:19:13
-	result_9 := make([]*rt.Pair[rune, rune], 0, n_6)
+	result_9 := make([]*rt.Pair[rune, rune], 0, n_8)
 //line zip_infix.kt:19:13
-	for i := 0; i < n_6; i++ {
+	for i := 0; i < n_8; i++ {
 //line zip_infix.kt:19:13
 		result_9 = append(result_9, &rt.Pair[rune, rune]{First: _t10[i], Second: _t11[i]})
 	}

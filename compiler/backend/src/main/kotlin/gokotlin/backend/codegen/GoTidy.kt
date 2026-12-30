@@ -32,7 +32,7 @@ import gokotlin.goast.*
  *
  * - `append([]int{}, []int{2, 1}...)`, the copy of a literal that is new itself, is the literal (P-543).
  *
- * Nothing here changes what the program does; every rule leaves a shape it does not recognise alone.
+ * [UnusedLocals] (P-830) runs before. Nothing here changes what the program does; every rule leaves a shape it does not recognise alone.
  */
 object GoTidy {
     private val TEMP = Regex("_t[0-9]+")
@@ -436,15 +436,16 @@ object GoTidy {
             if (first.op != "=" || (first.lhs.singleOrNull() as? Ident)?.name != name || (first.rhs.singleOrNull() as? Ident)?.name != "nil") return null
             return body.drop(1)
         }
+    }
 
-        private fun negated(c: GoExpr): GoExpr? = when {
-            c is Binary && c.op == "==" -> c.copy(op = "!=")
-            c is Binary && c.op == "!=" -> c.copy(op = "==")
-            c is Binary && (c.op in OPPOSITE || c.op == "||" || c.op == "&&") -> opposite(c, lengthsIn(c)) ?: Unary("!", c, c.pos)
-            c is Unary && c.op == "!" -> c.x
-            c is Ident || c is Call -> Unary("!", c, c.pos)
-            else -> null
-        }
+    /** The test [c] the other way round; null when that is not plain. */
+    fun negated(c: GoExpr): GoExpr? = when {
+        c is Binary && c.op == "==" -> c.copy(op = "!=")
+        c is Binary && c.op == "!=" -> c.copy(op = "==")
+        c is Binary && (c.op in OPPOSITE || c.op == "||" || c.op == "&&") -> opposite(c, lengthsIn(c)) ?: Unary("!", c, c.pos)
+        c is Unary && c.op == "!" -> c.x
+        c is Ident || c is Call -> Unary("!", c, c.pos)
+        else -> null
     }
 
     private val OPPOSITE = mapOf("<" to ">=", "<=" to ">", ">" to "<=", ">=" to "<")
@@ -486,6 +487,18 @@ object GoTidy {
         var found = false
         Walk { id -> if (id == name || id == FUNC_LIT) found = true }.node(n)
         return found
+    }
+
+    /** True when evaluating [e] can neither have an effect nor panic: names, literals, field reads, `len` and arithmetic other than a division. */
+    fun pure(e: GoExpr): Boolean = when (e) {
+        is Ident, is BasicLit -> true
+        is Selector -> pure(e.x)
+        is Paren -> pure(e.x)
+        is Conversion -> pure(e.x)
+        is Unary -> e.op != "<-" && pure(e.x)
+        is Binary -> e.op != "/" && e.op != "%" && pure(e.l) && pure(e.r)
+        is Call -> ((e.fn as? Ident)?.name.let { it == "len" || it == "cap" }) && e.args.all { pure(it) }
+        else -> false
     }
 
     private const val FUNC_LIT = "func literal"
@@ -610,12 +623,15 @@ object GoTidy {
     }
 
     /** A copy of a statement or an expression with other names or operands. */
-    private abstract class Mapping {
+    internal abstract class Mapping {
         open fun n(name: String): String = name
 
-        private fun rb(b: Block): Block = b.copy(stmts = b.stmts.map(::rs))
+        /** The statements of a block or a case. */
+        open fun list(stmts: List<GoStmt>): List<GoStmt> = stmts.map(::rs)
 
-        fun rs(s: GoStmt): GoStmt = when (s) {
+        fun rb(b: Block): Block = b.copy(stmts = list(b.stmts))
+
+        open fun rs(s: GoStmt): GoStmt = when (s) {
             is Block -> rb(s)
             is ExprStmt -> s.copy(expr = re(s.expr))
             is Assign -> s.copy(lhs = s.lhs.map(::re), rhs = s.rhs.map(::re))
@@ -624,9 +640,9 @@ object GoTidy {
             is If -> s.copy(init = s.init?.let(::rs), cond = re(s.cond), then = rb(s.then), els = s.els?.let(::rs))
             is For -> s.copy(init = s.init?.let(::rs), cond = s.cond?.let(::re), post = s.post?.let(::rs), body = rb(s.body))
             is ForRange -> s.copy(key = s.key?.let(::re), value = s.value?.let(::re), x = re(s.x), body = rb(s.body))
-            is Switch -> s.copy(init = s.init?.let(::rs), tag = s.tag?.let(::re), cases = s.cases.map { c -> c.copy(exprs = c.exprs?.map(::re), body = c.body.map(::rs)) })
-            is TypeSwitch -> s.copy(init = s.init?.let(::rs), bind = s.bind?.let(::n), x = re(s.x), cases = s.cases.map { c -> c.copy(body = c.body.map(::rs)) })
-            is Select -> s.copy(cases = s.cases.map { c -> c.copy(comm = c.comm?.let(::rs), body = c.body.map(::rs)) })
+            is Switch -> s.copy(init = s.init?.let(::rs), tag = s.tag?.let(::re), cases = s.cases.map { c -> c.copy(exprs = c.exprs?.map(::re), body = list(c.body)) })
+            is TypeSwitch -> s.copy(init = s.init?.let(::rs), bind = s.bind?.let(::n), x = re(s.x), cases = s.cases.map { c -> c.copy(body = list(c.body)) })
+            is Select -> s.copy(cases = s.cases.map { c -> c.copy(comm = c.comm?.let(::rs), body = list(c.body)) })
             is Return -> s.copy(results = s.results.map(::re))
             is Labeled -> s.copy(stmt = rs(s.stmt))
             is Go -> s.copy(call = re(s.call) as Call)

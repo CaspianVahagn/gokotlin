@@ -455,12 +455,3 @@ func (*IndexedValue[T]) ofIndexedPtr(v indexedParts) any {
 	index, value := v.indexed()
 	return &IndexedValue[T]{Index: index, Value: Widen[T](value)}
 }
-
-// WithIndex is `xs.withIndex()` of a list used as a value: a new list of the index / element pairs, never nil.
-func WithIndex[T any](xs []T) []IndexedValue[T] {
-	out := make([]IndexedValue[T], len(xs))
-	for i, x := range xs {
-		out[i] = IndexedValue[T]{Index: i, Value: x}
-	}
-	return out
-}

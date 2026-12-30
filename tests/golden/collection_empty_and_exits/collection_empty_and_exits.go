@@ -745,21 +745,27 @@ loop3:
 	}
 //line collection_empty_and_exits.kt:75:5
 	fmt.Println(rt.ToString(result_4))
+	_t16 := []string{"a", "b"}
+//line collection_empty_and_exits.kt:76:15
 	result_5 := []*rt.Pair[int, string]{}
 //line collection_empty_and_exits.kt:76:15
-	others := rt.SliceIterable[string]([]string{"a", "b"}).Iterator()
+	n := len(_t16)
 //line collection_empty_and_exits.kt:76:15
-	if others.HasNext() {
+	if n > 0 {
 //line collection_empty_and_exits.kt:76:15
-		_t16 := c.Iterator()
+		i_1 := 0
 //line collection_empty_and_exits.kt:76:15
-		for _t16.HasNext() {
+		_t17 := c.Iterator()
 //line collection_empty_and_exits.kt:76:15
-			a_1 := _t16.Next()
+		for _t17.HasNext() {
 //line collection_empty_and_exits.kt:76:15
-			result_5 = append(result_5, &rt.Pair[int, string]{First: a_1, Second: others.Next()})
+			a_1 := _t17.Next()
 //line collection_empty_and_exits.kt:76:15
-			if !others.HasNext() {
+			result_5 = append(result_5, &rt.Pair[int, string]{First: a_1, Second: _t16[i_1]})
+//line collection_empty_and_exits.kt:76:15
+			i_1++
+//line collection_empty_and_exits.kt:76:15
+			if i_1 >= n {
 //line collection_empty_and_exits.kt:76:15
 				break
 			}
@@ -769,15 +775,15 @@ loop3:
 	fmt.Println(rt.ToString(result_5))
 	result_6 := []*rt.Pair[int, int]{}
 //line collection_empty_and_exits.kt:77:26
-	others_1 := c.Iterator()
+	others := c.Iterator()
 //line collection_empty_and_exits.kt:77:26
-	if others_1.HasNext() {
+	if others.HasNext() {
 //line collection_empty_and_exits.kt:77:26
 		for _, a_2 := range []int{7, 8} {
 //line collection_empty_and_exits.kt:77:26
-			result_6 = append(result_6, &rt.Pair[int, int]{First: a_2, Second: others_1.Next()})
+			result_6 = append(result_6, &rt.Pair[int, int]{First: a_2, Second: others.Next()})
 //line collection_empty_and_exits.kt:77:26
-			if !others_1.HasNext() {
+			if !others.HasNext() {
 //line collection_empty_and_exits.kt:77:26
 				break
 			}
@@ -785,7 +791,7 @@ loop3:
 	}
 //line collection_empty_and_exits.kt:77:5
 	fmt.Println(rt.ToString(result_6))
-	var _t17 rt.IndexedValue[int]
+	var _t18 rt.IndexedValue[int]
 //line collection_empty_and_exits.kt:78:27
 loop4:
 //line collection_empty_and_exits.kt:78:27
@@ -795,17 +801,17 @@ loop4:
 //line collection_empty_and_exits.kt:78:27
 			index_1 := -1
 //line collection_empty_and_exits.kt:78:27
-			_t18 := c.Iterator()
+			_t19 := c.Iterator()
 //line collection_empty_and_exits.kt:78:27
-			for _t18.HasNext() {
+			for _t19.HasNext() {
 //line collection_empty_and_exits.kt:78:27
-				value_1 := _t18.Next()
+				value_1 := _t19.Next()
 //line collection_empty_and_exits.kt:78:27
 				index_1++
 //line collection_empty_and_exits.kt:78:27
 				element := rt.IndexedValue[int]{Index: index_1, Value: value_1}
 //line collection_empty_and_exits.kt:78:27
-				_t17 = element
+				_t18 = element
 //line collection_empty_and_exits.kt:78:27
 				break loop4
 			}
@@ -814,16 +820,16 @@ loop4:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line collection_empty_and_exits.kt:78:5
-	fmt.Println(_t17)
+	fmt.Println(_t18)
 	result_7 := []int{}
 //line collection_empty_and_exits.kt:79:15
 	left := 3
 //line collection_empty_and_exits.kt:79:15
-	_t19 := c.Iterator()
+	_t20 := c.Iterator()
 //line collection_empty_and_exits.kt:79:15
-	for _t19.HasNext() {
+	for _t20.HasNext() {
 //line collection_empty_and_exits.kt:79:15
-		element := _t19.Next()
+		element := _t20.Next()
 //line collection_empty_and_exits.kt:79:15
 		if left > 0 {
 //line collection_empty_and_exits.kt:79:15
@@ -838,45 +844,45 @@ loop4:
 //line collection_empty_and_exits.kt:81:34
 	accumulator_2 := 0
 //line collection_empty_and_exits.kt:81:14
-	_t20 := Bound(1)
+	_t21 := Bound(1)
 //line collection_empty_and_exits.kt:81:24
-	_t21 := Bound(3)
+	_t22 := Bound(3)
 //line collection_empty_and_exits.kt:81:34
-	for x := _t20; x <= _t21; x++ {
+	for x := _t21; x <= _t22; x++ {
 //line collection_empty_and_exits.kt:81:34
 		accumulator_2 = accumulator_2*10 + x
 	}
 //line collection_empty_and_exits.kt:81:5
 	fmt.Println(accumulator_2)
-	_t22 := Bound(1)
+	_t23 := Bound(1)
 //line collection_empty_and_exits.kt:82:24
-	_t23 := Bound(9)
+	_t24 := Bound(9)
 //line collection_empty_and_exits.kt:82:41
-	if _t22 > _t23 {
+	if _t23 > _t24 {
 //line collection_empty_and_exits.kt:82:41
-		panic(rt.NewNoSuchElementException(rt.Ptr("Progression "+strconv.Itoa(_t22)+".."+strconv.Itoa(rt.ProgressionLast(_t22, _t23, 4))+" step 4 is empty."), nil))
+		panic(rt.NewNoSuchElementException(rt.Ptr("Progression "+strconv.Itoa(_t23)+".."+strconv.Itoa(rt.ProgressionLast(_t23, _t24, 4))+" step 4 is empty."), nil))
 	}
 //line collection_empty_and_exits.kt:82:5
-	fmt.Println(rt.ProgressionLast(_t22, _t23, 4))
-	_t24 := Bound(3)
+	fmt.Println(rt.ProgressionLast(_t23, _t24, 4))
+	_t25 := Bound(3)
 //line collection_empty_and_exits.kt:83:30
-	_t25 := Bound(1)
+	_t26 := Bound(1)
 //line collection_empty_and_exits.kt:83:40
-	result_8 := make([]int, 0, rt.RangeCap(_t24, _t25, -1))
+	result_8 := make([]int, 0, rt.RangeCap(_t25, _t26, -1))
 //line collection_empty_and_exits.kt:83:40
-	for element := _t24; element >= _t25; element-- {
+	for element := _t25; element >= _t26; element-- {
 //line collection_empty_and_exits.kt:83:40
 		result_8 = append(result_8, element)
 	}
 //line collection_empty_and_exits.kt:83:5
 	fmt.Println(rt.ToString(result_8))
-	_t26 := Bound(1)
+	_t27 := Bound(1)
 //line collection_empty_and_exits.kt:84:35
-	_t27 := Bound(3)
+	_t28 := Bound(3)
 //line collection_empty_and_exits.kt:84:13
-	_t28 := Bound(2)
+	_t29 := Bound(2)
 //line collection_empty_and_exits.kt:84:5
-	fmt.Println(_t28 >= _t26 && _t28 <= _t27)
+	fmt.Println(_t29 >= _t27 && _t29 <= _t28)
 //line collection_empty_and_exits.kt:86:5
 	fmt.Println(FirstBig(map[int]struct{}{1: {}, 2: {}}))
 	fmt.Println(Set_partition(map[int]struct{}{1: {}, 2: {}}, 3))
