@@ -128,8 +128,7 @@ class LibraryBuildTest {
         Files.delete(mod)
         assertEquals(emptyList<String>(), build(w, app, "example.com/app", st).compiled)
         assertTrue(Files.isRegularFile(mod))
-        // the project's own package patterns stop at the cache
-        Files.writeString(app.resolve("go.mod"), "module example.com/app\n\ngo 1.26\n")
+        // the project's own package patterns stop at the cache; go.mod keeps the `rt` of the checkout, without it Go asks the proxy for the newest one (P-838)
         val pkgs = go(app, "list", "./...")
         assertTrue(pkgs.lines().none { "cache" in it }, pkgs)
     }

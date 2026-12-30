@@ -21,7 +21,8 @@ class RtVersionTest {
     }
 
     private fun build(dir: Path): Pair<Int, String> {
-        val (code, _, err) = TestBuild.gokt(dir, "build", bindDir = repo.resolve("bind"))
+        // P-838: GOPROXY=off. The compiler's own `rt` without a replace is not tagged yet while its release is tested, and a request for it is remembered by proxy.golang.org as "not there"
+        val (code, _, err) = TestBuild.gokt(dir, "build", bindDir = repo.resolve("bind"), env = System.getenv() + ("GOPROXY" to "off"))
         return code to err
     }
 

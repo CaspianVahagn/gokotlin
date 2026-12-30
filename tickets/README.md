@@ -908,7 +908,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-835 | `xs.flatMap { sequenceOf(it) }` is refused: the overload for a `Sequence` is missing (found by P-832) | P-832 | scout |
 | [ ] | P-836 | `return select<Int> { onReceive(ch) { return it } }`: a `select` as a value whose cases all return is refused (found by P-832) | P-832 | scout |
 | [x] | P-837 | `f(sh is Sq)` as an argument of an inline function whose parameter is `Any?` is refused with a wrong message (found by P-826) | — | major |
-| [ ] | P-838 | A driver test looks up the newest `rt` on the network and fails in the hour after a release | — | scout |
+| [x] | P-838 | A driver test looks up the newest `rt` on the network and fails in the hour after a release | — | scout |
 | [ ] | P-839 | Measure: `sortedBy { }` that computes each key once instead of 27,096 times for 1000 elements (owner, 2026-12-29; 0.23.0) | — | major |
 | [x] | P-840 | `m.forEach { (a, b) -> object : R { ... a ... } }` over a map: internal error `undefined: a` (found by P-830; 0.22.2) | P-830 | major |
 | [x] | P-841 | The Go compiler crashes on the Go of a `takeWhile` whose condition holds a `last { true }` (found by P-830; 0.22.3) | P-830 | major |
