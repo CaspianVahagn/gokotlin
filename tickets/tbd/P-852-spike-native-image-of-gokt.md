@@ -21,4 +21,8 @@ Know with numbers whether gokt can run without a JDK as a native image of the JV
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
-All builds in a throwaway container with a memory limit. The owner looked at this earlier and chose to wait; this ticket starts only on the owner's word.
+All builds in a throwaway container with a memory limit. The owner gave the word on 2026-12-30, after the realworld benchmark.
+
+**What JetBrains has** (read 2026-12-30, `prepare/compiler-native-image` of the tag `v2.5.0`, Apache 2.0): `reachability-metadata.json` for exactly `kotlin-compiler-embeddable`, our dependency (331 reflection entries, 23 resource entries, 54 KB, from about 3 to 4 hours of box tests under the tracing agent), and the options in its `build.gradle.kts`: `-H:+AddAllCharsets -H:+UnlockExperimentalVMOptions -H:+AllowJRTFileSystem --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` and five `--add-opens`. It wants a GraalVM 25.1.3 or newer. At run time it still gets `-Djava.home`: find out whether gokt, which compiles against no JDK classes, needs that. The file is not in the published jar (KT-86355).
+
+**Our own code** is close to ready (grep over `src/main`): reflection only over the Go tree in `goast/ScopeNames.kt` and `goast/Qualifiers.kt` (replace by a visitor or register the node classes), resources read in `StdlibSources`, `ExtSources`, `Relocate`, `BuildInfo` and `AotCache`, and the parts that start a JVM of their own (`AotCache`, `ServeMain`, `BindSetup` looks for its jar), which a native program does not need or has to do in another way. The backend goes through paths of the compiler that the box tests may not reach: run the tracing agent over our goldens too.
