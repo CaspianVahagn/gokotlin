@@ -134,14 +134,18 @@ public class ChannelResult<out E> private constructor() {
     /** Throws what `getOrThrow` throws for a failed result. Not in Kotlin's API: the inline extension below calls it. */
     @GoIntrinsic("\$0.ThrowFailure()")
     public fun throwFailure(): Nothing
+
+    /** `Value(5)`, `Value(Failed)`, or `Closed(null)` with the cause of the close (P-825). */
+    @GoIntrinsic("\$0.String()")
+    public override fun toString(): String
 }
 
 /** The value of a success, null otherwise. */
 public inline fun <E> ChannelResult<E>.getOrNull(): E? = if (isSuccess) value else null
 
 /**
- * The value of a success. Throws [ChannelResult.exceptionOrNull] when there is one, a [ClosedReceiveChannelException] for another closed channel and an
- * [IllegalStateException] for another failure.
+ * The value of a success. Throws [ChannelResult.exceptionOrNull] when there is one, and an [IllegalStateException] for a failure and for a channel that is
+ * closed without a cause (P-825).
  */
 public inline fun <E> ChannelResult<E>.getOrThrow(): E {
     if (isFailure) throwFailure()

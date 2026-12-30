@@ -155,7 +155,6 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A call to a generic helper on the cold path makes the hot path keep the type dictionary: pass a value that is not generic (`channelPointer`). `defer f(x)` with an argument adds a wrapper call, a deferred closure does not.
 - The cause of a `*ChannelResult` is behind the struct (`closedResult`): never copy one by value.
 - Goldens: do not `send` a channel out of a scope that may have failed, use `trySend` (P-823).
-- `compare-jvm.sh` needs a file name with a capital first letter: the JVM class of `foo.kt` is `FooKt`.
 - A Go `select` with `ctx.Done()` is random when both cases are ready: try the channel first (P-823). Do not look again after `ctx.Done()` has won, or a cancelled receiver takes a later element.
 - "A partner waits" is exact in `rt` tests with `synctest.Wait()`. In goldens start all partners, then one long `delay`, and signal the start of a coroutine that you cancel, or it may never run.
 - Goldens with a `.race` file need CGO: with `CGO_ENABLED=0` in the environment they fail with "go: -race requires cgo".
@@ -219,3 +218,8 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - `cannotComplete` must give the same answer before and after `ExpressionToStatementLowering`, else a `struct{}{}` ends up as an operand.
 - `MapWrites.hasWrite` takes nearly every call of a program function for a write; use `writesWalked` where a wrong yes would change the Go of programs that write nothing (P-845). It must not descend into the members of objects: a function value inside one counts as a write.
 - `CapturedTemporaries.settle` when an object newly captures a temporary (P-845).
+
+## Performance questions and `tailrec` (P-853, P-818)
+
+- SQLite queries that read 5 to 7 columns cost about 20 microseconds more with `modernc.org/sqlite`. Compare the column lists and the page faults per request before you look for a gap in the generated code.
+- Code at the entry of a `tailrec` function (nil tests, `rt.Erase`) goes through `TailLoop.entry`, or it runs in every round of the loop.

@@ -1825,6 +1825,18 @@ public inline fun <T, R> Iterable<T>.flatMap(transform: (T) -> Iterable<R>): Lis
     return result
 }
 
+/** P-835: `transform` gives a `Sequence`; it is walked to its end before the next element of the receiver. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Iterable<T>.flatMap(transform: (T) -> Sequence<R>): List<R> {
+    val result = mutableListOf<R>()
+    for (element in this) {
+        for (inner in transform(element)) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, R> Iterable<T>.flatMapIndexed(transform: (index: Int, T) -> List<R>): List<R> {
     val result = mutableListOf<R>()
@@ -1849,6 +1861,17 @@ public inline fun <T, R> Iterable<T>.flatMapIndexed(transform: (index: Int, T) -
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, R> Iterable<T>.flatMapIndexed(transform: (index: Int, T) -> Iterable<R>): List<R> {
+    val result = mutableListOf<R>()
+    for ((index, element) in withIndex()) {
+        for (inner in transform(index, element)) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Iterable<T>.flatMapIndexed(transform: (index: Int, T) -> Sequence<R>): List<R> {
     val result = mutableListOf<R>()
     for ((index, element) in withIndex()) {
         for (inner in transform(index, element)) {
@@ -2113,6 +2136,75 @@ public inline fun <T : Any, C : MutableList<in T>> Iterable<T?>.filterNotNullTo(
 }
 
 public inline fun <T, R, C : MutableList<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> List<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> Set<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> Iterable<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableList<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> Sequence<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, R, C : MutableSetLike<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> List<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> Set<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> Iterable<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R, C : MutableSetLike<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> Sequence<R>): C {
     for (element in this) {
         for (inner in transform(element)) {
             destination.add(inner)

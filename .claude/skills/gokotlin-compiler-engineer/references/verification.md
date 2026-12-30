@@ -6,12 +6,12 @@ Commands need the toolchain: `mise exec -- ./gradlew ...`. Never `./gradlew --st
 
 ```bash
 mise exec -- ./gradlew -q :cli:installDist            # after every compiler, stdlib or rt change
-.claude/skills/gokotlin-compiler-engineer/scripts/compare-jvm.sh path/to/Main.kt [tree]
+.claude/skills/gokotlin-compiler-engineer/scripts/compare-jvm.sh path/to/file.kt [tree]
 ```
 
-It runs `Main.kt` on the JVM, as a normal build and with `--prod`, and prints `SAME`, `SAME-PROD` or the differences, plus `gofmt` and `go vet` findings. The generated Go stays in the printed work directory: read it.
+It runs the file on the JVM, as a normal build and with `--prod`, and prints `SAME`, `SAME-PROD` or the differences, plus `gofmt` and `go vet` findings. The generated Go stays in the printed work directory: read it.
 
-- `Main.kt` has `fun main()` in the default package and imports nothing from `go.*` or `gokotlin.*` (the JVM has none). Interop is tested with an e2e or golden case.
+- The file has any name, `fun main()` in the default package and imports nothing from `go.*` or `gokotlin.*` (the JVM has none). Interop is tested with an e2e or golden case.
 - Print labels with the values, so that a difference names its line. Sort what comes from a map or a set.
 - Test a refused form in a file of its own: one error hides the rest.
 - `SAME` of a program that prints nothing interesting proves nothing. Print `== null`, the type tests and the element count, too.

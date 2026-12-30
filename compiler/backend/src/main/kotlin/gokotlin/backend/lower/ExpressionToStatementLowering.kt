@@ -672,7 +672,9 @@ private class FunctionLowering(
             }
 
             override fun visitCall(expression: IrCall) {
-                if (hasValueForm(expression) && expression !in discarded || overtakesList(expression)) found = true else super.visitCall(expression)
+                // P-836: `return select { .. }` whose cases all return: the `select` is a statement and the `return` around it goes
+                if (hasValueForm(expression) && expression !in discarded || overtakesList(expression) || SelectCalls.isSelect(expression) && expression.type.isNothing()) found = true
+                else super.visitCall(expression)
             }
 
             override fun visitWhen(expression: IrWhen) {

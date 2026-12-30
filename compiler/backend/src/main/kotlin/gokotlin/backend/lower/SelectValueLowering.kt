@@ -94,7 +94,7 @@ class SelectValueLowering : GoktLowering {
             case.body?.acceptVoid(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
                 override fun visitReturn(expression: IrReturn) {
-                    if (expression.returnTargetSymbol == case.symbol && !expression.value.type.isNothing()) found = true else super.visitReturn(expression)
+                    if (expression.returnTargetSymbol == case.symbol && !cannotComplete(expression.value)) found = true else super.visitReturn(expression)
                 }
             })
             found
@@ -130,7 +130,7 @@ class SelectValueLowering : GoktLowering {
                     expression.transformChildrenVoid(this)
                     if (expression.returnTargetSymbol != case.symbol) return expression
                     val v = expression.value
-                    if (v.type.isNothing()) return v
+                    if (cannotComplete(v)) return v // P-836: also `if (done) break else continue`, whose type is that of the `select`
                     expression.value = unitValue(expression)
                     val given = use(v) ?: return expression
                     // the `return` of the enclosing function ends the case itself

@@ -115,8 +115,50 @@ func TestChannelResults(t *testing.T) {
 	if r := TryReceive(ch); !r.IsClosed() {
 		t.Errorf("tryReceive on closed: %+v", r)
 	}
-	if e := thrown(func() { TryReceive(ch).ThrowFailure() }); e == nil || e.Kind() != "ClosedReceiveChannelException" {
+	if e := thrown(func() { TryReceive(ch).ThrowFailure() }); e == nil || e.Kind() != "IllegalStateException" {
 		t.Errorf("getOrThrow on closed: %v", e)
+	}
+}
+
+// The text of a result, and what getOrThrow says about one that has no exception (P-825).
+func TestChannelResultText(t *testing.T) {
+	const failed = "Trying to call 'getOrThrow' on a failed channel result: "
+	closed := make(chan int)
+	CloseChannel(closed)
+	broken := make(chan int)
+	CloseChannelWith(broken, NewIllegalStateException(Ptr("why"), nil))
+	lists := make(chan []int, 1)
+	lists <- nil
+	tests := []struct {
+		name, want string
+		got        any
+		throws     func()
+		message    string // "" when there is an exception or a value
+	}{
+		{"value", "Value(5)", &ChannelResult[int]{value: 5}, nil, ""},
+		{"unit", "Value(kotlin.Unit)", TrySend(make(chan int, 1), 1), nil, ""},
+		{"null list", "Value(null)", TryReceive(lists), nil, ""},
+		{"null box", "Value(null)", &ChannelResult[*int]{}, nil, ""},
+		{"nested", "Value(Closed(null))", &ChannelResult[*ChannelResult[int]]{value: TryReceive(closed)}, nil, ""},
+		{"empty", "Value(Failed)", TryReceive(make(chan int)), TryReceive(make(chan int)).ThrowFailure, failed + "Failed"},
+		{"full", "Value(Failed)", TrySend(make(chan int), 1), TrySend(make(chan int), 1).ThrowFailure, failed + "Failed"},
+		{"closed", "Closed(null)", TryReceive(closed), TryReceive(closed).ThrowFailure, failed + "Closed(null)"},
+		{"closed, send", "Closed(ClosedSendChannelException: Channel was closed)", TrySend(closed, 1), nil, ""},
+		{"closed with a cause", "Closed(IllegalStateException: why)", TryReceive(broken), TryReceive(broken).ThrowFailure, "why"},
+		{"null", "null", (*ChannelResult[int])(nil), nil, ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ToString(tc.got); got != tc.want {
+				t.Errorf("toString: %s, want %s", got, tc.want)
+			}
+			if tc.throws == nil {
+				return
+			}
+			if e := thrown(tc.throws); e == nil || e.Kind() != "IllegalStateException" || *e.Message() != tc.message {
+				t.Errorf("getOrThrow: %v, want %s", e, tc.message)
+			}
+		})
 	}
 }
 
