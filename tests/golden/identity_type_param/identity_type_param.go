@@ -209,7 +209,7 @@ func SameNamed[T Named](a T, b rt.Opt[T]) bool {
 //line identity_type_param.kt:19:1
 func SameAny[T any](a T, b any) bool {
 //line identity_type_param.kt:19:41
-	return rt.Same(a, b)
+	return rt.Same(rt.Erase(a), b)
 }
 
 //line identity_type_param.kt:20:1
@@ -244,7 +244,7 @@ func (b *Box[T]) Has(x T) bool {
 //line identity_type_param.kt:22:51
 func (b *Box[T]) HasOpt(x rt.Opt[T]) bool {
 //line identity_type_param.kt:22:78
-	return rt.Same(x, b.V)
+	return rt.Same(x, rt.Erase(b.V))
 }
 
 //line identity_type_param.kt:23:1
