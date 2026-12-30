@@ -2,12 +2,14 @@ package rt
 
 import (
 	"context"
+	"math"
 	"runtime"
 	"strconv"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+	"unsafe"
 )
 
 // settle waits until the number of goroutines is at most n (finished goroutines leave the count a moment after they end).
@@ -351,5 +353,64 @@ func TestProduceClosesAfterItsChildren(t *testing.T) {
 	})
 	if len(got) != 1 || got[0] != 1 {
 		t.Fatalf("got %v", got)
+	}
+}
+
+// Two results are equal when they hold equal values, are both failures, or are closed with equal causes; equal results have one hash (P-861).
+func TestChannelResultEquals(t *testing.T) {
+	cause := NewIllegalStateException(Ptr("why"), nil)
+	closed := func(cause Throwable) *ChannelResult[int] { return newClosedResult[int](cause) }
+	value := func(v int) *ChannelResult[int] { return &ChannelResult[int]{value: v} }
+	failed := &ChannelResult[int]{state: resultFailed}
+	double := func(v float64) any { return &ChannelResult[float64]{value: v} }
+	tests := []struct {
+		name string
+		a, b any
+		want bool
+	}{
+		{"values", value(5), value(5), true},
+		{"other values", value(5), value(6), false},
+		{"other type argument", value(5), &ChannelResult[any]{value: 5}, true},
+		{"int and long", value(5), &ChannelResult[int64]{value: 5}, false},
+		{"NaN", double(math.NaN()), double(math.NaN()), true},
+		{"zeros", double(0), double(math.Copysign(0, -1)), false},
+		{"lists", &ChannelResult[[]int]{value: []int{1}}, &ChannelResult[[]int]{value: []int{1}}, true},
+		{"null and empty list", &ChannelResult[[]int]{}, &ChannelResult[[]int]{value: []int{}}, false},
+		{"failures", failed, &ChannelResult[string]{state: resultFailed}, true},
+		{"closed", closed(nil), newClosedResult[string](nil), true},
+		{"one cause", closed(cause), newClosedResult[string](cause), true},
+		{"two causes", closed(cause), closed(NewIllegalStateException(Ptr("why"), nil)), false},
+		{"cause and none", closed(cause), closed(nil), false},
+		{"failure and closed", failed, closed(nil), false},
+		{"value and failure", value(0), failed, false},
+		{"null value and closed", &ChannelResult[*int]{}, closed(nil), false},
+		{"null", value(5), (*ChannelResult[int])(nil), false},
+		{"two nulls", (*ChannelResult[int])(nil), (*ChannelResult[int])(nil), true},
+		{"the value itself", value(5), 5, false},
+		{"Result", value(5), ResultSuccess(5), false},
+	}
+	for _, tc := range tests {
+		if got := Equals(tc.a, tc.b); got != tc.want {
+			t.Errorf("%s: %v == %v is %v", tc.name, tc.a, tc.b, got)
+		}
+		if got := Equals(tc.b, tc.a); got != tc.want {
+			t.Errorf("%s: %v == %v is %v", tc.name, tc.b, tc.a, got)
+		}
+		if tc.want && HashCode(tc.a) != HashCode(tc.b) {
+			t.Errorf("%s: hash %d and %d", tc.name, HashCode(tc.a), HashCode(tc.b))
+		}
+	}
+	if h := HashCode(value(5)); h != 5 {
+		t.Errorf("hash of Value(5): %d", h)
+	}
+	if h := HashCode(closed(nil)); h != 0 {
+		t.Errorf("hash of Closed(null): %d", h)
+	}
+}
+
+// A result that was received carries no room for the cause of a close (P-787, P-861).
+func TestChannelResultSize(t *testing.T) {
+	if got, want := unsafe.Sizeof(ChannelResult[int]{}), 2*unsafe.Sizeof(0); got != want {
+		t.Errorf("ChannelResult[int] has %d bytes, want %d", got, want)
 	}
 }

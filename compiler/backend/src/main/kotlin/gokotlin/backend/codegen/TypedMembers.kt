@@ -236,7 +236,7 @@ object NullableHash {
     private val LIBRARY = STRUCTURAL + setOf("kotlin.Any", "kotlin.Comparable")
 
     /** The types whose hash `rt` computes itself, from the value or its elements: always 32 bits ([HashWidth]). */
-    val HASHED_BY_RT: Set<String> = BOXED + STRUCTURAL + setOf("kotlin.Short", "kotlin.Byte", "kotlin.Number", "kotlin.Result")
+    val HASHED_BY_RT: Set<String> = BOXED + STRUCTURAL + setOf("kotlin.Short", "kotlin.Byte", "kotlin.Number", "kotlin.Result", "kotlinx.coroutines.channels.ChannelResult")
 
     /**
      * True when the Go of `x.hashCode()` in a generated `hashCode` is 0 for a null [t], so that the test `if (x == null) 0 else x.hashCode()` can go

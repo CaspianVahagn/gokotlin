@@ -1191,6 +1191,9 @@ object TypeMapper {
         return GoType.Func(Signature(listOf(Param(null, contextType()), Param(null, arg)), emptyList()))
     }
 
+    /** True for `ChannelResult<T>`, nullable or not. */
+    fun isChannelResult(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlinx.coroutines.channels.ChannelResult"
+
     /** True for `ProducerScope<T>` (P-30), the `this` of the block of `produce`. */
     fun isProducerScope(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlinx.coroutines.channels.ProducerScope"
 
@@ -1639,7 +1642,7 @@ object TypeMapper {
         if (isEnum(key) || MapKeys.dataKey(key) != null || MapKeys.tupleKey(key) != null || identityKey(key)) return false
         if (fq == "kotlin.Float" || fq == "kotlin.Double") return true
         if (fq != null && fq.startsWith(COLLECTIONS) && fq.removePrefix(COLLECTIONS) in SLICE_TYPES) return true
-        if (isTuple(key) || isResult(key)) return true // a Result is compared by what it holds (P-715)
+        if (isTuple(key) || isResult(key) || isChannelResult(key)) return true // a Result is compared by what it holds (P-715, P-861)
         // P-729: a stdlib exception is the Go interface rt.X: a class below it may have an equals of its own, which a Go map would not call
         if (isException(key)) return true
         val c = userClass(key) ?: return false

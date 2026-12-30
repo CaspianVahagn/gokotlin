@@ -1,6 +1,7 @@
 package gokotlin.backend.lower
 
 import gokotlin.backend.HeaderDeclarations
+import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoImplements
 import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.descriptors.Modality
@@ -66,9 +67,11 @@ class MemberEffects private constructor(private val classes: List<IrClass>, priv
             if (p in seen) return 0
             return p.owner.superTypes.fold(bits[ANY] ?: 0) { b, s -> b and of(s, bits, seen + p) }
         }
-        val own = bits[c.kotlinFqName.asString()] ?: 0
+        val result = TypeMapper.isChannelResult(t)
+        // P-861: a ChannelResult has the members of its value, or of the exception that its channel was closed with
+        val own = bits[if (result) "kotlin.Throwable" else c.kotlinFqName.asString()] ?: 0
         // a list has the members of its elements; a class of the program says itself what it prints, one of a header does not
-        if (!inLibraryPackage(c) && !HeaderDeclarations.inHeader(c)) return own
+        if (!result && !inLibraryPackage(c) && !HeaderDeclarations.inHeader(c)) return own
         if (gokotlin.backend.codegen.FuncTypes.isFunctionType(t)) return own
         return simple.arguments.fold(own) { b, a -> b or ((a as? IrTypeProjection)?.type?.let { of(it, bits, seen) } ?: bits[ANY] ?: 0) }
     }
