@@ -543,8 +543,8 @@ class LiveMapEntries : GoktLowering {
             val lambdas = ArrayList<IrInlinedFunctionBlock>()
             val variables = HashSet<IrValueSymbol>()
             // P-833: the receiver and the arguments (`fold(m2.mapValues { (a, b) -> .. }) { .. }`) are evaluated before the walk: an entry in one of them is one of another map
-            val arguments = container.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER
-            val walk = container.statements.drop(container.statements.indexOf(holder) + 1).filterNot { arguments && it is IrVariable }
+            val hasArguments = container.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER
+            val walk = container.statements.drop(container.statements.indexOf(holder) + 1).filterNot { hasArguments && it is IrVariable }
             val scan = object : IrVisitorVoid() {
                 private var inLambda = false
 
@@ -567,7 +567,7 @@ class LiveMapEntries : GoktLowering {
             }
             for (st in walk) st.accept(scan, null)
             if (lambdas.isEmpty()) return
-            val objects = if (lambdas.any(writes::writesWalked)) AnonymousObjects.madeIn(container.statements) else emptySet() // lookups only
+            val objects = if (lambdas.any(writes::writesWalked)) AnonymousObjects.madeIn(walk) else emptySet() // lookups only
             if (objects.isNotEmpty()) arguments.share(container.statements, variables)
             var read = plain(map)
             if (!isStableRead(read)) {
