@@ -4,6 +4,8 @@ import gokotlin.backend.GoConstants
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.codegen.AnonymousObjects
+import gokotlin.backend.codegen.captureCopies
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
@@ -14,31 +16,40 @@ import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.expressions.IrBody
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrProperty
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrEnumConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
+import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrSetFieldImpl
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.util.createDispatchReceiverParameterWithClassParent
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.parentAsClass
+import org.jetbrains.kotlin.ir.util.patchDeclarationParents
 
 /** The temporaries of a read that is only a value: `p.y++` (`<receiver>`) and `val (a, b) = p` (`<destruct>`, S3-02). */
 private val SOURCE_TEMPS = setOf("<receiver>", "<destruct>")
@@ -50,7 +61,12 @@ private val SOURCE_TEMPS = setOf("<receiver>", "<destruct>")
  * Kotlin's `InitializersLowering` that matters here (the real one needs a JVM/Wasm backend context): that call is replaced by the
  * initialisers in order, a property initialiser becoming `this.field = value`, an `init` block its statements; then the
  * initialisers leave the class. Several constructors that all run the initialisers (a class without a primary constructor) each get a
- * copy. The delegation to `Any()` carries no information in Go and goes.
+ * copy, a single one gets the statements themselves. The delegation to `Any()` carries no information in Go and goes.
+ *
+ * P-851: the anonymous objects are classes of the file already ([LocalObjectLowering]) and read the locals that they capture, so a copy of the code around an object leaves the
+ * object with a variable that is in no function. What declares a variable or a local function that an object captures is therefore never copied: with several constructors it
+ * is a member function that each of them calls ([shared]). An enum has no such function, its constructors are evaluated for each entry (`ClassCodegen`); there an object gets
+ * the values as arguments ([CapturedValues]), which are copied with the call, and a `var` or local function that it shares is found by [captureCopies].
  *
  * Runs right after the inliner: the passes after it only look at function and constructor bodies, so what was an `init` block or a
  * field initialiser must be a constructor statement by then. IrToGo prints a constructor as `func NewX(...) *X` (see `ClassCodegen`).
@@ -96,10 +112,14 @@ class ClassLowering : GoktLowering {
     }
 
     private sealed interface Item {
-        class FieldInit(val property: IrProperty, val field: IrField, val value: IrExpression) : Item
-        class Init(val block: IrAnonymousInitializer) : Item
+        val code: IrElement
+
+        class FieldInit(val property: IrProperty, val field: IrField, val value: IrExpression) : Item { override val code get() = value }
+        class Init(val block: IrAnonymousInitializer) : Item { override val code get() = block.body }
         /** `I by b` (S3-16): the delegate field stores the expression, like a property initialiser. */
-        class DelegateInit(val field: IrField, val value: IrExpression) : Item
+        class DelegateInit(val field: IrField, val value: IrExpression) : Item { override val code get() = value }
+        /** P-851: the call of the member [function] that has the code of an initialiser. */
+        class Shared(val function: IrSimpleFunction, override val code: IrElement) : Item
     }
 
     private fun lowerClass(c: IrClass, ctx: GoktContext, anyClass: org.jetbrains.kotlin.ir.symbols.IrClassSymbol) {
@@ -108,6 +128,13 @@ class ClassLowering : GoktLowering {
         // a companion object's initialisers are package variables (S3-03), not statements of a constructor nobody calls; its `init` blocks are functions in place (P-21)
         if (c.isCompanion) { initBlocksToFunctions(c, ctx); return }
         c.declarations.filterIsInstance<IrClass>().forEach { lowerClass(it, ctx, anyClass) }
+        if (c.kind == ClassKind.ENUM_CLASS) for (d in c.declarations) when (d) {
+            is IrProperty -> d.backingField?.initializer?.transformChildrenVoid(PassedCaptures)
+            is IrAnonymousInitializer -> d.body.transformChildrenVoid(PassedCaptures)
+            is IrConstructor -> d.body?.transformChildrenVoid(PassedCaptures)
+            is IrEnumEntry -> d.initializerExpression?.transformChildrenVoid(PassedCaptures)
+            else -> {}
+        }
         val items = ArrayList<Item>()
         for (d in c.declarations) when (d) {
             is IrProperty -> {
@@ -120,13 +147,16 @@ class ClassLowering : GoktLowering {
             else -> {}
         }
         dropDefaults(c, items)
-        for (ctor in c.declarations.filterIsInstance<IrConstructor>()) {
+        val constructors = c.declarations.filterIsInstance<IrConstructor>()
+        val initialising = constructors.count { k -> (k.body as? IrBlockBody)?.statements?.any { it is IrInstanceInitializerCall } == true }
+        if (initialising > 1 && c.kind != ClassKind.ENUM_CLASS) for ((i, item) in items.withIndex()) if (capturesOwn(item)) items[i] = shared(item, c, ctx)
+        for (ctor in constructors) {
             val body = ctor.body as? IrBlockBody ?: continue
             val out = ArrayList<IrStatement>()
             for (s in body.statements) when {
                 s is IrDelegatingConstructorCall && s.symbol.owner.parentAsClass.symbol == anyClass -> {}
                 s is IrEnumConstructorCall && s.symbol.owner.parentAsClass.kotlinFqName.asString() == "kotlin.Enum" -> {} // the entry's name and ordinal are its Go value
-                s is IrInstanceInitializerCall -> for (item in items) out += expand(item, c, ctor, ctx)
+                s is IrInstanceInitializerCall -> for (item in items) out += expand(item, c, ctor, ctx, initialising > 1)
                 else -> out += s
             }
             body.statements.clear()
@@ -135,6 +165,57 @@ class ClassLowering : GoktLowering {
         for (d in c.declarations) if (d is IrProperty && !d.isFakeOverride && d.backingField?.isStatic == false) d.backingField!!.initializer = null
         for (item in items) if (item is Item.DelegateInit) item.field.initializer = null
         c.declarations.removeAll { it is IrAnonymousInitializer }
+    }
+
+    /** P-851: the objects that the constructors of an enum make get what they capture as arguments: the code of the constructor is copied for each entry, with the entry's values. */
+    private object PassedCaptures : IrElementTransformerVoid() {
+        override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            val c = expression.symbol.owner.parentAsClass
+            return if (AnonymousObjects.isAnonymous(c)) CapturedValues.pass(c, expression, CapturedValues.values(c)) else expression
+        }
+    }
+
+    /** True when an anonymous object that [item] makes captures a variable or a local function that [item] declares. */
+    private fun capturesOwn(item: Item): Boolean {
+        val objects = AnonymousObjects.madeIn(listOf(item.code))
+        if (objects.isEmpty()) return false
+        val declared = HashSet<IrDeclaration>() // lookups only
+        item.code.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (element is IrDeclaration) declared += element; element.acceptChildren(this, null) }
+        }, null)
+        return objects.any { o -> AnonymousObjects.analyze(o).captures.any { it in declared } }
+    }
+
+    /** [base], or `base2`, `base3` ..., as the name of a new member of [c]: no other member (Go: in any case of the first letter) has it. */
+    private fun freeMember(c: IrClass, base: String): String {
+        val taken = c.declarations.mapNotNullTo(HashSet()) { (it as? IrDeclarationWithName)?.name?.asString()?.replaceFirstChar(Char::lowercaseChar) }
+        return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base$it" }.first { it !in taken }
+    }
+
+    /** The private member function of [c] with the code of [item], for the constructors that all run it. */
+    private fun shared(item: Item, c: IrClass, ctx: GoktContext): Item {
+        val at = item.code
+        val fn = ctx.irBuiltIns.irFactory.buildFun {
+            name = Name.identifier(freeMember(c, if (item is Item.FieldInit) "init" + item.property.name.asString().replaceFirstChar { it.uppercaseChar() } else "initBlock"))
+            visibility = DescriptorVisibilities.PRIVATE
+            returnType = ctx.irBuiltIns.unitType
+            startOffset = at.startOffset
+            endOffset = at.endOffset
+        }
+        fn.parent = c
+        val self = fn.createDispatchReceiverParameterWithClassParent()
+        fn.parameters = listOf(self)
+        val body = ctx.irBuiltIns.irFactory.createBlockBody(at.startOffset, at.endOffset).also { it.statements += expand(item, c, fn, ctx, copy = false) }
+        val reads = object : IrElementTransformerVoid() {
+            override fun visitGetValue(expression: IrGetValue): IrExpression =
+                if (expression.symbol == c.thisReceiver!!.symbol) IrGetValueImpl(expression.startOffset, expression.endOffset, expression.type, self.symbol, expression.origin) else expression
+        }
+        body.transformChildrenVoid(reads)
+        for (o in AnonymousObjects.madeIn(listOf(body))) o.transformChildrenVoid(reads)
+        fn.body = body
+        c.declarations += fn
+        return Item.Shared(fn, at)
     }
 
     /**
@@ -171,22 +252,32 @@ class ClassLowering : GoktLowering {
         }
     }
 
-    private fun expand(item: Item, c: IrClass, ctor: IrConstructor, ctx: GoktContext): List<IrStatement> = when (item) {
-        is Item.DelegateInit -> {
-            val self = c.thisReceiver!!
-            val at = item.field
-            val receiver = IrGetValueImpl(c.startOffset, c.endOffset, self.type, self.symbol, null)
-            listOf(IrSetFieldImpl(c.startOffset, c.endOffset, item.field.symbol, receiver, item.value.deepCopyWithSymbols(ctor), ctx.irBuiltIns.unitType, null, null))
+    /** The statements of [item] in [owner], the constructor (or the function of [shared]) that runs them; [copy]: another one runs them too. */
+    private fun expand(item: Item, c: IrClass, owner: IrFunction, ctx: GoktContext, copy: Boolean): List<IrStatement> {
+        fun self(at: IrElement) = c.thisReceiver!!.let { IrGetValueImpl(at.startOffset, at.endOffset, it.type, it.symbol, null) }
+        fun own(e: IrElement): IrElement {
+            if (!copy) return e.also { it.patchDeclarationParents(owner) }
+            val made = e.deepCopyWithSymbols(owner)
+            if (c.kind == ClassKind.ENUM_CLASS) {
+                val copies = AnonymousObjects.copiesOf(e, made)
+                made.accept(object : IrVisitorVoid() {
+                    override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                    override fun visitConstructorCall(expression: IrConstructorCall) {
+                        if (AnonymousObjects.isAnonymous(expression.symbol.owner.parentAsClass)) expression.captureCopies = copies
+                        super.visitConstructorCall(expression)
+                    }
+                }, null)
+            }
+            return made
         }
-        is Item.FieldInit -> {
-            val self = c.thisReceiver!!
-            val at = item.property
-            val receiver = IrGetValueImpl(at.startOffset, at.endOffset, self.type, self.symbol, null)
-            val value = item.value.deepCopyWithSymbols(ctor)
-            listOf(IrSetFieldImpl(at.startOffset, at.endOffset, item.field.symbol, receiver, value, ctx.irBuiltIns.unitType, null, null))
+        fun store(field: IrField, value: IrExpression, at: IrElement) = listOf(IrSetFieldImpl(at.startOffset, at.endOffset, field.symbol, self(at), own(value) as IrExpression, ctx.irBuiltIns.unitType, null, null))
+        return when (item) {
+            is Item.DelegateInit -> store(item.field, item.value, c)
+            is Item.FieldInit -> store(item.field, item.value, item.property)
+            // the whole block at once: a local declared by one statement is read by the next
+            is Item.Init -> (own(item.block.body) as IrBlockBody).statements.toList()
+            is Item.Shared -> listOf(IrCallImpl(item.code.startOffset, item.code.endOffset, ctx.irBuiltIns.unitType, item.function.symbol, 0, null, null).also { it.arguments[0] = self(item.code) })
         }
-        // one copy of the whole block: a local declared by one statement is read by the next
-        is Item.Init -> item.block.body.deepCopyWithSymbols(ctor).statements.toList()
     }
 }
 

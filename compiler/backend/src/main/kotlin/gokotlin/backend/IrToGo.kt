@@ -820,13 +820,20 @@ class IrToGo(
         }
 
         override fun problem(e: IrElement, what: String) {
-            val p = pos(e)
+            val p = pos(generatedFrom(e) ?: e)
             val d = GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what)
             // P-240 (GK-069): a use of a local class that is reported already is no problem of its own
             val locals = LocalClassUses.mentioned(e)
             if (locals.any { it in reportedLocalClasses }) { diagnostics.suppress(); return }
             diagnostics.report(d)
             for (k in locals) localClassUses.getOrPut(k) { ArrayList() } += d
+        }
+
+        /** P-811: the property that [e], a call in the generated `equals`, `hashCode` or `toString` of a data or value class, reads: such a call has the position of the class. Null for any other element. */
+        private fun generatedFrom(e: IrElement): IrProperty? {
+            val fn = currentFn as? IrSimpleFunction ?: return null
+            if (e !is IrCall || listOf("equals", "hashCode", "toString").none { isGeneratedMember(fn, it) }) return null
+            return e.arguments.firstNotNullOfOrNull { (it as? IrGetField)?.symbol?.owner?.correspondingPropertySymbol?.owner }?.takeIf { it.startOffset >= 0 }
         }
 
         /**
@@ -854,7 +861,7 @@ class IrToGo(
 
         override fun goType(e: IrElement, t: IrType): GoType? =
             TypeMapper.map(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy`, `rt.Pair` ... need the import of rt
-                ?: run {
+                ?: if (TypeMapper.isNothing(t)) GoType.Struct() else run {
                     if (FuncTypes.isSuspendReference(t)) unsuspendedReference(e, "")
                     else unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: noGoType(t))
                     null
@@ -871,7 +878,7 @@ class IrToGo(
                     "a value of type `Unit?` (write an `if`: `if (x != null) f(x) else g()` for `x?.let { f(it) } ?: g()`; `isSuccess` or `exceptionOrNull()` of a `Result<Unit>` for `getOrNull()`)"
                 TypeMapper.fqName(t.makeNotNull()) == "kotlin.CharSequence" -> "$type (the only text type here is `String`: write `String`)"
                 hasRange(t) -> "$type: a range is no Go value here. Keep its two bounds, or make a list of it (`(a..b).toList()`)"
-                // P-832: a `List<Nothing>` has one; a sequence, a function or a sort of it does not
+                // P-832, P-849: a list, a set, a sequence and a function of `Nothing` have one; this is for any other type with it
                 hasNothing(t) -> "$type has no Go type: `Nothing` has no value. Give the type of the elements: `mapNotNull<Int, String> { null }`, `emptyList<String>()`"
                 else -> "$type has no Go type"
             }
@@ -1163,7 +1170,7 @@ class IrToGo(
                 val n = if (p.name.asString().let { it.startsWith("<anonymous parameter") || it == "<unused var>" }) "_" else local(p, p) ?: "_"
                 val elem = p.varargElementType
                 // P-348: a `Segment?` parameter is `rt.Opt[Segment]` ([declType])
-                Param(n, (if (elem != null && p === regular.last()) goType(p, elem) else if (TypeMapper.isUnit(p.type)) GoType.Struct() else declType(p, p)) ?: GoType.Any())
+                Param(n, (if (elem != null && p === regular.last()) goType(p, elem) else if (TypeMapper.isNoResult(p.type)) GoType.Struct() else declType(p, p)) ?: GoType.Any())
             }
             // P-349: a `Pair` / `Triple` result of a function whose root declares one is the Go results of its components ([PairResults])
             // P-374: an `X?` result of a value class with several properties is `(X, bool)` ([OptResults])
@@ -1312,6 +1319,8 @@ class IrToGo(
                 terminate(stmts)
                 // the body of the tail `try` cannot complete (Kotlin checked that), but Go has to see it as well
                 if (tail != null && !TryShapes.terminating(stmts.lastOrNull())) stmts += unreachable(pos(tail.t))
+                // P-849: `{ it }` over a `List<Nothing>`: a read of a value of the type `Nothing` ends a path for Kotlin, and Go has no statement for it
+                if (hasNothingValue(f, body) && !TryShapes.terminating(stmts.lastOrNull())) stmts += unreachable(pos(f))
             } else if (f in unitResults) {
                 if (!TryShapes.terminating(stmts.lastOrNull())) stmts += Return(listOf(unitValue(pos(f))), pos(f))
             } else if (loop == null) dropTrailingReturn(stmts) // falling off the end is the bare `return` (Q255)
@@ -1734,7 +1743,7 @@ class IrToGo(
                 override fun visitClass(declaration: org.jetbrains.kotlin.ir.declarations.IrClass) { classes++; try { super.visitClass(declaration) } finally { classes-- } }
                 // an anonymous object lifted out of the function (LocalObjectLowering) reads its captures where it is made (S3-17): a field of its struct, not the Go local
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { d ->
+                    names.captured(expression).forEach { d ->
                         (d as? IrValueDeclaration)?.symbol?.takeIf { it in optCandidates }?.let { inClass += it }
                     }
                     super.visitConstructorCall(expression)
@@ -1924,7 +1933,7 @@ class IrToGo(
                 override fun visitFunctionReference(expression: IrFunctionReference) { found(expression.symbol); super.visitFunctionReference(expression) }
                 // an anonymous object is made where it is read: the values it captures are read there (S3-17)
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found((it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol) }
+                    names.captured(expression).forEach { found((it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol) }
                     super.visitConstructorCall(expression)
                 }
             }
@@ -1988,6 +1997,23 @@ class IrToGo(
             } else {
                 out += Assign(listOf(Ident(name)), ":=", listOf(lit), p)
             }
+        }
+
+        /**
+         * True when [f] has a parameter of the type `Nothing`, or its [body] itself, not a function in it, a variable (the element of a `List<Nothing>` in a loop) or a read of one.
+         * The declaration counts because the lowerings drop a read whose value nothing takes.
+         */
+        private fun hasNothingValue(f: IrFunction, body: IrBlockBody): Boolean {
+            var found = f.parameters.any { TypeMapper.isNothing(it.type) }
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { if (TypeMapper.isNothing(expression.type)) found = true }
+                override fun visitVariable(declaration: IrVariable) { if (TypeMapper.isNothing(declaration.type)) found = true else super.visitVariable(declaration) }
+                override fun visitFunction(declaration: IrFunction) {}
+                override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+                override fun visitClass(declaration: IrClass) {}
+            }, null)
+            return found
         }
 
         private fun callsItself(f: IrSimpleFunction): Boolean {
@@ -2241,9 +2267,9 @@ class IrToGo(
             else -> false
         }
 
-        /** Whether [e] as a statement is its operand alone: a cast that needs no check, or a type test (P-833), which cannot fail. */
+        /** Whether [e] as a statement is its operand alone: a cast that needs no check, a type test (P-833), which cannot fail, or a lambda as a `Comparator` that nothing calls (P-849). */
         private fun isOperandOnly(e: IrTypeOperatorCall) = when (e.operator) {
-            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> true
+            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.SAM_CONVERSION -> true
             else -> false
         }
 
@@ -6102,7 +6128,7 @@ class IrToGo(
             // P-662: `u.toString()`, `u.hashCode()`, `u.equals(x)` of a value `Unit`
             if (c.arguments.getOrNull(0)?.type?.let(TypeMapper::isUnit) == true && StdlibMembers.overridesAny(callee))
                 return if (callee.name.asString() == "toString" && unitFold(c)) BasicLit.string("kotlin.Unit", p) else anyCall(c, callee, p)
-            if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
+            if (StdlibMembers.isAnyMember(callee) || StdlibMembers.isAnyMemberOfComparable(callee)) return anyCall(c, callee, p)
             if (isNullableHash(callee)) return nullableHash(c, callee, p)
             // P-318 (RW-05): `e.toString()` of a stdlib exception (a fake override of `Any.toString` in the exception class) is what a template prints: `Kind: message`, rt.ToString
             if (callee.name.asString() == "toString" && callee.isFakeOverride && callee.parameters.all { it.kind == IrParameterKind.DispatchReceiver } &&
@@ -6970,6 +6996,9 @@ class IrToGo(
                 param.type.substitute(substitution(at, callee)).let { listWidens(a.type, it) || elementsConvert(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-821: a list, a `Collection` or a set given to an `Iterable` receiver or parameter that Go holds as the interface (`rt.IndexedIterable` of a `val vs = m.values`): its view, as anywhere else
             param != null && at is IrFunctionAccessExpression && TypeMapper.isIterable(param.type) -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-849: `none + sequenceOf("a")` with a `Sequence<Nothing>`: Go infers one element type for both
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isSequence(a.type) && typeArgOf(a.type, 0)?.let(TypeMapper::isNothing) == true && TypeMapper.isSequence(param.type) ->
+                exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
             param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-662: `seq.map { println(it) }`: the Go function has a `func(T) R`; where Go has no result for `Unit` ([IntrinsicSpec.unitTarget]), the template takes the `func()`
@@ -7707,8 +7736,10 @@ class IrToGo(
             val suspending = FuncTypes.isSuspendType(fromType)
             val ctxArg = if (suspending) listOf<GoExpr>(Ident(GoNameRules.CTX, p)) else emptyList()
             val call = Call(f, ctxArg + names.mapIndexed { i, n -> convertGo(Ident(n, p), to[i], from[i], at) }, pos = p)
+            // P-849: a `(String) -> Int` seen as `(Nothing) -> Int`: no value to call it with
+            val uncalled = (0 until from.size - 1).any { TypeMapper.isNothing(to[it]) && !TypeMapper.isNothing(from[it]) }
             // a `() -> Unit` seen as `() -> Any`: the call is a statement (it has no Go result), then the value is `Unit` (Q258, ADR-0003)
-            val stmts: List<GoStmt> = if (TypeMapper.isNoResult(to.last())) listOf(ExprStmt(call, p))
+            val stmts: List<GoStmt> = if (uncalled) listOf(unreachable(p)) else if (TypeMapper.isNoResult(to.last())) listOf(ExprStmt(call, p))
                 else if (TypeMapper.isNothing(from.last())) listOf(ExprStmt(call, p), unreachable(p))
                 else if (TypeMapper.isUnit(from.last())) listOf(ExprStmt(call, p), Return(listOf(convertGo(CompositeLit(GoType.Struct(), emptyList(), p), to.last(), to.last(), at)), p))
                 else listOf(Return(listOf(convertGo(call, from.last(), to.last(), at)), p))
@@ -7745,7 +7776,9 @@ class IrToGo(
             val named = simple && (x as? Ident)?.name != "yield"
             val s: GoExpr = if (named) x else Ident("s", p)
             val bool = listOf(Param(null, GoType.Named(null, "bool")))
-            val each = FuncLit(Signature(listOf(Param("x", from)), bool), Block(listOf(Return(listOf(Call(Ident("yield", p), listOf(convertGo(Ident("x", p), a, b, at)), pos = p)), p)), p), p)
+            // P-849: a sequence of `Nothing` has no element to give, but what is in front of it still runs
+            val next = if (TypeMapper.isNothing(a)) unreachable(p) else Return(listOf(Call(Ident("yield", p), listOf(convertGo(Ident("x", p), a, b, at)), pos = p)), p)
+            val each = FuncLit(Signature(listOf(Param("x", from)), bool), Block(listOf(next), p), p)
             val lit = FuncLit(Signature(listOf(Param("yield", GoType.Func(Signature(listOf(Param(null, to)), bool)))), emptyList()), Block(listOf(ExprStmt(Call(s, listOf(each), pos = p), p)), p), p)
             if (named) return lit
             val body = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", s, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))
@@ -8719,7 +8752,7 @@ class IrToGo(
             fun same(a: IrType, b: IrType): Boolean = TypeMapper.map(a)?.let { it == TypeMapper.map(b) } == true
             val inferred = tparams.all { tp ->
                 evidence.any { (declared, actual, go) ->
-                    generics.mentions(declared, tp) && namedInGo(declared, tp) && !TypeMapper.isOpt(declared) && (GoTyping.isTyped(go) || TypeMapper.fqName(actual) in TypeMapper.CONST_DEFAULTS) && same(declared.substitute(subst), actual)
+                    generics.mentionsInGo(declared, tp) && namedInGo(declared, tp) && !TypeMapper.isOpt(declared) && (GoTyping.isTyped(go) || TypeMapper.fqName(actual) in TypeMapper.CONST_DEFAULTS) && same(declared.substitute(subst), actual)
                 }
             }
             // P-394 (Q945): Go infers from every typed argument and finds no interface in an `int64` or a `*Circle`: one that goes to a parameter `T` instantiated with an
@@ -9485,8 +9518,15 @@ class IrToGo(
                 if (nullIndex < 0 && args.all { TypeMapper.isUnit(it.type) })
                     return if (unitFold(c)) Ident(if (kind.op == "==") "true" else "false", p) else bin(kind.op, args[0], args[1], p)
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ") programEquality(kind.op, args, p)?.let { return it }
-                // P-812: an `IndexedValue`, or the box of a nullable one, is equal by its index and its value, whatever the Go types
-                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isIndexedValue(it.type.makeNotNull()) }) {
+                // P-812, P-828: an `IndexedValue` or a `Map.Entry`, or the box of a nullable one, is equal by its two parts, whatever the Go types
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { isPartsStruct(it.type) }) {
+                    // the array of an entry would be compared as the Go slice of a list is
+                    args.firstOrNull { TypeMapper.isEntry(it.type.makeNotNull()) && containsArray(it.type) }?.let { a ->
+                        unsupported(c, "`==` / `!=` of two `${TypeMapper.typeText(a.type.makeNotNull())}`: Kotlin compares the arrays in them by identity, which Go cannot do here. " +
+                            if (generatedFrom(c) != null) "Declare the key and the value as two properties of the class"
+                            else "Compare the key and the value on their own, `a.key == b.key && a.value.contentEquals(b.value)` for the elements of an array or `===` for its identity")
+                        return null
+                    }
                     val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), args.map { expr(it) ?: return null }, pos = p)
                     return if (kind.op == "!=") Unary("!", eq, p) else eq
                 }
@@ -9548,7 +9588,8 @@ class IrToGo(
                 }
                 if (identity && nullIndex < 0) exceptionIdentity(kind.op, args, p)?.let { return it }
                 if (nullIndex < 0 && functionComparison(c, args)) return null
-                if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.typeText(it.type) }} (only references of classes and interfaces of the user's code and of stdlib exceptions; `==` compares two `GoError`s by their Go errors)"); return null }
+                if (identity) { unsupported(c, identityProblem(args)); return null }
+                if (nullIndex < 0 && comparedAsAny(args)) return equalityAsAny(c, kind.op, args, p)
             }
             if (kind.unary) {
                 val x = expr(args[0]) ?: return null
@@ -9611,6 +9652,42 @@ class IrToGo(
             return bin(kind.op, args[0], args[1], p)
         }
 
+        /**
+         * P-837: true for `a == b` of two classes that have nothing in common, a `Triple` and a `V`. Kotlin refuses that where it sees the types, so both were an `Any` (or a `Comparable`)
+         * of an inline function, `inline fun eq(x: Any?, y: Any?) = x == y`. False for two values of one class, and where the static type matters: an array (a slice in an `Any`), a Go type.
+         */
+        private fun comparedAsAny(args: List<IrExpression>): Boolean {
+            val (a, b) = args.map { it.type.classFqName?.asString() ?: return false }
+            return a != b && args.none { x -> TypeMapper.isNull(x.type) || TypeMapper.isNothing(x.type) || Builtins.isArrayClass(TypeMapper.fqName(x.type.makeNotNull())) || TypeMapper.goClass(x.type.makeNotNull()) != null }
+        }
+
+        /** P-837: [c], an `a == b` that is [comparedAsAny]: `rt.Equals` of the two as the `Any?`s they were, as in a function that is not inline. Null after a diagnostic. */
+        private fun equalityAsAny(c: IrCall, op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            if (callsEquals(args[0], args[1])) return equalsWithNull(op, args, p)
+            val any = c.symbol.owner.parameters[0].type // the `Any?` of `==`
+            val operands = args.map { a -> (if (a.type.isMarkedNullable()) exprAs(a, any) else wholeRead(a))?.let { if (isGoConstant(a)) typedForAny(a, it) else it } ?: return null }
+            val call = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), operands, pos = p)
+            return if (op == "!=") Unary("!", call, p) else call
+        }
+
+        /** P-828: true for `IndexedValue` and `Map.Entry`, also nullable: a Go struct value of `rt` with an `Equals`. */
+        private fun isPartsStruct(t: IrType): Boolean = t.makeNotNull().let { TypeMapper.isIndexedValue(it) || TypeMapper.isEntry(it) }
+
+        /** P-828: true when [t] is an array or has one as a type argument, at any depth. */
+        private fun containsArray(t: IrType): Boolean =
+            Builtins.isArrayClass(t.classFqName?.asString()) || (t as? IrSimpleType)?.arguments?.any { a -> (a as? IrTypeProjection)?.type?.let(::containsArray) == true } == true
+
+        /** The report of an `a === b` that has no Go: with the reason and `==` for values that Go copies (P-828). */
+        private fun identityProblem(args: List<IrExpression>): String {
+            val types = "identity comparison === of ${args.joinToString { TypeMapper.typeText(it.type) }}"
+            args.firstOrNull { isPartsStruct(it.type) }?.let { a ->
+                val name = if (TypeMapper.isEntry(a.type.makeNotNull())) "Map.Entry" else "IndexedValue"
+                return "$types: ${if (name == "Map.Entry") "a" else "an"} `$name` is copied where it is passed on and has no identity; compare the contents with `==`"
+            }
+            val goError = args.any { TypeMapper.exceptionClass(it.type)?.name?.asString() == "GoError" }
+            return "$types (only references of classes and interfaces of the user's code and of stdlib exceptions; `==` compares ${if (goError) "two `GoError`s by their Go errors" else "the values"})"
+        }
+
         /** P-729: true for a stdlib exception type whose values have an identity: any but `GoError`, whose value is a new wrapper at every read of the Go error (Q162). */
         private fun isExceptionReference(t: IrType): Boolean = TypeMapper.exceptionClass(t)?.let { it.name.asString() != "GoError" } == true
 
@@ -9646,6 +9723,7 @@ class IrToGo(
                 val call = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 return if (op == "!=") Unary("!", call, p) else call
             }
+            if (comparedAsAny(args)) return equalityAsAny(c, op, args, p)
             if (!boxed.all { it } && (boxed.none { it } || args.any { it.type.isMarkedNullable() && !TypeMapper.isBoxed(it.type) })) { unsupported(c, operatorProblem(c, args)); return null }
             val rt by lazy { Ident(imports.use(Templates.RT)) }
             // P-327: a value class whose `==` is its `Equals` ([TypeMapper.valueEqualsByMethod]: the struct form, a named slice, map or function type) compares the values with it

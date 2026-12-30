@@ -83,6 +83,14 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
     /** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (`Box<Int>` -> `Source<Int>`), or null. */
     fun supertypeOf(t: IrType, target: IrClass): IrType? = supertypeAs(t, target)
 
+    /** P-811: [mentions] outside of a `Comparable<T>`, which is Go's `any`: Go cannot infer `T` from a value of a type that names it only there. */
+    fun mentionsInGo(type: IrType, p: IrTypeParameter): Boolean {
+        val st = type as? IrSimpleType ?: return false
+        if (st.classFqName?.asString() == "kotlin.Comparable") return false
+        if (st.classifier == p.symbol) return true
+        return st.arguments.any { a -> (a as? IrTypeProjection)?.type?.let { mentionsInGo(it, p) } == true }
+    }
+
     /** True when [type] is, or has inside it, the type parameter [p]. */
     fun mentions(type: IrType, p: IrTypeParameter): Boolean {
         val st = type as? IrSimpleType ?: return false

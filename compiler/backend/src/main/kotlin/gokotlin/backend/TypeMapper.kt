@@ -1620,6 +1620,7 @@ object TypeMapper {
             val targs = t.arguments.map { a -> map((a as IrTypeProjection).type) ?: return null }
             return GoType.Named("rt", if (t.classFqName?.asString() == "kotlin.Pair") "PairKey" else "TripleKey", targs)
         }
+        if (isNothing(key)) return GoType.Struct() // P-849: a set, a map with this key is refused ([keyProblem])
         if (MapKeys.dataKey(key) == null) return map(key)
         val c = (key as IrSimpleType).classOrNull!!.owner
         return keyNames.get()?.invoke(c)?.let { QualifiedName.type(it) }
@@ -1704,6 +1705,7 @@ object TypeMapper {
         if (name !in MAP_TYPES && name !in SET_TYPES) return null
         val key = ((type as IrSimpleType).arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
         val kfq = fqName(key)
+        if (isNothing(key) && name in SET_TYPES) return null // P-849: always empty, a `map[struct{}]struct{}`
         if (isKeyPrimitive(key)) return null
         if (isEnum(key)) return null // an enum is an int: equality is identity, as in Kotlin
         // a type parameter is a `comparable` Go type parameter (P-129, Q219, [keyUses]); a call whose argument is a key struct is reported there

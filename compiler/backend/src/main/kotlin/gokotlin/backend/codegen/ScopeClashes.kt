@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrCatch
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
@@ -51,10 +52,11 @@ internal object ScopeClashes {
     /** [declaration] (a local variable, parameter or local function) has the name of [other], declared before it in the same Go block or, P-813, hidden by it where [other] is read. */
     class Clash(val declaration: IrDeclaration, val other: IrDeclaration, val reusable: Boolean)
 
-    /** The clashes in the bodies of [roots] (functions or initializer expressions), in IR order; [rawName] is the user's name of a declaration (null: none). */
-    fun of(roots: List<IrElement>, rawName: (IrDeclaration) -> String?): List<Clash> {
+    /** The clashes in the bodies of [roots] (functions or initializer expressions), in IR order; [rawName] is the user's name of a declaration (null: none), [captured] what the anonymous
+     * object that a call makes reads there (P-851). */
+    fun of(roots: List<IrElement>, captured: (IrConstructorCall) -> List<IrDeclaration>, rawName: (IrDeclaration) -> String?): List<Clash> {
         val out = ArrayList<Clash>()
-        Scan(rawName, out).run { roots.forEach { r -> if (r is IrFunction) function(r) else r.accept(visitor, null) } }
+        Scan(rawName, captured, out).run { roots.forEach { r -> if (r is IrFunction) function(r) else r.accept(visitor, null) } }
         return out
     }
 
@@ -67,7 +69,7 @@ internal object ScopeClashes {
         val visible = HashMap<String, IrDeclaration>()
     }
 
-    private class Scan(private val rawName: (IrDeclaration) -> String?, private val out: MutableList<Clash>) {
+    private class Scan(private val rawName: (IrDeclaration) -> String?, private val captured: (IrConstructorCall) -> List<IrDeclaration>, private val out: MutableList<Clash>) {
         private var scope: Scope? = null
 
         private fun key(d: IrDeclaration): String? = rawName(d)?.let { if (d is IrSimpleFunction) "()$it" else it }
@@ -109,6 +111,7 @@ internal object ScopeClashes {
             override fun visitGetValue(expression: IrGetValue) = use(expression.symbol.owner)
             override fun visitSetValue(expression: IrSetValue) { super.visitSetValue(expression); use(expression.symbol.owner) }
             override fun visitCall(expression: IrCall) { super.visitCall(expression); use(expression.symbol.owner) }
+            override fun visitConstructorCall(expression: IrConstructorCall) { super.visitConstructorCall(expression); captured(expression).forEach(::use) }
             override fun visitFunctionReference(expression: IrFunctionReference) { super.visitFunctionReference(expression); (expression.symbol.owner as? IrSimpleFunction)?.let(::use) }
             // `for _, x := range xs`: the loop's variables, the first statements of its body, are declared by the `for` (a scope around the body's block)
             override fun visitWhileLoop(loop: IrWhileLoop) {
@@ -239,6 +242,10 @@ internal object ScopeClashes {
                 override fun visitSetValue(expression: IrSetValue) {
                     if (expression.symbol == p.symbol && (after || depth > 0)) ok = false
                     super.visitSetValue(expression)
+                }
+                override fun visitConstructorCall(expression: IrConstructorCall) {
+                    if ((after || depth > 0) && p in captured(expression)) ok = false
+                    super.visitConstructorCall(expression)
                 }
                 override fun visitCall(expression: IrCall) {
                     if (isPtr(expression) && (expression.arguments.singleOrNull() as? IrGetValue)?.symbol == p.symbol) ok = false

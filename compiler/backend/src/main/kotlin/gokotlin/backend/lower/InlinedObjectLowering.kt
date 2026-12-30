@@ -74,7 +74,7 @@ internal object CapturedValues {
     /** P-845: the entries of a map that [c] captures. */
     fun entries(c: IrClass): List<IrValueDeclaration> = AnonymousObjects.analyze(c).captures.filterIsInstance<IrValueDeclaration>().filter { it.type.classFqName?.asString() == "kotlin.collections.Map.Entry" }
 
-    /** The constructor call [call] of the object [c] with [values] as arguments; the members of [c] read the new parameters. */
+    /** The constructor call [call] of the object [c] with [values] as arguments; the members of [c], and those of the objects they make, read the new parameters. */
     fun pass(c: IrClass, call: IrConstructorCall, values: List<IrValueDeclaration>): IrConstructorCall {
         if (values.isEmpty()) return call
         val ctor = call.symbol.owner
@@ -91,12 +91,13 @@ internal object CapturedValues {
             }
             parameters[d] = ctor.factory.buildValueParameter(builder, ctor).also { ctor.parameters += it }
         }
-        c.transformChildren(object : IrElementTransformerVoid() {
+        val reads = object : IrElementTransformerVoid() {
             override fun visitGetValue(expression: IrGetValue): IrExpression {
                 val p = parameters[expression.symbol.owner] ?: return expression
                 return IrGetValueImpl(expression.startOffset, expression.endOffset, expression.type, p.symbol, expression.origin)
             }
-        }, null)
+        }
+        for (k in AnonymousObjects.madeIn(listOf(c)) + c) k.transformChildren(reads, null)
         return withArguments(call, passed + values.map { IrGetValueImpl(call.startOffset, call.endOffset, it.type, it.symbol, null) })
     }
 

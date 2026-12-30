@@ -445,8 +445,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         // the members of an enum entry body are package functions too (P-09, Q13)
         for (file in userFiles) for (c in file.declarations.filterIsInstance<IrClass>()) if (c.kind == ClassKind.ENUM_CLASS) for (e in c.declarations.filterIsInstance<IrEnumEntry>()) {
-            // P-323: the locals of the code that evaluates the entry's arguments into its package variables (the body of a package-level func literal)
-            entryCall(c, e)?.takeIf { it.head.isNotEmpty() || e.correspondingClass == null }?.host?.let { nameLocals(file, listOf(it)) }
+            // P-323: the locals of the code that evaluates the entry's arguments into its package variables (the body of a package-level func literal);
+            // P-851: arguments that are expressions may be lambdas, with locals of their own
+            entryCall(c, e)?.let { x -> nameLocals(file, listOf(x.host?.takeIf { x.head.isNotEmpty() || e.correspondingClass == null } ?: x.call)) }
             val ec = e.correspondingClass ?: continue
             for (d in ec.declarations) when (d) {
                 is IrSimpleFunction -> if (!d.isFakeOverride) nameLocals(file, rootsOf(d), setOf(receiver(c)))
@@ -528,6 +529,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** The analysis of an anonymous object (S3-17): its captured values and what makes it unsupported; null for any other class. */
     fun anonymousObject(c: IrClass): AnonymousAnalysis? = anonymous[c]
+
+    /** The captured values of the anonymous object that [call] makes, as the code around [call] declares them (P-851: [captureCopies]); empty for any other class. */
+    fun captured(call: IrConstructorCall): List<IrDeclaration> {
+        val captures = (call.symbol.owner.parent as? IrClass)?.let(::anonymousObject)?.captures.orEmpty()
+        val copies = call.captureCopies ?: return captures
+        return captures.map { copies[it] ?: it }
+    }
 
     /** The struct field that holds the captured value [d] of the anonymous object [c] (`k`). */
     fun captureField(c: IrClass, d: IrDeclaration): String? = captureFields[CaptureKey(c, d)]
@@ -1936,7 +1944,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         // and so does one that would hide a name where that is read (P-813: `for x_1 := 1; x_1 <= x; x_1++`);
         // one that can be the parameter's variable itself is that in IrToGo ([shadowedParameter]), and this name is only its fallback
         val renamed = HashSet<String>()
-        for (clash in ScopeClashes.of(roots) { d -> if (isNamed(d)) rawName(d)?.takeUnless { it.startsWith("<") } else null }) {
+        for (clash in ScopeClashes.of(roots, ::captured) { d -> if (isNamed(d)) rawName(d)?.takeUnless { it.startsWith("<") } else null }) {
             val d = clash.declaration
             // from the name of its raw name, not from locals[d]: naming the same body again gives the same names
             val base = rawName(d)?.let { mapping[if (d is IrSimpleFunction && "()$it" in mapping) "()$it" else it] } ?: continue
@@ -1992,6 +2000,14 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** P-245: the Go name of the local [d] is [name] from now on (IrToGo keeps a [softName], or puts the escaped name back). */
     fun renameLocal(d: IrDeclaration, name: String) { locals[d] = name }
+
+    /** P-851: false for a variable or local function of the program that no code of the program declares (any more): [local] would answer with a name that may be another one's. */
+    fun isDeclared(d: IrDeclaration): Boolean = d in locals || !isNamed(d) || d !is IrVariable && d !is IrSimpleFunction
+
+    /** P-851: the declarations in [copy], a copy of [e], get the Go names of those that they are copies of. */
+    fun nameCopy(e: IrElement, copy: IrElement) {
+        for ((d, c) in AnonymousObjects.copiesOf(e, copy)) locals[d]?.let { locals[c] = it }
+    }
 
     /** True for a lambda with a receiver (`Html.() -> Unit`, S3-15): its receiver is the first parameter, named `this` (see [lambdaReceiverName]). */
     private fun isReceiverLambda(parent: Any?): Boolean =
