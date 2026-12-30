@@ -6121,6 +6121,7 @@ class IrToGo(
             classes.companionMemberCall(c)?.let { return it }
             classes.inheritedSuperMember(c)?.let { return it.second }
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
+            if (isComparableCompare(c)) return comparableCall(c) // before the members: `interface Shape : Comparable<Shape>` has no method of its own
             if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
             if (callee.name.asString() == "noWhenBranchMatchedException" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return noWhenBranchMatched(p)
@@ -7344,6 +7345,12 @@ class IrToGo(
          */
         private fun nilCollectionToAny(g: GoExpr, from: IrType, p: SourcePos?): GoExpr =
             nilCollectionAny(from)?.let { Call(Selector(Ident(imports.use(Templates.RT)), it), listOf(g), pos = p) } ?: g
+
+        /**
+         * P-854: [g], the operand [e] of an `rt.Equals` that meets an `Any?` or another value whose type is only known at run time: null of a nullable list, array, map or set is
+         * the nil interface ([nilCollectionToAny]), as in an `Any?`. A nil slice would be the empty list for `rt.Equals`, which has no static type to tell the two apart.
+         */
+        private fun nullable(e: IrExpression, g: GoExpr): GoExpr = nilCollectionToAny(g, e.type, pos(e))
 
         /** [g], a Go value of the Kotlin type [from], as a value of its supertype [to] where Go would not convert it by itself (a nil pointer in an interface, a value in a box). */
         private fun convertGo(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr {
@@ -9534,7 +9541,7 @@ class IrToGo(
                 // P-506: a `LinkedHashMap` or `LinkedHashSet` is equal to any map or set with the same contents, in any order: its Equals
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.any { TypeMapper.isLinked(it.type) || TypeMapper.isLinkedView(it.type) }) {
                     val same = args.all { TypeMapper.isLinked(it.type) } && TypeMapper.map(args[0].type) == TypeMapper.map(args[1].type)
-                    val eq = Call(Selector(Ident(imports.use(Templates.RT)), if (same) "EqualsRef" else "Equals"), args.map { wholeRead(it) ?: return null }, pos = p)
+                    val eq = Call(Selector(Ident(imports.use(Templates.RT)), if (same) "EqualsRef" else "Equals"), args.map { a -> nullable(a, wholeRead(a) ?: return null) }, pos = p)
                     return if (kind.op == "!=") Unary("!", eq, p) else eq
                 }
                 // two collections are equal by their elements (P-10, Q169)
@@ -9583,7 +9590,9 @@ class IrToGo(
                     val r = wholeRead(args[1]) ?: return null
                     if (args.all { boundedByClass(it.type) } && args[0].type == args[1].type)
                         return Binary(kind.op, Conversion(GoType.Any(), l, p), Conversion(GoType.Any(), r, p), p)
-                    val same = Call(Selector(Ident(imports.use(Templates.RT)), "Same"), listOf(l, r), pos = p)
+                    // P-854: null of a `T` that is a nullable list is a nil slice, which only the static type tells from an empty list: beside a value of another type it is null as in an `Any?`
+                    val operands = args.zip(listOf(l, r)).map { (a, g) -> if (args[0].type != args[1].type && !TypeMapper.isOpt(a.type) && TypeMapper.nulls(a.type) == -1L) eraseCall(g) else g }
+                    val same = Call(Selector(Ident(imports.use(Templates.RT)), "Same"), operands, pos = p)
                     return if (kind.op == "!=") Unary("!", same, p) else same
                 }
                 if (identity && nullIndex < 0) exceptionIdentity(kind.op, args, p)?.let { return it }
@@ -9604,6 +9613,7 @@ class IrToGo(
             // `a < b` on Char (and mixed numeric types) arrives as `less(a.compareTo(b), 0)`
             val cmp = args[0] as? IrCall
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && isTypeParamCompare(cmp)) return compareCall(cmp)?.let { Binary(kind.op, it, BasicLit.int(0, p), p) }
+            if (cmp != null && (args[1] as? IrConst)?.value == 0 && isComparableCompare(cmp)) return comparableCall(cmp)?.let { Binary(kind.op, it, BasicLit.int(0, p), p) }
             // P-74: `d > time.Second` on a named Go integer type arrives as `less(compareTo(d, Second), 0)`: the Go comparison
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && cmp.arguments.size == 2 && GoStub.ofFunction(cmp.symbol.owner)?.let { it.recv == "operator" && it.name == "compareTo" } == true) {
                 val l = cmp.arguments[0]?.let { expr(it) } ?: return null
@@ -9765,7 +9775,7 @@ class IrToGo(
             // `Number` (or an `Any`) that holds the Int 3 is false, as Kotlin's `equals` of an Int and a Long
             fun equalsOperand(x: IrExpression): GoExpr? = expr(x)?.let { g ->
                 val fq = TypeMapper.fqName(x.type)
-                if (!isGoConstant(x) || fq == null) g else typedForAny(x, g)
+                if (!isGoConstant(x) || fq == null) nullable(x, g) else typedForAny(x, g)
             }
             val a = args[0]
             val b = args[1]
@@ -9813,7 +9823,7 @@ class IrToGo(
         private fun equalsWithNull(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
             val (a, b) = args
             val rt = Ident(imports.use(Templates.RT))
-            fun operand(x: IrExpression): GoExpr? = expr(x)?.let { g -> if (isGoConstant(x) && TypeMapper.fqName(x.type) != null) typedForAny(x, g) else g }
+            fun operand(x: IrExpression): GoExpr? = expr(x)?.let { g -> if (isGoConstant(x) && TypeMapper.fqName(x.type) != null) typedForAny(x, g) else nullable(x, g) }
             val none = b is IrConst && b.value == null
             val left = operand(a) ?: return null
             val right = if (none) Ident("nil", p) else operand(b) ?: return null
@@ -9893,6 +9903,35 @@ class IrToGo(
             fun value(t: IrType): IrType = if (TypeMapper.isOpt(t)) TypeMapper.optBase(t) else t
             val type = value(a.type).let { ta -> value(b.type).let { tb -> if (boundedBy(ta, tb)) tb else ta } }
             return Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(exprAs(a, type) ?: return null, exprAs(b, type) ?: return null), pos = pos(c))
+        }
+
+        /**
+         * P-856: true for `c.compareTo(b)` (also from `c < b`) of a [c] whose static type is `Comparable<T>` itself, an `any` in Go, or an interface or abstract class of the program
+         * that only inherits the `compareTo` of `Comparable` (`interface Shape : Comparable<Shape>`), which has no Go method for it. An enum has none either, but its ordinals.
+         */
+        private fun isComparableCompare(c: IrCall): Boolean {
+            val callee = c.symbol.owner
+            if (callee.name.asString() != "compareTo" || c.arguments.size != 2) return false
+            val parent = callee.parent as? IrClass ?: return false
+            if (parent.kotlinFqName.asString() == "kotlin.Comparable") return c.arguments[0]?.type?.classFqName?.asString() == "kotlin.Comparable"
+            if (parent.kind != ClassKind.INTERFACE && parent.kind != ClassKind.CLASS) return false // an enum, or an entry with a body: `int(a) - int(b)`
+            return callee.isFakeOverride && names.method(callee) == null && StdlibMembers.overridesComparable(callee)
+        }
+
+        /**
+         * P-856: `rt.CompareTo(c, b)`: what the `Comparable<T>` holds is known at run time only. [b] is a value of the `T`, which Go infers from it; it is written where the Go value
+         * says another type (`null`, a subclass). A `T` whose `compareTo` is the one of its base class is compared as the base class, whose Go method takes that.
+         */
+        private fun comparableCall(c: IrCall): GoExpr? {
+            val b = c.arguments[1] ?: return null
+            val declared = c.symbol.owner.parameters[1].type.substitute(substitution(c, c.symbol.owner))
+            val type = declared.classOrNull?.owner?.takeIf { it.typeParameters.isEmpty() && TypeMapper.userClass(declared) === it }?.let(::comparableCompareTo)
+                ?.parameters?.singleOrNull { it.kind == IrParameterKind.Regular }?.type?.takeIf { t -> t.classOrNull != null && t.classOrNull != declared.classOrNull && TypeMapper.userClass(t) != null }
+                ?.let { if (declared.isMarkedNullable()) it.makeNullable() else it } ?: declared
+            val receiver = expr(c.arguments[0] ?: return null) ?: return null
+            val other = exprAs(b, type)?.let { typedForAny(b, it) } ?: return null
+            val targs = if ((b as? IrConst)?.value == null && b is IrConst || hasOwnGoType(b, other, type) || TypeMapper.map(b.type) != TypeMapper.map(type)) listOf(goType(c, type) ?: return null) else emptyList()
+            return Call(Selector(Ident(imports.use(Templates.RT)), "CompareTo"), listOf(receiver, other), targs = targs, pos = pos(c))
         }
 
         /** P-240 (GK-091): the Go stub class of [callee] when it is the `toString()` that a Go type inherits from `Any` (a fake override in the stub class), else null. */
@@ -10213,7 +10252,7 @@ class IrToGo(
                     else if (c.arguments.all { a -> a != null && arrayElements(a) }) collectionEquality(uncast(c.arguments[0]!!), uncast(c.arguments[1]!!), if (c.arguments.any { TypeMapper.isNullableCollection(uncast(it!!).type) }) "EqualsNull" else "Equals", p)
                     else if (callsEquals(c.arguments[0] ?: return null, c.arguments[1] ?: return null)) equalsWithNull("==", listOf(c.arguments[0]!!, c.arguments[1]!!), p)
                     else nullsEquality(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)
-                    ?: c.arguments.map { a -> a?.let { x -> wholeRead(x)?.let { if (isGoConstant(x)) typedForAny(x, it) else it } } ?: return null }
+                    ?: c.arguments.map { a -> a?.let { x -> wholeRead(x)?.let { if (isGoConstant(x)) typedForAny(x, it) else if (nullable) it else nullable(x, it) } } ?: return null }
                         .let { Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), it, pos = p) }
                 // P-346 (Q809): a null element of a `List<List<Int>?>` hashes as 0, not as the empty list
                 "hashCode" -> nullsOf(c.arguments[0] ?: return null).takeIf { it == -1L || hasNonNullInside(c.arguments[0]!!) }?.let { n ->

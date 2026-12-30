@@ -63,6 +63,84 @@ func TestCompare(t *testing.T) {
 	}
 }
 
+type sized interface{ size() int }
+
+type box struct{ n int }
+
+func (b *box) size() int             { return b.n }
+func (b *box) CompareTo(o sized) int { return b.n - o.size() }
+
+// crate inherits the CompareTo of box, which takes any sized.
+type crate struct{ box }
+
+// negative is a value class over an Int that is compared as a sized, not by its number.
+type negative int
+
+func (n negative) size() int             { return -int(n) }
+func (n negative) HashCode() int         { return int(n) }
+func (n negative) CompareTo(o sized) int { return n.size() - o.size() }
+
+type anything struct{}
+
+func (*anything) CompareTo(o any) int {
+	if o == nil {
+		return 100
+	}
+	if n, ok := o.(int); ok {
+		return n
+	}
+	return 50
+}
+
+type shade int
+
+// P-856: a value that is only known as a Comparable<T>, and a class whose CompareTo takes a supertype of the type that is compared.
+func TestCompareTo(t *testing.T) {
+	seven := 7
+	tests := []struct {
+		name      string
+		got, want int
+	}{
+		{"int", CompareTo(any(5), 3), 1},
+		{"string", CompareTo(any("a"), "b"), -1},
+		{"string, the difference", CompareTo(any("abc"), "a"), 2},
+		{"char, the difference", CompareTo(any('a'), 'd'), -3},
+		{"byte, the difference", CompareTo(any(int8(9)), int8(4)), 5},
+		{"NaN", CompareTo(any(2.5), math.NaN()), -1},
+		{"bool", CompareTo(any(true), false), 1},
+		{"enum", CompareTo(any(shade(1)), shade(2)), -1},
+		{"enum, the difference", CompareTo(any(shade(0)), shade(2)), -2},
+		{"class", CompareTo(any(&version{2, 0}), &version{1, 0}), 1},
+		{"base class", CompareTo[sized](any(&crate{box{3}}), &crate{box{1}}), 2},
+		{"base class as the subclass", CompareTo(any(&box{3}), &crate{box{1}}), 2},
+		{"two of a subclass", Compare(&crate{box{1}}, &crate{box{4}}), -3},
+		{"value class of an interface", Compare(negative(1), negative(3)), 2},
+		{"two Bytes", Compare(int8(-3), int8(2)), -1},
+		{"two Shorts", Compare(int16(300), int16(2)), 1},
+		{"two UBytes", Compare(uint8(200), uint8(3)), 1},
+		{"two UInts", Compare(uint32(4_000_000_000), uint32(3)), 1},
+		{"two ULongs", Compare(uint64(1), uint64(1)), 0},
+		{"two Floats, NaN is the greatest", Compare(float32(math.NaN()), float32(1)), 1},
+		{"two Floats, -0.0 is less", Compare(float32(math.Copysign(0, -1)), float32(0)), -1},
+		{"value class as a Comparable", CompareTo(any(negative(1)), negative(3)), 2},
+		{"anything and an Int", CompareTo(any(&anything{}), 9), 9},
+		{"anything and an Int?", CompareTo(any(&anything{}), &seven), 7},
+		{"anything and a null Int?", CompareTo[*int](any(&anything{}), nil), 100},
+		{"anything and a null class", CompareTo[*version](any(&anything{}), nil), 100},
+		{"anything and a null list", CompareTo[[]int](any(&anything{}), nil), 100},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.got != tt.want {
+				t.Fatalf("got %d, want %d", tt.got, tt.want)
+			}
+		})
+	}
+	if msg := mustPanic(func() { CompareTo(any(&version{1, 0}), 3) }); msg == "" {
+		t.Error("a class and an Int have no order")
+	}
+}
+
 func TestCompareRejectsOtherTypes(t *testing.T) {
 	if msg := mustPanic(func() { Compare(struct{ a int }{1}, struct{ a int }{2}) }); msg == "" {
 		t.Fatal("expected a panic for a type that is not Comparable")

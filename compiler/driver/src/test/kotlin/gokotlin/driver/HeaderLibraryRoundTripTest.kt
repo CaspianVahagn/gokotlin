@@ -280,6 +280,64 @@ class HeaderLibraryRoundTripTest {
                 println(eq(1 to 2, entry(1)))
             }
         """.trimIndent() + "\n")
+        assertEquals("Cmp(c=5, e=1=5)\ntrue\nfalse\ntrue\ntrue\nfalse\n5\nfalse\ntrue\nfalse\n", runWithLibrary(dir, libSrc, appSrc))
+    }
+
+    /** P-854, P-855, P-856: null of a list beside an `Any?`, a pair in the initializer of a property and `compareTo` of a `Comparable<T>`, in a library that is read from its header. */
+    @Test
+    fun `null lists, initializers with a pair and comparisons work across the border of a library`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", """
+            package lib
+
+            interface Shape : Comparable<Shape> { val area: Int }
+            open class Base(val n: Int) : Comparable<Base> { override fun compareTo(other: Base): Int = n - other.n }
+            fun one(): Int = 1
+            val pair: Pair<Int, String>? = if (one() == 1) one() to "a" else null
+            val none: Pair<Int, String>? = if (one() == 2) one() to "a" else null
+            fun <T> order(c: Comparable<T>, t: T): Int = c.compareTo(t)
+            fun <T : Comparable<T>> larger(a: T, b: T): T = if (a > b) a else b
+            fun same(a: Any?, l: List<Int>?): Boolean = a == l
+            fun <T> identical(t: T, a: Any?): Boolean = t === a
+            inline fun less(a: Shape, b: Shape): Boolean = a < b
+        """.trimIndent() + "\n")
+        val appSrc = write(dir, "app/App.kt", """
+            package app
+
+            import lib.Base
+            import lib.Shape
+            import lib.identical
+            import lib.larger
+            import lib.less
+            import lib.none
+            import lib.order
+            import lib.pair
+            import lib.same
+
+            class Square(val side: Int) : Shape {
+                override val area: Int get() = side * side
+                override fun compareTo(other: Shape): Int = area - other.area
+            }
+            class Derived(n: Int) : Base(n)
+
+            fun main() {
+                val l: List<Int>? = null
+                println(same(null, l))
+                println(same(listOf<Int>(), l))
+                println(identical(l, null))
+                println(pair)
+                println(none)
+                println(order(3, 5))
+                val s: Shape = Square(2)
+                println(s < Square(3))
+                println(less(s, Square(1)))
+                println(larger(Derived(1), Derived(2)).n)
+            }
+        """.trimIndent() + "\n")
+        assertEquals("true\nfalse\ntrue\n(1, a)\nnull\n-1\ntrue\nfalse\n2\n", runWithLibrary(dir, libSrc, appSrc))
+    }
+
+    /** Compiles [libSrc] as a library, [appSrc] against its header, and runs the program. */
+    private fun runWithLibrary(dir: Path, libSrc: Path, appSrc: Path): String {
         val out = dir.resolve("b")
         val library = Driver.compileLibrary(listOf(libSrc), out, dir, headerDir = dir.resolve("header"), linePaths = LinePaths.NONE)
         assertEquals(0, library.exitCode, library.diagnostics.joinToString("\n"))
@@ -296,6 +354,6 @@ class HeaderLibraryRoundTripTest {
             return text
         }
         run("go", "build", "-o", "program", "./app")
-        assertEquals("Cmp(c=5, e=1=5)\ntrue\nfalse\ntrue\ntrue\nfalse\n5\nfalse\ntrue\nfalse\n", run(out.resolve("program").toString()))
+        return run(out.resolve("program").toString())
     }
 }

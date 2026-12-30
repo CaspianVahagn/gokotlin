@@ -923,9 +923,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
 | [x] | P-851 | **Silently wrong**, rare: two `init` blocks that each declare a local of the same name, captured by an `object`: the second object gets the first value (found by P-847; 0.22.4) | — | major |
 | [ ] | P-852 | Spike: GraalVM native image of compiler and backend, gokt without a JDK (found by the look at kotlin-compiler-go; future ticket, after the 0.22.x bug fixes) | — | major |
-| [ ] | P-854 | **Silently wrong**: a null `Any?` against a null `List?`, `Set?` or `Map?` is not equal, against an empty one it is (found by P-828; 0.22.4) | — | major |
-| [ ] | P-855 | A nullable `Pair` from an `if` in a top-level property is an internal error (found by P-828; 0.22.4) | — | major |
-| [ ] | P-856 | `compareTo` of a value of the type `Comparable<T>` is refused without a way out (found by P-828; 0.22.4) | — | major |
+| [x] | P-854 | **Silently wrong**: a null `Any?` against a null `List?`, `Set?` or `Map?` is not equal, against an empty one it is (found by P-828; 0.22.4) | — | major |
+| [x] | P-855 | A nullable `Pair` from an `if` in a top-level property is an internal error (found by P-828; 0.22.4) | — | major |
+| [x] | P-856 | `compareTo` of a value of the type `Comparable<T>` is refused without a way out (found by P-828; 0.22.4) | — | major |
 | [x] | P-853 | gokt-realworld: login is 13 % slower than the original Go program (found by the comparison with Kotlin Multiplatform; 0.22.4) | — | major |
 | [x] | P-850 | The program calls itself gokt: help, messages, plugins, templates, header of generated files (ADR-0071; first after 0.22.2) | — | scout |
 | [ ] | P-857 | A `+` of two sequences with different element types is an internal error (found by P-849; 0.22.x) | — | major |

@@ -32,8 +32,28 @@ func Compare[T any](a, b T) int {
 		return cmpOrdered(x, any(b).(rune))
 	case bool:
 		return CompareBools(x, any(b).(bool))
+	case int8:
+		return cmpOrdered(x, any(b).(int8))
+	case int16:
+		return cmpOrdered(x, any(b).(int16))
+	case uint:
+		return cmpOrdered(x, any(b).(uint))
+	case uint8:
+		return cmpOrdered(x, any(b).(uint8))
+	case uint16:
+		return cmpOrdered(x, any(b).(uint16))
+	case uint32:
+		return cmpOrdered(x, any(b).(uint32))
+	case uint64:
+		return cmpOrdered(x, any(b).(uint64))
+	case float32:
+		return cmpFloat(float64(x), float64(any(b).(float32)))
 	case Comparer[T]:
 		return x.CompareTo(b)
+	case Hasher: // a value class whose CompareTo takes a supertype: never the order of the number in it (an enum is no Hasher)
+		if n, ok := compareToWider(any(a), Erase(b)); ok {
+			return n
+		}
 	}
 	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
 	switch va.Kind() {
@@ -48,7 +68,70 @@ func Compare[T any](a, b T) int {
 	case reflect.Bool:
 		return cmpOrdered(boolInt(va.Bool()), boolInt(vb.Bool()))
 	}
+	if n, ok := compareToWider(any(a), Erase(b)); ok {
+		return n
+	}
 	panic(fmt.Sprintf("ClassCastException: %T cannot be cast to kotlin.Comparable", a))
+}
+
+// CompareTo is `c.compareTo(b)` and `c < b` of a value that is only known as a `Comparable<T>` (P-856), which Go holds as an `any`: the CompareTo of a class of the
+// program, else the order of Compare. The result is the number that Kotlin gives: the difference of two Strings, Chars, Bytes, Shorts or enums.
+func CompareTo[T any](c any, b T) int {
+	switch x := c.(type) {
+	case Comparer[T]:
+		return x.CompareTo(b)
+	case Comparer[any]: // a class that compares itself with anything: b is what an `Any?` holds
+		return x.CompareTo(Erase(b))
+	case string:
+		if y, ok := any(b).(string); ok {
+			return CompareStrings(x, y)
+		}
+	case rune:
+		if y, ok := any(b).(rune); ok {
+			return int(x) - int(y)
+		}
+	case int8:
+		if y, ok := any(b).(int8); ok {
+			return int(x) - int(y)
+		}
+	case int16:
+		if y, ok := any(b).(int16); ok {
+			return int(x) - int(y)
+		}
+	case T: // any other number, an enum: not boxed
+		n := Compare(x, b)
+		if n != 0 {
+			if v := reflect.ValueOf(x); v.Kind() == reflect.Int && v.Type() != reflect.TypeFor[int]() && !isHasher(x) {
+				return int(v.Int() - reflect.ValueOf(b).Int()) // of an enum: the ordinals
+			}
+		}
+		return n
+	}
+	return Compare(c, any(b))
+}
+
+// isHasher is true for a value class, whose number is no ordinal.
+func isHasher(x any) bool {
+	_, ok := x.(Hasher)
+	return ok
+}
+
+// compareToWider is `a.compareTo(b)` of a class whose CompareTo takes a supertype of what it is compared with: a `Derived` that inherits the compareTo of
+// `Base : Comparable<Base>`, or a `Comparable<Any>` used as a `Comparable<Int>`. Go has no interface for a method with any parameter type, so the method is looked up
+// at run time; everything else is decided before.
+func compareToWider(a, b any) (int, bool) {
+	m := reflect.ValueOf(a).MethodByName("CompareTo")
+	if !m.IsValid() || m.Type().NumIn() != 1 || m.Type().NumOut() != 1 || m.Type().Out(0).Kind() != reflect.Int {
+		return 0, false
+	}
+	in, other := m.Type().In(0), reflect.ValueOf(b)
+	switch {
+	case b == nil && (in.Kind() == reflect.Interface || in.Kind() == reflect.Pointer):
+		other = reflect.Zero(in)
+	case b == nil || !other.Type().AssignableTo(in):
+		return 0, false
+	}
+	return int(m.Call([]reflect.Value{other})[0].Int()), true
 }
 
 type ordered interface {
