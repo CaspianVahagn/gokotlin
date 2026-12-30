@@ -1675,6 +1675,9 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
 - `val (a, b) = p` and `p.component1()` read the fields (`a := p.X`); the `componentN` methods are not emitted.
 - A nullable field (`String?`, `Int?`) compares by value (`rt.EqPtr`) and prints `null` (`rt.Str`); its hash is 0 for null.
 - A nested data class field uses its own `Equals`, `String` and `HashCode`.
+- A `Comparable<T>` property (P-811; also nullable, in a value class or with a type parameter as `T`) is an `any` field, compared, hashed and printed by `rt.Equals`, `rt.HashCode` and `rt.ToString`.
+  `hashCode()`, `equals(x)` and `toString()` of a `Comparable<T>` value work the same way. `c.compareTo(3)` and `c < 3` of one are a diagnostic. Golden `data_class_comparable`.
+- What a generated member cannot do with a property is reported at the property.
 - **Array properties (P-444)** behave as on JVM Kotlin: `toString` and `hashCode` are those of the elements (`Publish(topic=[97, 47, 98])`,
   `rt.ToString` / `rt.HashCode`; a null array is `null` / 0), `equals` is the identity of the array (`rt.SameArray`: `a == a.copy()` is true,
   two arrays with the same elements are not equal; two empty arrays made apart may be, as with `===`). Every primitive array and `Array<T>`,

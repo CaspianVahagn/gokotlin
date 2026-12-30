@@ -7,6 +7,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - P-828: `==` and `!=` of two `Map.Entry` work, by key and value as in Kotlin: also of nullable ones, with other type arguments, in a generic function and as the property of a data class. They were refused without a way out. An entry whose type names an array (`Map.Entry<Int, IntArray>`) is still refused, with a message that says what to compare. The error for `===` of an entry or an `IndexedValue` no longer talks about `GoError`.
+- P-811: a data class or value class with a property of the type `Comparable<T>` compiles, also nullable and with a type parameter as `T`. `hashCode()`, `equals()` and `toString()` of a `Comparable<T>` work, and so does a call that gives a `Comparable<T>` to a generic function (`fun <T> f(c: Comparable<T>)`), which was an internal error (`cannot infer T`). An error about the generated `equals` or `hashCode` of a data class is reported at the property, no longer at the class.
 
 ## v0.22.3-alpha (2026-12-30)
 

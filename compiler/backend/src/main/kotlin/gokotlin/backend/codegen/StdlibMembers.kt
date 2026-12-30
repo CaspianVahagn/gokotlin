@@ -97,6 +97,9 @@ object StdlibMembers {
     /** True when [f] is `kotlin.Any`'s own member, which a class of the user's code inherits (a call of it is S3-12). */
     fun isAnyMember(f: IrSimpleFunction): Boolean = ownerIs(f.parent, "kotlin.Any")
 
+    /** P-811: true when [f] is the `equals`, `hashCode` or `toString` that `kotlin.Comparable` has from `Any`: a `Comparable<T>` is Go's `any` too. */
+    fun isAnyMemberOfComparable(f: IrSimpleFunction): Boolean = ownerIs(f.parent, "kotlin.Comparable") && overridesAny(f)
+
     /** True when [f] is a library member that the codegen knows: an `Any` override, the `Comparable` one, or `message` / `cause` of `Throwable`. */
     fun overridesKnown(f: IrSimpleFunction): Boolean = overridesAny(f) || overridesComparable(f) || overridesThrowable(f) || overridesIterator(f) || overridesCloseable(f) || overridesComparator(f)
 

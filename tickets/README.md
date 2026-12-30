@@ -15,7 +15,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792, P-840, P-841, P-842, P-845, P-846 (proposed 2026-12-30); also P-826, P-827, P-820 when they are ready |
 | **0.22.3-alpha** (the name gokt in the program and the IntelliJ plugin, the new texts and logo, two silently wrong results) | P-850, P-847, P-848 |
-| **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-853, P-825, P-835, P-836, P-837, P-811, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
+| **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-853, P-825, P-835, P-836, P-837, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
@@ -881,7 +881,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-808 | `xs.withIndex().forEach { (i, x) -> }` of a `List` is refused (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-809 | `gokt test` writes other Go for the main code than `gokt build` (`wood_`, a constant as its value, one more temporary), so a committed `gen/` is changed after a test run (found by P-514; after 0.21.0-alpha) | P-514 | major |
 | [x] | P-810 | Support context parameters as ordinary first parameters (owner, 2026-12-29: yes; the spike of P-801 matched the JVM in 34 of 35 programs) | P-801 | major |
-| [ ] | P-811 | A data class with a `Comparable<Int>` property is refused at `1:1` without a way out (found by P-806; after 0.21.0-alpha) | P-806 | major |
+| [x] | P-811 | A data class with a `Comparable<Int>` property is refused at `1:1` without a way out (found by P-806; after 0.21.0-alpha) | P-806 | major |
 | [x] | P-812 | `IndexedValue(3, "a")` does not compile (found by P-806; after 0.21.0-alpha) | P-808 | major |
 | [x] | P-813 | **Silently wrong, endless loop.** A loop variable that hides a name of its source: `for (x in 1..x)` is `for x := 1; x <= x; x++` (found by P-808; also in 0.21.0-alpha) | P-808 | major |
 | [x] | P-814 | **Silently wrong.** `s.withIndex()`, `m.values` and other views read a `var` receiver after the arguments ran (found by P-808; also in 0.21.0-alpha) | P-808 | major |

@@ -6107,7 +6107,7 @@ class IrToGo(
             // P-662: `u.toString()`, `u.hashCode()`, `u.equals(x)` of a value `Unit`
             if (c.arguments.getOrNull(0)?.type?.let(TypeMapper::isUnit) == true && StdlibMembers.overridesAny(callee))
                 return if (callee.name.asString() == "toString" && unitFold(c)) BasicLit.string("kotlin.Unit", p) else anyCall(c, callee, p)
-            if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
+            if (StdlibMembers.isAnyMember(callee) || StdlibMembers.isAnyMemberOfComparable(callee)) return anyCall(c, callee, p)
             if (isNullableHash(callee)) return nullableHash(c, callee, p)
             // P-318 (RW-05): `e.toString()` of a stdlib exception (a fake override of `Any.toString` in the exception class) is what a template prints: `Kind: message`, rt.ToString
             if (callee.name.asString() == "toString" && callee.isFakeOverride && callee.parameters.all { it.kind == IrParameterKind.DispatchReceiver } &&
@@ -8724,7 +8724,7 @@ class IrToGo(
             fun same(a: IrType, b: IrType): Boolean = TypeMapper.map(a)?.let { it == TypeMapper.map(b) } == true
             val inferred = tparams.all { tp ->
                 evidence.any { (declared, actual, go) ->
-                    generics.mentions(declared, tp) && namedInGo(declared, tp) && !TypeMapper.isOpt(declared) && (GoTyping.isTyped(go) || TypeMapper.fqName(actual) in TypeMapper.CONST_DEFAULTS) && same(declared.substitute(subst), actual)
+                    generics.mentionsInGo(declared, tp) && namedInGo(declared, tp) && !TypeMapper.isOpt(declared) && (GoTyping.isTyped(go) || TypeMapper.fqName(actual) in TypeMapper.CONST_DEFAULTS) && same(declared.substitute(subst), actual)
                 }
             }
             // P-394 (Q945): Go infers from every typed argument and finds no interface in an `int64` or a `*Circle`: one that goes to a parameter `T` instantiated with an
