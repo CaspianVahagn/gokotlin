@@ -820,13 +820,20 @@ class IrToGo(
         }
 
         override fun problem(e: IrElement, what: String) {
-            val p = pos(e)
+            val p = pos(generatedFrom(e) ?: e)
             val d = GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what)
             // P-240 (GK-069): a use of a local class that is reported already is no problem of its own
             val locals = LocalClassUses.mentioned(e)
             if (locals.any { it in reportedLocalClasses }) { diagnostics.suppress(); return }
             diagnostics.report(d)
             for (k in locals) localClassUses.getOrPut(k) { ArrayList() } += d
+        }
+
+        /** P-811: the property that [e], a call in the generated `equals`, `hashCode` or `toString` of a data or value class, reads: such a call has the position of the class. Null for any other element. */
+        private fun generatedFrom(e: IrElement): IrProperty? {
+            val fn = currentFn as? IrSimpleFunction ?: return null
+            if (e !is IrCall || listOf("equals", "hashCode", "toString").none { isGeneratedMember(fn, it) }) return null
+            return e.arguments.firstNotNullOfOrNull { (it as? IrGetField)?.symbol?.owner?.correspondingPropertySymbol?.owner }?.takeIf { it.startOffset >= 0 }
         }
 
         /**
@@ -9483,8 +9490,15 @@ class IrToGo(
                 if (nullIndex < 0 && args.all { TypeMapper.isUnit(it.type) })
                     return if (unitFold(c)) Ident(if (kind.op == "==") "true" else "false", p) else bin(kind.op, args[0], args[1], p)
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ") programEquality(kind.op, args, p)?.let { return it }
-                // P-812: an `IndexedValue`, or the box of a nullable one, is equal by its index and its value, whatever the Go types
-                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isIndexedValue(it.type.makeNotNull()) }) {
+                // P-812, P-828: an `IndexedValue` or a `Map.Entry`, or the box of a nullable one, is equal by its two parts, whatever the Go types
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { isPartsStruct(it.type) }) {
+                    // the array of an entry would be compared as the Go slice of a list is
+                    args.firstOrNull { TypeMapper.isEntry(it.type.makeNotNull()) && containsArray(it.type) }?.let { a ->
+                        unsupported(c, "`==` / `!=` of two `${TypeMapper.typeText(a.type.makeNotNull())}`: Kotlin compares the arrays in them by identity, which Go cannot do here. " +
+                            if (generatedFrom(c) != null) "Declare the key and the value as two properties of the class"
+                            else "Compare the key and the value on their own, `a.key == b.key && a.value.contentEquals(b.value)` for the elements of an array or `===` for its identity")
+                        return null
+                    }
                     val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), args.map { expr(it) ?: return null }, pos = p)
                     return if (kind.op == "!=") Unary("!", eq, p) else eq
                 }
@@ -9546,7 +9560,7 @@ class IrToGo(
                 }
                 if (identity && nullIndex < 0) exceptionIdentity(kind.op, args, p)?.let { return it }
                 if (nullIndex < 0 && functionComparison(c, args)) return null
-                if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.typeText(it.type) }} (only references of classes and interfaces of the user's code and of stdlib exceptions; `==` compares two `GoError`s by their Go errors)"); return null }
+                if (identity) { unsupported(c, identityProblem(args)); return null }
             }
             if (kind.unary) {
                 val x = expr(args[0]) ?: return null
@@ -9607,6 +9621,24 @@ class IrToGo(
                 return Binary(kind.op, operands[0], operands[1], p)
             }
             return bin(kind.op, args[0], args[1], p)
+        }
+
+        /** P-828: true for `IndexedValue` and `Map.Entry`, also nullable: a Go struct value of `rt` with an `Equals`. */
+        private fun isPartsStruct(t: IrType): Boolean = t.makeNotNull().let { TypeMapper.isIndexedValue(it) || TypeMapper.isEntry(it) }
+
+        /** P-828: true when [t] is an array or has one as a type argument, at any depth. */
+        private fun containsArray(t: IrType): Boolean =
+            Builtins.isArrayClass(t.classFqName?.asString()) || (t as? IrSimpleType)?.arguments?.any { a -> (a as? IrTypeProjection)?.type?.let(::containsArray) == true } == true
+
+        /** The report of an `a === b` that has no Go: with the reason and `==` for values that Go copies (P-828). */
+        private fun identityProblem(args: List<IrExpression>): String {
+            val types = "identity comparison === of ${args.joinToString { TypeMapper.typeText(it.type) }}"
+            args.firstOrNull { isPartsStruct(it.type) }?.let { a ->
+                val name = if (TypeMapper.isEntry(a.type.makeNotNull())) "Map.Entry" else "IndexedValue"
+                return "$types: ${if (name == "Map.Entry") "a" else "an"} `$name` is copied where it is passed on and has no identity; compare the contents with `==`"
+            }
+            val goError = args.any { TypeMapper.exceptionClass(it.type)?.name?.asString() == "GoError" }
+            return "$types (only references of classes and interfaces of the user's code and of stdlib exceptions; `==` compares ${if (goError) "two `GoError`s by their Go errors" else "the values"})"
         }
 
         /** P-729: true for a stdlib exception type whose values have an identity: any but `GoError`, whose value is a new wrapper at every read of the Go error (Q162). */

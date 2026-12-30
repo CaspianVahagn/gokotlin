@@ -15,7 +15,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.1-alpha** (silently wrong, hangs, changed files) | P-814, P-819, P-787, P-809, P-797 (finds old bugs in batches); also ready: P-823, P-821, P-822, P-812 |
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792, P-840, P-841, P-842, P-845, P-846 (proposed 2026-12-30); also P-826, P-827, P-820 when they are ready |
 | **0.22.3-alpha** (the name gokt in the program and the IntelliJ plugin, the new texts and logo, two silently wrong results) | P-850, P-847, P-848 |
-| **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-853, P-825, P-835, P-836, P-837, P-811, P-828, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
+| **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-853, P-825, P-835, P-836, P-837, P-811, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
@@ -898,7 +898,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-825 | `ChannelResult` prints `&{0 2}`, and `getOrThrow()` throws another exception than the JVM (found by P-787) | P-787 | scout |
 | [x] | P-826 | Internal error: an `internal inline` function that calls a `private` function of its file, used from another package (found by P-819) | P-819 | major |
 | [x] | P-827 | Internal error under `gokt test`: a main source that uses a test declaration of its own package (found by P-809) | P-809 | scout |
-| [ ] | P-828 | `==` of two map entries is refused without a way out (found by P-812) | P-812 | major |
+| [x] | P-828 | `==` of two map entries is refused without a way out (found by P-812) | P-812 | major |
 | [x] | P-829 | **The compiler does not end** for nested `map` with `?.let` (found by P-797) | P-797 | major |
 | [x] | P-830 | Invalid Go: a result, a variable or a `when` subject that nothing reads (`declared and not used`; found by P-797) | P-797 | major |
 | [x] | P-831 | Invalid Go: constants that Go folds itself, `val x: Long = maxOf(1L, 2L)` (found by P-797) | P-797 | major |

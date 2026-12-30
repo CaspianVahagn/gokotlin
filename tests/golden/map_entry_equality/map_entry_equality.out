@@ -1,0 +1,44 @@
+1 true false false true false
+2 true false true false true false false
+3 true false false true false true false false
+4 true true false false
+mk 1
+mk 1
+mk 2
+mk 3
+5 true true
+6 true true false true false true
+7 true true false false false true true
+8 true false
+9 true
+10 false true true true
+11 true false
+13 true true false
+14 {1=2} true 0 true
+15 true true true
+16 true true false
+17 true 0 true true
+18 true true true
+19 eqne
+20 b
+21 true true true
+22 true true false true
+23 true true
+26 true false
+27 true true
+t1 true true false
+t2 true
+t2b false
+t3 true false
+t4 true false
+t5 true false true
+t6 true false false true
+t8 true
+t10 true
+t11 true
+t12 true
+t13 false true true
+t14 false
+t15 true
+t16 [false] [false, true]
+w true false true
