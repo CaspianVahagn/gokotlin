@@ -243,4 +243,59 @@ class HeaderLibraryRoundTripTest {
         assertEquals(0, p.waitFor(), text)
         assertEquals("own\nlibrary\n1\n", text)
     }
+
+    /** P-811, P-828, P-837: `==` of entries, a `Comparable<T>` property and a comparison of two unrelated types, in a library that is read from its header. */
+    @Test
+    fun `entries, Comparable properties and an inlined comparison work across the border of a library`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", """
+            package lib
+
+            data class Cmp<T>(val c: Comparable<T>, val e: Map.Entry<Int, T>)
+            fun <K, V> same(a: Map.Entry<K, V>?, b: Map.Entry<K, V>?): Boolean = a == b
+            fun <T> hash(c: Comparable<T>): Int = c.hashCode()
+            inline fun eq(x: Any?, y: Any?): Boolean = x == y
+        """.trimIndent() + "\n")
+        val appSrc = write(dir, "app/App.kt", """
+            package app
+
+            import lib.Cmp
+            import lib.eq
+            import lib.hash
+            import lib.same
+
+            fun entry(n: Int): Map.Entry<Int, Int> = mapOf(1 to n).entries.first()
+
+            fun main() {
+                val c: Comparable<Int> = 5
+                val x = Cmp(c, entry(5))
+                println(x)
+                println(x == Cmp(5, entry(5)))
+                println(x.copy(e = entry(6)) == x)
+                println(x.hashCode() == Cmp(5, entry(5)).hashCode())
+                println(same(entry(1), entry(1)))
+                println(same(entry(1), null))
+                println(hash(c))
+                println(eq(entry(1), 7))
+                println(eq(entry(1), entry(1)))
+                println(eq(1 to 2, entry(1)))
+            }
+        """.trimIndent() + "\n")
+        val out = dir.resolve("b")
+        val library = Driver.compileLibrary(listOf(libSrc), out, dir, headerDir = dir.resolve("header"), linePaths = LinePaths.NONE)
+        assertEquals(0, library.exitCode, library.diagnostics.joinToString("\n"))
+        fun target(k: String) = if (k == "app") PackageTarget("$prefix/app", "main", out.resolve("app")) else PackageTarget("$prefix/$k", k, out.resolve(k))
+        val b = Driver.compile(listOf(appSrc), out, dir, linePaths = LinePaths.NONE, packages = ::target, libraryHeaders = mapOf(dir.resolve("header/lib/Lib.kt") to "lib"))
+        assertEquals(0, b.exitCode, b.diagnostics.joinToString("\n"))
+        Files.writeString(out.resolve("go.mod"), "module $prefix\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        fun run(vararg command: String): String {
+            val pb = ProcessBuilder(*command).directory(out.toFile()).redirectErrorStream(true)
+            pb.environment()["GOWORK"] = "off"; pb.environment()["GOFLAGS"] = "-mod=mod"
+            val p = pb.start()
+            val text = p.inputStream.readBytes().toString(Charsets.UTF_8)
+            assertEquals(0, p.waitFor(), text)
+            return text
+        }
+        run("go", "build", "-o", "program", "./app")
+        assertEquals("Cmp(c=5, e=1=5)\ntrue\nfalse\ntrue\ntrue\nfalse\n5\nfalse\ntrue\nfalse\n", run(out.resolve("program").toString()))
+    }
 }

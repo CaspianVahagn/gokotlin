@@ -9561,6 +9561,7 @@ class IrToGo(
                 if (identity && nullIndex < 0) exceptionIdentity(kind.op, args, p)?.let { return it }
                 if (nullIndex < 0 && functionComparison(c, args)) return null
                 if (identity) { unsupported(c, identityProblem(args)); return null }
+                if (nullIndex < 0 && comparedAsAny(args)) return equalityAsAny(c, kind.op, args, p)
             }
             if (kind.unary) {
                 val x = expr(args[0]) ?: return null
@@ -9623,6 +9624,24 @@ class IrToGo(
             return bin(kind.op, args[0], args[1], p)
         }
 
+        /**
+         * P-837: true for `a == b` of two classes that have nothing in common, a `Triple` and a `V`. Kotlin refuses that where it sees the types, so both were an `Any` (or a `Comparable`)
+         * of an inline function, `inline fun eq(x: Any?, y: Any?) = x == y`. False for two values of one class, and where the static type matters: an array (a slice in an `Any`), a Go type.
+         */
+        private fun comparedAsAny(args: List<IrExpression>): Boolean {
+            val (a, b) = args.map { it.type.classFqName?.asString() ?: return false }
+            return a != b && args.none { x -> TypeMapper.isNull(x.type) || TypeMapper.isNothing(x.type) || Builtins.isArrayClass(TypeMapper.fqName(x.type.makeNotNull())) || TypeMapper.goClass(x.type.makeNotNull()) != null }
+        }
+
+        /** P-837: [c], an `a == b` that is [comparedAsAny]: `rt.Equals` of the two as the `Any?`s they were, as in a function that is not inline. Null after a diagnostic. */
+        private fun equalityAsAny(c: IrCall, op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            if (callsEquals(args[0], args[1])) return equalsWithNull(op, args, p)
+            val any = c.symbol.owner.parameters[0].type // the `Any?` of `==`
+            val operands = args.map { a -> (if (a.type.isMarkedNullable()) exprAs(a, any) else wholeRead(a))?.let { if (isGoConstant(a)) typedForAny(a, it) else it } ?: return null }
+            val call = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), operands, pos = p)
+            return if (op == "!=") Unary("!", call, p) else call
+        }
+
         /** P-828: true for `IndexedValue` and `Map.Entry`, also nullable: a Go struct value of `rt` with an `Equals`. */
         private fun isPartsStruct(t: IrType): Boolean = t.makeNotNull().let { TypeMapper.isIndexedValue(it) || TypeMapper.isEntry(it) }
 
@@ -9676,6 +9695,7 @@ class IrToGo(
                 val call = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 return if (op == "!=") Unary("!", call, p) else call
             }
+            if (comparedAsAny(args)) return equalityAsAny(c, op, args, p)
             if (!boxed.all { it } && (boxed.none { it } || args.any { it.type.isMarkedNullable() && !TypeMapper.isBoxed(it.type) })) { unsupported(c, operatorProblem(c, args)); return null }
             val rt by lazy { Ident(imports.use(Templates.RT)) }
             // P-327: a value class whose `==` is its `Equals` ([TypeMapper.valueEqualsByMethod]: the struct form, a named slice, map or function type) compares the values with it
