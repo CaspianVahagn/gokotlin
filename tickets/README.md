@@ -16,8 +16,8 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.2-alpha** (order agreed with the owner, 2026-12-29) | P-829, P-832, P-830, P-815, P-831, P-833, P-834, P-792, P-840, P-841, P-842, P-845, P-846 (proposed 2026-12-30); also P-826, P-827, P-820 when they are ready |
 | **0.22.3-alpha** (the name gokt in the program and the IntelliJ plugin, the new texts and logo, two silently wrong results) | P-850, P-847, P-848 |
 | **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-861, P-854, P-855, P-856, P-853, P-825, P-835, P-836, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
-| **0.22.5-alpha** (proposed 2026-12-30: internal errors and a refusal that stop the build, no wrong results) | P-857, P-858, P-859, P-860, P-862 |
-| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-839 (measure first) |
+| **0.22.5-alpha** (proposed 2026-12-30: one rare silently wrong result, internal errors, messages) | P-864, P-857, P-858, P-859, P-860, P-862, P-865 |
+| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-866, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
 A bug found from now on joins 0.22.0 only if that release caused it (compare with 0.21.0-alpha); every other one gets a ticket for 0.22.x.
@@ -935,6 +935,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-861 | **Silently wrong**, rare: `==` of two `ChannelResult`s compares pointers (found by P-825; 0.22.4) | P-825 | major |
 | [ ] | P-862 | Internal error: `if` with two sequences of different element types; four misleading messages (found by P-835; 0.22.5) | — | major |
 | [ ] | P-863 | `flatMapIndexedTo` and `String.flatMapIndexed` are missing (found by P-835; 0.23.0) | P-835 | scout |
+| [ ] | P-864 | **Silently wrong**, rare: a value class over a nullable list that holds null reads as null in a `T` (found by P-854; 0.22.5) | P-854 | major |
+| [ ] | P-865 | Internal errors: a nullable value class with several properties in a companion object and in an enum; `Level.MID::compareTo` (found by P-855; 0.22.5) | P-855 | major |
+| [ ] | P-866 | `rt.Compare` finds an inherited `compareTo` by reflection: a typed Go method instead (found by P-856; 0.23.0) | P-856 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
