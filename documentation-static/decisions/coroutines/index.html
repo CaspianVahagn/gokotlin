@@ -75,7 +75,7 @@
 <table>
 <thead>
 <tr>
-<th>Kotlin®</th>
+<th>Kotlin</th>
 <th>Go</th>
 </tr>
 </thead>
@@ -111,15 +111,15 @@
 </tbody>
 </table>
 <div class="sl-heading-wrapper level-h2"><h2 id="why">Why</h2><a class="sl-anchor-link" href="#why"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Why”</span></a></div>
-<p>Goroutines are already cheap blocking threads, so the Kotlin® CPS transform would add unreadable Go for no gain (D18). Three facts make the direct mapping work:</p>
+<p>Goroutines are already cheap blocking threads, so the Kotlin CPS transform would add unreadable Go for no gain (D18). Three facts make the direct mapping work:</p>
 <ul>
-<li>The Kotlin® frontend leaves the body of a <code dir="auto">suspend fun</code> untouched (no <code dir="auto">Continuation</code> parameter, no state machine); function types arrive as <code dir="auto">SuspendFunctionN</code>. So gokt’s stdlib needs no <code dir="auto">kotlin.coroutines</code> declarations.</li>
+<li>The Kotlin frontend leaves the body of a <code dir="auto">suspend fun</code> untouched (no <code dir="auto">Continuation</code> parameter, no state machine); function types arrive as <code dir="auto">SuspendFunctionN</code>. So gokt’s stdlib needs no <code dir="auto">kotlin.coroutines</code> declarations.</li>
 <li>Calling a suspend function from a non-suspend function is already a frontend diagnostic with <code dir="auto">.kt:line:col</code>. The “colour” rule costs nothing.</li>
-<li>A throwaway <code dir="auto">rt.Scope</code> with <code dir="auto">context.WithCancelCause</code>, a <code dir="auto">WaitGroup</code> and a first-failure slot gave the Kotlin® structured semantics, race-detector clean.</li>
+<li>A throwaway <code dir="auto">rt.Scope</code> with <code dir="auto">context.WithCancelCause</code>, a <code dir="auto">WaitGroup</code> and a first-failure slot gave the Kotlin structured semantics, race-detector clean.</li>
 </ul>
 <p><strong><code dir="auto">ctx</code> first</strong> is one representation rule that covers functions, lambdas, methods and the export to Go: the exported API of a suspend function is natural Go, <code dir="auto">F(ctx, ...)</code>. The one exception is a suspend function on <code dir="auto">SequenceScope</code>: it is no coroutine, gets Go’s <code dir="auto">yield</code> instead and returns a <code dir="auto">bool</code> (<a href="/gokotlin/decisions/sequences/">Sequences</a>). A goroutine-local context was rejected, because Go has none.</p>
 <p><strong>Structured scopes.</strong> <code dir="auto">coroutineScope</code> and <code dir="auto">runBlocking</code> return only when every child has finished. The first child failure cancels the scope, is stored (later ones go to suppressed), and is re-panicked in the parent goroutine as the same object, so its stack shows the child’s frames. <code dir="auto">supervisorScope</code> lets a failing child be printed as uncaught and the program continue. <code dir="auto">GlobalScope</code>, <code dir="auto">CoroutineScope(...)</code> factories and a free <code dir="auto">Job()</code> are not provided: unstructured work is a plain <code dir="auto">go { }</code>, which keeps every scope leak-free.</p>
-<p><strong>Package names are <code dir="auto">kotlinx.coroutines</code></strong> so code and tutorials read the same, written in Kotlin® in the stdlib with <code dir="auto">@GoIntrinsic</code> calls into <code dir="auto">rt</code>. This is the only <code dir="auto">kotlinx.*</code> library supported.</p>
+<p><strong>Package names are <code dir="auto">kotlinx.coroutines</code></strong> so code and tutorials read the same, written in Kotlin in the stdlib with <code dir="auto">@GoIntrinsic</code> calls into <code dir="auto">rt</code>. This is the only <code dir="auto">kotlinx.*</code> library supported.</p>
 <p><strong><code dir="auto">CancellationException</code> extends <code dir="auto">IllegalStateException</code></strong>, as on the JVM, so <code dir="auto">catch (e: Exception)</code> catches it. This is a known trap kept on purpose: same bugs, same knowledge. A cancellation that reaches a scope that is already cancelled is not recorded as a failure.</p>
 <p><strong>Dispatchers are ignored.</strong> Every coroutine is a goroutine and the Go scheduler decides. <code dir="auto">Dispatchers.Default</code>, <code dir="auto">.IO</code> and <code dir="auto">.Unconfined</code> are accepted constants so ported code compiles, <code dir="auto">Dispatchers.Main</code> is absent, <code dir="auto">flowOn</code> is a no-op.</p>
 <p><strong>Context in Go calls is explicit.</strong> <code dir="auto">goContext()</code> in a suspend function is <code dir="auto">ctx</code> itself and is passed where a Go function wants it. Stubs that turn context-taking Go functions into suspend functions automatically would hide which call can be cancelled.</p>
