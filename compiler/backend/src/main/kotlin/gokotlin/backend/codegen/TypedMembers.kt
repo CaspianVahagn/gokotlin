@@ -233,7 +233,7 @@ object NullableHash {
     private val STRUCTURAL = setOf("kotlin.Pair", "kotlin.Triple") +
         listOf("List", "MutableList", "Collection", "EntrySet", "Set", "MutableSet", "Map", "MutableMap", "IndexedValue").map { "kotlin.collections.$it" }
 
-    private val LIBRARY = STRUCTURAL + "kotlin.Any"
+    private val LIBRARY = STRUCTURAL + setOf("kotlin.Any", "kotlin.Comparable")
 
     /** The types whose hash `rt` computes itself, from the value or its elements: always 32 bits ([HashWidth]). */
     val HASHED_BY_RT: Set<String> = BOXED + STRUCTURAL + setOf("kotlin.Short", "kotlin.Byte", "kotlin.Number", "kotlin.Result")

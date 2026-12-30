@@ -55,6 +55,9 @@ import java.util.IdentityHashMap
  * A parameter that a closure of the body keeps, or whose address it takes, needs a variable for each round, and so does one that another variable hides where the call is
  * (`switch l := l.(type) { case *Cons: .. }`): the calls then assign a temporary, `_t1 := n; for { n := _t1; ...; _t1 = n-1 }`. Whether a closure keeps it is a question to the Go of the body,
  * where the lazy forms of the stdlib (a sequence) are closures as well; the literal of a `try`, which is called where it stands, keeps nothing.
+ *
+ * P-818: the entry code of the function ([entry]: `if xs == nil { xs = []int{} }` for a parameter that Go may hand over as nil) stands before the loop, where no round gives the parameter
+ * a value that needs it again ([EntryOnce]), else at the start of each round.
  */
 internal class TailLoop(private val function: IrFunction, val calls: Set<IrCall>) {
     /** The loop, for the labels of a `continue` from an inner one. */
@@ -65,17 +68,29 @@ internal class TailLoop(private val function: IrFunction, val calls: Set<IrCall>
 
     fun jump(names: List<GoExpr>, values: List<GoExpr>, at: SourcePos?): GoStmt = (if (names.isEmpty()) Block(emptyList(), at) else Assign(names, "=", values, at)).also { jumps += it }
 
+    /** The entry code, of [IrToGo]'s `varargEntry` (the tests for nil) and `equalsEntry`: each statement sets one parameter. */
+    private var nilTests: List<GoStmt> = emptyList()
+    private var otherEntry: List<GoStmt> = emptyList()
+
+    fun entry(nilTests: List<GoStmt>, other: List<GoStmt>) {
+        this.nilTests = nilTests
+        otherEntry = other
+    }
+
     fun next(call: IrCall) = IrContinueImpl(call.startOffset, call.endOffset, call.type, target)
 
     /**
-     * The statements of the function: the loop over [body], after the variables that its rounds assign. [names] are the Go names of the parameters by their declaration,
+     * The statements of the function: the loop over the [statements] of the body, after the variables that its rounds assign. [names] are the Go names of the parameters by their declaration,
      * [temp] gives a new temporary, [end] is the `return` of a body that can be left at its end (null: Kotlin knows that it cannot), [label] the label of the loop when a jump named it.
      */
-    fun loop(body: List<GoStmt>, names: List<Pair<IrValueParameter, String>>, temp: () -> String, end: GoStmt?, label: String?, at: SourcePos?): List<GoStmt> {
+    fun loop(statements: List<GoStmt>, names: List<Pair<IrValueParameter, String>>, temp: () -> String, end: GoStmt?, label: String?, at: SourcePos?): List<GoStmt> {
         val all = names.map { it.second }.toSet()
         // the program may change such a parameter through its pointer: the next round gets the value it has then, in a variable of its own
         val addressed = names.filter { it.first.isAddressed }.mapTo(HashSet()) { it.second }
-        for (s in body) GoTidy.names(s, onAddress = { if (it in all) addressed += it })
+        for (s in statements) GoTidy.names(s, onAddress = { if (it in all) addressed += it })
+        val once = EntryOnce(statements, addressed)
+        val first = nilTests.filter(once::test) + otherEntry.filter(once::other)
+        val body = (nilTests + otherEntry).filter { it !in first } + statements
         val uses = Uses(all, addressed).also { it.list(body, emptySet()) }
         val held = names.filter { (_, n) -> n in uses.assigned && (n in uses.kept || n in uses.hidden || n in addressed) }.associate { (_, n) -> n to if (n in uses.read) temp() else "_" }
         val rounds = ArrayList<GoStmt>()
@@ -92,7 +107,7 @@ internal class TailLoop(private val function: IrFunction, val calls: Set<IrCall>
         }
         val loop: GoStmt = For(body = Block(done, at), pos = at)
         val before = if (copied.isEmpty()) emptyList() else listOf(Assign(copied.values.map { Ident(it, at) }, ":=", copied.keys.map { Ident(it, at) }, at))
-        return before + if (label != null) Labeled(label, loop, at) else loop
+        return first + before + if (label != null) Labeled(label, loop, at) else loop
     }
 
     // ------------------------------------------------------------ the ends of a round
@@ -128,6 +143,61 @@ internal class TailLoop(private val function: IrFunction, val calls: Set<IrCall>
         val rest = when (val e = last.els) { is Block -> e.stmts; is If -> listOf(e); else -> return stmts }
         if (last.init != null || !ends(last.then) || rest.any { it is VarStmt || it is Labeled || it is Assign && it.op == ":=" }) return stmts
         return stmts.dropLast(1) + last.copy(els = null) + openEnd(rest)
+    }
+
+    // ------------------------------------------------------------ the entry code
+
+    /** The parameter that a statement of the entry code sets: `if xs == nil { xs = []int{} }`, `other = rt.Unbox[int](other)`. */
+    private fun setBy(entry: GoStmt): String = ((if (entry is If) entry.then.stmts.single() else entry) as Assign).lhs.single().let { (it as Ident).name }
+
+    /**
+     * P-818: whether a statement of the entry code is right for all rounds when it runs once, before the loop. Judged by the values that the [statements] of the body give, by name: what is
+     * not known to be right counts as wrong, and so does everything about a name when one of its variables is not right. [addressed] are the parameters that the program may set through a
+     * pointer.
+     */
+    private inner class EntryOnce(statements: List<GoStmt>, private val addressed: Set<String>) {
+        /** The values that the [jumps] give, and those that every other statement gives to a variable of a name; null for one that is not looked at. Lookups only. */
+        private val rounds = HashMap<String, MutableList<GoExpr?>>()
+        private val values = HashMap<String, MutableList<GoExpr?>>()
+        private val tested = nilTests.mapTo(HashSet(), ::setBy)
+
+        init {
+            for (s in statements) GoTidy.nodes(s) { n ->
+                val into = if (n in jumps) rounds else values
+                fun add(target: GoExpr?, value: GoExpr?) { (target as? Ident)?.let { into.getOrPut(it.name) { ArrayList() } += value } }
+                when (n) {
+                    is Assign -> n.lhs.forEachIndexed { i, v -> add(v, if (n.lhs.size == n.rhs.size && (n.op == "=" || n.op == ":=")) n.rhs[i] else null) }
+                    is VarStmt -> (listOf(n.name) + n.more).forEach { add(Ident(it), n.init.takeIf { n.more.isEmpty() }) }
+                    is ForRange -> { add(n.key, null); add(n.value, null) }
+                    is TypeSwitch -> n.bind?.let { add(Ident(it), null) }
+                    is FuncLit -> n.sig.params.forEach { p -> p.name?.let { add(Ident(it), null) } }
+                    is Unary -> if (n.op == "&") add(n.x, null)
+                    else -> {}
+                }
+            }
+        }
+
+        /** A test for nil: no round gives the parameter a nil slice or map. */
+        fun test(entry: GoStmt): Boolean = setBy(entry).let { p -> p !in addressed && rounds[p].orEmpty().all { it != null && notNil(it, HashSet()) } }
+
+        /** Any other entry code, `other = rt.Unbox[int](other)`: the parameter keeps its value. */
+        fun other(entry: GoStmt): Boolean = setBy(entry).let { p -> p !in addressed && p !in values && rounds[p].orEmpty().all { (it as? Ident)?.name == p } }
+
+        /** The slice or map [e] is not nil for certain. [open]: the names that are being looked at; a value made of itself (`result = append(result, x)`) is as good as its others. */
+        private fun notNil(e: GoExpr, open: MutableSet<String>): Boolean = when (e) {
+            is CompositeLit -> true
+            is Paren -> notNil(e.x, open)
+            is Slice -> notNil(e.x, open)
+            // the names of Go's own functions are never those of the program ([GoNames.PREDECLARED])
+            is Call -> when ((e.fn as? Ident)?.name) {
+                "make" -> true
+                "append" -> e.args.size > 1 && !e.ellipsis || notNil(e.args[0], open)
+                else -> false
+            }
+            // a parameter with a test is not nil in a round, wherever the test stands
+            is Ident -> !open.add(e.name) || e.name !in addressed && (e.name in tested || e.name in values) && values[e.name].orEmpty().all { it != null && notNil(it, open) }
+            else -> false
+        }
     }
 
     // ------------------------------------------------------------ the parameters in the body

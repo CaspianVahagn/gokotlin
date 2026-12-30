@@ -90,6 +90,8 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         /** The types that a primitive is a value of too. */
         val WIDER = setOf("kotlin.Any", "kotlin.Number", "kotlin.Comparable", "kotlin.CharSequence")
         val COLLECTIONS = listOf("List", "EntrySet", "Set", "Map", "Collection", "MutableList", "MutableSet", "MutableMap", "MutableCollection").map { "kotlin.collections.$it" }.toSet()
+        /** P-837: types of the library whose values are equal only to one of the same type (or, `StringBuilder` and `Unit`, to themselves). */
+        val OWN_KIND = setOf("kotlin.Pair", "kotlin.Triple", "kotlin.collections.IndexedValue", "kotlin.collections.Map.Entry", "kotlin.text.StringBuilder", "kotlin.Unit")
         val NO_NULL = setOf("String", "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char").map { "kotlin.$it" }.toSet()
 
         /**
@@ -346,6 +348,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         /**
          * P-663: `a == b` of two values that are never equal, because one is a primitive and the other a value of another type: what the operands do before the answer `false`.
          * Null when they may be equal, and when an `equals` of the program would run. Two nullable ones are equal when both are null.
+         * P-837: also a `Pair` or an entry against a primitive, `if (it == 7)` of an inlined `f(a to b)`; [gokotlin.backend.IrToGo] compares the pairs of types that are left as `Any`s.
          */
         private fun neverEqual(l: IrExpression, r: IrExpression): List<IrStatement>? {
             val a = valueType(l)
@@ -353,7 +356,8 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
             val x = a.classFqName?.asString() ?: return null
             val y = b.classFqName?.asString() ?: return null
             if (x == y || a.isMarkedNullable() && b.isMarkedNullable() || isNull(l) || isNull(r) || a.isNothing() || b.isNothing()) return null
-            val apart = neverSame(l, r) && comparesIdentityOrClass(a) || x in NO_NULL && (y in NO_NULL || y !in WIDER && y != "kotlin.Nothing" && !isStub(b)) || y in NO_NULL && (x in COLLECTIONS || hasFixedEquals(a))
+            val apart = neverSame(l, r) && comparesIdentityOrClass(a) || x in NO_NULL && (y in NO_NULL || y !in WIDER && y != "kotlin.Nothing" && !isStub(b)) ||
+                y in NO_NULL && (x in COLLECTIONS || x in OWN_KIND || Builtins.isArrayClass(x) || hasFixedEquals(a))
             return if (apart) listOf(l, r).filterNot(::isRead) else null
         }
 

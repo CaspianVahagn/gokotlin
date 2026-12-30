@@ -4,8 +4,15 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased (0.22.4-alpha)
 
+### Changed
+
+- P-818: in a `tailrec` function that Go may call, the test for a nil slice or map (`if xs == nil { xs = []int{} }`) stands once before the loop and no longer in each round, where no round can give the parameter a nil one; the same for the first statement of an `equals` (`other = rt.Erase(other)`). Results are the same.
+
 ### Fixed
 
+- P-828: `==` and `!=` of two `Map.Entry` work, by key and value as in Kotlin: also of nullable ones, with other type arguments, in a generic function and as the property of a data class. They were refused without a way out. An entry whose type names an array (`Map.Entry<Int, IntArray>`) is still refused, with a message that says what to compare. The error for `===` of an entry or an `IndexedValue` no longer talks about `GoError`.
+- P-811: a data class or value class with a property of the type `Comparable<T>` compiles, also nullable and with a type parameter as `T`. `hashCode()`, `equals()` and `toString()` of a `Comparable<T>` work, and so does a call that gives a `Comparable<T>` to a generic function (`fun <T> f(c: Comparable<T>)`), which was an internal error (`cannot infer T`). An error about the generated `equals` or `hashCode` of a data class is reported at the property, no longer at the class.
+- P-837: `==` of two values of unrelated types that meet in an inline function with an `Any?` parameter: `f(a to b) { if (it == 7) .. }`, a `Triple` and a value class, an entry and a list. Only some of these pairs worked, the others were refused. (`f(sh is Sq) { if (it == 7) .. }`, the program of the ticket, works since 0.22.2-alpha, P-833.)
 - P-851: **an `object` in an `init` block or in a property initializer captures the local of its own block. Silently wrong before:** with `init { val s = a + 1; x = object : R { override fun read() = s } }` and a second block that declares `s` again, the second object got the value of the first. The same cause gave an internal error (`undefined: s`) where the local has a name that Go does not have (`type`), the name of the receiver in Go, or stands in an argument of the superclass constructor (`class X(a: Int) : W(run { val s = a + 1; object : R { .. } })`), and the message `call of f: no Go method` for a local function.
 - P-851: **a constructor parameter keeps its value when a local of an `init` block has its name and an `object` reads the parameter later. Silently wrong before:** `class F(s: Int) { init { val s = s + 2; .. }; val y = object : R { override fun read() = s } }` gave `y` the value of the local.
 - P-851: objects in the constructors of an enum may capture a parameter of the constructor, a property and `ordinal`, two `init` blocks of an enum may declare a local of the same name, and a lambda that is an argument of an entry may have a local called `type`; these were internal errors, the last one a wrong message.
@@ -1061,6 +1068,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q1494 | `sortedBy { }` (also `sortBy`, `compareBy { }`) calls its selector another number of times than the JVM; the sorted result is the same | 2026-12-29 (owner) | by design: Go's sort compares other pairs than Java's. It shows only when the selector has side effects or gives another key at each call, whose order is not reliable on the JVM either. Compute such keys first: `xs.map { it to key(it) }.sortedBy { p -> p.second }.map { p -> p.first }` | `docs/dialect.md` (sorting) |
 | P-631 | `maxBy`, `minBy` and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same, only a selector with a side effect shows it | 2026-12-26 | by design: one loop without a special case in the Go of every call | `docs/dialect.md`, "Empty collections" |
 | GG-012 (gokt-gg) | `sin`, `cos`, `tan`, `acos`, `atan2`, `exp`, `ln`, `pow`, `hypot` differ from Kotlin/JVM in the last digit | 2026-12-26 (P-645) | by design: they are Go's `math`, another library than the JVM's; Kotlin does not promise the digits, and computing them as the JVM does would mean shipping its library in `rt` | `docs/dialect.md`, kotlin.math |
+| P-853 (gokt-realworld) | a query of 5, 6 or 7 columns takes about 20 µs longer than one of 4 or 8 with `modernc.org/sqlite` v1.40.1, in Go as in gokt; not gokt: the memory for the column names (280 bytes a column, 1,201 to 2,048 bytes) is then alone in its page, which the driver maps and unmaps for every query. Select all columns, or another number of them | 2026-12-30 (P-853) | `tickets/done/P-853-realworld-login-slower-than-go.md` |
 
 ### Not planned until someone needs it
 

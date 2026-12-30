@@ -1,0 +1,38 @@
+Cmp(c=5)
+true
+false
+5
+Cmp(c=7)
+CmpN(c=null, s=a)
+true
+97
+190
+CmpG(c=5)
+120
+true
+CmpGN(c=null)
+120
+false
+0
+CmpS(c=5)
+97
+CV(c=5)
+true
+5
+CVN(c=null)
+0
+true
+1 5 5 true false true 5
+eq eq 2 One(c=Big3) 21 true false
+3 Gen(c=1, d=2) 3105 true 33
+4 Gen2(c=1, l=[1, null]) true 1023
+5 Many(name=a, c=1, d=x) 93248 false 6 Many(name=a, c=3, d=q)
+6 Impl(5 5 5 5 true) Impl(null 0 null null null)
+7 Ov(c=5) 5 5
+8 Var(c=6) 6 true
+9 97 1073217536 1231 99 5 1.0 true false null 4 3 Ver(n=3)
+10 5 [Ov(c=1)] 1
+11 [1, 2] [1, 0] true
+14 5 1 5 5 5 Gen2(c=5, l=[5])
+12 5 5 [1]
+13 5 55 208303105
