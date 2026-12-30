@@ -869,7 +869,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-795 | An option that reports collection chains that do not fuse and the call that prevents it (viability review; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-796 | Research, owner decision: `ByteArray` in the Go API of an exported library is `[]int8`; `[]byte` at the boundary or everywhere? (viability review; after 0.21.0-alpha) | P-514 | research |
 | [x] | P-797 | Generated programs compared with JVM Kotlin: a runner, a stage of the release rehearsal and a count per release (viability review; after 0.21.0-alpha) | P-514 | major |
-| [ ] | P-798 | Docs: `"Grüße".uppercase()` is `GRÜßE`, and other letters whose case differs from Kotlin's (viability review; after 0.21.0-alpha) | — | drone |
+| [x] | P-798 | Docs: `"Grüße".uppercase()` is `GRÜßE`, and other letters whose case differs from Kotlin's (viability review; after 0.21.0-alpha) | — | drone |
 | [x] | P-799 | Go interop: a named Go slice type with methods (`net.Buffers`) cannot be made from a list (NG-021; after 0.21.0-alpha) | P-514 | major |
 | [ ] | P-800 | Docs: one page with all silent differences for code that comes from JVM Kotlin, and what is slow (viability review; after 0.21.0-alpha) | P-794, P-798 | drone |
 | [x] | P-801 | **Internal error.** `context(l: Log) fun` is Go that does not type-check, the dialect says it is reported (spike of P-514; after 0.21.0-alpha) | P-514 | scout |

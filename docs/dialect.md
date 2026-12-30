@@ -938,7 +938,7 @@ count code points (`Char` is a Go `rune`, D5), and so does every function that t
 - `x.compareTo(y)` called explicitly on numbers is `cmp.Compare(x, y)` (-1, 0, 1; mixed numeric types meet in the wider one), on `Double` / `Float` `rt.CompareDoubles` (the Kotlin total order: NaN is the greatest, -0.0 is less than 0.0), also when it is compared with 0 (`a.compareTo(b) > 0` is `rt.CompareDoubles(a, b) > 0`, P-408; of integers it stays `a > b`), while the operators `a < b`, `a > b` of two `Double`s stay IEEE comparisons as in Kotlin (`nan > 1.0` is false); on `Byte` / `Short` / `Char` of both sides it is the difference of the two as `Int`, as on the JVM. So `override fun compareTo(o: X) = name.compareTo(o.name)` of a `Comparable` class works (P-24, Q205). `===` of two arrays is `rt.SameArray` (the same backing memory and length; two empty arrays may be `===`, Q803; P-335).
 - The `String` API is the list above and the character functions below; `toByteArray(charset)` is not provided (`toByteArray()` gives the UTF-8 bytes). `ArrayList<T>` and `HashMap<K, V>` (P-62) are aliases of `MutableList<T>` / `MutableMap<K, V>` with the constructors `ArrayList()`, `ArrayList(capacity)`, `ArrayList(collection)`, `HashMap()` and `HashMap(map)` (a shallow copy, `maps.Clone`, `m.Clone()` of a hashed map; P-335, MK-16, P-717), and `arrayListOf(a, b)` is `mutableListOf(a, b)` (P-258). `hashMapOf` is `mutableMapOf`. `LinkedHashMap` and `LinkedHashSet` are types of their own that keep insertion order (P-506, see [Collections](#collections-s2-03)).
 
-- **P-415 (Q610):** `String.replace(oldChar, newChar, ignoreCase = false)` for a `Char` (without `ignoreCase` it is `strings.ReplaceAll` of the one-char strings; with it, a char matches its upper or lower case by `unicode.ToUpper` / `ToLower`); `String.replaceFirstChar { }` with a `Char` or a `CharSequence` result (the first char is replaced, the empty string is unchanged); `String.toList()` (the chars, in order). `Char.uppercaseChar()` and `Char.lowercaseChar()` are Go's `unicode.ToUpper` / `ToLower`; `Char.uppercase()` and `Char.lowercase()` (`String` results, the Kotlin full mapping: `'ß'` is `"SS"`, `'İ'` is `"i\u0307"`, the other SpecialCasing chars are not in yet, the same gap as `String.uppercase()`). Golden `stdlib_gaps_q610`.
+- **P-415 (Q610):** `String.replace(oldChar, newChar, ignoreCase = false)` for a `Char` (without `ignoreCase` it is `strings.ReplaceAll` of the one-char strings; with it, a char matches its upper or lower case by `unicode.ToUpper` / `ToLower`); `String.replaceFirstChar { }` with a `Char` or a `CharSequence` result (the first char is replaced, the empty string is unchanged); `String.toList()` (the chars, in order). `Char.uppercaseChar()` and `Char.lowercaseChar()` are Go's `unicode.ToUpper` / `ToLower`; `Char.uppercase()` and `Char.lowercase()` (`String` results, the Kotlin full mapping: `'ß'` is `"SS"`, `'İ'` is `"i\u0307"`, the other SpecialCasing chars are not in yet, the same gap as `String.uppercase()`, see "Upper and lower case"). Golden `stdlib_gaps_q610`.
 
 #### The characters of a `String` (P-500)
 
@@ -951,6 +951,21 @@ A function that visits the characters walks the code points, as `for (c in s)` d
 | `first { }`, `firstOrNull`, `find`, `last { }`, `lastOrNull`, `findLast`, `single`, `singleOrNull`, `any()` | as in Kotlin; `last`, `findLast` and `indexOfLast` test from the end |
 | `getOrNull(i)`, `getOrElse`, `elementAt*(i)`, `indexOfFirst`, `indexOfLast` | **byte** indexes, as `s[i]` |
 | `zip`, `zipWithNext`, `withIndex`, `asSequence`, `asIterable` | over a list of the characters (`toList()`); `withIndex` counts characters |
+
+#### Upper and lower case (P-798)
+
+`s.uppercase()` and `s.lowercase()` are Go's `strings.ToUpper` and `strings.ToLower`, which change one letter into one letter. JVM Kotlin writes some letters with more. Go has the rule, so Go wins ([ADR-0059](adr/0059-kotlin-contract-where-go-has-no-rule.md) point 1). Golden `case_of_special_letters`:
+
+| Kotlin | gokt | JVM Kotlin |
+|---|---|---|
+| `"Grüße".uppercase()` | `GRÜßE` | `GRÜSSE` |
+| `"ﬁn ﬂag".uppercase()` (ligatures) | `ﬁN ﬂAG` | `FIN FLAG` |
+| `"ŉ ǰ ΐ և".uppercase()` | unchanged | `ʼN J̌ Ϊ́ ԵՒ` |
+| `'ﬁ'.uppercase()` | `ﬁ` | `FI` |
+| `"İSTANBUL".lowercase()` | `istanbul` | `i̇stanbul` (`i` and a combining dot, U+0307) |
+| `"ΟΔΟΣ ΚΑΙ".lowercase()` | `οδοσ και` | `οδος και` (`ς` at the end of a word) |
+
+The same on both: `'ß'.uppercase()` (`SS`), `'İ'.lowercase()` (`i̇`), `uppercaseChar()`, `lowercaseChar()` and comparisons with `ignoreCase`. Where the JVM's text is needed, replace the letter first: `s.replace("ß", "SS").uppercase()`, `s.replace("İ", "i\u0307").lowercase()`.
 
 ### Formatting (P-504, ADR-0063)
 
