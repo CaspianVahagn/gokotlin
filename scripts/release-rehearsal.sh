@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release rehearsal (docs/release.md step 1): the gate with the version number of the release, before the release run. Usage: scripts/release-rehearsal.sh X.Y.Z [stage ...]
+# Release rehearsal (docs/release.md step 1): the gate with the version number of the release, before the release run. Usage: scripts/release-rehearsal.sh X.Y.Z-alpha [stage ...]
 # It works in a clone of HEAD below ${TMPDIR:-/tmp}, sets the version there as the release pipeline does (.genki/src/main/kotlin/Pipeline.kt) and runs the same tests. Nothing is published,
 # this checkout stays as it is. It finds what a run with the old number hides: that version of `rt` is on GitHub, the new one is not yet, so a test that does not take `rt` from the
 # checkout passes before the release and fails in it. The IntelliJ plugin is tested with the IDE of `platformVersion`, not with an installed one.
@@ -11,6 +11,8 @@ repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/gokt-rehearsal.XXXXXX"); tree=$work/gokotlin; failed=()
 [ -z "$(git -C "$repo" status --porcelain)" ] || echo "release-rehearsal: uncommitted changes are not part of it"
 git clone -q --no-hardlinks "$repo" "$tree"; cd "$tree"
+# the version is the one of the release, with its -alpha: without its notes the last stage (assets) fails after an hour and a half
+scripts/github-release.sh "$version" --print-notes >/dev/null || { echo "release-rehearsal: is $version the full version of the release (0.22.2-alpha, not 0.22.2)?" >&2; rm -rf "$work"; exit 2; }
 echo "release-rehearsal: $version of $(git log -1 --format=%h), working in $work"
 
 run() { # name command...
