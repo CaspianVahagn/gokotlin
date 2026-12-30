@@ -184,7 +184,7 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 
 ## Go build cache
 
-- `go run` keeps each finished program in `~/.cache/go-build` (since Go 1.24), and every state of `rt` adds its own entries: 134 GB in two days. `heavy.sh` starts `trim-go-cache.sh` once an hour. In scripts use `go build -o` into your scratch folder and start the program, not `go run`.
+- `go run` keeps each linked program in `~/.cache/go-build` (since Go 1.24), and every state of `rt` adds its own entries: 134 GB in two days. `GoTool.run` of the golden runner therefore builds into `<case>/_run` and starts the program (P-834); `go test`, `go build -o` and `gokt run` keep no program. A few unit tests of `goast`, `driver` and `cli` still call `go run`. `heavy.sh` starts `trim-go-cache.sh` once an hour. In scripts use `go build -o` into your scratch folder and start the program, not `go run`.
 
 ## `List<Nothing>` and value blocks (P-829, P-832)
 
@@ -200,3 +200,22 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A forwarded `vararg` is an `IrVararg` with a spread element; a plain read is refused.
 - Uses of a `const val` are gone in the IR: a check of who may see what needs `ConstReferences.readsAcrossFiles`.
 - Do not redirect a golden run into the `.err` of the case that it reads: the file is emptied first.
+
+## Constants, temporaries and discarded values (P-830, P-831, P-833)
+
+- "declared and not used: `_t<n>`" was an accidental safety net for wrong captures; since `UnusedLocals` a hidden temporary is silently wrong. After a change to the numbering of temporaries, test literals that read temporaries of the function around them.
+- `UnusedLocals.uses` is for the rest of the same scope, `usedIn` for a nested block that may declare the name again.
+- A constant for Go is not always one for Kotlin: `maxOf(0, 1)` is a call on the JVM. Ask `GoConstants.isKotlinConstant` where Kotlin's rules for initialisation matter.
+- An untyped constant on the left of a shift by a variable takes its type from the conversion around it: `float64(1 << n)` is refused (`ShiftedConstants`).
+- The argument variables of an `INLINE_ARGS_CONTAINER` run before the inlined walk and are no part of it.
+- Replacing a decided `when` by its branch loses the smart cast that the `when` carried.
+- A new kind of expression statement in `IrToGo` needs both `statement0` and `isNoOp`.
+- Look at `tests/golden/<name>` before writing a new case: the name may be taken.
+- After `LocalObjectLowering` the reads of an object are not in the tree of the function. A pass that replaces, drops or counts reads of a variable of the program must visit `AnonymousObjects.madeIn(code)` too (P-840). A temporary that an object newly captures needs a name and the origin `DEFINED`, else Go says `undefined: _t`.
+- Go label names must be unique over a function and its literals (P-841). `go vet` and `go/types` do not see the crash of the Go compiler, only `go build` does; 1.26 and 1.27 crash on different orders.
+- Whether a `?:` or an inlined test is decided can depend on constants: probe every form once with `val x = 7` and once with a function parameter (P-842).
+- `InlinedConstantConditions.asResult` replaces a `when` by one branch, whose block is spliced away later: the result itself must carry the type of the `when`.
+- `TypeMapper.isBoxed` is false for enums and value classes of the program inside a lowering, unless it is wrapped in `withIdentityNames { }`.
+- `cannotComplete` must give the same answer before and after `ExpressionToStatementLowering`, else a `struct{}{}` ends up as an operand.
+- `MapWrites.hasWrite` takes nearly every call of a program function for a write; use `writesWalked` where a wrong yes would change the Go of programs that write nothing (P-845). It must not descend into the members of objects: a function value inside one counts as a write.
+- `CapturedTemporaries.settle` when an object newly captures a temporary (P-845).

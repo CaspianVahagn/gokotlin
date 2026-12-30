@@ -242,11 +242,23 @@ internal fun cannotComplete(e: IrExpression): Boolean = when {
     e is IrTry -> cannotComplete(e.tryResult) && e.catches.all { cannotComplete(it.result) }
     // P-496: also one that ends in the middle: `{ val it = r.value; 1 }` of an inlined lambda whose argument is `Nothing`
     e is IrContainerExpression -> if (e is IrReturnableBlock) (e.statements.lastOrNull() as? IrExpression)?.let(::cannotComplete) == true else e.statements.any { (if (it is IrVariable) it.initializer else it as? IrExpression)?.let(::cannotComplete) == true }
-    e is IrLoop -> e is IrWhileLoop && cannotComplete(e.condition) || (e.condition as? IrConst)?.value == true && !breaksOut(e)
+    e is IrLoop -> e is IrWhileLoop && cannotComplete(e.condition) || (if (e is IrDoWhileLoop) endsInTrue(e.condition) else (e.condition as? IrConst)?.value == true) && !breaksOut(e)
     e is IrCall && SelectCalls.isSelect(e) -> selectCannotComplete(e)
     // an `if` / `when` with `else` whose every branch ends (`if (done) break else continue`, typed `Unit` as a statement)
-    e is IrWhen && e.branches.any { it is IrElseBranch || (it.condition as? IrConst)?.value == true } && e.branches.all { cannotComplete(it.result) } -> true
+    // P-842: a branch behind the `else`, or behind a condition that is `true`, does not run
+    e is IrWhen && e.branches.indexOfFirst { it is IrElseBranch || endsInTrue(it.condition) }.let { last -> last >= 0 && e.branches.subList(0, last + 1).all { cannotComplete(it.result) } } -> true
     else -> divergingOperand(e) != null
+}
+
+/**
+ * P-842: the condition [c] does something and is then the literal `true` (`if (run { a = 3; true }) return`). [ExpressionToStatementLowering] makes statements and the condition `true`
+ * of it, after which nothing completes, so the answer has to be the same before: else the operand of a call is found out to have no value when the call is already being written.
+ */
+private fun endsInTrue(c: IrExpression): Boolean = when (c) {
+    is IrConst -> c.value == true
+    is IrReturnableBlock -> false
+    is IrContainerExpression -> (c.statements.lastOrNull() as? IrExpression)?.let(::endsInTrue) == true
+    else -> false
 }
 
 /**

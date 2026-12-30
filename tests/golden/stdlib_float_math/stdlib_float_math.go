@@ -51,8 +51,8 @@ func main() {
 	}
 //line stdlib_float_math.kt:14:5
 	fmt.Println(rt.FormatFloat(_t3))
-	fmt.Println(rt.FormatFloat(min(1.5, -2.0)))
-	fmt.Println(rt.FormatFloat(max(1.5, -2.0)))
+	fmt.Println(rt.FormatFloat(float32(min(1.5, -2.0))))
+	fmt.Println(rt.FormatFloat(float32(max(1.5, -2.0))))
 	fmt.Println(rt.FormatFloat(float32(math.Pow(float64(2.0), float64(10)))))
 	fmt.Println(rt.FormatFloat(float32(math.Pow(float64(2.0), float64(0.5)))))
 	fmt.Println(rt.FormatFloat(float32(math.Sin(float64(0.0)))))

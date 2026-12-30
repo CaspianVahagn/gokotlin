@@ -150,15 +150,23 @@ object Operators {
             name == "inv" -> return ok(Unary("^", recv.expr, pos))
             (name == "shl" || name == "shr") && other != null && owner != "kotlin.UByte" && owner != "kotlin.UShort" -> {
                 // `1L shl n` with a variable count: the constant would take its type from the context, so type it
-                val left = if (recv.isConst && owner != "kotlin.Int" && (!other.isConst || owner in UNSIGNED)) Conversion(go(owner) ?: return fail(), recv.expr, pos) else recv.expr
+                // P-831: also `-1L shl n`, whose `-1` is as untyped; a constant expression with a constant count stays as written
+                val left = if (owner != "kotlin.Int" && (recv.isConst && (!other.isConst || owner in UNSIGNED) || recv.constant != null && other.constant == null && !GoTyping.isTyped(recv.expr))) Conversion(go(owner) ?: return fail(), recv.expr, pos) else recv.expr
                 return ok(Binary(if (name == "shl") "<<" else ">>", left, shiftCount(other, pos), pos))
             }
             name == "ushr" && other != null && owner !in UNSIGNED -> {
                 val unsigned = GoType.Named(null, if (owner == "kotlin.Int") "uint" else "uint64")
-                return ok(Conversion(go(owner) ?: return fail(), Binary(">>", Conversion(unsigned, recv.expr, pos), shiftCount(other, pos), pos), pos))
+                return ok(Conversion(go(owner) ?: return fail(), Binary(">>", unsignedBits(recv, unsigned, pos), shiftCount(other, pos), pos), pos))
             }
         }
         return fail()
+    }
+
+    /** [x] converted to the type [unsigned] of 64 bits. P-831: of a negative Go constant, which Go refuses there, the number that its bits are: `^uint(0)` is -1. */
+    private fun unsignedBits(x: Operand, unsigned: GoType, pos: SourcePos?): GoExpr {
+        val n = x.constant?.int?.takeIf { it.signum() < 0 } ?: return Conversion(unsigned, x.expr, pos)
+        if (n == java.math.BigInteger.ONE.negate()) return Unary("^", Conversion(unsigned, BasicLit.int(0, pos), pos), pos)
+        return Conversion(unsigned, BasicLit(LitKind.INT, GoConstants.wrap(n, "kotlin.ULong").toString(), pos), pos)
     }
 
     /**

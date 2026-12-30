@@ -32,7 +32,7 @@ func main() {
 	b := 7
 	fmt.Println(max(a, b))
 	fmt.Println(min(a, b))
-	fmt.Println(max(-1, 5))
+	fmt.Println(int64(max(-1, 5)))
 	fmt.Println(int64(min(-9223372036854775808, 0)))
 	var s1 int16 = 4
 	var s2 int16 = -9

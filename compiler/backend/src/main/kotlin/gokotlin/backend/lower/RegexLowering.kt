@@ -112,7 +112,7 @@ class RegexLowering : GoktLowering {
             return constant
         }
 
-        private fun constantString(e: IrExpression): String? = if (e is IrConst) e.value as? String else GoConstants.of(e)?.value as? String
+        private fun constantString(e: IrExpression): String? = if (e is IrConst) e.value as? String else if (isConstRead(e)) GoConstants.of(e)?.value as? String else null
 
         private fun optionName(e: IrExpression): String? =
             (e as? IrGetEnumValue)?.takeIf { it.type.classFqName?.asString() == "kotlin.text.RegexOption" }?.symbol?.owner?.name?.asString()
