@@ -80,6 +80,7 @@ import gokotlin.backend.codegen.OpResult
 import gokotlin.backend.codegen.Operand
 import gokotlin.backend.codegen.Operators
 import gokotlin.backend.codegen.Templates
+import gokotlin.backend.codegen.ShiftedConstants
 import gokotlin.backend.codegen.StdlibMembers
 import gokotlin.backend.codegen.LocalClassUses
 import gokotlin.frontend.spelling
@@ -2235,8 +2236,14 @@ class IrToGo(
             is IrGetValue -> isPlainRead(e)
             is IrGetObjectValue -> TypeMapper.isUnit(e.type)
             is IrVariable -> e.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE || e.symbol in loopIterators // printed by the loop header, or an alias of another temporary
-            is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT || e.operator == IrTypeOperator.IMPLICIT_CAST // its operand is a statement of its own
+            is IrTypeOperatorCall -> isOperandOnly(e) // its operand is a statement of its own
             is IrCall -> Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead // reading a variable has no effect
+            else -> false
+        }
+
+        /** Whether [e] as a statement is its operand alone: a cast that needs no check, or a type test (P-833), which cannot fail. */
+        private fun isOperandOnly(e: IrTypeOperatorCall) = when (e.operator) {
+            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> true
             else -> false
         }
 
@@ -2264,7 +2271,7 @@ class IrToGo(
                 is IrContinue -> jump(e, isBreak = false, out)
                 is IrTypeOperatorCall ->
                     // a smart cast whose value is discarded (`requireNotNull(x)` as a statement, Q137) only has its operand to evaluate
-                    if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT || e.operator == IrTypeOperator.IMPLICIT_CAST) statement(e.argument, out)
+                    if (isOperandOnly(e)) statement(e.argument, out)
                     // a cast whose value is discarded still throws (P-157: `force<T>(x)` as a statement): the value is assigned to the blank identifier
                     else if (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) expr(e)?.let { out += Assign(listOf(Ident("_", pos(e))), "=", listOf(it), pos(e)) }
                     else unsupported(e, typeOperatorProblem(e))
@@ -5736,27 +5743,8 @@ class IrToGo(
 
         private fun radixConstant(c: IrCall): GoExpr? = gokotlin.backend.lower.radixLiteral(c)?.let { BasicLit(LitKind.INT, it, pos(c)) }
 
-        /**
-         * P-301: `"""…""".trimIndent()`, `trimMargin()` / `trimMargin("#")`, `replaceIndent(x)` and `prependIndent(x)` of string constants are the Go string constant of
-         * the result, computed here by the Kotlin functions themselves (so the result is the JVM one). A blank margin prefix is not folded: it stays the run-time call
-         * that throws the `IllegalArgumentException`. Null for anything else (a template receiver trims at run time).
-         */
-        private fun indentConstant(c: IrCall): GoExpr? {
-            val callee = c.symbol.owner
-            if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text") return null
-            val name = callee.name.asString()
-            if (name != "trimIndent" && name != "trimMargin" && name != "replaceIndent" && name != "prependIndent") return null
-            val text = (c.arguments.getOrNull(0) as? IrConst)?.takeIf { it.kind == IrConstKind.String }?.value as? String ?: return null
-            val arg = if (c.arguments.size > 1) ((c.arguments[1] as? IrConst)?.takeIf { it.kind == IrConstKind.String }?.value as? String ?: return null) else null
-            val result = when (name) {
-                "trimIndent" -> text.trimIndent()
-                "trimMargin" -> if (arg!!.isBlank()) return null else text.trimMargin(arg)
-                "replaceIndent" -> text.replaceIndent(arg ?: return null)
-                else -> text.prependIndent(arg ?: return null)
-            }
-            if (BasicLit.hasLoneSurrogate(result)) return null
-            return BasicLit.string(result, pos(c))
-        }
+        /** P-301: `"""…""".trimIndent()` and its relatives of string constants are the Go string constant of the result ([GoConstants.indentedText]). */
+        private fun indentConstant(c: IrCall): GoExpr? = GoConstants.indentedText(c)?.let { BasicLit.string(it, pos(c)) }
 
         /** The name of a function of the package `kotlin` that is an interop intrinsic (S5-05), or null. */
         private fun kotlinFunction(c: IrCall): String? {
@@ -6333,14 +6321,13 @@ class IrToGo(
         }
 
         /**
-         * P-344: Go's builtin `max` / `min` of untyped constants is an untyped constant, whose default type is `int` / `float64`. `maxOf(1L, 2L)`
-         * (every argument a Kotlin constant) is therefore converted to the Go type of the result, `int64(max(1, 2))`, so `val x = maxOf(1L, 2L)` is
-         * an `int64` and `minOf(1.5f, 2.5f)` a `float32`. A non-constant argument (a variable, a call, a typed Go `const`) types the call itself.
-         * Null when nothing is to be done.
+         * P-344: Go's builtin `max` / `min` of untyped constants is an untyped constant, whose default type is `int` / `float64`. `maxOf(1L, 2L)` is therefore
+         * converted to the Go type of the result, `int64(max(1, 2))`, so `val x = maxOf(1L, 2L)` is an `int64` and `minOf(1.5f, 2.5f)` a `float32`. P-831: untyped
+         * is what Go sees so ([GoTyping]), `-3L` too, not only a literal; an argument with a type (a variable, a call, a `const val` of the type `Long`) types the
+         * call itself. Null when nothing is to be done.
          */
         private fun untypedBuiltinConstant(c: IrCall, value: GoExpr, p: SourcePos?): GoExpr? {
-            val fn = ((value as? Call)?.fn as? Ident)?.name ?: return null
-            if (fn != "max" && fn != "min" || c.arguments.any { it !is IrConst }) return null
+            if (GoConstants.builtin(c) == null || (value as? Call)?.args?.any(GoTyping::isTyped) != false) return null
             val type = TypeMapper.map(c.type) as? GoType.Named ?: return null
             if (type.pkg != null || type.name == "int" || type.name == "float64") return null
             return Conversion(type, value, p)
@@ -9050,8 +9037,7 @@ class IrToGo(
                 e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.StringPlus ->
                     return templateParts(e.arguments[0] ?: return false, out) && templateParts(e.arguments[1] ?: return false, out)
                 e is IrConst -> {
-                    val unsigned = (e.value as? Number)?.takeIf { TypeMapper.fqName(e.type) in Operators.UNSIGNED }
-                    val text = if (e.value == null) "null" else if (unsigned != null) Operators.unsignedText(unsigned) else Templates.constantText(e.value)
+                    val text = GoConstants.literalText(e)
                     if (text == null) { unsupported(e, "constant ${TypeMapper.typeText(e.type)} in a string template"); return false }
                     if (BasicLit.hasLoneSurrogate(text)) { unsupported(e, "string constant with a lone surrogate (not valid UTF-8; Go strings are UTF-8)"); return false }
                     out += Templates.Part.Text(text)
@@ -9326,18 +9312,23 @@ class IrToGo(
             return if (v.fq == "kotlin.Float" && !d.isFinite()) Conversion(type, out, p) else out
         }
 
+        /** P-831: lookups only. */
+        private val shiftedConstants = ShiftedConstants()
+
         private fun primitive(c: IrCall, kind: CalleeKind.Primitive, p: SourcePos?): GoExpr? {
             // `300.toByte()` of a literal is written as `int8(44)`; any other constant expression stays as written where Go computes Kotlin's value
             if (c.arguments.size == 1) foldedConversion(c, kind.name, p)?.let { return it }
             if (kind.name == "equals" && c.arguments.size == 2) return primitiveEquals(c, kind.owner, p)
             GoConstants.folded(c)?.let { return constant(it, p) }
+            shiftedConstants.argumentsOf(c)
             val operands = c.arguments.mapIndexed { i, a ->
                 val g = a?.let { expr(it) } ?: return null
                 // `hashCode` of a nullable value (the IR calls it on the `String?` of a data class's `if (x == null)` else branch, S3-02): the box is read, and rt.Deref panics on null as Kotlin does
                 val value = if (i == 0 && kind.name == "hashCode" && TypeMapper.isBoxed(a.type)) {
                     // P-243: the `else` of that test, where the box is known to be there: `*n.Name`
                     if (knownNonNull(a)) Star(g, p) else Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p)
-                } else g
+                } else if (i == 0 && shiftedConstants.needsType(c) && g !is Conversion) Conversion(TypeMapper.map(a.type) ?: return null, g, p)
+                else g
                 Operand(value, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue, GoConstants.of(a))
             }
             return when (val r = Operators.member(kind.owner, kind.name, TypeMapper.fqName(c.type), operands, p, imports)) {
@@ -9576,6 +9567,7 @@ class IrToGo(
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && cmp.arguments.size == 2) {
                 val k = Builtins.classify(cmp.symbol.owner, 2)
                 if ((k is CalleeKind.Primitive && k.name == "compareTo") || isPrimitiveComparableCompare(cmp)) {
+                    shiftedConstants.argumentsOf(cmp)
                     val ops = cmp.arguments.map { a ->
                         val g = a?.let { expr(it) } ?: return null
                         Operand(g, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue)

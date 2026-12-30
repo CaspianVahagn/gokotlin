@@ -94,13 +94,13 @@ class IntrinsicLowering : GoktLowering {
          */
         private fun rejectedBounds(c: IrFunctionAccessExpression, target: String): Set<Int> {
             val args = c.arguments
-            fun int(i: Int) = args.getOrNull(i)?.let { GoConstants.of(it) }?.int
+            fun int(i: Int) = args.getOrNull(i)?.let { GoConstants.ofValue(it) }?.int
             val out = LinkedHashSet<Int>()
             fun negative(i: Int) { if ((int(i)?.signum() ?: 0) < 0) out += i }
             SIZE.find(target)?.let { negative(it.groupValues[1].toInt()) }
             val receiver = args.getOrNull(0) ?: return out
             if (TypeMapper.map(receiver.type) is GoType.Map) return out
-            val length = (GoConstants.of(receiver)?.value as? String)?.toByteArray(Charsets.UTF_8)?.size?.toBigInteger()
+            val length = (GoConstants.ofValue(receiver)?.value as? String)?.toByteArray(Charsets.UTF_8)?.size?.toBigInteger()
             if (DELETE_AT.containsMatchIn(target)) negative(1)
             var pastEnd = false
             for (m in INDEXED.findAll(target)) {
@@ -125,7 +125,7 @@ class IntrinsicLowering : GoktLowering {
                 // P-479: `a[-1]` of an array
                 val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size) as? CalleeKind.ArrayOp ?: return expression
                 val index = expression.arguments.getOrNull(1) ?: return expression
-                if (kind.op == "size" || (GoConstants.of(index)?.int?.signum() ?: 0) >= 0) return expression
+                if (kind.op == "size" || (GoConstants.ofValue(index)?.int?.signum() ?: 0) >= 0) return expression
                 val t = kit.temp(owner, index)
                 expression.arguments[1] = kit.read(t, index)
                 return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, listOf<IrStatement>(t, expression))

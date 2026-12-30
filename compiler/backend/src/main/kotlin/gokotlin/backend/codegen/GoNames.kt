@@ -2108,7 +2108,7 @@ fun isEntryVariable(p: IrProperty): Boolean = p.backingField != null && !p.isFak
 internal fun isEntryConstant(p: IrProperty): Boolean {
     var v = p.backingField?.initializer?.expression ?: return true
     while (v is IrTypeOperatorCall && v.operator == IrTypeOperator.IMPLICIT_CAST) v = v.argument
-    return v is IrConst || v is IrGetEnumValue || isConstRead(v) || GoConstants.of(v) != null
+    return v is IrConst || v is IrGetEnumValue || isConstRead(v) || GoConstants.of(v)?.value.let { it != null && it !is String } && GoConstants.isKotlinConstant(v)
 }
 
 /** Go's name of the receiver of a `sequence { }` block (P-505). */

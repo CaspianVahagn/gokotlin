@@ -1,13 +1,18 @@
 package gokotlin.backend
 
 import gokotlin.backend.codegen.Operators
+import gokotlin.backend.codegen.Templates
+import gokotlin.backend.lower.radixLiteral
+import gokotlin.goast.BasicLit
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import java.math.BigDecimal
@@ -16,8 +21,11 @@ import java.math.BigInteger
 /**
  * P-479: Go evaluates a constant expression exactly and rejects what does not fit its type, a division by zero and an index or slice bound
  * that is negative or out of order; Kotlin wraps, rounds after each step and throws at run time. This is the one place that knows both:
- * which IR expression is a Go constant in the generated code (a literal, a `const val`, operators and conversions over those) and what
- * Kotlin's value of it is. [folded] says that Go would not compute that value, so the value is written instead of the expression.
+ * which IR expression is a Go constant in the generated code (a literal, a `const val`, operators and conversions over those; P-831: Go's builtins `max` and
+ * `min` over those, and the text of a template or a `+`) and what Kotlin's value of it is. [folded] says that Go would not compute that value, so the value is
+ * written instead of the expression.
+ *
+ * A Go constant is not always a constant of Kotlin: `maxOf(1, 2)` is a call there. What depends on Kotlin's rule asks [isKotlinConstant] too.
  */
 object GoConstants {
     /**
@@ -73,8 +81,18 @@ object GoConstants {
     }
 
     /** The value of [e] when the generated Go of [e] is a constant expression; null otherwise. */
-    fun of(e: IrExpression?): Const? {
+    fun of(e: IrExpression?): Const? = of(e, blocks = false)
+
+    /**
+     * As [of], for a pass before `ExpressionToStatementLowering`: the value of a block is what is left in its place when its statements have moved before it, so the Go of
+     * `run { x = 1; "ab" }.substring(4)` is `"ab"[4:]`. The block itself does something: the answer is about the value only.
+     */
+    fun ofValue(e: IrExpression?): Const? = of(e, blocks = true)
+
+    private fun of(e: IrExpression?, blocks: Boolean): Const? {
+        if (blocks && e is IrContainerExpression) return of(e.statements.lastOrNull() as? IrExpression, true)
         if (e is IrConst) return literal(e, fqOf(e.type) ?: TypeMapper.fqName(e.type) ?: return null)
+        if (e is IrStringConcatenation) return joined(e.arguments, blocks)
         if (e !is IrCall) return null
         val callee = e.symbol.owner
         val property = callee.correspondingPropertySymbol?.owner
@@ -93,17 +111,102 @@ object GoConstants {
             if ((parentName(property.parent) == "kotlin.math") && fq == "kotlin.Double") GO_MATH[property.name.asString()]?.let { return Const(fq, it.toDouble(), BigDecimal(it)) }
         }
         if (name == "<get-length>") {
-            val s = of(e.arguments.singleOrNull())?.value as? String ?: return null
+            val s = of(e.arguments.singleOrNull(), blocks)?.value as? String ?: return null
             return if (callee.parent.let { it is IrClass && it.name.asString() == "String" }) Const(fq, BigInteger.valueOf(s.toByteArray(Charsets.UTF_8).size.toLong())) else null
         }
+        builtin(e)?.let { return greatest(it == "max", fq, e.arguments.map { a -> of(a, blocks) ?: return null }) }
+        if (radixLiteral(e) != null) return Const(fq, BigInteger((e.arguments[0] as IrConst).value as String, (e.arguments[1] as IrConst).value as Int))
+        when (val k = Builtins.classify(callee, e.arguments.size)) {
+            CalleeKind.StringPlus -> return joined(e.arguments, blocks)
+            is CalleeKind.Primitive -> if (name == "toString" && k.owner in TEXT_OWNERS) return joined(e.arguments, blocks)
+            else -> if (isCharPlusText(e)) return joined(e.arguments, blocks)
+        }
+        indentedText(e)?.let { return Const(fq, it) }
         val kind = Builtins.classify(callee, e.arguments.size) as? CalleeKind.Primitive ?: return null
-        if (name == "<get-code>") return of(e.arguments.singleOrNull())?.int?.let { Const(fq, it) }
-        val args = e.arguments.map { of(it) ?: return null }
+        if (name == "<get-code>") return of(e.arguments.singleOrNull(), blocks)?.int?.let { Const(fq, it) }
+        val args = e.arguments.map { of(it, blocks) ?: return null }
         return when {
             kind.owner == "kotlin.Boolean" || kind.owner == "kotlin.String" -> null
             args.any { it.isFloat } || fq == "kotlin.Float" || fq == "kotlin.Double" -> floating(e, name, fq, args)
             else -> integral(name, fq, args)?.let { Const(fq, it) }
         }
+    }
+
+    /** `max` or `min` when the Go of [e] is that builtin (`maxOf(a, b)`, `math.min(a, b)`), whose result is a constant when all its arguments are; null otherwise. */
+    fun builtin(e: IrCall): String? {
+        val target = Builtins.intrinsic(e.symbol.owner)?.target ?: return null
+        return if (target.startsWith("max(")) "max" else if (target.startsWith("min(")) "min" else null
+    }
+
+    /** The greatest or least of [args], which all have the type [fq]. A `Float` result is converted to `float32` where it is written, so it is typed. */
+    private fun greatest(max: Boolean, fq: String, args: List<Const>): Const? {
+        if (args.isEmpty()) return null
+        if (args.all { it.int != null }) return args.map { it.int!! }.let { Const(fq, if (max) it.max() else it.min()) }
+        val typed = fq == "kotlin.Float" || args.any { it.typed }
+        val values = args.map { it.value as? Double ?: return null }
+        val exact = args.map { it.exact ?: return null }
+        val value = if (max) values.max() else values.min()
+        return Const(fq, value, if (typed) BigDecimal(value) else if (max) exact.max() else exact.min(), typed)
+    }
+
+    /** `'a' + "b"`, in Go `string('a') + "b"`. */
+    private fun isCharPlusText(e: IrCall): Boolean = e.symbol.owner.name.asString() == "plus" && e.arguments.size == 2 && Builtins.intrinsic(e.symbol.owner)?.target?.startsWith("string(") == true
+
+    private val TEXT_OWNERS = setOf("kotlin.String", "kotlin.Char")
+
+    /**
+     * The text of a template or a `+` over [parts] when Go computes it: the compiler writes the text of a literal itself, and the text of a constant `String` or `Char` under a
+     * name is a constant expression (`TXT`, `string(CH)`). The text of any other value is made by a call (`strconv.Itoa(ONE)`), which Go does not compute.
+     */
+    private fun joined(parts: List<IrExpression?>, blocks: Boolean): Const? {
+        val out = StringBuilder()
+        for (p in parts) {
+            if (p is IrConst) { out.append(literalText(p) ?: return null); continue }
+            val c = of(p, blocks) ?: return null
+            when {
+                c.value is String -> out.append(c.value)
+                c.fq == "kotlin.Char" -> out.appendCodePoint(c.int!!.toInt())
+                else -> return null
+            }
+        }
+        return Const("kotlin.String", out.toString())
+    }
+
+    /** The text of the literal [c] in a template, or null for a lone surrogate. */
+    fun literalText(c: IrConst): String? {
+        val unsigned = (c.value as? Number)?.takeIf { TypeMapper.fqName(c.type) in Operators.UNSIGNED }
+        return if (c.value == null) "null" else if (unsigned != null) Operators.unsignedText(unsigned) else Templates.constantText(c.value)
+    }
+
+    /**
+     * P-301: the text of `trimIndent()`, `trimMargin()` / `trimMargin("#")`, `replaceIndent(x)` and `prependIndent(x)` of string literals, computed here by the Kotlin functions
+     * themselves (so the result is the JVM one). A blank margin prefix is not folded: it stays the run-time call that throws the `IllegalArgumentException`. Null for
+     * anything else (a template receiver trims at run time).
+     */
+    fun indentedText(c: IrCall): String? {
+        val callee = c.symbol.owner
+        val name = callee.name.asString()
+        if (name != "trimIndent" && name != "trimMargin" && name != "replaceIndent" && name != "prependIndent" || parentName(callee.parent) != "kotlin.text") return null
+        val text = (c.arguments.getOrNull(0) as? IrConst)?.value as? String ?: return null
+        val arg = if (c.arguments.size > 1) ((c.arguments[1] as? IrConst)?.value as? String ?: return null) else null
+        val result = when (name) {
+            "trimIndent" -> text.trimIndent()
+            "trimMargin" -> if (arg!!.isBlank()) return null else text.trimMargin(arg)
+            "replaceIndent" -> text.replaceIndent(arg ?: return null)
+            else -> text.prependIndent(arg ?: return null)
+        }
+        return result.takeUnless { BasicLit.hasLoneSurrogate(it) }
+    }
+
+    /**
+     * True when the Go constant [e] is a constant of Kotlin's rules too: no `maxOf`, `minOf`, `trimIndent()` or `toInt(radix)` in it, which are calls that run when the program
+     * does (the JVM stores the 0 of `val x = minOf(0, 1)` in the constructor, but not that of `val x = 0`).
+     */
+    fun isKotlinConstant(e: IrExpression?): Boolean = when (e) {
+        is IrConst -> true
+        is IrStringConcatenation -> e.arguments.all(::isKotlinConstant)
+        is IrCall -> of(e) != null && builtin(e) == null && radixLiteral(e) == null && indentedText(e) == null && e.arguments.all(::isKotlinConstant)
+        else -> false
     }
 
     private fun integral(name: String, fq: String, args: List<Const>): BigInteger? {

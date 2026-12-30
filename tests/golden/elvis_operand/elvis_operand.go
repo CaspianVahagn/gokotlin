@@ -298,15 +298,9 @@ func Places() {
 	}
 //line elvis_operand.kt:50:5
 	fmt.Println("body " + strconv.Itoa(Half(9)) + " " + strconv.Itoa(Half(1)) + ", top " + strconv.Itoa(Top) + ", property " + strconv.Itoa(NewHolder(4).G) + ", default " + strconv.Itoa(_t24.K(_t26+2)))
-	_t27 := 5
-//line elvis_operand.kt:51:35
-	_t28 := x
-//line elvis_operand.kt:51:62
-	_t29 := ColRed
-//line elvis_operand.kt:51:84
-	_t30 := NewId(3)
+	_t27 := NewId(3)
 //line elvis_operand.kt:51:5
-	fmt.Println("inline " + strconv.Itoa(_t27+1) + " " + strconv.Itoa(_t28+1) + " " + strconv.Itoa(1+1) + " " + strconv.Itoa(int(_t29)+1) + " " + strconv.Itoa(_t30.V()+1))
+	fmt.Println("inline " + strconv.Itoa(5+1) + " " + strconv.Itoa(x+1) + " " + strconv.Itoa(1+1) + " " + strconv.Itoa(int(ColRed)+1) + " " + strconv.Itoa(_t27.V()+1))
 }
 
 //line elvis_operand.kt:54:1

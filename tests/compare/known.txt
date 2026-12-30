@@ -1,22 +1,17 @@
 # P-797: the differences of the generated programs that are known (docs/release.md). Program, build, kind, signature, cause (causes.txt).
 s1p0086 dev DIFFERENT 724ecbec empty-sublist
 s1p0086 prod DIFFERENT 724ecbec empty-sublist
-s1p0138 dev INVALID_GO deb8bc4b constant-index
-s1p0241 dev INVALID_GO 67c8e11e constant-index
+s1p0138 dev DIFFERENT 1f2f9532 empty-sublist
+s1p0138 prod DIFFERENT 1f2f9532 empty-sublist
 s1p0402 dev DIFFERENT 5334264f empty-sublist
 s1p0402 prod DIFFERENT 5334264f empty-sublist
-s1p0482 dev REFUSED 88b5033c destruct-name
 s1p0597 dev DIFFERENT f86e5d39 empty-sublist
 s1p0597 prod DIFFERENT f86e5d39 empty-sublist
-s1p0725 dev REFUSED 88b5033c destruct-name
 s1p0789 dev DIFFERENT c6b04e89 in-order
 s1p0789 prod DIFFERENT c6b04e89 in-order
 s1p0809 dev DIFFERENT 14645c9e empty-sublist
 s1p0809 prod DIFFERENT 14645c9e empty-sublist
 s1p0878 dev DIFFERENT 355a4696 empty-sublist
 s1p0878 prod DIFFERENT 355a4696 empty-sublist
-s1p0927 dev INVALID_GO e942cd07 constant-max
 s1p0933 dev DIFFERENT 6b1fc54b empty-sublist
 s1p0933 prod DIFFERENT 6b1fc54b empty-sublist
-s1p0936 dev INVALID_GO a3f8da49 constant-max
-s1p0942 dev INVALID_GO aa1e6cbd constant-overflow

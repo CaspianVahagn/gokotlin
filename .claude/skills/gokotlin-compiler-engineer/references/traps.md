@@ -200,3 +200,14 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A forwarded `vararg` is an `IrVararg` with a spread element; a plain read is refused.
 - Uses of a `const val` are gone in the IR: a check of who may see what needs `ConstReferences.readsAcrossFiles`.
 - Do not redirect a golden run into the `.err` of the case that it reads: the file is emptied first.
+
+## Constants, temporaries and discarded values (P-830, P-831, P-833)
+
+- "declared and not used: `_t<n>`" was an accidental safety net for wrong captures; since `UnusedLocals` a hidden temporary is silently wrong. After a change to the numbering of temporaries, test literals that read temporaries of the function around them.
+- `UnusedLocals.uses` is for the rest of the same scope, `usedIn` for a nested block that may declare the name again.
+- A constant for Go is not always one for Kotlin: `maxOf(0, 1)` is a call on the JVM. Ask `GoConstants.isKotlinConstant` where Kotlin's rules for initialisation matter.
+- An untyped constant on the left of a shift by a variable takes its type from the conversion around it: `float64(1 << n)` is refused (`ShiftedConstants`).
+- The argument variables of an `INLINE_ARGS_CONTAINER` run before the inlined walk and are no part of it.
+- Replacing a decided `when` by its branch loses the smart cast that the `when` carried.
+- A new kind of expression statement in `IrToGo` needs both `statement0` and `isNoOp`.
+- Look at `tests/golden/<name>` before writing a new case: the name may be taken.

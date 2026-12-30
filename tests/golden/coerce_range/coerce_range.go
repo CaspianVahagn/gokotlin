@@ -270,8 +270,6 @@ func main() {
 //line coerce_range.kt:41:17
 	_t3 := "b"
 //line coerce_range.kt:41:17
-	rt.CheckRangeOf(_t2, _t3)
-//line coerce_range.kt:41:17
 	var _t4 string
 //line coerce_range.kt:41:17
 	if "a" < _t2 {

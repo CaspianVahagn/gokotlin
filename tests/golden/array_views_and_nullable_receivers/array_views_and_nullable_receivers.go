@@ -428,8 +428,6 @@ func main() {
 //line array_views_and_nullable_receivers.kt:101:38
 	fmt.Println(strconv.FormatBool(rt.EqualsNulls(none, nil, rt.NullsAll, rt.NullsAll)) + " " + rt.ToStringNull(nil))
 	some := []string{"s"}
-//line array_views_and_nullable_receivers.kt:102:70
-	_t1 := some
 //line array_views_and_nullable_receivers.kt:102:30
-	fmt.Println(strconv.FormatBool(len(some) == 0) + " " + strconv.Itoa(len(_t1)))
+	fmt.Println(strconv.FormatBool(len(some) == 0) + " " + strconv.Itoa(len(some)))
 }
