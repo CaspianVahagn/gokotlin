@@ -496,7 +496,7 @@ func FH22() {
 //line map_entry_lambda_live.kt:117:62
 	for _, it := range result {
 //line map_entry_lambda_live.kt:117:62
-		result_1 = append(result_1, it.Value)
+		result_1 = append(result_1, m[it.Key])
 	}
 //line map_entry_lambda_live.kt:117:5
 	fmt.Println(rt.ToString(result_1))
