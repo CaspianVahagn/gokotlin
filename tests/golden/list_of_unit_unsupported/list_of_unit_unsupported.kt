@@ -9,5 +9,4 @@ fun main() {
     println(mapOf("a" to Unit))
     println(listOf("a").associateWith { println(it) })
     println(setOf(Unit))
-    println(sequenceOf(1).mapNotNull { null }.toList())
 }

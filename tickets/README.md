@@ -919,7 +919,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-846 | Golden `coroutines_papercuts` fails now and then under load: a job is cancelled before it has started (0.22.2) | — | major |
 | [x] | P-847 | **Silently wrong**, rare: the entry of a map that is written during the walk is not live in the initializer of a top-level property, through `asSequence()`, and after a write through `val f = ::put` (found by P-845; 0.22.3) | P-845 | major |
 | [x] | P-848 | **Silently wrong**, rare style: a `continue` or `break` in `finally` does not cancel a `return` of the `try` (found by the comparison with seed 3; 0.22.3) | — | major |
-| [ ] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
+| [x] | P-849 | `xs.mapNotNull { null }.any { }` and other lambdas over a `List<Nothing>` are refused: `(Nothing) -> Boolean` has no Go type (seed 3; 0.22.3) | P-832 | major |
 | [x] | P-851 | **Silently wrong**, rare: two `init` blocks that each declare a local of the same name, captured by an `object`: the second object gets the first value (found by P-847; 0.22.4) | — | major |
 | [ ] | P-852 | Spike: GraalVM native image of compiler and backend, gokt without a JDK (found by the look at kotlin-compiler-go; future ticket, after the 0.22.x bug fixes) | — | major |
 | [ ] | P-853 | gokt-realworld: login is 13 % slower than the original Go program (found by the comparison with Kotlin Multiplatform; 0.22.4) | — | major |
