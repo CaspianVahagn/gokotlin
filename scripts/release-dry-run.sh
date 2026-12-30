@@ -85,14 +85,14 @@ out=$(cd "$work/app" && goenv env -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_JVM_HOME
 case $out in *"gokt: start-up cache used: $work/gokthome/aot/gokt-"*) ;; *) echo "$out" >&2; echo "release-dry-run: gokt run did not start from the start-up cache" >&2; exit 1;; esac
 out=$(printf '%s\n' "$out" | grep -v '^gokt: ')
 echo "$out"
-case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected output of gokt run" >&2; exit 1;; esac
+case $out in *"HELLO, GOKT") ;; *) echo "release-dry-run: unexpected output of gokt run" >&2; exit 1;; esac
 [ -x "$work/gokthome/bind/$version/bin/bind" ] && [ -f "$work/gokthome/jars/$version/.gokt-complete" ] || { echo "release-dry-run: the toolchain cache of the launcher is incomplete" >&2; exit 1; }
 kill "$mirror_pid" 2>/dev/null || true; mirror_pid=
 
 echo "== 6/7 ./gradlew goktRun in the scaffold, from mavenLocal and the Go proxy only"
 out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off GOKT_SERVE_DIR="$work/serve" ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
 echo "$out"
-case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected program output" >&2; exit 1;; esac
+case $out in *"HELLO, GOKT") ;; *) echo "release-dry-run: unexpected program output" >&2; exit 1;; esac
 [ -x "$work/app/build/gokt/bin/gokt" ] || { echo "release-dry-run: goktNative left no native gokt in build/gokt/bin" >&2; exit 1; }
 [ "$("$work/app/build/gokt/bin/gokt" --version | cut -d' ' -f2)" = "$goversion" ] || { echo "release-dry-run: the plugin's native gokt is not $goversion" >&2; exit 1; }
 
@@ -101,6 +101,6 @@ rm -f "$work/app/build/gokt/bin/gokt"
 echo "// offline" >> "$work/app/src/main/kotlin/Main.kt"
 out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off GOKT_SERVE_DIR="$work/serve" GOPROXY=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
 echo "$out"
-case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected program output offline" >&2; exit 1;; esac
+case $out in *"HELLO, GOKT") ;; *) echo "release-dry-run: unexpected program output offline" >&2; exit 1;; esac
 [ -x "$work/app/build/gokt/bin/gokt" ] || { echo "release-dry-run: goktNative did not install the native gokt offline" >&2; exit 1; }
 echo "release-dry-run: OK ($version)"

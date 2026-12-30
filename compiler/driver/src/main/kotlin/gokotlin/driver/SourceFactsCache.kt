@@ -49,7 +49,7 @@ object SourceFactsCache {
         return out
     }
 
-    private fun header(toolchain: String) = "gokotlin source facts $FORMAT ${sha256(toolchain.toByteArray())}"
+    private fun header(toolchain: String) = "gokt source facts $FORMAT ${sha256(toolchain.toByteArray())}"
 
     /** The entries of [file] by content hash; empty when there is no file or it is not exactly what [write] wrote for [header]. */
     internal fun read(file: Path, header: String): Map<String, SourceFacts> {

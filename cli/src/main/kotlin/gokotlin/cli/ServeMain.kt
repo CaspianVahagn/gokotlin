@@ -93,7 +93,7 @@ object ServeMain {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        if (args.size != 4) { System.err.println("usage: java -cp <gokotlin toolchain> gokotlin.cli.ServeMain <dir> <key> <idleMinutes> <restartAfter>"); Runtime.getRuntime().halt(2) }
+        if (args.size != 4) { System.err.println("usage: java -cp <gokt toolchain> gokotlin.cli.ServeMain <dir> <key> <idleMinutes> <restartAfter>"); Runtime.getRuntime().halt(2) }
         ignoreTerminalSignals()
         Daemon(Path.of(args[0]), args[1], (args[2].toLongOrNull() ?: 10L) * 60_000L, args[3].toIntOrNull() ?: 200).run()
     }

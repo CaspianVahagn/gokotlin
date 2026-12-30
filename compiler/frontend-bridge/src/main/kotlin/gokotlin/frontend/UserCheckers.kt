@@ -158,7 +158,7 @@ private object JvmAnnotations : ExpressionCheckers() {
             // `@GoName` stands on a declaration, not on a file or an accessor
             val elsewhere = expression.useSiteTarget != null || context.containingDeclarations.lastOrNull() is FirPropertyAccessorSymbol
             val text = if (id.shortClassName.asString() == "JvmName" && elsewhere) "Remove the annotation" else advice
-            reporter.reportOn(expression.source, GoktWarnings.JVM_ANNOTATION_WITHOUT_EFFECT, "'@${id.shortClassName.asString()}' has no effect in gokotlin: there is no JVM. $text")
+            reporter.reportOn(expression.source, GoktWarnings.JVM_ANNOTATION_WITHOUT_EFFECT, "'@${id.shortClassName.asString()}' has no effect in gokt: there is no JVM. $text")
         }
     }
 }

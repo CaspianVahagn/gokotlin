@@ -1,2 +1,2 @@
-Bare.kt:3:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
-jvm_inline_value_class.kt:4:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+Bare.kt:3:1: warning: '@JvmInline' has no effect in gokt: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+jvm_inline_value_class.kt:4:1: warning: '@JvmInline' has no effect in gokt: there is no JVM. A 'value class' is a Go value without it; remove the annotation

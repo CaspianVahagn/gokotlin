@@ -110,7 +110,7 @@ object BindSetup {
 
     internal fun indexHint(output: String): String =
         if (!releaseNotIndexed(output)) ""
-        else "\ngokt: the release is not indexed by the Go checksum database / proxy yet (a fresh release; it resolves itself within the hour). Retry later, or bypass them for gokotlin: GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct gokt setup"
+        else "\ngokt: the release is not indexed by the Go checksum database / proxy yet (a fresh release; it resolves itself within the hour). Retry later, or bypass them for gokt: GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct gokt setup"
 
     /** What to say when the output of a failed `go install` looks like a missing network (Q355). */
     internal fun offlineHint(output: String): String =

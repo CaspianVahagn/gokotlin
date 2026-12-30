@@ -86,7 +86,7 @@ project(":compiler:frontend-bridge") {
     // `:stdlib:checkStdlib` runs this: the stdlib alone must analyse with zero errors.
     tasks.register<Test>("checkStdlib") {
         group = "verification"
-        description = "Analyses the gokotlin stdlib alone through the bridge (S0-03)"
+        description = "Analyses the gokt stdlib alone through the bridge (S0-03)"
         val test = tasks.named<Test>("test").get()
         testClassesDirs = test.testClassesDirs
         classpath = test.classpath
@@ -221,7 +221,7 @@ project(":cli") {
         doLast {
             fun sha256(f: java.io.File) = java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
             val group = "com.github.CaspianVahagn.gokotlin"
-            val sb = StringBuilder("# gokotlin cli runtime classpath (P-51): <repo> <group> <artifact> <version> <sha256>, in classpath order\n")
+            val sb = StringBuilder("# gokt cli runtime classpath (P-51): <repo> <group> <artifact> <version> <sha256>, in classpath order\n")
             sb.append("jitpack $group cli $goktVersion ${sha256(cliJar.get().archiveFile.get().asFile)}\n")
             for (a in artifacts.get()) {
                 if (!a.file.name.endsWith(".jar")) continue
@@ -249,11 +249,11 @@ project(":cli") {
 // JitPack builds the git tag and serves `com.github.CaspianVahagn.gokotlin:<module>:X.Y.Z` (the tag, no `v` since ADR-0037). The Gradle plugin is its own build (gradle-plugin/, same coordinates).
 // `./gradlew publishToMavenLocal -x test` is the whole JitPack build (jitpack.yml); it needs a JDK 25 and no Go. The dry run is scripts/release-dry-run.sh (`./gradlew releaseDryRun`).
 val publishedModules = mapOf(
-    ":compiler:goast" to "Go AST model and printer of the gokotlin compiler",
-    ":compiler:frontend-bridge" to "The only module that touches the Kotlin compiler (FIR) internals; also carries the gokotlin stdlib sources",
-    ":compiler:backend" to "gokotlin IR lowerings and the IR to Go AST translation",
+    ":compiler:goast" to "Go AST model and printer of the gokt compiler",
+    ":compiler:frontend-bridge" to "The only module that touches the Kotlin compiler (FIR) internals; also carries the gokt stdlib sources",
+    ":compiler:backend" to "gokt IR lowerings and the IR to Go AST translation",
     ":compiler:driver" to "Compiler driver: wires frontend and backend, writes the .go files",
-    ":cli" to "The gokt command (build, run, stubs, init, debug); its runtime classpath is the toolchain of the gokotlin Gradle plugin",
+    ":cli" to "The gokt command (build, run, stubs, init, debug); its runtime classpath is the toolchain of the gokt Gradle plugin",
 )
 publishedModules.forEach { (path, text) ->
     project(path) {
@@ -267,7 +267,7 @@ publishedModules.forEach { (path, text) ->
                 groupId = "com.github.CaspianVahagn.gokotlin"
                 artifactId = path.removePrefix(":").replace(':', '-')
                 pom {
-                    name = "gokotlin ${artifactId}"
+                    name = "gokt ${artifactId}"
                     description = text
                     url = "https://github.com/CaspianVahagn/gokotlin"
                     licenses { license { name = "The Apache License, Version 2.0"; url = "https://www.apache.org/licenses/LICENSE-2.0.txt"; distribution = "repo" } }

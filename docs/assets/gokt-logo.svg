@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <title>gokt</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0.25" x2="1" y2="0.75">
+      <stop offset="0" stop-color="#294b52"/>
+      <stop offset="0.68" stop-color="#477984"/>
+      <stop offset="1" stop-color="#6a8998"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" fill="#444d55"/>
+  <rect x="10" y="10" width="20" height="20" fill="url(#g)"/>
+</svg>

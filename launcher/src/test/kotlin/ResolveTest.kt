@@ -129,7 +129,7 @@ class ResolveTest {
         assertEquals("gokt.yaml:2: path: ../nowhere: ${join(ws, "nowhere")} is not a directory", message { resolveProject(app, false, fetch) })
         ensureDir(join(ws, "nogomod"))
         writeText(join(app, "gokt.yaml"), "dependencies:\n  - path: ../nogomod\n")
-        assertEquals("gokt.yaml:2: path: ../nogomod: ${join(ws, "nogomod")} has no go.mod: a gokotlin library is a Go module (a gokotlin project)", message { resolveProject(app, false, fetch) })
+        assertEquals("gokt.yaml:2: path: ../nogomod: ${join(ws, "nogomod")} has no go.mod: a gokt library is a Go module (a gokt project)", message { resolveProject(app, false, fetch) })
         project(join(ws, "lib2"), "example.com/lib", listOf(Pair("src/main/kotlin/lib2/L.kt", "package lib2\n")))
         writeText(join(app, "gokt.yaml"), "dependencies:\n  - path: ../lib\n  - path: ../lib2\n")
         assertEquals("gokt.yaml:3: path: ../lib2 and path: ../lib are the same Go module example.com/lib", message { resolveProject(app, false, fetch) })

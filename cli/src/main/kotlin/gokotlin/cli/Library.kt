@@ -59,9 +59,9 @@ object Dependencies {
                 val name = g.path.joinToString(".")
                 for ((lib, d) in dotted) if (name == d || name.startsWith("$d.")) {
                     problems += if (g.isImport) {
-                        "${rel(f)}:${g.line}:${g.column}: error: 'import go.$name' is a Go import of ${lib.module}, which is a gokotlin dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"
+                        "${rel(f)}:${g.line}:${g.column}: error: 'import go.$name' is a Go import of ${lib.module}, which is a gokt dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"
                     } else {
-                        "${rel(f)}:${g.line}:${g.column}: error: 'go.$name' names a Go package of ${lib.module}, which is a gokotlin dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go name would be a second copy of its types"
+                        "${rel(f)}:${g.line}:${g.column}: error: 'go.$name' names a Go package of ${lib.module}, which is a gokt dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go name would be a second copy of its types"
                     }
                     break
                 }

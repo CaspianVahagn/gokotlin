@@ -257,7 +257,7 @@ class CliTest {
         Files.writeString(app.resolve("gokt.yaml"), "source: src/main/kotlin\n")
         Files.writeString(app.resolve("build.gradle.kts"), "plugins { id(\"io.github.caspianvahagn.gokotlin\") }\n")
         Files.writeString(app.resolve("src/main/kotlin/Main.kt"), "fun main() { println(\"app\") }\n")
-        val expected = "gokt: app/gokt.yaml found but no go.mod in app/: a gokotlin project is a Go module, run go mod init <module> in $app (gokt init or gokt add app|lib writes a new project)"
+        val expected = "gokt: app/gokt.yaml found but no go.mod in app/: a gokt project is a Go module, run go mod init <module> in $app (gokt init or gokt add app|lib writes a new project)"
         for (cwd in listOf(app, app.resolve("src/main/kotlin"))) {
             for (cmd in listOf("build", "run", "test", "bind", "stubs", "clean")) {
                 val r = gokt(cwd, cmd)

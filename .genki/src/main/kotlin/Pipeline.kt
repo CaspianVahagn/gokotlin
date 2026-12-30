@@ -49,7 +49,7 @@ fun main() = pipeline("gokotlin-release") {
             }
         }
         // github-release.sh uploads every zip it finds there
-        val zip = "intellij-plugin/build/distributions/gokotlin-intellij-plugin-${version()}.zip"
+        val zip = "intellij-plugin/build/distributions/gokt-intellij-plugin-${version()}.zip"
         val found = workspace.glob("intellij-plugin/build/distributions/*.zip")
         if (found != listOf(zip)) error("expected only $zip, found $found")
     }

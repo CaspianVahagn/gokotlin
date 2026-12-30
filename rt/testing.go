@@ -14,7 +14,7 @@ type TB interface {
 	Fatalf(format string, args ...any)
 }
 
-// TestRecover is deferred first by every `func TestX(t *testing.T)` that gokotlin generates for a `kotlin.test` `@Test` (P-45, ADR-0031): an exception
+// TestRecover is deferred first by every `func TestX(t *testing.T)` that gokt generates for a `kotlin.test` `@Test` (P-45, ADR-0031): an exception
 // that the test body threw (an `AssertionError` of an assertion, or any other one) fails the test. `recover` works here because TestRecover is itself
 // the deferred function. `t.Helper` makes Go report the position of the panic, which the `//line` directives make the Kotlin line of the throw
 // (`File.kt:12: expected:<1> but was:<2>`); an exception that is not an assertion also lists its Kotlin frames. A test that stops itself (`t.Skip`,

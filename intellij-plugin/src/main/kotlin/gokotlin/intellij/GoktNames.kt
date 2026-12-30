@@ -83,7 +83,7 @@ object GoktNames {
     /** The hint shown when an expression looks like Kotlin: evaluation and conditions are Go syntax over the generated names (S8-11, out: a Kotlin -> Go translator). */
     fun kotlinSyntaxHint(expression: String): String? {
         val kotlin = KOTLIN_ONLY.any { it.containsMatchIn(expression) }
-        return if (kotlin) "gokotlin evaluates Go syntax over the generated names (x > 3, c.Total, len(xs)), not Kotlin: ?. !! ?: is / as, string templates, `.size` and `it` are not understood." else null
+        return if (kotlin) "gokt evaluates Go syntax over the generated names (x > 3, c.Total, len(xs)), not Kotlin: ?. !! ?: is / as, string templates, `.size` and `it` are not understood." else null
     }
 
     private val HIT_COUNT = Regex("""^(==|!=|>=|<=|>|<|%)?\s*(\d+)$""")

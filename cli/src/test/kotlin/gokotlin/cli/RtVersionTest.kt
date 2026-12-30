@@ -29,7 +29,7 @@ class RtVersionTest {
     fun `an older rt stops the build with both versions and the command`(@TempDir dir: Path) {
         val (code, err) = build(project(dir, "\nrequire $rt v0.1.0\n"))
         assertEquals(1, code, err)
-        assertTrue(err.contains("gokt: go.mod requires $rt v0.1.0, older than this compiler (gokotlin $compiler): run `go get $rt@$compiler`\n"), err)
+        assertTrue(err.contains("gokt: go.mod requires $rt v0.1.0, older than this compiler (gokt $compiler): run `go get $rt@$compiler`\n"), err)
         assertFalse(Files.exists(dir.resolve("gen")), err)
     }
 
@@ -37,7 +37,7 @@ class RtVersionTest {
     fun `a newer rt is a warning and the build goes on`(@TempDir dir: Path) {
         // no go.sum and no such version: the type check after the compile cannot run, which is not this test's subject
         val (_, err) = build(project(dir, "\nrequire $rt v99.0.0\n"))
-        assertTrue(err.contains("gokt: warning: go.mod requires $rt v99.0.0, newer than this compiler (gokotlin $compiler): update gokt, or run `go get $rt@$compiler`\n"), err)
+        assertTrue(err.contains("gokt: warning: go.mod requires $rt v99.0.0, newer than this compiler (gokt $compiler): update gokt, or run `go get $rt@$compiler`\n"), err)
         assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/rtv/Main.go")), err)
     }
 

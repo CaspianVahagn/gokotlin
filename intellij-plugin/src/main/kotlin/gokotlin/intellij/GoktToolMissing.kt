@@ -13,7 +13,7 @@ class GoktToolMissingException(message: String) : ExecutionException(message) {
         /** One balloon with an "Open Settings" action; call on the EDT. */
         fun notify(project: Project, message: String) {
             NotificationGroupManager.getInstance().getNotificationGroup("gokotlin")
-                .createNotification("gokotlin: tool not found", message.replace("\n", "<br>"), NotificationType.ERROR)
+                .createNotification("gokt: tool not found", message.replace("\n", "<br>"), NotificationType.ERROR)
                 .addAction(NotificationAction.createSimpleExpiring("Open Settings") {
                     ShowSettingsUtil.getInstance().showSettingsDialog(project, GoktSettingsConfigurable::class.java)
                 })

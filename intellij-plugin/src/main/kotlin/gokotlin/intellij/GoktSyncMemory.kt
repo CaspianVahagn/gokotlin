@@ -51,7 +51,7 @@ object GoktSyncMemory {
 
     /** The workers for a run that starts now; null (and one balloon with [title] and [advice], HTML, until memory is back) when the memory is too low. */
     fun workersNow(
-        project: Project, base: String, title: String = "gokotlin: goktSync skipped",
+        project: Project, base: String, title: String = "gokt: goktSync skipped",
         advice: String = "The Go stubs may be out of date: close something and sync Gradle again, or run ./gradlew goktSync.",
     ): Int? {
         val available = availableNow()

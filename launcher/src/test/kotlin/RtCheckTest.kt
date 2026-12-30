@@ -20,7 +20,7 @@ class RtCheckTest {
     fun `an older rt is an error with both versions and the go get command`() {
         val m = compareRt("v0.17.0-alpha", compiler)!!
         assertTrue(m.older)
-        assertEquals("go.mod requires $RT_MODULE v0.17.0-alpha, older than this compiler (gokotlin v0.19.0-alpha): run `go get $RT_MODULE@v0.19.0-alpha`", m.message)
+        assertEquals("go.mod requires $RT_MODULE v0.17.0-alpha, older than this compiler (gokt v0.19.0-alpha): run `go get $RT_MODULE@v0.19.0-alpha`", m.message)
         assertFalse(checkRtVersion(project("require $RT_MODULE v0.17.0-alpha\n"), compiler, "off"))
     }
 
@@ -28,7 +28,7 @@ class RtCheckTest {
     fun `a newer rt is a warning, the same one is nothing`() {
         val m = compareRt("v0.20.0", compiler)!!
         assertFalse(m.older)
-        assertEquals("go.mod requires $RT_MODULE v0.20.0, newer than this compiler (gokotlin v0.19.0-alpha): update gokt, or run `go get $RT_MODULE@v0.19.0-alpha`", m.message)
+        assertEquals("go.mod requires $RT_MODULE v0.20.0, newer than this compiler (gokt v0.19.0-alpha): update gokt, or run `go get $RT_MODULE@v0.19.0-alpha`", m.message)
         assertTrue(checkRtVersion(project("require $RT_MODULE v0.20.0\n"), compiler, "off"))
         assertNull(compareRt(compiler, compiler))
         assertTrue(checkRtVersion(project("require (\n\t$RT_MODULE v0.19.0-alpha // indirect\n)\n"), compiler, "off"))

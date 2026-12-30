@@ -50,7 +50,7 @@ go install github.com/CaspianVahagn/gokotlin/gokt@latest
 ```bash
 gokt init demo
 cd demo
-gokt run          # HELLO, GOKOTLIN
+gokt run          # HELLO, GOKT
 ```
 
 The first build downloads JDK 25 (when none is installed), the compiler and `gokt-bind` into `~/.gokt`; later builds start straight away.

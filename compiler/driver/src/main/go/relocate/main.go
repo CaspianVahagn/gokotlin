@@ -127,7 +127,7 @@ func (j *job) relocate(src []byte, f file) ([]byte, error) {
 	for _, d := range af.Decls {
 		if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.IMPORT {
 			if decl != nil {
-				return nil, errors.New("more than one import declaration (the gokotlin printer writes one)")
+				return nil, errors.New("more than one import declaration (the gokt printer writes one)")
 			}
 			decl = g
 		}
@@ -139,7 +139,7 @@ func (j *job) relocate(src []byte, f file) ([]byte, error) {
 			is := s.(*ast.ImportSpec)
 			imports[is.Path] = true
 			if is.Doc != nil || is.Comment != nil {
-				return nil, errors.New("an import with a comment (the gokotlin printer writes none)")
+				return nil, errors.New("an import with a comment (the gokt printer writes none)")
 			}
 			path, err := strconv.Unquote(is.Path.Value)
 			if err != nil {

@@ -61,7 +61,7 @@ internal class ProgramSelection(
             return false
         }
         if (invokedIn != projectDir && projectDir.toPath().startsWith(invokedIn.toPath()) && programFile(invokedIn) != null) {
-            log("$taskPath skipped: Gradle runs in the gokotlin program $invokedIn, so only that program runs; ./gradlew $taskPath runs this one")
+            log("$taskPath skipped: Gradle runs in the gokt program $invokedIn, so only that program runs; ./gradlew $taskPath runs this one")
             return false
         }
         return true

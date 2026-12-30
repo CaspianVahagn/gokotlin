@@ -54,7 +54,7 @@ class GoktExceptionProperties : XBreakpointProperties<GoktExceptionProperties.St
  * "Kotlin exception thrown" (S8-11, ADR-0027, option (a)): all exceptions or one class (and its subclasses), caught and / or uncaught. Sent to Delve as a breakpoint on
  * `runtime.(*_panic).start` (every throw) or on `rt.Uncaught` ("uncaught only"), see [GoktExceptions]. Add it from View Breakpoints (Ctrl+Shift+F8) with "+" > gokotlin Exception.
  */
-class GoktExceptionBreakpointType : XBreakpointType<XBreakpoint<GoktExceptionProperties>, GoktExceptionProperties>(ID, "gokotlin Exception Breakpoints") {
+class GoktExceptionBreakpointType : XBreakpointType<XBreakpoint<GoktExceptionProperties>, GoktExceptionProperties>(ID, "gokt Exception Breakpoints") {
     override fun createProperties(): GoktExceptionProperties = GoktExceptionProperties()
 
     override fun getEnabledIcon(): Icon = AllIcons.Debugger.Db_exception_breakpoint
@@ -72,7 +72,7 @@ class GoktExceptionBreakpointType : XBreakpointType<XBreakpoint<GoktExceptionPro
     override fun isAddBreakpointButtonVisible(): Boolean = true
 
     override fun addBreakpoint(project: Project, parentComponent: JComponent?): XBreakpoint<GoktExceptionProperties>? {
-        val name = Messages.showInputDialog(project, "Kotlin exception class (empty: any exception), e.g. IllegalStateException:", "Add gokotlin Exception Breakpoint", null) ?: return null
+        val name = Messages.showInputDialog(project, "Kotlin exception class (empty: any exception), e.g. IllegalStateException:", "Add gokt Exception Breakpoint", null) ?: return null
         val props = GoktExceptionProperties().also { it.exceptionClass = name }
         return com.intellij.openapi.application.WriteAction.compute<XBreakpoint<GoktExceptionProperties>, RuntimeException> {
             XDebuggerManager.getInstance(project).breakpointManager.addBreakpoint(this, props)

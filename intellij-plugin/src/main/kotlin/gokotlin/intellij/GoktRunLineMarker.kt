@@ -20,6 +20,6 @@ class GoktRunLineMarker : RunLineMarkerContributor() {
         if (function.nameIdentifier != element || GoktRunConfigurationProducer.mainFunction(function) == null) return null
         val dir = GoktRunConfigurationProducer.projectDirOf(function) ?: return null
         if (element.project.service<GoktStandalone>().isRunOff(Path.of(dir))) return null
-        return Info(AllIcons.RunConfigurations.TestState.Run, ExecutorAction.getActions(0)) { "Run / Debug gokotlin program" }
+        return Info(AllIcons.RunConfigurations.TestState.Run, ExecutorAction.getActions(0)) { "Run / Debug gokt program" }
     }
 }

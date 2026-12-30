@@ -80,7 +80,7 @@ internal class StubRepair {
     fun warnings(display: (String) -> String): List<Diagnostic> {
         val sorted = leftOut.sortedWith(compareBy({ it.file }, { it.line }, { it.col }))
         val shown = sorted.take(MAX_WARNINGS).map {
-            Diagnostic(Severity.WARNING, display(it.file), it.line, it.col, "gokt-bind: left out: ${it.name}: ${it.reason} (the stub generator wrote a declaration that Kotlin rejects: a gokotlin bug, please report it)", ID)
+            Diagnostic(Severity.WARNING, display(it.file), it.line, it.col, "gokt-bind: left out: ${it.name}: ${it.reason} (the stub generator wrote a declaration that Kotlin rejects: a gokt bug, please report it)", ID)
         }
         if (sorted.size <= MAX_WARNINGS) return shown
         val next = sorted[MAX_WARNINGS]

@@ -160,7 +160,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         until("the question") { questions().isNotEmpty() }
         quiet()
         val question = questions().single()
-        assertEquals("Set up gokotlin in .genki?", question.title)
+        assertEquals("Set up gokt in .genki?", question.title)
         assertTrue(question.content, "runs go" in question.content && "Nothing is written into the project" in question.content)
         assertEmpty("nothing runs before the answer", runs())
         assertEmpty(ours(p))
@@ -240,7 +240,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         until("the message") { messages().isNotEmpty() }
         p.service<GoktStandalone>().search(listOf(outer))
         quiet()
-        assertEquals("gokotlin is not set up in .genki", messages().single().title)
+        assertEquals("gokt is not set up in .genki", messages().single().title)
         assertEmpty(questions())
         assertEmpty(runs())
         assertEmpty(ours(p))
@@ -312,7 +312,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         goktDir(name)
         val p = open()
         until("the question") { questions().isNotEmpty() }
-        assertEquals("Set up gokotlin in &lt;b&gt;x&lt;b&gt;; touch \$HOME&#39;?", questions().single().title)
+        assertEquals("Set up gokt in &lt;b&gt;x&lt;b&gt;; touch \$HOME&#39;?", questions().single().title)
         click(questions().single(), "Set Up")
         until("the module") { ours(p).isNotEmpty() }
         assertEquals(outer.resolve(name).toString(), runs().single().first())
@@ -362,7 +362,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         goktDir("tools/x")
         vf(outer).refresh(false, true)
         until("the question") { questions().isNotEmpty() }
-        assertEquals("Set up gokotlin in tools/x?", questions().single().title)
+        assertEquals("Set up gokt in tools/x?", questions().single().title)
     }
 
     fun testOwnsItsFilesInAnOuterModuleAlsoWhenExcluded() {
@@ -449,7 +449,7 @@ class GoktStandaloneTest : HeavyPlatformTestCase() {
         goktDir("tools/genki")
         val p = open()
         until("the question") { questions().isNotEmpty() }
-        assertEquals("Set up gokotlin in .genki, tools/genki?", questions().single().title)
+        assertEquals("Set up gokt in .genki, tools/genki?", questions().single().title)
         click(questions().single(), "Set Up All 2")
         until("both modules") { ours(p) == listOf("gokt-genki", "gokt-tools-genki") }
         quiet()

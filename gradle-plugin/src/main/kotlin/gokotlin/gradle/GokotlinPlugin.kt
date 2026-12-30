@@ -15,8 +15,8 @@ import java.util.Properties
 internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion: String, projectPath: String) {
     if (applied == pinned) return
     throw GradleException(
-        "gokotlin $pluginVersion needs the Kotlin Gradle plugin $pinned (the version of the compiler that gokt embeds), but $projectPath has ${applied ?: "none"}. " +
-            "Remove `kotlin(\"jvm\") version ...` from the plugins block (the gokotlin plugin applies Kotlin itself) or change it to $pinned.",
+        "gokt $pluginVersion needs the Kotlin Gradle plugin $pinned (the version of the compiler that gokt embeds), but $projectPath has ${applied ?: "none"}. " +
+            "Remove `kotlin(\"jvm\") version ...` from the plugins block (the gokt plugin applies Kotlin itself) or change it to $pinned.",
     )
 }
 
@@ -121,8 +121,8 @@ class GokotlinPlugin : Plugin<Project> {
         })
 
         val stdlibTask = project.tasks.register("goktStdlib", GoktStdlibTask::class.java) { t ->
-            t.group = "gokotlin"
-            t.description = "Extracts the gokotlin stdlib sources (package kotlin) from the toolchain: the analysis' only stdlib"
+            t.group = "gokt"
+            t.description = "Extracts the gokt stdlib sources (package kotlin) from the toolchain: the analysis' only stdlib"
             t.toolchain.from(toolchain)
             t.outputDir.convention(layout.buildDirectory.dir("gokt/stdlib"))
             t.onlyIf { ext.addStdlib.get() && !ext.stdlibDir.isPresent }
@@ -185,7 +185,7 @@ class GokotlinPlugin : Plugin<Project> {
             // P-265: the JVM pipeline of compileKotlin would run Fir2Ir and the JVM backend after the analysis and crash on the missing JVM symbols (`Class kotlin/ranges/ClosedRange is not found`),
             // and Kotlin 2.5.0 has no option that ends it after the frontend (`-Xheader-mode` and `-Xmetadata-klib` still run the backend). The probe's compileKotlin does no work itself; the metadata compiler (frontend and checkers only) analyses the same roots
             val probeTask = project.tasks.register("goktProbe", GoktProbeTask::class.java) { t ->
-                t.group = "gokotlin"
+                t.group = "gokt"
                 t.description = "The analysis of -PideProbe: Kotlin's metadata compiler over the IDE's source roots; prints `e: file:` diagnostics, fails on an error"
                 t.compilerClasspath.from(project.configurations.named("kotlinCompilerClasspath"))
                 t.sources.from(main.sourceDirectories)
@@ -201,7 +201,7 @@ class GokotlinPlugin : Plugin<Project> {
         if (!layout.projectDirectory.file("go.mod").asFile.isFile) return
 
         val bind = project.tasks.register("goktBind", GoktBindTask::class.java) { t ->
-            t.group = "gokotlin"
+            t.group = "gokt"
             t.description = "Builds gokt-bind (go build from bindDir, else go install github.com/CaspianVahagn/gokotlin/bind@version); needs Go on PATH"
             t.version.convention(ext.version)
             t.subPackage.convention("")
@@ -209,7 +209,7 @@ class GokotlinPlugin : Plugin<Project> {
             t.binary.convention(layout.buildDirectory.file("gokt/bin/gokt-bind"))
         }
         val apiTool = project.tasks.register("goktApiTool", GoktBindTask::class.java) { t ->
-            t.group = "gokotlin"
+            t.group = "gokt"
             t.description = "Builds gokt-api (go build ./cmd/gokt-api from bindDir, else go install github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@version) next to gokt-bind; needs Go on PATH"
             t.version.convention(ext.version)
             t.subPackage.convention("cmd/gokt-api")
@@ -219,7 +219,7 @@ class GokotlinPlugin : Plugin<Project> {
         // P-252c: the native gokt that runs every gokt* command; GOKT_NATIVE names one instead
         val givenNative = env("GOKT_NATIVE")
         val native = project.tasks.register("goktNative", GoktNativeTask::class.java) { t ->
-            t.group = "gokotlin"
+            t.group = "gokt"
             t.description = "Provides the native gokt that the gokt* tasks run (go build ./gokt in a checkout, else go install github.com/CaspianVahagn/gokotlin/gokt@version, offline from the module cache first); needs Go on PATH"
             t.version.convention(ext.version)
             t.checkout.convention(project.provider { ext.bindDir.orNull?.asFile?.let(GoktNativeTask::checkoutOf)?.let { layout.projectDirectory.dir(it.absolutePath) } })
@@ -238,11 +238,11 @@ class GokotlinPlugin : Plugin<Project> {
         val goVersionValue = project.providers.of(GoVersionSource::class.java) {}
         val projectDir = layout.projectDirectory.asFile
         // P-761: one gokt* command task of this project at a time (they share gen/ and build/gokt), output snapshot and build cache included; the other projects run beside it
-        val output = project.gradle.sharedServices.registerIfAbsent("gokotlinProject-" + System.identityHashCode(GokotlinPlugin::class.java.classLoader) + project.path, GoktProjectOutput::class.java) {
+        val output = project.gradle.sharedServices.registerIfAbsent("goktProject-" + System.identityHashCode(GokotlinPlugin::class.java.classLoader) + project.path, GoktProjectOutput::class.java) {
             it.maxParallelUsages.set(1)
         }
         fun <T : GoktCommandTask> T.wire(command: String, text: String) {
-            group = "gokotlin"
+            group = "gokt"
             description = text
             usesService(output)
             subcommand.set(command)
@@ -284,19 +284,19 @@ class GokotlinPlugin : Plugin<Project> {
         if (probe) project.tasks.withType(GoktProbeTask::class.java).configureEach { it.dependsOn(stubs) }
         // P-101: registered here so it exists with runTasks off too; goktBuild / goktApiCheck are added by name when afterEvaluate registers them
         val sync = project.tasks.register("goktSync") { t ->
-            t.group = "gokotlin"
+            t.group = "gokt"
             t.description = "Brings the project up to date: goktStdlib, goktStubs, goktBuild (and goktApiCheck when api.txt exists); run after a version bump or a changed `import go.*`"
             t.dependsOn(stdlibTask, stubs)
         }
         // P-102c: the listing that the native gokt shows next to its own commands, custom tasks of the build script included
         project.tasks.register("goktTasks", GoktTasksTask::class.java) { t ->
-            t.group = "gokotlin"
+            t.group = "gokt"
             t.description = "Prints all tasks of this project, with group and description, as one JSON line (what gokt tasks and the gokt palette read); run with -q"
             t.listing.set(project.provider { GoktTasksTask.listing(project) })
             t.outputs.upToDateWhen { false }
         }
         // P-169: one program on the terminal at a time in a build with several gokotlin projects (a service per class loader of this plugin: a build that loads it twice gets two)
-        val terminal = project.gradle.sharedServices.registerIfAbsent("gokotlinTerminal-" + System.identityHashCode(GokotlinPlugin::class.java.classLoader), GoktTerminal::class.java) {
+        val terminal = project.gradle.sharedServices.registerIfAbsent("goktTerminal-" + System.identityHashCode(GokotlinPlugin::class.java.classLoader), GoktTerminal::class.java) {
             it.maxParallelUsages.set(1)
         }
         project.afterEvaluate {

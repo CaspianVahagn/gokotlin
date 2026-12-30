@@ -240,7 +240,7 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
         val starts = synchronized(toSearch) { toSearch.toList().also { toSearch.clear() } }
         for (start in starts.take(MAX_STARTS)) {
             val result = GoktDirectoryScan.find(base, model.rules, start) { context.ensureActive() }
-            if (!result.complete) LOG.info("the search for gokotlin directories in $start ended at a limit after ${result.entries} entries")
+            if (!result.complete) LOG.info("the search for gokt directories in $start ended at a limit after ${result.entries} entries")
             for (dir in result.found) realPath(dir)?.let { real -> candidates.getOrPut(dir) { directory(dir, real) } }
         }
         if (first) {
@@ -290,7 +290,7 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
         if (!trusted) {
             if (!untrustedTold && (unanswered.isNotEmpty() || agreed.isNotEmpty())) {
                 untrustedTold = true
-                notify("gokotlin is not set up in ${names(unanswered + agreed)}", "It needs a trusted project: setting it up runs gokt and go. Trust the project, then the plugin goes on.", NotificationType.INFORMATION)
+                notify("gokt is not set up in ${names(unanswered + agreed)}", "It needs a trusted project: setting it up runs gokt and go. Trust the project, then the plugin goes on.", NotificationType.INFORMATION)
             }
             return
         }
@@ -299,7 +299,7 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
         asked.addAll(unanswered.map { it.dir })
         val dirs = unanswered.map { it.dir }
         val notification = NotificationGroupManager.getInstance().getNotificationGroup("gokotlin setup").createNotification(
-            "Set up gokotlin in ${GoktStandalonePlan.html(names(unanswered))}?",
+            "Set up gokt in ${GoktStandalonePlan.html(names(unanswered))}?",
             "No Gradle build covers ${if (dirs.size == 1) "it" else "them"}. For highlighting and navigation the plugin runs gokt bind there, which runs go and can download the modules of go.mod. " +
                 "Nothing is written into the project.",
             NotificationType.INFORMATION,
@@ -331,7 +331,7 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
 
     /** The same problem of a directory is said once, until the user asks for another try or a run succeeds. */
     private fun problem(d: Directory, text: String, show: () -> Unit = {
-        notify("gokotlin: gokt bind failed in ${d.label}", text + if (d.work.isComplete) "\nThe analysis goes on with the files of the last run." else "", NotificationType.WARNING, NotificationAction.createSimpleExpiring("Try Again") { answer(listOf(d.dir), true) })
+        notify("gokt bind failed in ${d.label}", text + if (d.work.isComplete) "\nThe analysis goes on with the files of the last run." else "", NotificationType.WARNING, NotificationAction.createSimpleExpiring("Try Again") { answer(listOf(d.dir), true) })
     }) {
         LOG.info("gokt bind for ${d.dir}: $text")
         if (told.put(d.dir, text) != text) show()
@@ -368,14 +368,14 @@ class GoktStandalone(private val project: Project, private val scope: CoroutineS
             return false
         }
         val enough = GoktSyncMemory.workersNow(
-            project, d.dir.toString(), "gokotlin: gokt bind skipped",
-            "The analysis of ${GoktStandalonePlan.html(d.label)} may be missing or out of date: close something, then right-click its gokt.yaml and choose Set Up gokotlin.",
+            project, d.dir.toString(), "gokt bind skipped",
+            "The analysis of ${GoktStandalonePlan.html(d.label)} may be missing or out of date: close something, then right-click its gokt.yaml and choose Set Up gokt.",
         )
         if (enough == null) return false
         val output = try {
             d.work.create(d.real)
             val line = GoktLaunch.bindCommandLine(gokt, d.dir.toString(), d.work.out.toString(), tools.go)
-            withBackgroundProgress(project, "gokotlin: gokt bind in ${d.label}", true) {
+            withBackgroundProgress(project, "gokt bind in ${d.label}", true) {
                 coroutineToIndicator { indicator -> CapturingProcessHandler(line).runProcessWithProgressIndicator(indicator, TIMEOUT_MS) }
             }
         } catch (e: CancellationException) {

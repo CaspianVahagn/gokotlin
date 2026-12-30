@@ -22,7 +22,7 @@ class AddTest {
     // the markers of `gokt add` (launcher/src/main/kotlin/BuildFiles.kt)
     private val BEGIN = "// gokt:projects begin"
     private val END = "// gokt:projects end"
-    private val SETTINGS_INTRO = "// gokotlin projects of this build: gokt add writes the include lines between the markers; keep them."
+    private val SETTINGS_INTRO = "// gokt projects of this build: gokt add writes the include lines between the markers; keep them."
 
     private class Captured { val bytes = ByteArrayOutputStream(); val stream = PrintStream(bytes, true); override fun toString() = bytes.toString() }
 
@@ -90,7 +90,7 @@ class AddTest {
         // the apps run with gokt inside their directories, the library's tests with gokt test; one app calls the library
         Files.writeString(ws.resolve("app-a/src/main/kotlin/Main.kt"), "import core.greeting\n\nfun main() {\n    println(greeting(\"app-a\"))\n}\n")
         assertEquals("hello, app-a\n", ok(ws.resolve("app-a"), "run").lines().last { it.isNotEmpty() } + "\n")
-        assertTrue(ok(ws.resolve("app-b"), "run").contains("HELLO, GOKOTLIN"))
+        assertTrue(ok(ws.resolve("app-b"), "run").contains("HELLO, GOKT"))
         assertTrue(ok(ws.resolve("core"), "test").contains("ok  \texample.com/ws/core/gen/core"))
     }
 
@@ -119,8 +119,8 @@ class AddTest {
         assertEquals(0, code, err)
         assertTrue(err.contains("gen/ is up to date"), err)
         assertEquals(gen, gen()); assertEquals(digest, read(root.resolve("build/gokt/last-build")))
-        assertEquals("HELLO, GOKOTLIN\n", ok(root, "run").lines().last { it.isNotEmpty() } + "\n")
-        assertTrue(ok(root.resolve("app1"), "run").contains("HELLO, GOKOTLIN"))
+        assertEquals("HELLO, GOKT\n", ok(root, "run").lines().last { it.isNotEmpty() } + "\n")
+        assertTrue(ok(root.resolve("app1"), "run").contains("HELLO, GOKT"))
         assertTrue(ok(root, "test").contains("example.com/app0/gen/cmd/app0"))
 
         // the root as a dependency: refused while it is a program; `add dep .` makes the root use a library
@@ -169,7 +169,7 @@ class AddTest {
         assertTrue(read(ws.resolve("build.gradle.kts")).contains("version \"v0.9.1\" apply false"))
         assertTrue(read(ws.resolve("settings.gradle.kts")).contains("dependencyResolutionManagement") && read(ws.resolve("settings.gradle.kts")).contains("        mavenLocal()\n"))
         ok(ws, "add", "app", "web")
-        assertEquals("// a gokotlin project of this Gradle build (gokt add wrote this file; it is yours to edit)\nplugins {\n    id(\"io.github.caspianvahagn.gokotlin\")\n}\n", read(ws.resolve("web/build.gradle.kts")))
+        assertEquals("// a gokt project of this Gradle build (gokt add wrote this file; it is yours to edit)\nplugins {\n    id(\"io.github.caspianvahagn.gokotlin\")\n}\n", read(ws.resolve("web/build.gradle.kts")))
         assertEquals("module example.com/ws/web\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.9.1\n", read(ws.resolve("web/go.mod")))
 
         ok(tmp, "init", "single", "--module", "example.com/single", "--gokt-version", "0.9.1", "--maven-local")

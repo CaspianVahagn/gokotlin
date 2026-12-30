@@ -202,7 +202,7 @@ object LibraryCache {
     /** The key text of [lib] without the parts that depend on other entries and on the demand. */
     fun baseKey(lib: LibraryInput, compiler: String, gofmt: String, linePaths: LinePaths, tags: List<String>): String = buildString {
         val root = lib.root.toAbsolutePath().normalize()
-        append("gokotlin library cache ").append(FORMAT).append('\n')
+        append("gokt library cache ").append(FORMAT).append('\n')
         append("compiler ").append(sha256(compiler.toByteArray())).append('\n')
         append("gofmt ").append(gofmt).append('\n')
         append("lines ").append(linePaths.name.lowercase()).append(if (linePaths == LinePaths.ABSOLUTE) " $root" else "").append('\n')
@@ -270,7 +270,7 @@ object LibraryCache {
             if (!r.ok) return Made.Failed(CompileResult(r.exitCode, r.diagnostics.map { "${lib.name}: $it" }, emptyList(), r.internalError?.let { "${lib.name}: $it" }), r.demands)
             val gen = tmp.resolve("gen")
             val files = if (Files.isDirectory(gen)) Files.walk(gen).use { w -> w.filter { Files.isRegularFile(it) }.toList() }.map { rel(gen, it) }.sorted() else emptyList()
-            val text = StringBuilder("gokotlin library cache entry $FORMAT\n")
+            val text = StringBuilder("gokt library cache entry $FORMAT\n")
             text.append("key ").append(hash(key)).append('\n')
             for (h in r.headerFiles) text.append("header ").append(rel(tmp.resolve("header"), h)).append('\n')
             for (f in files) if (f != Driver.MARKS_FILE) text.append(if (f.endsWith(".go")) "go " else "file ").append(f).append('\n')
@@ -305,7 +305,7 @@ object LibraryCache {
     private const val MANIFEST = "manifest"
 
     private fun parse(dir: Path, key: String, lines: List<String>): Entry? {
-        if (lines.firstOrNull() != "gokotlin library cache entry $FORMAT" || lines.lastOrNull() != "end") return null
+        if (lines.firstOrNull() != "gokt library cache entry $FORMAT" || lines.lastOrNull() != "end") return null
         val headers = ArrayList<Path>()
         val go = ArrayList<String>()
         val other = ArrayList<String>()
@@ -366,7 +366,7 @@ object LibraryCache {
     fun writeMemo(memo: Path?, demands: Map<String, LibraryDemand>) {
         if (memo == null) return
         val text = buildString {
-            append("# gokotlin: the demand of this program on its libraries at the last build (P-198e), the first guess of the next one\n")
+            append("# gokt: the demand of this program on its libraries at the last build (P-198e), the first guess of the next one\n")
             for ((lib, d) in demands.toSortedMap()) append(enc(lib)).append('\t').append(demandText(d)).append('\n')
         }
         val _ = runCatching { OutputFiles.write(memo, text) }

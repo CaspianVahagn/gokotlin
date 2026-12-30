@@ -36,7 +36,7 @@ gradlePlugin {
         create("gokotlin") {
             id = "io.github.caspianvahagn.gokotlin"
             implementationClass = "gokotlin.gradle.GokotlinPlugin"
-            displayName = "gokotlin"
+            displayName = "gokt"
             description = "Kotlin dialect compiled to Go: IDE analysis model and the goktStubs, goktBuild, goktRun tasks"
         }
     }
@@ -53,7 +53,7 @@ tasks.processResources {
 publishing {
     publications.withType<MavenPublication>().configureEach {
         pom {
-            name = "gokotlin Gradle plugin"
+            name = "gokt Gradle plugin"
             description = "Kotlin dialect compiled to Go: IDE analysis model and the goktStubs, goktBuild, goktRun tasks"
             url = "https://github.com/CaspianVahagn/gokotlin"
             licenses { license { name = "The Apache License, Version 2.0"; url = "https://www.apache.org/licenses/LICENSE-2.0.txt"; distribution = "repo" } }

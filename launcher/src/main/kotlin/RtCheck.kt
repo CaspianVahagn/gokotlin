@@ -13,8 +13,8 @@ fun compareRt(required: String, compiler: String): RtMismatch? {
     val c = compareVersions(required, compiler)
     if (c == 0) return null
     val get = "go get $RT_MODULE@$compiler"
-    return if (c < 0) RtMismatch(true, "go.mod requires $RT_MODULE $required, older than this compiler (gokotlin $compiler): run `$get`")
-    else RtMismatch(false, "go.mod requires $RT_MODULE $required, newer than this compiler (gokotlin $compiler): update gokt, or run `$get`")
+    return if (c < 0) RtMismatch(true, "go.mod requires $RT_MODULE $required, older than this compiler (gokt $compiler): run `$get`")
+    else RtMismatch(false, "go.mod requires $RT_MODULE $required, newer than this compiler (gokt $compiler): update gokt, or run `$get`")
 }
 
 /**

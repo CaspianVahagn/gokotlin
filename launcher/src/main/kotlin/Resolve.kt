@@ -232,7 +232,7 @@ private fun loadModuleLibrary(w: PendingModule, fetch: (String, String, String) 
 
 private fun loadLibrary(dir: String, name: String, version: String?, where: String): ResolvedLibrary {
     val goMod = join(dir, "go.mod")
-    if (!isRegularFile(goMod)) throw GoktException("$where$name: $dir has no go.mod: a gokotlin library is a Go module (a gokotlin project)")
+    if (!isRegularFile(goMod)) throw GoktException("$where$name: $dir has no go.mod: a gokt library is a Go module (a gokt project)")
     val text = readText(goMod)
     val module = goModModule(text) ?: throw GoktException("$where$name: $goMod has no module line")
     val config = loadYaml(dir, "$name: ")

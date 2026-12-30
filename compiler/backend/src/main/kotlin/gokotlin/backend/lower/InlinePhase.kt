@@ -113,7 +113,7 @@ class InlinePhase(private val userOnly: Boolean = false) : GoktLowering {
         files.forEach { inliner.lower(it) }
     }
 
-    private fun unsupported(): Nothing = error("not available in the gokotlin inliner context")
+    private fun unsupported(): Nothing = error("not available in the gokt inliner context")
 
     /** Whether [file] declares an inline function or accessor with a body (the first round has nothing to do without one). */
     private fun declaresInline(file: IrFile): Boolean {

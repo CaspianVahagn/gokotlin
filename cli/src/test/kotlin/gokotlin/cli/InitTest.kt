@@ -112,7 +112,7 @@ class InitTest {
         } finally {
             ProcessHandle.allProcesses().filter { it.info().commandLine().orElse("").contains("gokotlin.cli.ServeMain $serve") }.forEach { it.destroyForcibly() }
         }
-        assertTrue(out.endsWith("HELLO, GOKOTLIN\n"), out)
+        assertTrue(out.endsWith("HELLO, GOKT\n"), out)
         assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/hello/Main.go")))
     }
 }

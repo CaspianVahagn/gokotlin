@@ -1,4 +1,4 @@
-// Command gokt-api writes and checks api.txt, the exported Go surface of a gokotlin library.
+// Command gokt-api writes and checks api.txt, the exported Go surface of a gokt library.
 package main
 
 import (

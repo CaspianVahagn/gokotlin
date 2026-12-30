@@ -154,11 +154,11 @@ class DependenciesTest {
     }
 
     @Test
-    fun `a Go import of a Go module that is also a gokotlin dependency is an error with the hint`(@TempDir tmp: Path) {
+    fun `a Go import of a Go module that is also a gokt dependency is an error with the hint`(@TempDir tmp: Path) {
         project(tmp.resolve("lib"), "example.com/greet-lib", null, greeter)
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = "package app\n\nimport go.example.com.greet_lib.greet.Hello\nimport greet.hello\n\nfun main() {\n    println(hello(\"x\"))\n}\n")
         val m = layoutError(tmp.resolve("app"))
-        assertTrue(m.contains("Main.kt:3:1: error: 'import go.example.com.greet_lib.greet.Hello' is a Go import of example.com/greet-lib, which is a gokotlin dependency (path: ../lib): use its Kotlin API"), m)
+        assertTrue(m.contains("Main.kt:3:1: error: 'import go.example.com.greet_lib.greet.Hello' is a Go import of example.com/greet-lib, which is a gokt dependency (path: ../lib): use its Kotlin API"), m)
     }
 
     @Test
@@ -176,9 +176,9 @@ class DependenciesTest {
         val m = layoutError(tmp.resolve("app2"))
         val errors = m.lines().filter { it.contains(": error: ") }
         assertEquals(3, errors.size, m)
-        assertTrue(errors[0].endsWith("Main.kt:3:1: error: 'import go.example.com.greet_lib.greet.Hello' is a Go import of example.com/greet-lib, which is a gokotlin dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"), m)
-        assertTrue(errors[1].endsWith("Main.kt:4:1: error: 'import go.example.com.greet_lib.greet.World' is a Go import of example.com/greet-lib, which is a gokotlin dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"), m)
-        assertTrue(errors[2].endsWith("Main.kt:11:13: error: 'go.example.com.greet_lib.greet.hello' names a Go package of example.com/greet-lib, which is a gokotlin dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go name would be a second copy of its types"), m)
+        assertTrue(errors[0].endsWith("Main.kt:3:1: error: 'import go.example.com.greet_lib.greet.Hello' is a Go import of example.com/greet-lib, which is a gokt dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"), m)
+        assertTrue(errors[1].endsWith("Main.kt:4:1: error: 'import go.example.com.greet_lib.greet.World' is a Go import of example.com/greet-lib, which is a gokt dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"), m)
+        assertTrue(errors[2].endsWith("Main.kt:11:13: error: 'go.example.com.greet_lib.greet.hello' names a Go package of example.com/greet-lib, which is a gokt dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go name would be a second copy of its types"), m)
     }
 
     @Test

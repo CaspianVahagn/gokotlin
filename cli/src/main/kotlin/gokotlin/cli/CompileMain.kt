@@ -89,7 +89,7 @@ class CompileRequest(
             val writer = o["gokt"] as? String ?: "unknown"
             val format = (o["format"] as? Long)?.toInt() ?: throw RequestException("the compile request $file has no format")
             if (format != FORMAT) {
-                throw RequestException("this toolchain (gokotlin ${BuildInfo.goVersion}) reads compile requests of format $FORMAT; the request is format $format, written by gokt $writer: use gokt ${BuildInfo.goVersion}")
+                throw RequestException("this toolchain (gokt ${BuildInfo.goVersion}) reads compile requests of format $FORMAT; the request is format $format, written by gokt $writer: use gokt ${BuildInfo.goVersion}")
             }
             fun fail(what: String): Nothing = throw RequestException("the compile request $file (format $format, gokt $writer): $what")
             fun str(m: Map<*, *>, k: String): String = m[k] as? String ?: fail("'$k' is not a string")
@@ -132,7 +132,7 @@ class CompileRequest(
      * native `gokt` of this toolchain's version writes the stubs this compiler reads, and it always names them.
      */
     fun noStubs(file: Path): String =
-        "the compile request $file (gokt $gokt) names no Go binding stubs: this toolchain (gokotlin ${BuildInfo.goVersion}) compiles with the stubs of the native gokt of its own " +
+        "the compile request $file (gokt $gokt) names no Go binding stubs: this toolchain (gokt ${BuildInfo.goVersion}) compiles with the stubs of the native gokt of its own " +
             "version and binds nothing itself: use gokt ${BuildInfo.goVersion} (go install github.com/CaspianVahagn/gokotlin/gokt@${BuildInfo.goVersion})"
 
     /** The settings the compile reads, as `gokt.yaml` would give them; the native `gokt` resolved them (sources, tests and dependencies are in the request itself). */
@@ -152,7 +152,7 @@ object CompileMain {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        if (args.size != 1) { System.err.println("usage: java -cp <gokotlin toolchain> gokotlin.cli.CompileMain <request.json>"); exitProcess(2) }
+        if (args.size != 1) { System.err.println("usage: java -cp <gokt toolchain> gokotlin.cli.CompileMain <request.json>"); exitProcess(2) }
         // P-260: no gokt-bind to provide ([BindSetup]): the native gokt bound the packages and the request names the stubs
         val env = System.getenv()
         val code = run(Path.of(args[0]).toAbsolutePath(), System.err, env)

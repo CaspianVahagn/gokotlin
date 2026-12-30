@@ -74,12 +74,12 @@ fun doctor(
         failed = true
     } else if (workspace != null) {
         val projects = includedProjects(workspace)
-        val what = "$workspace is a workspace of ${projects.size} gokotlin project${if (projects.size == 1) "" else "s"}" + if (projects.isEmpty()) "" else " (${projects.joinToString(", ")})"
+        val what = "$workspace is a workspace of ${projects.size} gokt project${if (projects.size == 1) "" else "s"}" + if (projects.isEmpty()) "" else " (${projects.joinToString(", ")})"
         if (pinned == null) show("--", "workspace", "$what, no plugin version in build.gradle.kts: using the version of this gokt, $version")
-        else show("ok", "workspace", "$what, pins gokotlin $pinned (build.gradle.kts)")
+        else show("ok", "workspace", "$what, pins gokt $pinned (build.gradle.kts)")
     } else if (root == null) show("--", "project", "no go.mod here or above: commands use the version of this gokt, $version")
-    else if (pinned == null) show("--", "project", "$root: no gokotlin plugin line in build.gradle.kts, using the version of this gokt, $version")
-    else show("ok", "project", "$root pins gokotlin $pinned (build.gradle.kts)")
+    else if (pinned == null) show("--", "project", "$root: no gokt plugin line in build.gradle.kts, using the version of this gokt, $version")
+    else show("ok", "project", "$root pins gokt $pinned (build.gradle.kts)")
 
     val goPath = lookPathResult("go").getOrNull()
     if (goPath == null) {
@@ -88,7 +88,7 @@ fun doctor(
     } else {
         val v = capture("go", listOf("env", "GOVERSION")) ?: "unknown"
         if (goMinor(v) < 26) {
-            show("FAIL", "go", "$v at $goPath is too old: gokotlin needs Go 1.26 or newer")
+            show("FAIL", "go", "$v at $goPath is too old: gokt needs Go 1.26 or newer")
             failed = true
         } else {
             show("ok", "go", "$v ($goPath)")
@@ -142,9 +142,9 @@ fun doctor(
     if (jvmHome != null) {
         show("ok", "compiler", "GOKT_JVM_HOME $jvmHome (${listNames(join(jvmHome, "lib")).size} files in lib/)")
     } else if (compilerCached(s, version)) {
-        show("ok", "compiler", "gokotlin $version is cached in ${jarsDir(s, version)}")
+        show("ok", "compiler", "gokt $version is cached in ${jarsDir(s, version)}")
     } else {
-        show("--", "compiler", "gokotlin $version is not cached: the first build downloads its jars (about 60 MB, checksums verified)")
+        show("--", "compiler", "gokt $version is not cached: the first build downloads its jars (about 60 MB, checksums verified)")
     }
     val bind = join(s.home, "bind", version, "bin", if (go.runtime.GOOS == "windows") "bind.exe" else "bind")
     show(if (isFile(bind)) "ok" else "--", "gokt-bind", if (isFile(bind)) "$bind" else "not installed for $version: the first build runs go install github.com/CaspianVahagn/gokotlin/bind@${goVersionOf(version)}")

@@ -147,13 +147,13 @@ fun runInit(o: InitOptions): Int {
         val rt = clean(abs(localRt))
         val repo = dir(rt)
         if (!isFile(join(rt, "go.mod")) || !isDirectory(join(repo, "gradle-plugin"))) {
-            note("--local-rt must be the rt/ directory of a gokotlin checkout (rt/go.mod and ../gradle-plugin expected): $rt")
+            note("--local-rt must be the rt/ directory of a gokt checkout (rt/go.mod and ../gradle-plugin expected): $rt")
             return 2
         }
         set("REPO", repo)
         set("RT_VERSION", "v0.0.0")
         set("RT_REPLACE", "\nreplace github.com/CaspianVahagn/gokotlin/rt => $rt")
-        set("SETUP", "\nThis project depends on the gokotlin checkout $repo (go.mod `replace`, the Gradle plugin as an included build, the compiler from\n`$repo/cli/build/install/gokt`: run `./gradlew :cli:installDist` there first). It is not portable; published artifacts replace this (docs/release.md).\n")
+        set("SETUP", "\nThis project depends on the gokt checkout $repo (go.mod `replace`, the Gradle plugin as an included build, the compiler from\n`$repo/cli/build/install/gokt`: run `./gradlew :cli:installDist` there first). It is not portable; published artifacts replace this (docs/release.md).\n")
     } else {
         set("RT_REPLACE", "")
         set("SETUP", "")
@@ -199,9 +199,9 @@ fun runInit(o: InitOptions): Int {
     }
     println("gokt: created ${files.size} files in $target")
     if (localRt != null) {
-        println("gokt: LOCAL SETUP: this project depends on the gokotlin checkout ${dir(clean(abs(localRt)))}; run `./gradlew :cli:installDist` there first")
+        println("gokt: LOCAL SETUP: this project depends on the gokt checkout ${dir(clean(abs(localRt)))}; run `./gradlew :cli:installDist` there first")
     } else {
-        println("gokt: published setup: gokotlin $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt ${goVersionOf(version)})")
+        println("gokt: published setup: gokt $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt ${goVersionOf(version)})")
     }
     if (o.workspace) println("gokt: next: cd $target && gokt add app <name>   (gokt add lib <name> for a library, --uses <lib> to depend on it; then ./gradlew :<name>:goktRun, or gokt run in <name>/)")
     else println("gokt: next: cd $target && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)")

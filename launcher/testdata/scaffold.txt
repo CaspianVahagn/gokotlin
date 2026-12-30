@@ -2,152 +2,152 @@
 rc=0
 --- stdout
 gokt: created 15 files in X/init/demo
-gokt: published setup: gokotlin VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
+gokt: published setup: gokt VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
 gokt: next: cd X/init/demo && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)
 --- stderr
 --- files
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 .gitignore
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 .gitignore
 - 8bfde5970bed151140b4ceec16f8e9d0a28751ba3b658451c384045533b2e8f2 .run/goktDebug.run.xml
 - aaaf78ba82b2f9d880037a6ff75340daa65ff9dfaf5a72995995e481c27b294f .run/goktRun.run.xml
-- 212577285832a4973468e4bfbdd9f057ce58bdde5cf181255d1a39a7233079aa README.md
+- faff9df4de8c0caa77e9b190d27aa59c7139b89dc4b412344aed5fa8af4d8d2a README.md
 - bb815221d1178cde125d6c87cacb63fcade388d7fd78fa799c77e199d82516da build.gradle.kts
 - 348782082716c0269146a6fedf6c37e6e0fcfa80a3a6366bd6689883ece5a282 go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d gokt.yaml
-- 0ed388cc0a4a4c32bdc7ce8f018021e4e4964be413473653c1c5129c9a641ef9 gradle.properties
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec gokt.yaml
+- 2362d55e81350a2f972a6d1e7e20850c655811f189c7d7365260f4b5307d8592 gradle.properties
 - repo gradle/wrapper/gradle-wrapper.jar
 - repo gradle/wrapper/gradle-wrapper.properties
 x repo gradlew
 - repo gradlew.bat
-- 5f9cb9be8933ac02505d48ae16a324c7eabf0ee2c8c113ebc60a25e203d4de70 settings.gradle.kts
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb src/test/kotlin/MainTest.kt
+- cd590e3587db5aa38505b337ca89c2069091979329d1aedef97a845ad9428ecf settings.gradle.kts
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 src/test/kotlin/MainTest.kt
 === init demo 
 rc=0
 --- stdout
 gokt: no --module given: using example.com/demo (derived from the directory name); edit go.mod to change it
 gokt: created 15 files in X/init/demo
-gokt: published setup: gokotlin VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
+gokt: published setup: gokt VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
 gokt: next: cd X/init/demo && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)
 --- stderr
 --- files
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 .gitignore
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 .gitignore
 - 8bfde5970bed151140b4ceec16f8e9d0a28751ba3b658451c384045533b2e8f2 .run/goktDebug.run.xml
 - aaaf78ba82b2f9d880037a6ff75340daa65ff9dfaf5a72995995e481c27b294f .run/goktRun.run.xml
-- 212577285832a4973468e4bfbdd9f057ce58bdde5cf181255d1a39a7233079aa README.md
+- faff9df4de8c0caa77e9b190d27aa59c7139b89dc4b412344aed5fa8af4d8d2a README.md
 - bb815221d1178cde125d6c87cacb63fcade388d7fd78fa799c77e199d82516da build.gradle.kts
 - 348782082716c0269146a6fedf6c37e6e0fcfa80a3a6366bd6689883ece5a282 go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d gokt.yaml
-- 0ed388cc0a4a4c32bdc7ce8f018021e4e4964be413473653c1c5129c9a641ef9 gradle.properties
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec gokt.yaml
+- 2362d55e81350a2f972a6d1e7e20850c655811f189c7d7365260f4b5307d8592 gradle.properties
 - repo gradle/wrapper/gradle-wrapper.jar
 - repo gradle/wrapper/gradle-wrapper.properties
 x repo gradlew
 - repo gradlew.bat
-- 5f9cb9be8933ac02505d48ae16a324c7eabf0ee2c8c113ebc60a25e203d4de70 settings.gradle.kts
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb src/test/kotlin/MainTest.kt
+- cd590e3587db5aa38505b337ca89c2069091979329d1aedef97a845ad9428ecf settings.gradle.kts
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 src/test/kotlin/MainTest.kt
 === init demo --name Shop --gokt-version 0.3.0 --maven-local
 rc=0
 --- stdout
 gokt: no --module given: using example.com/demo (derived from the directory name); edit go.mod to change it
 gokt: created 15 files in X/init/demo
-gokt: published setup: gokotlin v0.3.0 from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt v0.3.0)
+gokt: published setup: gokt v0.3.0 from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt v0.3.0)
 gokt: next: cd X/init/demo && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)
 --- stderr
 --- files
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 .gitignore
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 .gitignore
 - 8bfde5970bed151140b4ceec16f8e9d0a28751ba3b658451c384045533b2e8f2 .run/goktDebug.run.xml
 - aaaf78ba82b2f9d880037a6ff75340daa65ff9dfaf5a72995995e481c27b294f .run/goktRun.run.xml
-- 6dfc9ec0f3b64282022da2d64731ffa99f65becee97dd661062b2095de4a1573 README.md
+- e8b549f58da173f285fc186f57dcb7cf9fbcf71202d4366480c0337ef0a52810 README.md
 - 240e71b7497bedcdb513f36afb43787251af11adf6b12da6025a5b5004e9d6c0 build.gradle.kts
 - 9c02869d9ad249a85256fb7ef1ea7a8633ae4274ec8117bf889bbb1783cd14ff go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d gokt.yaml
-- 0ed388cc0a4a4c32bdc7ce8f018021e4e4964be413473653c1c5129c9a641ef9 gradle.properties
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec gokt.yaml
+- 2362d55e81350a2f972a6d1e7e20850c655811f189c7d7365260f4b5307d8592 gradle.properties
 - repo gradle/wrapper/gradle-wrapper.jar
 - repo gradle/wrapper/gradle-wrapper.properties
 x repo gradlew
 - repo gradlew.bat
-- e01124c5224d85a167432aba5d3c591339bd267d3d7b5c77387a164d874c77b4 settings.gradle.kts
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb src/test/kotlin/MainTest.kt
+- b4ef5e1967f339fbc5bb1ec28cbe4cbafef4cca677077ffcdf87d1b328b7b0ca settings.gradle.kts
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 src/test/kotlin/MainTest.kt
 === init demo --local-rt REPO/rt --module example.com/demo
 rc=0
 --- stdout
 gokt: created 15 files in X/init/demo
-gokt: LOCAL SETUP: this project depends on the gokotlin checkout REPO; run `./gradlew :cli:installDist` there first
+gokt: LOCAL SETUP: this project depends on the gokt checkout REPO; run `./gradlew :cli:installDist` there first
 gokt: next: cd X/init/demo && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)
 --- stderr
 --- files
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 .gitignore
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 .gitignore
 - 8bfde5970bed151140b4ceec16f8e9d0a28751ba3b658451c384045533b2e8f2 .run/goktDebug.run.xml
 - aaaf78ba82b2f9d880037a6ff75340daa65ff9dfaf5a72995995e481c27b294f .run/goktRun.run.xml
-- e15b58bcfb238c51981db134a2a8df4a803dfa67461de8db9a45a6406a865bd8 README.md
-- 6714d8d348d3041a6e800245a48b68b0933102ddf8a19e98d20dae9210f64818 build.gradle.kts
+- 56630e267471d9c502a444eff6848c1d5a3f33732841401d9d075180f01e83b1 README.md
+- 0f514559032967be46b8eb054dbd2692b80294895e05863b4cdc99c01d2eca78 build.gradle.kts
 - c8e2be2c6a219868b6f4edae2a6d0364e6a762a5960409987cf0cd4a07155d6a go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d gokt.yaml
-- 0ed388cc0a4a4c32bdc7ce8f018021e4e4964be413473653c1c5129c9a641ef9 gradle.properties
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec gokt.yaml
+- 2362d55e81350a2f972a6d1e7e20850c655811f189c7d7365260f4b5307d8592 gradle.properties
 - repo gradle/wrapper/gradle-wrapper.jar
 - repo gradle/wrapper/gradle-wrapper.properties
 x repo gradlew
 - repo gradlew.bat
-- aa4368e4616cf620c86b32049cb1ebc8d774c670195448232f90d9e3532f8647 settings.gradle.kts
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb src/test/kotlin/MainTest.kt
+- 577b379732689fa28d20c2612403f2c48d07530f6341d6fda1d6cafaf9ba04b5 settings.gradle.kts
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 src/test/kotlin/MainTest.kt
 === init demo --workspace
 rc=0
 --- stdout
 gokt: no --module given: using example.com/demo as the prefix of the projects' module paths (example.com/demo/<name>); edit gokt.modulePrefix in gradle.properties to change it
 gokt: created 10 files in X/init/demo
-gokt: published setup: gokotlin VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
+gokt: published setup: gokt VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
 gokt: next: cd X/init/demo && gokt add app <name>   (gokt add lib <name> for a library, --uses <lib> to depend on it; then ./gradlew :<name>:goktRun, or gokt run in <name>/)
 --- stderr
 --- files
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 .gitignore
-- a094731504836d7d3e91d5d09df2ddd57f0740433a3725c3db6ec2abdbf253f6 README.md
-- ce7f6259300d3647af875b0fd7566da8f033e0fdbb595a5d54cb5bcea9ea40f9 build.gradle.kts
-- 06a14cf0602f5970b06b4e2f1b7763bc7a8dc74bb50b7852794703246562f0ed go.work
-- f87c4adda971a224bc4ad4fcbbe59729fb42268b840a98b2d8cb88805efdba35 gradle.properties
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 .gitignore
+- 8cfb77d0e57d8b3424a312b4a3f7db2d25ff36732724f461cad2f33df2e9db40 README.md
+- 5a7975586690044f8734cb3f0bdf9915a3ba6f76aefda3c5b2cf4042cb567326 build.gradle.kts
+- 33b9043a958b7f80e3a0946edbda53c6a5aa35ed74dc0908c6a838eb7bf34b78 go.work
+- b3f358186bead62a3f6b51f907bbfc8c5e2404042352b74f6a8aa67410a24768 gradle.properties
 - repo gradle/wrapper/gradle-wrapper.jar
 - repo gradle/wrapper/gradle-wrapper.properties
 x repo gradlew
 - repo gradlew.bat
-- 8ae09c235f0c35adf78efb570e63b4ada77d24c832b6782205644d900eeeb8a2 settings.gradle.kts
+- 5f6a01070ff0671f2d04fb6ec1f8b8a9941cd17d423ddbd7ee4bf8219888bfd8 settings.gradle.kts
 === init demo --workspace --module example.com/ws --gokt-version 0.3.0 --maven-local
 rc=0
 --- stdout
 gokt: created 10 files in X/init/demo
-gokt: published setup: gokotlin v0.3.0 from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt v0.3.0)
+gokt: published setup: gokt v0.3.0 from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt v0.3.0)
 gokt: next: cd X/init/demo && gokt add app <name>   (gokt add lib <name> for a library, --uses <lib> to depend on it; then ./gradlew :<name>:goktRun, or gokt run in <name>/)
 --- stderr
 --- files
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 .gitignore
-- bf5c6006191fb0fa2b12a39dd12f5d0c4aa78bc0ce41e982fbed62a456c5f73f README.md
-- 1a10f794ab30b3eea69ffe28366674188dfeb818bde2519f9b8f17fc27d61332 build.gradle.kts
-- 06a14cf0602f5970b06b4e2f1b7763bc7a8dc74bb50b7852794703246562f0ed go.work
-- 8615db6b6f48a83d33502ad3a3b8087f55c76145509483c0e0f9bb9165d57cf4 gradle.properties
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 .gitignore
+- ff66646bdf20bdcc49962f72f6347a5870082acac8e9f3c08d2ad9cc57853b95 README.md
+- 8ea2062ace7da9034e987d97033ddccb87ba1e728c0866782931b03050734fa2 build.gradle.kts
+- 33b9043a958b7f80e3a0946edbda53c6a5aa35ed74dc0908c6a838eb7bf34b78 go.work
+- 591524612183459363693dcc9f1d7b71557f213ceac368b0f27f1c012707dd84 gradle.properties
 - repo gradle/wrapper/gradle-wrapper.jar
 - repo gradle/wrapper/gradle-wrapper.properties
 x repo gradlew
 - repo gradlew.bat
-- 280fcd4b1a8ebd0850db13009897b767fbc4c24823a7ce7e96ccd763b33d5b96 settings.gradle.kts
+- dd1ba0d413569e25cd60a833d7651ec3c6c98bfd7aac0a92db933c66cabadd64 settings.gradle.kts
 === init demo --workspace --local-rt REPO/rt
 rc=0
 --- stdout
 gokt: no --module given: using example.com/demo as the prefix of the projects' module paths (example.com/demo/<name>); edit gokt.modulePrefix in gradle.properties to change it
 gokt: created 10 files in X/init/demo
-gokt: LOCAL SETUP: this project depends on the gokotlin checkout REPO; run `./gradlew :cli:installDist` there first
+gokt: LOCAL SETUP: this project depends on the gokt checkout REPO; run `./gradlew :cli:installDist` there first
 gokt: next: cd X/init/demo && gokt add app <name>   (gokt add lib <name> for a library, --uses <lib> to depend on it; then ./gradlew :<name>:goktRun, or gokt run in <name>/)
 --- stderr
 --- files
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 .gitignore
-- 65e1995627b0f8f64e6faddf2d67089c0264a113dea4e903f0052d4bd0ec6c5e README.md
-- 47ab2d2466f3d10baed607317206a885da8909e3e8f9a971bf2e691fe800f5fc build.gradle.kts
-- 06a14cf0602f5970b06b4e2f1b7763bc7a8dc74bb50b7852794703246562f0ed go.work
-- f87c4adda971a224bc4ad4fcbbe59729fb42268b840a98b2d8cb88805efdba35 gradle.properties
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 .gitignore
+- a4f72aa3063ecb465b673f72581fdf126e9e4aba3dd486c0acea4f458b776b00 README.md
+- ba0437572f41951153f000947c136d876df9b4c9ee35b386729c7c960445cc3d build.gradle.kts
+- 33b9043a958b7f80e3a0946edbda53c6a5aa35ed74dc0908c6a838eb7bf34b78 go.work
+- b3f358186bead62a3f6b51f907bbfc8c5e2404042352b74f6a8aa67410a24768 gradle.properties
 - repo gradle/wrapper/gradle-wrapper.jar
 - repo gradle/wrapper/gradle-wrapper.properties
 x repo gradlew
 - repo gradlew.bat
-- 50a4054eac27323f0e36c1eebf41b6dbba23deb913f99f3331c5a8ce5882c11d settings.gradle.kts
+- 5db53d71b1325338b8273140f7515307d6ca8125823f35ff96685f47a7bdfcd2 settings.gradle.kts
 === init full --module a/b (refused)
 rc=1
 --- stdout
@@ -166,7 +166,7 @@ gokt: X/init/full is not empty: gokt init needs an empty directory (or --force t
 rc=0
 --- stdout
 gokt: created 10 files in X/add/ws
-gokt: published setup: gokotlin VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
+gokt: published setup: gokt VERSION from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt vVERSION)
 gokt: next: cd X/add/ws && gokt add app <name>   (gokt add lib <name> for a library, --uses <lib> to depend on it; then ./gradlew :<name>:goktRun, or gokt run in <name>/)
 --- stderr
 === add lib core
@@ -327,96 +327,96 @@ rc=1
 --- stderr
 gokt: no settings.gradle.kts in X/add or above: gokt add adds a project to a Gradle build (gokt init --workspace <dir> makes one, so does gokt init <dir>)
 === the files of the add flow
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 app0/.gitignore
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 app0/.gitignore
 - e0ec40e64f494a17a6b8b519bb1df39b3d92527d2ea9d74e78a250a58087ec87 app0/.run/app1-goktDebug.run.xml
 - a46dde58283529452f57dff08f51cb773cad69fcb0270d87454aa5bded17287a app0/.run/app1-goktRun.run.xml
 - 8bfde5970bed151140b4ceec16f8e9d0a28751ba3b658451c384045533b2e8f2 app0/.run/goktDebug.run.xml
 - aaaf78ba82b2f9d880037a6ff75340daa65ff9dfaf5a72995995e481c27b294f app0/.run/goktRun.run.xml
-- 7508b3f33cec2fffbde0f9c73e2defe6cd6faf0d8057bcdeaf7e38712903701c app0/README.md
-- 2e3b2667e7395465bd11c8db2d014218cbb7f3ddce91efbed6bc380e70ffb57b app0/app1/build.gradle.kts
+- 8089e6e191afb4b2dc79cef99fc5b8d2ef350320c86109ce910c0e718c9c6f46 app0/README.md
+- d247dad5ac16734df974f9201235ac646e5c78ebf503f40d5ca16f46d62f1614 app0/app1/build.gradle.kts
 - 12abc48c01e3e769858658eb591169a1d5cd24c6449ee497ff15c5568e2791c1 app0/app1/go.mod
-- 66e21338eee119c54ed85f14cd202c7d81fb0813525f70638f65030dcceddc35 app0/app1/gokt.yaml
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e app0/app1/src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb app0/app1/src/test/kotlin/MainTest.kt
+- b44de3db49669c08690ca9e1dc4fd624ea840bb7fa73873c96203893000d5016 app0/app1/gokt.yaml
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a app0/app1/src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 app0/app1/src/test/kotlin/MainTest.kt
 - 537a0c1972b2eba4e2d55c191d7febd5a087e422f50d565a9be2f0638c53ceb0 app0/build.gradle.kts
-- 2e3b2667e7395465bd11c8db2d014218cbb7f3ddce91efbed6bc380e70ffb57b app0/core/build.gradle.kts
+- d247dad5ac16734df974f9201235ac646e5c78ebf503f40d5ca16f46d62f1614 app0/core/build.gradle.kts
 - 7e2fcae33992918cfb0e68b5c1b18e7147f87e2e9b3504498eda47f2b82bf0cc app0/core/go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d app0/core/gokt.yaml
-- 035d14dbbe32fae316c7a44ef4835155373dda393aa7271971bde6f493246603 app0/core/src/main/kotlin/core/Library.kt
-- b9cc0d4e057c77a5e4ce453a34976cbab48e7022f08fe4e7ac1c5eafe3203ff1 app0/core/src/test/kotlin/core/LibraryTest.kt
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec app0/core/gokt.yaml
+- fe0b384df4c187be50da9b005e276bb5b3c3a38aedfc75f2f409e0a2a40e0340 app0/core/src/main/kotlin/core/Library.kt
+- c1a8579de9fa152808743e432e0c8db8c6f2e9e417415fdb2a3dfc09f3fd852c app0/core/src/test/kotlin/core/LibraryTest.kt
 - 1194443bd80c47b6407abed832221c635fb918bdea930ffd3f46842db9188371 app0/go.mod
-- 08be281e4d5b9aa38ab46136b37fd2a3cc6250689bbe6e56f5995c4c2ef51e50 app0/go.work
-- e5fa33b5cb2f6dca2c1021a99f972bf52ca6d56881ebbefcafe8f3f3fd466e59 app0/gokt.yaml
-- 0ed388cc0a4a4c32bdc7ce8f018021e4e4964be413473653c1c5129c9a641ef9 app0/gradle.properties
+- 8e2abe3ae41aaa4173ff5aac79355db43d7c0c66ead25933b9c58f54eceedc83 app0/go.work
+- 0591ba52e3d9e1532c93cc14fd43887a8408399745e66a47cd94cd71e5ecb41a app0/gokt.yaml
+- 2362d55e81350a2f972a6d1e7e20850c655811f189c7d7365260f4b5307d8592 app0/gradle.properties
 - repo app0/gradle/wrapper/gradle-wrapper.jar
 - repo app0/gradle/wrapper/gradle-wrapper.properties
 x repo app0/gradlew
 - repo app0/gradlew.bat
-- 34d572057bbb3197913379ce35055f4d4aefaa981ae75cbeaeb1cb3bc5cc67a8 app0/settings.gradle.kts
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e app0/src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb app0/src/test/kotlin/MainTest.kt
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 mv/.gitignore
+- f356a9e5cc5a41b15ba2e1033e33850bc5d735ed4ab8b4b4364b10ecf56653ab app0/settings.gradle.kts
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a app0/src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 app0/src/test/kotlin/MainTest.kt
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 mv/.gitignore
 - e0ec40e64f494a17a6b8b519bb1df39b3d92527d2ea9d74e78a250a58087ec87 mv/.run/app1-goktDebug.run.xml
 - a46dde58283529452f57dff08f51cb773cad69fcb0270d87454aa5bded17287a mv/.run/app1-goktRun.run.xml
 - 633d3eeed4dd3f09163aff9b3d3d1c2d2905d3d8d9218b506ef4387fa52dbe8c mv/.run/mv-goktDebug.run.xml
 - 0c00541fc3bbca1033ee434fa0a6f890ddbe3719d4235bbb68e297096d72b5f8 mv/.run/mv-goktRun.run.xml
-- f6ba40b69d39ac3216ddb3ae16f8aa47c961cc3b0c62c7bc9a8a4f5705f5b4c9 mv/README.md
-- 2e3b2667e7395465bd11c8db2d014218cbb7f3ddce91efbed6bc380e70ffb57b mv/app1/build.gradle.kts
+- 9c1a70483736d29c90b477d7d5fba3e9254e5818e0459d5f4a546fb95a683711 mv/README.md
+- d247dad5ac16734df974f9201235ac646e5c78ebf503f40d5ca16f46d62f1614 mv/app1/build.gradle.kts
 - d21aa243e9384a0db199c1cc422c6237c648edd43593d495ff0ce6fdaa4b8990 mv/app1/go.mod
-- 66e21338eee119c54ed85f14cd202c7d81fb0813525f70638f65030dcceddc35 mv/app1/gokt.yaml
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e mv/app1/src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb mv/app1/src/test/kotlin/MainTest.kt
-- 60f7419aa0f4412713f6de543ca40699eb4b8aeb17d95978dae615e80ad88c2b mv/build.gradle.kts
-- 2e3b2667e7395465bd11c8db2d014218cbb7f3ddce91efbed6bc380e70ffb57b mv/core/build.gradle.kts
+- b44de3db49669c08690ca9e1dc4fd624ea840bb7fa73873c96203893000d5016 mv/app1/gokt.yaml
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a mv/app1/src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 mv/app1/src/test/kotlin/MainTest.kt
+- e1d196f35726b3d84db15b1dd92f084e18fbf99df77baaa02b52ba40e99264ed mv/build.gradle.kts
+- d247dad5ac16734df974f9201235ac646e5c78ebf503f40d5ca16f46d62f1614 mv/core/build.gradle.kts
 - 4bab74e1cf4ed05e9ddb262a17042fbb7ebd00c6896b3e23218d8c4bce2cc2f6 mv/core/go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d mv/core/gokt.yaml
-- 035d14dbbe32fae316c7a44ef4835155373dda393aa7271971bde6f493246603 mv/core/src/main/kotlin/core/Library.kt
-- b9cc0d4e057c77a5e4ce453a34976cbab48e7022f08fe4e7ac1c5eafe3203ff1 mv/core/src/test/kotlin/core/LibraryTest.kt
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec mv/core/gokt.yaml
+- fe0b384df4c187be50da9b005e276bb5b3c3a38aedfc75f2f409e0a2a40e0340 mv/core/src/main/kotlin/core/Library.kt
+- c1a8579de9fa152808743e432e0c8db8c6f2e9e417415fdb2a3dfc09f3fd852c mv/core/src/test/kotlin/core/LibraryTest.kt
 - 436cd674c6eb1c81e0d55e87d5b67e0802c1cae5665d620c1510a548ea102ca6 mv/examples/x/go.mod
 - d185a1231091ae6c606917275feb0f1e317b323f4497440fb95295460ae9ae31 mv/examples/x/gokt.yaml
-- 6c07dcc1f8a416a477d780cec099302777c994fcb49c15001ad4cad720b3dbf1 mv/go.work
-- eb1cbd1c80ef8195bf3059b23e37639c911c3dbd5cbad6a6deb0a284cf82029b mv/gradle.properties
+- 74d638657076c3bf6bce77b243c23fdbea54ced8fa6d886f28d841f4a2b85ad4 mv/go.work
+- 46f31f50af03d587b12e855d5a53204d27d9c6cb542642a3adf38da843c950b9 mv/gradle.properties
 - repo mv/gradle/wrapper/gradle-wrapper.jar
 - repo mv/gradle/wrapper/gradle-wrapper.properties
 x repo mv/gradlew
 - repo mv/gradlew.bat
 - 841f16f468ba7cc165a8590572777bedd5ea6144318740b816609cf60edc2410 mv/mv/build.gradle.kts
 - 7f797694c9fb62ebeecbba83d24b94b0d29be70f33dbbe5a89fdad19348f5e74 mv/mv/go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d mv/mv/gokt.yaml
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e mv/mv/src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb mv/mv/src/test/kotlin/MainTest.kt
-- c7638a9c1a7aa72a895bee8f7c1d557e962ab17a934b3cf16af7afba00cfb7bf mv/settings.gradle.kts
-- 73510bbde0036b0d9368c2beae80489b23a0e79b20b58c4bdb30e02f9410c9f5 ws/.gitignore
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec mv/mv/gokt.yaml
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a mv/mv/src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 mv/mv/src/test/kotlin/MainTest.kt
+- fe4e73d0eb43b9462376c5990e5786b6c6e97b39d2cf8d8af9541fe391e8c4bd mv/settings.gradle.kts
+- c26af70a717b8aab9fc6cc0fb17775cb2e2dda96521782cd25825feff67e69f4 ws/.gitignore
 - fe2bbb4c3ae46110040d6bd23482f58695b3de31b902659ac4f9ae386b84142b ws/.run/app-a-goktDebug.run.xml
 - ee6e34aa898b498f71f29fd3f835c3f416a65f6d81d462a14b92639e5a2fd1a4 ws/.run/app-a-goktRun.run.xml
 - 72d072c238dbec09ba93b8b17dd16d173d6887ce4df51c1251e456623a0450b5 ws/.run/app-b-goktDebug.run.xml
 - 1cbcb73d2d483eb92aab5439e176d98cfafb09cafd1a6af73206bfdbabda46bf ws/.run/app-b-goktRun.run.xml
-- 98289891f061b8b828df36a0debf9e95d0a5e060fb8444487a8d06e018327af0 ws/README.md
-- 3625d3839b889eacedfd7deaee30bf2e67b795f3587c6ae573c59f893a61f660 ws/app-a/build.gradle.kts
+- e6a3f1218f1fd941c86c69305fcfa4c50bb40272f0f5122ace4f3cbc8eb68ac4 ws/README.md
+- 3e6d2a4592ce3d3b7fd178ebc5e5554d1dcee6eb4fd6b32f86ebd0a15e59a04f ws/app-a/build.gradle.kts
 - 5f21d6535f4654f8f5d1c5dab2eaa4332f91ef8815cdd3f81b989184308614c6 ws/app-a/go.mod
-- c67a39014b19e95cf2ce0f89daea2e27c94f08bc207250f37eaad53fa39148da ws/app-a/gokt.yaml
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e ws/app-a/src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb ws/app-a/src/test/kotlin/MainTest.kt
-- 3625d3839b889eacedfd7deaee30bf2e67b795f3587c6ae573c59f893a61f660 ws/app-b/build.gradle.kts
+- 9a03340f2e6122b3368c2ded28ee54079835dd15b0efcd9305fdb46f90e1d728 ws/app-a/gokt.yaml
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a ws/app-a/src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 ws/app-a/src/test/kotlin/MainTest.kt
+- 3e6d2a4592ce3d3b7fd178ebc5e5554d1dcee6eb4fd6b32f86ebd0a15e59a04f ws/app-b/build.gradle.kts
 - 62f01bf6bed3ef54ca6e14b5c6d24937b2879ed58fabeb15d0b07002afc9d2d6 ws/app-b/go.mod
-- 62ec483c28383a6a2ef5271ee6ff0f02663d361c26f0e35e3ec15c75cd61d76d ws/app-b/gokt.yaml
-- 524da24dc61e1928d0871a95f7424ced0858d7f8b1f73877e56ac3a8f8b5af1e ws/app-b/src/main/kotlin/Main.kt
-- 1e0d47c00637477659ba8ef9199f72073cf404a1d8293f1135971e85ab63d7bb ws/app-b/src/test/kotlin/MainTest.kt
-- ce7f6259300d3647af875b0fd7566da8f033e0fdbb595a5d54cb5bcea9ea40f9 ws/build.gradle.kts
-- 3625d3839b889eacedfd7deaee30bf2e67b795f3587c6ae573c59f893a61f660 ws/core/build.gradle.kts
+- 78bb601cabf0ee226166152c3a7c834e682eb8c34d5ac795a833610da288a336 ws/app-b/gokt.yaml
+- 480cfd87bf3a13fb7ce6e9a6fc5753e3c36f5b8d99334b0816bcbc86d75b0d3a ws/app-b/src/main/kotlin/Main.kt
+- 56bb517f74d275625d69a3ecf663f75f1a1ce9f2ecf684fab3d7894eb16bbc91 ws/app-b/src/test/kotlin/MainTest.kt
+- 5a7975586690044f8734cb3f0bdf9915a3ba6f76aefda3c5b2cf4042cb567326 ws/build.gradle.kts
+- 3e6d2a4592ce3d3b7fd178ebc5e5554d1dcee6eb4fd6b32f86ebd0a15e59a04f ws/core/build.gradle.kts
 - 53e3ea9b0e8a008f03af352adca8276cf7ea1212ee82cea0714359b9ffb2f24d ws/core/go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d ws/core/gokt.yaml
-- 035d14dbbe32fae316c7a44ef4835155373dda393aa7271971bde6f493246603 ws/core/src/main/kotlin/core/Library.kt
-- b9cc0d4e057c77a5e4ce453a34976cbab48e7022f08fe4e7ac1c5eafe3203ff1 ws/core/src/test/kotlin/core/LibraryTest.kt
-- 2bf9c5e39d9becf27fef8523ae2d24abf67a5f2b74e0552c95b17150158520b8 ws/go.work
-- 8615db6b6f48a83d33502ad3a3b8087f55c76145509483c0e0f9bb9165d57cf4 ws/gradle.properties
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec ws/core/gokt.yaml
+- fe0b384df4c187be50da9b005e276bb5b3c3a38aedfc75f2f409e0a2a40e0340 ws/core/src/main/kotlin/core/Library.kt
+- c1a8579de9fa152808743e432e0c8db8c6f2e9e417415fdb2a3dfc09f3fd852c ws/core/src/test/kotlin/core/LibraryTest.kt
+- a2861671301e8da5d521e5f49b27e2205d84eaccc142b7d19c91b7885dd26356 ws/go.work
+- 591524612183459363693dcc9f1d7b71557f213ceac368b0f27f1c012707dd84 ws/gradle.properties
 - repo ws/gradle/wrapper/gradle-wrapper.jar
 - repo ws/gradle/wrapper/gradle-wrapper.properties
 x repo ws/gradlew
 - repo ws/gradlew.bat
-- bef0a8196d42bd16fc87d3ebdb901236d82c1bdd5039885fc78306cd88e837f1 ws/settings.gradle.kts
-- 3625d3839b889eacedfd7deaee30bf2e67b795f3587c6ae573c59f893a61f660 ws/util/build.gradle.kts
+- 81b64270aed58db1c9133dc7c8a0f177523642d4a3a3d71240bd7d66d3d355fe ws/settings.gradle.kts
+- 3e6d2a4592ce3d3b7fd178ebc5e5554d1dcee6eb4fd6b32f86ebd0a15e59a04f ws/util/build.gradle.kts
 - 6ba20a10230dd965c3445fe3fe8a2ddbcba4ed1e38d79e5d644cff635b0e3e18 ws/util/go.mod
-- e3750c25726017d277b1048540ab891b0755ba6ff96e790e88f4d544293a320d ws/util/gokt.yaml
-- d5bea3a0af2cfcf5515f4661db04f0895a39f892cf3d601657bb9493d6bfcf41 ws/util/src/main/kotlin/util/Library.kt
-- 94ebaf46d4288d350f5fb04fdaf50fa843276375e54d6a75bcdc88a51a530cd3 ws/util/src/test/kotlin/util/LibraryTest.kt
+- 864267ffd6e68fe3f6a42a88d98b7f47792117a677369253dc7ec3f2f0c161ec ws/util/gokt.yaml
+- bbabf4f42eec9eab5cf36ed2f4dcf79b89595e7c774f4366dc18b18a7373a486 ws/util/src/main/kotlin/util/Library.kt
+- 3e75ae31c34dec896d2d16aab9189b054ecc8c0289d203c5bf25620e7b098e24 ws/util/src/test/kotlin/util/LibraryTest.kt

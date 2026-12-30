@@ -157,7 +157,7 @@ class GokotlinPluginTest {
         val module = "github.com/CaspianVahagn/gokotlin/rt"
         project.resolve("go.mod").writeText("module example.com/sample\n\ngo 1.26\n\nrequire $module v0.1.0\n")
         val r = runner(project, "goktBuild").buildAndFail()
-        assertTrue(Regex("gokt: go\\.mod requires $module v0\\.1\\.0, older than this compiler \\(gokotlin (v\\S+)\\): run `go get $module@\\1`").containsMatchIn(r.output), r.output)
+        assertTrue(Regex("gokt: go\\.mod requires $module v0\\.1\\.0, older than this compiler \\(gokt (v\\S+)\\): run `go get $module@\\1`").containsMatchIn(r.output), r.output)
     }
 
     @Test
@@ -1166,7 +1166,7 @@ class GokotlinPluginTest {
         assertEquals("Publishes the docs: a \"quoted\" word and a backslash \\", tasks["deployDocs"]?.second, line)
         assertEquals("other" to "", tasks["undocumented"], line)
         // the plugin's own tasks, with their group and description
-        listOf("goktBuild", "goktStubs", "goktSync", "goktTasks", "goktApiCheck").forEach { assertEquals("gokotlin", tasks[it]?.first, "$it in $line") }
+        listOf("goktBuild", "goktStubs", "goktSync", "goktTasks", "goktApiCheck").forEach { assertEquals("gokt", tasks[it]?.first, "$it in $line") }
         assertTrue(tasks["goktSync"]!!.second.contains("Brings the project up to date"), line)
         assertTrue(tasks.containsKey("build") && tasks.containsKey("tasks"), line)
         // every task names its project (P-172): the root project here
@@ -1306,7 +1306,7 @@ class GokotlinPluginTest {
         ws.resolve("app-a/src/main/kotlin/Main.kt").writeText("import core.greeting\n\nfun main() {\n    println(greeting(\"app-a\").uppercase())\n}\n")
 
         val r = runner(ws, ":app-a:goktRun", ":app-b:goktRun", "goktTest").build()
-        assertTrue(r.output.contains("HELLO, APP-A\n") && r.output.contains("HELLO, GOKOTLIN\n"), r.output)
+        assertTrue(r.output.contains("HELLO, APP-A\n") && r.output.contains("HELLO, GOKT\n"), r.output)
         for (task in listOf(":app-a:goktRun", ":app-b:goktRun", ":core:goktTest", ":app-a:goktTest", ":app-b:goktTest")) assertEquals(TaskOutcome.SUCCESS, r.task(task)?.outcome, task)
 
         // goktRun by name runs the programs one after the other and skips the library; the second run reuses the configuration cache
@@ -1314,7 +1314,7 @@ class GokotlinPluginTest {
             val all = runner(ws, "goktRun", "--console=plain").build()
             assertEquals(TaskOutcome.SKIPPED, all.task(":core:goktRun")?.outcome, all.output)
             assertTrue(all.output.contains(":core:goktRun skipped: this project is a library"), all.output)
-            assertTrue(all.output.contains("HELLO, APP-A\n") && all.output.contains("HELLO, GOKOTLIN\n"), all.output)
+            assertTrue(all.output.contains("HELLO, APP-A\n") && all.output.contains("HELLO, GOKT\n"), all.output)
             if (i == 1) assertTrue(all.output.contains("Reusing configuration cache."), all.output)
         }
         // in an app's directory only that app runs
@@ -1354,12 +1354,12 @@ class GokotlinPluginTest {
         val run = runner(root, "goktRun", "--console=plain").build()
         assertTrue(run.output.contains("gokt: gen/ is up to date"), run.output)
         assertEquals(TaskOutcome.SKIPPED, run.task(":app1:goktRun")?.outcome, run.output)
-        assertTrue(run.output.contains(":app1:goktRun skipped: Gradle runs in the gokotlin program"), run.output)
-        assertEquals(1, Regex("HELLO, GOKOTLIN\n").findAll(run.output).count(), run.output)
+        assertTrue(run.output.contains(":app1:goktRun skipped: Gradle runs in the gokt program"), run.output)
+        assertEquals(1, Regex("HELLO, GOKT\n").findAll(run.output).count(), run.output)
         assertEquals(gen, genFiles(root))
 
         val app1 = runner(root, ":app1:goktRun", "goktTest").build()
-        assertTrue(app1.output.contains("HELLO, GOKOTLIN"), app1.output)
+        assertTrue(app1.output.contains("HELLO, GOKT"), app1.output)
         for (task in listOf(":goktTest", ":core:goktTest", ":app1:goktTest")) assertEquals(TaskOutcome.SUCCESS, app1.task(task)?.outcome, task)
 
         // the root uses the library too (gokt add dep . core): its IDE model and its program see it
@@ -1387,11 +1387,11 @@ class GokotlinPluginTest {
         root.resolve("app1/src/main/kotlin/Main.kt").writeText("fun main() {\n    println(\"app1 runs\")\n}\n")
 
         val r = runner(root, ":app0:goktRun", ":app1:goktRun", "goktTest").build()
-        assertTrue(r.output.contains("HELLO, GOKOTLIN\n") && r.output.contains("app1 runs\n"), r.output)
+        assertTrue(r.output.contains("HELLO, GOKT\n") && r.output.contains("app1 runs\n"), r.output)
         for (task in listOf(":app0:goktRun", ":app1:goktRun", ":app0:goktTest", ":app1:goktTest")) assertEquals(TaskOutcome.SUCCESS, r.task(task)?.outcome, task)
         // the root project applies no plugin: goktRun by name runs both programs, one at a time
         val all = runner(root, "goktRun", "-q").build()
-        assertTrue(all.output.contains("HELLO, GOKOTLIN\n") && all.output.contains("app1 runs\n"), all.output)
+        assertTrue(all.output.contains("HELLO, GOKT\n") && all.output.contains("app1 runs\n"), all.output)
     }
 
     @Test

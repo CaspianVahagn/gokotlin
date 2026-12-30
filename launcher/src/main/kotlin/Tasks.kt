@@ -5,7 +5,7 @@ class Entry(val name: String, val group: String, val summary: String, val gradle
 
 private const val COMMANDS_GROUP = "gokt commands"
 
-/** The commands of [commands] and then the [tasks], in the order of the table and then by group (the plugin's `gokotlin` group first) and name. */
+/** The commands of [commands] and then the [tasks], in the order of the table and then by group (the plugin's `gokt` group first) and name. */
 fun entriesOf(commands: List<Command>, tasks: List<GradleTask>): List<Entry> {
     val out = ArrayList<Entry>()
     for (c in commands) out.add(Entry(c.name, COMMANDS_GROUP, c.summary, false))
@@ -16,9 +16,9 @@ fun entriesOf(commands: List<Command>, tasks: List<GradleTask>): List<Entry> {
     return out
 }
 
-/** The plugin's `gokotlin` group first, the others by name, `other` last. */
+/** The plugin's `gokt` group first (`gokotlin` up to 0.22.2), the others by name, `other` last. */
 private fun orderedGroups(groups: List<String>): List<String> {
-    fun rank(g: String): Int = if (g == "gokotlin") 0 else if (g == "other") 2 else 1
+    fun rank(g: String): Int = if (g == "gokt" || g == "gokotlin") 0 else if (g == "other") 2 else 1
     return groups.sortedWith(Comparator { a, b -> if (rank(a) != rank(b)) rank(a) - rank(b) else a.compareTo(b) })
 }
 

@@ -71,7 +71,7 @@ class GoktSettings : PersistentStateComponent<GoktSettings.State> {
     }
 }
 
-class GoktSettingsConfigurable : BoundConfigurable("gokotlin") {
+class GoktSettingsConfigurable : BoundConfigurable("gokt") {
     override fun createPanel(): DialogPanel {
         val settings = GoktSettings.getInstance()
         return panel {
@@ -94,7 +94,7 @@ class GoktSettingsConfigurable : BoundConfigurable("gokotlin") {
             }
             row {
                 checkBox("Run goktSync after Gradle sync").bindSelected(settings::runSyncAfterImport)
-                    .comment("On (default): after each Gradle sync of a gokotlin project the gokotlin Gradle task goktSync runs in the background (stdlib, Go binding stubs, gen/), so a version bump or a changed `import go.*` needs no manual task (P-101).")
+                    .comment("On (default): after each Gradle sync of a gokt project the gokt Gradle task goktSync runs in the background (stdlib, Go binding stubs, gen/), so a version bump or a changed `import go.*` needs no manual task (P-101).")
             }
             row {
                 checkBox("Update the stubs when go.mod, gokt.yaml or go imports change").bindSelected(settings::runSyncOnChange)

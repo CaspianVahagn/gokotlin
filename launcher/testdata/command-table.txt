@@ -3,7 +3,7 @@ usage: gokt <command> [options]
 
 commands:
   gokt init [dir]                                   create a project: go.mod, Gradle build, a hello world
-  gokt add app|lib <name> | dep <project> <lib>...  add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build
+  gokt add app|lib <name> | dep <project> <lib>...  add a gokt project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build
   gokt build [options]                              compile src/main/kotlin to Go below gen/; does nothing when no input changed
   gokt run [options] [-- args...]                   build, then go run the program
   gokt test [options] [-- go test flags...]         build with the Kotlin tests (src/test/kotlin) and fixtures (src/testFixtures/kotlin), then go test ./...
@@ -26,21 +26,21 @@ usage: gokt init [dir]
 create a project: go.mod, Gradle build, a hello world
 
 options:
-  --module <go module path>          the Go module path (default example.com/<directory name>)
-  --name <app>                       the project name (default: the directory name)
-  --force                            write into a directory that is not empty (overwrites the files it writes)
-  --local-rt <gokotlin checkout>/rt  depend on a gokotlin checkout instead of the published artifacts (development)
-  --gokt-version <X.Y.Z>             the gokotlin release the project uses (default: the version of this gokt)
-  --maven-local                      also resolve from mavenLocal() (release dry run)
-  --workspace                        create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths
-  --help                             print this text (also `gokt <command> --help`) and exit 0
-  --verbose                          show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
+  --module <go module path>      the Go module path (default example.com/<directory name>)
+  --name <app>                   the project name (default: the directory name)
+  --force                        write into a directory that is not empty (overwrites the files it writes)
+  --local-rt <gokt checkout>/rt  depend on a gokt checkout instead of the published artifacts (development)
+  --gokt-version <X.Y.Z>         the gokt release the project uses (default: the version of this gokt)
+  --maven-local                  also resolve from mavenLocal() (release dry run)
+  --workspace                    create the root of a Gradle build for several gokt projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths
+  --help                         print this text (also `gokt <command> --help`) and exit 0
+  --verbose                      show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 project or compile error, 2 usage or internal error
 === help add
 usage: gokt add app|lib <name> | dep <project> <lib>...
 
-add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build
+add a gokt project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build
 
 options:
   --uses <lib,lib>           the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project

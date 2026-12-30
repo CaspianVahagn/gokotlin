@@ -34,7 +34,7 @@ fun projectWithoutGoMod(start: String): String? {
 fun noGoModMessage(dir: String): String {
     val base = go.path.filepath.base(dir)
     val name = if (base == "/" || base == ".") dir else "$base/"
-    return "${name}gokt.yaml found but no go.mod in $name: a gokotlin project is a Go module, run go mod init <module> in $dir (gokt init or gokt add app|lib writes a new project)"
+    return "${name}gokt.yaml found but no go.mod in $name: a gokt project is a Go module, run go mod init <module> in $dir (gokt init or gokt add app|lib writes a new project)"
 }
 
 /** `gokt: project <root>` when [root] is not the working directory [cwd] or under `--verbose` (P-178), as the JVM CLI does. */

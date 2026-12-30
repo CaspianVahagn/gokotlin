@@ -97,7 +97,7 @@ fun releaseNotIndexed(output: String): Boolean {
 /** The hint for [releaseNotIndexed]: the release is not in the Go indexes yet, retry later or bypass them for gokotlin modules. */
 fun indexHint(output: String): String =
     if (!releaseNotIndexed(output)) ""
-    else "\nthe release is not indexed by the Go checksum database / proxy yet (a fresh release; it resolves itself within the hour). Retry later, or bypass them for gokotlin: GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct gokt setup"
+    else "\nthe release is not indexed by the Go checksum database / proxy yet (a fresh release; it resolves itself within the hour). Retry later, or bypass them for gokt: GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct gokt setup"
 
 /** What to say when the output of a failed `go install` looks like a missing network: the ways to run `gokt` without it (Q355). */
 fun offlineHint(output: String): String {

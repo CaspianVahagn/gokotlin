@@ -257,7 +257,7 @@ private fun checkRt(root: String, expected: String, out: MutableList<Finding>) {
     } else if (rt.version == null) {
         out.add(Finding(Level.WARN, "rt", "go.mod does not require $RT_MODULE: generated code imports it", "go get $RT_MODULE@${goVersionOf(expected)}", Fix("rt", "go get $RT_MODULE@${goVersionOf(expected)}", goVersionOf(expected))))
     } else if (goVersionOf(rt.version) != goVersionOf(expected)) {
-        out.add(Finding(Level.WARN, "rt", "go.mod requires $RT_MODULE ${rt.version}, gokotlin is $expected", "go get $RT_MODULE@${goVersionOf(expected)}", Fix("rt", "go get $RT_MODULE@${goVersionOf(expected)}", goVersionOf(expected))))
+        out.add(Finding(Level.WARN, "rt", "go.mod requires $RT_MODULE ${rt.version}, gokt is $expected", "go get $RT_MODULE@${goVersionOf(expected)}", Fix("rt", "go get $RT_MODULE@${goVersionOf(expected)}", goVersionOf(expected))))
     } else {
         out.add(Finding(Level.OK, "rt", "go.mod requires $RT_MODULE ${rt.version}"))
     }
@@ -297,7 +297,7 @@ private fun checkPlugin(root: String, launcherVersion: String, out: MutableList<
         // a local setup (gokt init --local-rt, P-169 workspaces too): the plugin is an included build of a checkout and has no version to compare (P-172)
         val local = includedPluginBuild(gradleRootFor(root))
         if (local != null) {
-            out.add(Finding(Level.INFO, "plugin", "the gokotlin Gradle plugin is the included build $local (a local checkout): no version to compare"))
+            out.add(Finding(Level.INFO, "plugin", "the gokt Gradle plugin is the included build $local (a local checkout): no version to compare"))
             return launcherVersion
         }
         out.add(Finding(Level.WARN, "plugin", "build.gradle.kts has no `id(\"$PLUGIN_ID\") version \"...\"` line", "add `id(\"$PLUGIN_ID\") version \"$launcherVersion\"` to the plugins block"))
@@ -305,7 +305,7 @@ private fun checkPlugin(root: String, launcherVersion: String, out: MutableList<
     }
     val c = compareVersions(pinned, launcherVersion)
     if (c == 0) {
-        out.add(Finding(Level.OK, "plugin", "gokotlin Gradle plugin $pinned"))
+        out.add(Finding(Level.OK, "plugin", "gokt Gradle plugin $pinned"))
     } else if (c < 0) {
         out.add(Finding(Level.WARN, "plugin", "the project uses plugin $pinned, this gokt is $launcherVersion", "set the plugin version to $launcherVersion", Fix("plugin", "build.gradle.kts: plugin version $pinned -> $launcherVersion", launcherVersion)))
     } else {
@@ -331,7 +331,7 @@ private fun checkGradle(project: String, out: MutableList<Finding>) {
         if (v == null) {
             out.add(Finding(Level.WARN, "gradle", "gradlew is there but gradle/wrapper/gradle-wrapper.properties has no distributionUrl", "./gradlew wrapper --gradle-version $GRADLE_SUGGESTED"))
         } else if (compareVersions(v, GRADLE_MIN) < 0 || compareVersions(v, "$GRADLE_MAX.99") > 0) {
-            out.add(Finding(Level.WARN, "gradle", "wrapper Gradle $v: the Kotlin Gradle plugin of gokotlin supports Gradle $GRADLE_MIN to $GRADLE_MAX", "./gradlew wrapper --gradle-version $GRADLE_SUGGESTED"))
+            out.add(Finding(Level.WARN, "gradle", "wrapper Gradle $v: the Kotlin Gradle plugin of gokt supports Gradle $GRADLE_MIN to $GRADLE_MAX", "./gradlew wrapper --gradle-version $GRADLE_SUGGESTED"))
         } else {
             out.add(Finding(Level.OK, "gradle", "wrapper Gradle $v"))
         }
@@ -354,7 +354,7 @@ private fun checkTools(root: String, env: ReadinessEnv, out: MutableList<Finding
     if (java != null) {
         val major = majorOf(java)
         val found = env.jdkMajor
-        if (major < REQUIRED_JAVA) out.add(Finding(Level.WARN, "mise java", "pins java $java, gokotlin needs JDK $REQUIRED_JAVA or newer", "mise use java@temurin-$REQUIRED_JAVA"))
+        if (major < REQUIRED_JAVA) out.add(Finding(Level.WARN, "mise java", "pins java $java, gokt needs JDK $REQUIRED_JAVA or newer", "mise use java@temurin-$REQUIRED_JAVA"))
         else if (found != null && found != major) out.add(Finding(Level.WARN, "mise java", "pins java $java, gokt uses JDK $found", "mise install (activate mise in this shell), or gokt jdk --choose"))
         else out.add(Finding(Level.OK, "mise java", "pins java $java"))
     }
@@ -382,7 +382,7 @@ private fun checkGo(env: ReadinessEnv, out: MutableList<Finding>) {
     if (v == null) {
         out.add(Finding(Level.ERROR, "go", "not on PATH", "install Go 1.26 or newer (https://go.dev/dl/)"))
     } else if (goMinor(v) < 26) {
-        out.add(Finding(Level.ERROR, "go", "$v is too old: gokotlin needs Go 1.26 or newer", "install Go 1.26 or newer (https://go.dev/dl/)"))
+        out.add(Finding(Level.ERROR, "go", "$v is too old: gokt needs Go 1.26 or newer", "install Go 1.26 or newer (https://go.dev/dl/)"))
     } else {
         out.add(Finding(Level.OK, "go", v))
     }

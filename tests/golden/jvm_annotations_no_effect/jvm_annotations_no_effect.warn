@@ -1,13 +1,13 @@
-jvm_annotations_no_effect.kt:1:1: warning: '@JvmName' has no effect in gokotlin: there is no JVM. Remove the annotation
-jvm_annotations_no_effect.kt:5:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
-jvm_annotations_no_effect.kt:6:1: warning: '@JvmInline' has no effect in gokotlin: there is no JVM. A 'value class' is a Go value without it; remove the annotation
-jvm_annotations_no_effect.kt:9:5: warning: '@JvmStatic' has no effect in gokotlin: there is no JVM. Go has no static members; remove the annotation
-jvm_annotations_no_effect.kt:10:5: warning: '@JvmField' has no effect in gokotlin: there is no JVM. The compiler decides where a property is a Go field; remove the annotation
-jvm_annotations_no_effect.kt:11:5: warning: '@JvmStatic' has no effect in gokotlin: there is no JVM. Go has no static members; remove the annotation
-jvm_annotations_no_effect.kt:14:9: warning: '@JvmField' has no effect in gokotlin: there is no JVM. The compiler decides where a property is a Go field; remove the annotation
-jvm_annotations_no_effect.kt:14:31: warning: '@JvmName' has no effect in gokotlin: there is no JVM. Remove the annotation
-jvm_annotations_no_effect.kt:14:51: warning: '@JvmName' has no effect in gokotlin: there is no JVM. Remove the annotation
-jvm_annotations_no_effect.kt:15:5: warning: '@JvmOverloads' has no effect in gokotlin: there is no JVM. Remove it, or write '@GoOverloads' for Go code that leaves arguments out
-jvm_annotations_no_effect.kt:17:5: warning: '@JvmName' has no effect in gokotlin: there is no JVM. Remove it, or write '@GoName' to choose the name in Go
-jvm_annotations_no_effect.kt:18:5: warning: '@JvmOverloads' has no effect in gokotlin: there is no JVM. Remove it, or write '@GoOverloads' for Go code that leaves arguments out
-jvm_annotations_no_effect.kt:21:16: warning: '@JvmName' has no effect in gokotlin: there is no JVM. Remove the annotation
+jvm_annotations_no_effect.kt:1:1: warning: '@JvmName' has no effect in gokt: there is no JVM. Remove the annotation
+jvm_annotations_no_effect.kt:5:1: warning: '@JvmInline' has no effect in gokt: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+jvm_annotations_no_effect.kt:6:1: warning: '@JvmInline' has no effect in gokt: there is no JVM. A 'value class' is a Go value without it; remove the annotation
+jvm_annotations_no_effect.kt:9:5: warning: '@JvmStatic' has no effect in gokt: there is no JVM. Go has no static members; remove the annotation
+jvm_annotations_no_effect.kt:10:5: warning: '@JvmField' has no effect in gokt: there is no JVM. The compiler decides where a property is a Go field; remove the annotation
+jvm_annotations_no_effect.kt:11:5: warning: '@JvmStatic' has no effect in gokt: there is no JVM. Go has no static members; remove the annotation
+jvm_annotations_no_effect.kt:14:9: warning: '@JvmField' has no effect in gokt: there is no JVM. The compiler decides where a property is a Go field; remove the annotation
+jvm_annotations_no_effect.kt:14:31: warning: '@JvmName' has no effect in gokt: there is no JVM. Remove the annotation
+jvm_annotations_no_effect.kt:14:51: warning: '@JvmName' has no effect in gokt: there is no JVM. Remove the annotation
+jvm_annotations_no_effect.kt:15:5: warning: '@JvmOverloads' has no effect in gokt: there is no JVM. Remove it, or write '@GoOverloads' for Go code that leaves arguments out
+jvm_annotations_no_effect.kt:17:5: warning: '@JvmName' has no effect in gokt: there is no JVM. Remove it, or write '@GoName' to choose the name in Go
+jvm_annotations_no_effect.kt:18:5: warning: '@JvmOverloads' has no effect in gokt: there is no JVM. Remove it, or write '@GoOverloads' for Go code that leaves arguments out
+jvm_annotations_no_effect.kt:21:16: warning: '@JvmName' has no effect in gokt: there is no JVM. Remove the annotation

@@ -417,7 +417,7 @@ object MoveRoot {
             rootLine = code.substring(a, close + 1) + " apply false"
             projectLine = code.substring(0, a) + PLUGIN_ID_CALL + code.substring(close + 1) + comment
         }
-        val root = "// The gokotlin plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).\n" +
+        val root = "// The gokt plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).\n" +
             "plugins {\n    $rootLine\n}\n"
         val project = lines.toMutableList()
         project[i] = projectLine + cr
@@ -441,7 +441,7 @@ object MoveRoot {
     }
 
     private fun problemOfBuild(build: String): String =
-        "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokotlin plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): " +
+        "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokt plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): " +
             "move by hand, or make the root build.gradle.kts declare plugins { $PLUGIN_ID_CALL version \"...\" apply false } and the project's build.gradle.kts apply $PLUGIN_ID_CALL without a version" +
             (if (build.isEmpty()) " (there is no build.gradle.kts in the root)" else "")
 }

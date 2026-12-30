@@ -64,7 +64,7 @@ class LibraryHeaderTest {
             """.trimIndent(),
             body(h),
         )
-        assertTrue(h.startsWith("// gokotlin library header of Lib.kt"), h)
+        assertTrue(h.startsWith("// gokt library header of Lib.kt"), h)
         assertTrue("@file:gokotlin.internal.GoHeader\n" in h, h)
     }
 

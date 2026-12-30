@@ -59,7 +59,7 @@ class MoveRootTest {
         val after = snapshot(root)
         for ((k, v) in before) if (k.startsWith("src/") || k.startsWith("gen/") || k.startsWith("build/") || k in listOf("go.mod", "gokt.yaml")) assertEquals(v, after["app0/$k"], k)
         // the build script is split: the root declares the plugin, the project applies it with the old configuration
-        assertEquals("// The gokotlin plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).\n" +
+        assertEquals("// The gokt plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).\n" +
             "plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") apply false\n}\n", read(root.resolve("build.gradle.kts")))
         assertEquals(oldBuild, read(root.resolve("app0/build.gradle.kts")))
         assertEquals(listOf("include(\"app0\")", "include(\"app1\")"), read(root.resolve("settings.gradle.kts")).lines().filter { it.startsWith("include(") })
@@ -75,8 +75,8 @@ class MoveRootTest {
         val (code, _, err) = gokt(root.resolve("app0"), "build")
         assertEquals(0, code, err)
         assertTrue(err.contains("gen/ is up to date"), err)
-        assertTrue(ok(root.resolve("app0"), "run").contains("HELLO, GOKOTLIN"))
-        assertTrue(ok(root.resolve("app1"), "run").contains("HELLO, GOKOTLIN"))
+        assertTrue(ok(root.resolve("app0"), "run").contains("HELLO, GOKT"))
+        assertTrue(ok(root.resolve("app1"), "run").contains("HELLO, GOKT"))
         assertTrue(ok(root.resolve("app0"), "test").contains("example.com/app0/gen/cmd/app0"))
         assertEquals(1, gokt(root, "build").first, "the root is no project any more")
 
@@ -119,7 +119,7 @@ class MoveRootTest {
 
         val out = ok(root, "add", "app", "cli", "--uses", "lib", "--move-root", "lib")
         assertTrue(out.contains("uses lib"), out)
-        assertEquals("// The gokotlin plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).\n" +
+        assertEquals("// The gokt plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).\n" +
             "plugins {\n    alias(libs.plugins.gokotlin) apply false\n}\n", read(root.resolve("build.gradle.kts")))
         assertEquals("plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") // the plugin\n    base\n}\n\ngokotlin {\n    goktHome = file(\"${repo.resolve("cli/build/install/gokt")}\")\n    bindDir = file(\"../../gokotlin/bind\")\n}\n\n" +
             "tasks.register<Copy>(\"docs\") { from(file(\"../docs/a.md\")); from(rootProject.file(\"x\")); from(file(\"src/main/kotlin\")); from(file(\"\$rootDir/y\")) }\n", read(root.resolve("lib/build.gradle.kts")))

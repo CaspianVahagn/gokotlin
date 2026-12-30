@@ -45,7 +45,7 @@ fun findGoktApi(bindEnv: () -> List<String>, work: String): String? {
     }
     val bindDir = envValue("GOKT_BIND_DIR", extra)
     if (bindDir.isBlank()) {
-        throw GoktException("gokt-api is unknown: set GOKT_API to the binary, or GOKT_BIND_DIR to the bind/ directory of the gokotlin checkout (gokt setup installs it with gokt-bind)")
+        throw GoktException("gokt-api is unknown: set GOKT_API to the binary, or GOKT_BIND_DIR to the bind/ directory of the gokt checkout (gokt setup installs it with gokt-bind)")
     }
     ensureDir(work)
     val out = join(absolute(work), "gokt-api")

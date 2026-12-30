@@ -54,7 +54,7 @@ internal fun mavenVersionOf(version: String): String {
 internal fun requireOnPath(tool: String, hint: String): File {
     val path = System.getenv("PATH").orEmpty().split(File.pathSeparator).filter { it.isNotBlank() }
     path.map { File(it, tool) }.firstOrNull { it.isFile && it.canExecute() }?.let { return it }
-    throw GradleException("gokotlin: '$tool' was not found on PATH. $hint")
+    throw GradleException("gokt: '$tool' was not found on PATH. $hint")
 }
 
 internal const val GO_HINT = "Install Go 1.26 or newer (https://go.dev/dl/ or `mise use go@1.26`) and make sure the Gradle process sees it (start Gradle or the IDE from a shell that has it on PATH)."
@@ -88,7 +88,7 @@ abstract class GoktBindTask : DefaultTask() {
             val tmp = temporaryDir.resolve("bin").also { it.deleteRecursively(); it.mkdirs() }
             run(temporaryDir, mapOf("GOBIN" to tmp.absolutePath), listOf("go", "install", "github.com/CaspianVahagn/gokotlin/bind${if (sub.isEmpty()) "" else "/$sub"}@${goModuleVersionOf(version.get())}"),
                 "cannot install $name ${version.get()} (is the Go module github.com/CaspianVahagn/gokotlin/bind tagged bind/${goModuleVersionOf(version.get())} and reachable through GOPROXY?)")
-            val installed = tmp.listFiles()?.singleOrNull() ?: throw GradleException("gokotlin: go install produced no binary in $tmp")
+            val installed = tmp.listFiles()?.singleOrNull() ?: throw GradleException("gokt: go install produced no binary in $tmp")
             installed.copyTo(out, overwrite = true)
             out.setExecutable(true)
         }
@@ -104,7 +104,7 @@ abstract class GoktBindTask : DefaultTask() {
             env.forEach { (k, v) -> spec.environment(k, v) }
             spec.standardOutput = log; spec.errorOutput = log; spec.isIgnoreExitValue = true
         }
-        if (r.exitValue != 0) throw GradleException("gokotlin: $failure:\n$log")
+        if (r.exitValue != 0) throw GradleException("gokt: $failure:\n$log")
     }
 }
 
@@ -133,7 +133,7 @@ abstract class GoktNativeTask : DefaultTask() {
             // the checkout's go.work resolves rt (a GOWORK=off or GOFLAGS=-mod=mod of the caller would break that)
             val root = checkout.get().asFile
             run(root, mapOf("GOWORK" to "", "GOFLAGS" to ""), listOf("go", "build", "-o", out.absolutePath, "./gokt"))
-                ?.let { throw GradleException("gokotlin: cannot build the native gokt in $root:\n$it") }
+                ?.let { throw GradleException("gokt: cannot build the native gokt in $root:\n$it") }
             return
         }
         val module = "$MODULE@${goModuleVersionOf(version.get())}"
@@ -142,13 +142,13 @@ abstract class GoktNativeTask : DefaultTask() {
         val cache = goEnv("GOMODCACHE")
         val offline = if (cache.isEmpty()) "no Go module cache" else run(temporaryDir, env + ("GOPROXY" to File(cache, "cache/download").toPath().toUri().toString().trimEnd('/')), listOf("go", "install", module))
         if (offline != null) {
-            logger.info("gokotlin: the native gokt {} is not in the Go module cache ({}); go install through the proxy", version.get(), offline.trim())
+            logger.info("gokt: the native gokt {} is not in the Go module cache ({}); go install through the proxy", version.get(), offline.trim())
             run(temporaryDir, env, listOf("go", "install", module))?.let {
-                throw GradleException("gokotlin: cannot install the native gokt ${version.get()} (go install $module; is the Go module $MODULE tagged gokt/${goModuleVersionOf(version.get())} and reachable through GOPROXY?):\n" +
+                throw GradleException("gokt: cannot install the native gokt ${version.get()} (go install $module; is the Go module $MODULE tagged gokt/${goModuleVersionOf(version.get())} and reachable through GOPROXY?):\n" +
                     "from the Go module cache: ${offline.trim()}\nthrough GOPROXY: $it")
             }
         }
-        val installed = tmp.listFiles()?.singleOrNull() ?: throw GradleException("gokotlin: go install produced no binary in $tmp")
+        val installed = tmp.listFiles()?.singleOrNull() ?: throw GradleException("gokt: go install produced no binary in $tmp")
         installed.copyTo(out, overwrite = true)
         out.setExecutable(true)
     }
@@ -200,13 +200,13 @@ abstract class GoktStdlibTask : DefaultTask() {
     fun extract() {
         val jars = toolchain.files.filter { it.isFile && it.extension == "jar" }
         val carriers = jars.filter { jar -> java.util.zip.ZipFile(jar).use { z -> z.getEntry("$PREFIX/index.txt") != null } }
-        if (carriers.isEmpty()) throw GradleException("gokotlin: no toolchain jar carries the stdlib sources ($PREFIX/index.txt): the toolchain is ${jars.map { it.name }}")
+        if (carriers.isEmpty()) throw GradleException("gokt: no toolchain jar carries the stdlib sources ($PREFIX/index.txt): the toolchain is ${jars.map { it.name }}")
         val out = outputDir.get().asFile.toPath()
         val written = LinkedHashSet<java.nio.file.Path>()
         for (jar in carriers) java.util.zip.ZipFile(jar).use { z ->
             for (e in z.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("$PREFIX/") && it.name != "$PREFIX/index.txt" }.sortedBy { it.name }) {
                 val target = out.resolve(e.name.removePrefix("$PREFIX/")).normalize()
-                if (!target.startsWith(out)) throw GradleException("gokotlin: ${jar.name} has an entry outside the stdlib directory: ${e.name}")
+                if (!target.startsWith(out)) throw GradleException("gokt: ${jar.name} has an entry outside the stdlib directory: ${e.name}")
                 // the first jar that carries a file wins, as Gradle's copy of the earlier versions did not define either; the toolchain has one carrier
                 if (written.add(target)) OutputFiles.write(target, z.getInputStream(e).use { it.readBytes() })
             }
@@ -295,10 +295,10 @@ abstract class GoktCommandTask : DefaultTask() {
     private fun runGokt() {
         beforeCommand()
         // the gokt classes are built for JDK 25, and the compiler daemon runs on the Java of this Gradle (below)
-        if (Runtime.version().feature() < 25) throw GradleException("gokotlin: gokt needs JDK 25, but Gradle runs on JDK ${Runtime.version().feature()}. Run Gradle with a JDK 25 (org.gradle.java.home, JAVA_HOME or the IDE's Gradle JVM setting).")
+        if (Runtime.version().feature() < 25) throw GradleException("gokt needs JDK 25, but Gradle runs on JDK ${Runtime.version().feature()}. Run Gradle with a JDK 25 (org.gradle.java.home, JAVA_HOME or the IDE's Gradle JVM setting).")
         val declared = sourceRoot.get().trimEnd('/')
         if (declared != configSource.get()) {
-            throw GradleException("gokotlin: `gokotlin { sourceDir }` is '$declared', but gokt.yaml says source: ${configSource.get()}. `gokt` compiles the directory of gokt.yaml, so both must agree: " +
+            throw GradleException("gokt: `gokotlin { sourceDir }` is '$declared', but gokt.yaml says source: ${configSource.get()}. `gokt` compiles the directory of gokt.yaml, so both must agree: " +
                 "remove sourceDir from the build script and set `source:` in gokt.yaml (the one home of the project settings).")
         }
         requireOnPath("go", GO_HINT)
@@ -327,7 +327,7 @@ abstract class GoktCommandTask : DefaultTask() {
             spec.standardInput = System.`in`
             spec.isIgnoreExitValue = true
         }.exitValue
-        if (code != 0) throw GradleException("gokotlin: gokt ${args.first()} failed with exit code $code")
+        if (code != 0) throw GradleException("gokt ${args.first()} failed with exit code $code")
     }
 
 }
@@ -564,8 +564,8 @@ abstract class GoktProbeTask @Inject constructor(private val exec: ExecOperation
         }
         if (result.exitValue != 0 && errors == 0 || other.any { it.startsWith("exception:") }) {
             other.forEach { logger.error("e: $it") }
-            throw GradleException("gokotlin: the probe's analysis ended with exit code ${result.exitValue} and no diagnostic")
+            throw GradleException("gokt: the probe's analysis ended with exit code ${result.exitValue} and no diagnostic")
         }
-        if (errors > 0) throw GradleException("gokotlin: the probe found $errors error${if (errors == 1) "" else "s"} (see the `e: file:` lines above)")
+        if (errors > 0) throw GradleException("gokt: the probe found $errors error${if (errors == 1) "" else "s"} (see the `e: file:` lines above)")
     }
 }

@@ -161,6 +161,19 @@ class GoktModuleSdkTest : HeavyPlatformTestCase() {
         assertSame(ours, ModuleRootManager.getInstance(ide2).sdk)
     }
 
+    /** P-850: the SDK `gokotlin` that a plugin up to 0.22.2 made is renamed and reused; no second one, and a module that has it keeps it. */
+    fun testSdkOfAnOlderPluginIsRenamedNotDoubled() {
+        val old = runWriteAction { table.createSdk(GoktSdk.OLD_NAME, GoktSdkType.getInstance()).also { table.addJdk(it) } }
+        val had = newModule("gokotlin.ide-golden-a")
+        ModuleRootModificationUtil.setModuleSdk(had, old)
+        val needs = newModule("gokotlin.ide-golden-b")
+        withJdk(needs)
+        GoktModuleSdk.apply(project)
+        assertEquals(1, goktSdks().size)
+        assertEquals("gokt", goktSdks().single().name)
+        for (m in listOf(had, needs)) assertSame(m.name, goktSdks().single(), ModuleRootManager.getInstance(m).sdk)
+    }
+
     /** The SDK can carry nothing: no roots, no home, not a JDK, and the SDK editor cannot add class roots. */
     fun testGoktSdkIsEmpty() {
         val ide = newModule("gokotlin.ide-golden-a")

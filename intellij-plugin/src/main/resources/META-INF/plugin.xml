@@ -1,10 +1,12 @@
 <idea-plugin>
   <id>io.github.caspianvahagn.gokotlin</id>
-  <name>gokotlin</name>
-  <vendor>gokotlin</vendor>
+  <name>gokt</name>
+  <vendor>gokt</vendor>
   <description><![CDATA[
-    Debug and run gokotlin programs (Kotlin compiled to Go): breakpoints in .kt files (line, lambda, conditional, log, method, exception) are sent to Delve,
-    stepping stays in Kotlin code, frames and variables show Kotlin names and values, and fun main gets Run / Debug gutter icons (gokt run / gokt debug). Gokotlin modules are detected from the repository's IDE setup (docs/ide.md, ADR-0010).
+    gokt is a compiler and Gradle plugin that turns Kotlin source code into readable Go and native binaries. This plugin debugs and runs gokt programs:
+    breakpoints in .kt files (line, lambda, conditional, log, method, exception) are sent to Delve, stepping stays in the source, frames and variables show
+    the names and values of the source, and fun main gets Run / Debug gutter icons (gokt run / gokt debug). gokt modules are detected from the repository's IDE setup (docs/ide.md, ADR-0010).<br>
+    gokt is not affiliated with the Kotlin Foundation or JetBrains. Kotlin is a trademark of the Kotlin Foundation.
   ]]></description>
 
   <depends>com.intellij.modules.platform</depends>
@@ -36,19 +38,19 @@
     <runConfigurationProducer implementation="gokotlin.intellij.GoktRunConfigurationProducer"/>
     <programRunner implementation="gokotlin.intellij.GoktProgramRunner"/>
     <runLineMarkerContributor language="kotlin" implementationClass="gokotlin.intellij.GoktRunLineMarker"/>
-    <notificationGroup id="gokotlin" displayType="BALLOON"/>
-    <notificationGroup id="gokotlin setup" displayType="STICKY_BALLOON"/>
+    <notificationGroup id="gokotlin" bundle="messages.GoktNotifications" key="notification.group.gokt" displayType="BALLOON"/>
+    <notificationGroup id="gokotlin setup" bundle="messages.GoktNotifications" key="notification.group.gokt.setup" displayType="STICKY_BALLOON"/>
     <applicationService serviceImplementation="gokotlin.intellij.GoktSettings"/>
-    <applicationConfigurable parentId="tools" instance="gokotlin.intellij.GoktSettingsConfigurable" id="gokotlin.settings" displayName="gokotlin"/>
+    <applicationConfigurable parentId="tools" instance="gokotlin.intellij.GoktSettingsConfigurable" id="gokotlin.settings" displayName="gokt"/>
   </extensions>
 
   <actions>
-    <action id="gokotlin.SetUp" class="gokotlin.intellij.GoktSetUpAction" text="Set Up gokotlin"
-            description="Analyse the Kotlin sources of this gokotlin directory without a Gradle build: runs gokt bind">
+    <action id="gokotlin.SetUp" class="gokotlin.intellij.GoktSetUpAction" text="Set Up gokt"
+            description="Analyse the Kotlin sources of this gokt directory without a Gradle build: runs gokt bind">
       <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
     </action>
-    <action id="gokotlin.RemoveSetUp" class="gokotlin.intellij.GoktRemoveSetUpAction" text="Remove gokotlin Setup"
-            description="Remove the analysis of this gokotlin directory and the files that gokt bind wrote for it">
+    <action id="gokotlin.RemoveSetUp" class="gokotlin.intellij.GoktRemoveSetUpAction" text="Remove gokt Setup"
+            description="Remove the analysis of this gokt directory and the files that gokt bind wrote for it">
       <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
     </action>
   </actions>

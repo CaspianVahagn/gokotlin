@@ -866,7 +866,7 @@ class GoBinder(
         if (envSet("GOKT_BIND_DIR")) return dir
         val prebuilt = envValue("GOKT_BIND")
         if (prebuilt.isNotBlank() && isFile(prebuilt)) return ""
-        throw BinderUnknown("the bind module is unknown: set GOKT_BIND_DIR to the bind/ directory of the gokotlin checkout")
+        throw BinderUnknown("the bind module is unknown: set GOKT_BIND_DIR to the bind/ directory of the gokt checkout")
     }
 
     /** The SHA-256 of the binder (P-132, Q204): part of the cache key; `unresolved` when it cannot be found or read. Public for the tests (P-759). */

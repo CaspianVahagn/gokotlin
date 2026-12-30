@@ -125,7 +125,7 @@ class GoktDebugProcess(
 
     private fun invalid(breakpoint: XBreakpoint<*>, reason: String?) {
         if (breakpoint is XLineBreakpoint<*>) session.setBreakpointInvalid(breakpoint, reason)
-        else session.reportMessage("gokotlin exception breakpoint: $reason", com.intellij.openapi.ui.MessageType.WARNING)
+        else session.reportMessage("gokt exception breakpoint: $reason", com.intellij.openapi.ui.MessageType.WARNING)
     }
 
     private fun verified(breakpoint: XBreakpoint<*>) { if (breakpoint is XLineBreakpoint<*>) verified(breakpoint) }
@@ -215,7 +215,7 @@ class GoktDebugProcess(
     /** Run to Cursor: a breakpoint of its own at the line, removed at the next stop. */
     override fun runToPosition(position: XSourcePosition, context: XSuspendContext?) {
         delve.createBreakpoint(BreakpointRequest(file = position.file.path, line = position.line + 1)).whenComplete { id, error ->
-            if (id != null) temporaryIds += id else session.reportMessage("gokotlin: cannot run to the cursor: ${(error.cause ?: error).message}", com.intellij.openapi.ui.MessageType.WARNING)
+            if (id != null) temporaryIds += id else session.reportMessage("gokt: cannot run to the cursor: ${(error.cause ?: error).message}", com.intellij.openapi.ui.MessageType.WARNING)
             delve.resume("continue")
         }
     }
@@ -321,7 +321,7 @@ class GoktDebugProcess(
     }
 
     override fun failed(e: Exception) {
-        session.reportError("gokotlin: lost the connection to Delve: ${e.message}")
+        session.reportError("gokt: lost the connection to Delve: ${e.message}")
         session.stop()
     }
 

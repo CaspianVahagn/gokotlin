@@ -24,7 +24,7 @@ private fun jdkLabel(j: JdkInfo, userHome: String): String {
 private fun notOffered(candidates: List<JdkInfo>, userHome: String): String {
     val lines = ArrayList<String>()
     val old = candidates.filter { !usable(it) }
-    for (j in old.take(6)) lines.add("JDK ${j.version} at ${tildePath(j.home, userHome)} (${j.source}): too old, gokotlin needs JDK $REQUIRED_JAVA or newer")
+    for (j in old.take(6)) lines.add("JDK ${j.version} at ${tildePath(j.home, userHome)} (${j.source}): too old, gokt needs JDK $REQUIRED_JAVA or newer")
     if (old.size > 6) lines.add("... and ${old.size - 6} more that are too old")
     return lines.joinToString("\n")
 }
@@ -39,7 +39,7 @@ private fun askPath(tui: Tui): JdkInfo {
         validate {
             val j = readJdk(it.trim(), "entered")
             if (j == null) "no JDK there: expected bin/java and a release file"
-            else if (!usable(j)) "that is JDK ${j.major}: gokotlin needs JDK $REQUIRED_JAVA or newer"
+            else if (!usable(j)) "that is JDK ${j.major}: gokt needs JDK $REQUIRED_JAVA or newer"
             else null
         }
     }
@@ -109,7 +109,7 @@ fun jdkCommand(s: Settings, tui: Tui, env: JdkEnv, flags: Map<String, String>): 
     if (flags.containsKey("--set")) {
         val path = flags["--set"]!!
         val j = readJdk(path, "entered") ?: throw GoktException("$path is no JDK: expected bin/java and a release file")
-        if (!usable(j)) throw GoktException("$path is JDK ${j.major}: gokotlin needs JDK $REQUIRED_JAVA or newer")
+        if (!usable(j)) throw GoktException("$path is JDK ${j.major}: gokt needs JDK $REQUIRED_JAVA or newer")
         storeJdk(s, j.home)
         println("gokt: JDK ${j.major} at ${j.home} stored in ${configFile(s.home)}")
         return 0

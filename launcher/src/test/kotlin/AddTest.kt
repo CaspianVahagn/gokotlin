@@ -65,6 +65,8 @@ class AddTest {
             Case("template", "go 1.26\n\n$B\n$E\n", "go 1.26\n\n$B\nuse .\nuse ./core\n$E\n"),
             Case("hand-written use block", "go 1.26\n\nuse (\n\t.\n\t./core/\n)\n", null),
             Case("one of two there", "go 1.26\n\nuse .\n", "go 1.26\n\nuse .\n\n${BuildFiles.GO_WORK_INTRO}\n$B\nuse ./core\n$E\n"),
+            // P-850: the block of 0.22.2 is found by its markers, the intro line above them stays as it is
+            Case("the block of 0.22.2", "go 1.26\n\n// gokotlin projects of this build: gokt add writes the use lines between the markers; keep them.\n$B\nuse ./core\n$E\n", "go 1.26\n\n// gokotlin projects of this build: gokt add writes the use lines between the markers; keep them.\n$B\nuse ./core\nuse .\n$E\n"),
             Case("quoted and commented", "go 1.26\nuse \"./core\" // lib\nuse ./ // root\n", null),
             Case("broken markers", "go 1.26\n$E\n", null, "add by hand:\n  use .\n  use ./core"),
         )) { BuildFiles.goWorkUse(it, listOf(".", "./core")) }
@@ -187,7 +189,7 @@ class AddTest {
         assertTrue(readText(join(ws, "build.gradle.kts")).contains("version \"v1.2.3\" apply false"))
         assertEquals(0, runAdd(parseAdd(listOf("lib", "core"))!!, ws))
         assertEquals(0, runAdd(parseAdd(listOf("app", "app-a", "--uses", "core"))!!, join(ws, "core")))
-        assertEquals("// a gokotlin project of this Gradle build (gokt add wrote this file; it is yours to edit)\nplugins {\n    id(\"io.github.caspianvahagn.gokotlin\")\n}\n", readText(join(ws, "app-a", "build.gradle.kts")))
+        assertEquals("// a gokt project of this Gradle build (gokt add wrote this file; it is yours to edit)\nplugins {\n    id(\"io.github.caspianvahagn.gokotlin\")\n}\n", readText(join(ws, "app-a", "build.gradle.kts")))
         assertEquals("module example.com/ws/app-a\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n", readText(join(ws, "app-a", "go.mod")))
         assertTrue(readText(join(ws, "app-a", "gokt.yaml")).contains("program: app_a\n") && readText(join(ws, "app-a", "gokt.yaml")).endsWith("dependencies:\n  - path: ../core\n"))
         assertTrue(readText(join(ws, "settings.gradle.kts")).endsWith("$B\ninclude(\"core\")\ninclude(\"app-a\")\n$E\n"))

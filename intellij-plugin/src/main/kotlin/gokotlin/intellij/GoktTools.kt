@@ -36,7 +36,7 @@ class ToolLookup(val tool: String, val path: String?, val searched: List<String>
 
     /** The error text: the tool, the places searched and the fix. */
     fun message(): String = buildString {
-        append("$tool was not found.\nSearched: ${searched.joinToString("; ")}\nFix: ${GoktTools.fix(tool)}\nOr set the path in Settings | Tools | gokotlin.")
+        append("$tool was not found.\nSearched: ${searched.joinToString("; ")}\nFix: ${GoktTools.fix(tool)}\nOr set the path in Settings | Tools | gokt.")
     }
 }
 

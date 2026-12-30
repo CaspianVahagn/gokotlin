@@ -104,7 +104,7 @@ object GoktWorkspaceModules {
             val sdk = GoktSdk.getOrCreate(project)
             val sdkDependency = SdkDependency(SdkId(sdk.name, sdk.sdkType.name))
             val urls = model.getVirtualFileUrlManager()
-            model.updateProjectModel("gokotlin modules without Gradle") { storage ->
+            model.updateProjectModel("gokt modules without Gradle") { storage ->
                 change.gone.forEach { name -> storage.resolve(ModuleId(name))?.let { storage.removeEntity(it) } }
                 for ((name, spec) in change.new) {
                     storage.addEntity(ModuleEntity(name, listOf(sdkDependency) + dependencies(spec, change.names), source) {

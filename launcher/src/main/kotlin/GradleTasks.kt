@@ -105,7 +105,7 @@ private fun readJsonString(text: String, start: Int): Pair<String, Int> {
 }
 
 /**
- * The tasks of the text of `./gradlew tasks --all --console=plain` (the fallback for a project whose plugin has no `goktTasks`): a heading `Gokotlin tasks` under a line of dashes
+ * The tasks of the text of `./gradlew tasks --all --console=plain` (the fallback for a project whose plugin has no `goktTasks`): a heading `Gokt tasks` (`Gokotlin tasks` up to 0.22.2) under a line of dashes
  * starts a group, `name - description` and `name` lines belong to it. Lines that are not a task (`To see all tasks...`, empty ones, the `Other tasks` of a build without a group) are skipped.
  */
 fun parseTasksText(text: String): List<GradleTask> {

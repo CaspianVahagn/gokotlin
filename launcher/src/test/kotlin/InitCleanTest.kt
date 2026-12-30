@@ -125,7 +125,7 @@ class InitCleanTest {
         for (cwd in listOf(app, deep)) {
             assertEquals(app, findProjectDir(cwd))
             assertEquals(null, findProjectRoot(cwd), "the parent's go.mod is not this project's")
-            assertEquals("app/gokt.yaml found but no go.mod in app/: a gokotlin project is a Go module, run go mod init <module> in $app (gokt init or gokt add app|lib writes a new project)", projectWithoutGoMod(cwd))
+            assertEquals("app/gokt.yaml found but no go.mod in app/: a gokt project is a Go module, run go mod init <module> in $app (gokt init or gokt add app|lib writes a new project)", projectWithoutGoMod(cwd))
             assertEquals(1, clean(cwd, false))
             assertEquals(GOKT_VERSION, versionFor(cwd), "the version is not the parent's pin")
         }

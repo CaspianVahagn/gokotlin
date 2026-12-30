@@ -28,15 +28,15 @@ object CommandTable {
                 Flag("--module", "<go module path>", "the Go module path (default example.com/<directory name>)"),
                 Flag("--name", "<app>", "the project name (default: the directory name)"),
                 Flag("--force", null, "write into a directory that is not empty (overwrites the files it writes)"),
-                Flag("--local-rt", "<gokotlin checkout>/rt", "depend on a gokotlin checkout instead of the published artifacts (development)"),
-                Flag("--gokt-version", "<X.Y.Z>", "the gokotlin release the project uses (default: the version of this gokt)"),
+                Flag("--local-rt", "<gokt checkout>/rt", "depend on a gokt checkout instead of the published artifacts (development)"),
+                Flag("--gokt-version", "<X.Y.Z>", "the gokt release the project uses (default: the version of this gokt)"),
                 Flag("--maven-local", null, "also resolve from mavenLocal() (release dry run)"),
-                Flag("--workspace", null, "create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths"),
+                Flag("--workspace", null, "create the root of a Gradle build for several gokt projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths"),
             ),
             positional = true,
         ),
         Command(
-            "add", emptyList(), "app|lib <name> | dep <project> <lib>...", "add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build",
+            "add", emptyList(), "app|lib <name> | dep <project> <lib>...", "add a gokt project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build",
             listOf(
                 Flag("--uses", "<lib,lib>", "the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project"),
                 Flag("--module", "<go module path>", "the Go module path of the new project (default <prefix>/<name>: the module of the root project, else gokt.modulePrefix of gradle.properties)"),
@@ -143,8 +143,8 @@ object CommandTable {
             native = true,
         ),
         Command(
-            "setup", emptyList(), "[--version <X.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version and create the compiler's start-up cache now (what the first builds do anyway)",
-            listOf(Flag("--version", "<X.Y.Z>", "the gokotlin release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")),
+            "setup", emptyList(), "[--version <X.Y.Z>]", "download the JDK and the compiler jars of the project's gokt version and create the compiler's start-up cache now (what the first builds do anyway)",
+            listOf(Flag("--version", "<X.Y.Z>", "the gokt release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")),
             native = true,
         ),
         Command(

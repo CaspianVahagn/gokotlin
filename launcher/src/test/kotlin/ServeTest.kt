@@ -54,7 +54,7 @@ class ServeTest {
             "heapUsed" to "104857600", "heapCommitted" to "209715200", "heapMax" to "2147483648", "rss" to "734003200",
         )
         val line = statusLine("abc", st)
-        assertTrue(line.startsWith("gokt: compiler daemon 4711 (gokotlin v1.2.3, toolchain abc): up "), line)
+        assertTrue(line.startsWith("gokt: compiler daemon 4711 (gokt v1.2.3, toolchain abc): up "), line)
         assertTrue(line.endsWith(", 3 builds (fresh one after 200), idle 1 min of 10 min, heap 100 MB used of 200 MB committed (limit 2048 MB), resident 700 MB"), line)
         assertTrue(statusLine("abc", st + ("active" to "2")).contains("compiling (2 queued or running)"))
     }

@@ -20,7 +20,7 @@ From the repository root (with mise, see `CLAUDE.md`):
 
 ```bash
 mise exec -- ./gradlew :cli:installDist                 # the gokt the plugin runs
-mise exec -- ./gradlew -p intellij-plugin buildPlugin   # -> intellij-plugin/build/distributions/gokotlin-intellij-plugin-0.1.0.zip
+mise exec -- ./gradlew -p intellij-plugin buildPlugin   # -> intellij-plugin/build/distributions/gokt-intellij-plugin-0.1.0.zip
 ```
 
 The build compiles against the local IntelliJ installation (`~/.local/share/JetBrains/Toolbox/apps/intellij-idea`). Use another one with
@@ -29,7 +29,7 @@ The build compiles against the local IntelliJ installation (`~/.local/share/JetB
 ## Install from disk
 
 1. IntelliJ IDEA: Settings | Plugins | gear icon | **Install Plugin from Disk...**
-2. Choose `intellij-plugin/build/distributions/gokotlin-intellij-plugin-0.1.0.zip` (the zip itself, do not unpack it).
+2. Choose `intellij-plugin/build/distributions/gokt-intellij-plugin-0.1.0.zip` (the zip itself, do not unpack it).
 3. Restart the IDE when asked.
 4. Check: Settings | Plugins | Installed lists **gokt**, and Settings | Tools | **gokt** exists.
 
@@ -81,14 +81,14 @@ The line numbers in the checks are those of that file. The steps and what to see
   continue at each hit (Q241). "Caught only" exception breakpoints are "thrown" (Q240). Method breakpoints match by name (Q245). All of
   this is listed in `docs/debugging.md`, "IntelliJ debugger".
 - A gokt module is a `.kt` file below `<dir>/src/main/kotlin` with `<dir>/go.mod`, or an IntelliJ module named `ide-...` (Q178).
-- gokt modules get the plugin's empty `gokotlin` SDK, not a JDK (S8-13, P-223). Without the plugin they need `<No SDK>`, and then the Kotlin® plugin
+- gokt modules get the plugin's empty `gokt` SDK, not a JDK (S8-13, P-223). Without the plugin they need `<No SDK>`, and then the Kotlin® plugin
   shows its "Project JDK is not defined / Setup SDK" banner on their files (Q189, workaround in `docs/ide.md`). Disabling the plugin leaves
   modules that name an SDK type IntelliJ no longer knows: set them to `<No SDK>`.
 - The "Configure Kotlin® in project" banner cannot be hidden by the plugin, and the Kotlin® plugin's own Run icon may show next to ours (Q177).
 
 ## Module SDK of the analysis modules (S8-13, ADR-0014)
 
-`GoktModuleSdk` sets the module SDK of the `ide-*` / `stdlib` Gradle modules (and of a gokt project's modules, P-97) to the `gokotlin` SDK
+`GoktModuleSdk` sets the module SDK of the `ide-*` / `stdlib` Gradle modules (and of a gokt project's modules, P-97) to the `gokt` SDK
 after every Gradle import and at project startup, so K2 does not map `kotlin.String` / collections to `java.*`. `GoktSdkType` (P-223,
 registered as `<sdkType>`) is an SDK type with no home and no roots, not a `JavaSdkType`, and not creatable by hand; `GoktSdk.getOrCreate`
 adds one SDK of it to the SDK table (of the project's environment) in the same write action as the single `multiCommit` of all modules, and

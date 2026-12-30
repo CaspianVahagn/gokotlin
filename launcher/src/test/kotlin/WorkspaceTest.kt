@@ -20,7 +20,7 @@ class WorkspaceTest {
     }
 
     private fun line(project: String, vararg names: String): String =
-        names.joinToString(",", "[", "]") { "{\"name\":\"$it\",\"group\":\"gokotlin\",\"description\":\"$it of $project\",\"project\":\"$project\"}" }
+        names.joinToString(",", "[", "]") { "{\"name\":\"$it\",\"group\":\"gokt\",\"description\":\"$it of $project\",\"project\":\"$project\"}" }
 
     @Test
     fun `the root of a workspace is found from itself and from a directory that is no project, never from inside a project`() {
@@ -50,7 +50,7 @@ class WorkspaceTest {
         assertEquals(listOf("a", "g", "tools/gen"), includedProjects(root))
         assertEquals(":tools:gen", gradlePathOf(join(root, "tools", "gen")))
         assertEquals(root, findWorkspaceRoot(join(root, "docs")))
-        // a Gradle build whose projects are no gokotlin projects, and has no markers, is no workspace
+        // a Gradle build whose projects are no gokt projects, and has no markers, is no workspace
         val other = tempDir()
         writeText(join(other, "settings.gradle.kts"), "include(\"lib\")\n")
         writeText(join(other, "lib", "build.gradle.kts"), "\n")
@@ -132,7 +132,7 @@ class WorkspaceTest {
         assertEquals("gokt doctor in core/ shows it and fixes what is safe", stale.hint)
         // a directory without go.mod is not listed
         go.os.remove(join(ws, "app-a", "go.mod"))
-        assertEquals(listOf("core"), includedProjects(ws), "a directory without go.mod is no gokotlin project")
+        assertEquals(listOf("core"), includedProjects(ws), "a directory without go.mod is no gokt project")
         // an old plugin version in the root is the root's finding, with the fix of the root build file
         writeText(join(ws, "build.gradle.kts"), readText(join(ws, "build.gradle.kts")).replace("v1.2.3", "v1.0.0"))
         val old = checkWorkspace(ws, good).first { it.what == "plugin" }

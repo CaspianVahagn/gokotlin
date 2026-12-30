@@ -35,6 +35,9 @@ tasks.withType<Test>().configureEach {
     systemProperty("gokt.repoRoot", rootProject.projectDir.absolutePath)
     systemProperty("gokt.bindDir", rootProject.file("bind").absolutePath) // `Cli.execute` takes the bind module from here, like the installed gokt
     workingDir = rootProject.projectDir
+    // ProgramNameTest (P-850) reads the texts of every product source: a change of one of them must run the tests again
+    inputs.files(listOf("launcher/src/main", "cli/src/main", "gradle-plugin/src/main", "intellij-plugin/src/main", "bind", "rt", "stdlib").map { rootProject.fileTree(it) { exclude("**/build/**") } })
+        .withPropertyName("productTexts").withPathSensitivity(PathSensitivity.RELATIVE)
     // NativeDigestTest (P-251) builds the native gokt from gokt/ and compares its build digest with the JVM's
     inputs.dir(rootProject.file("gokt")).withPropertyName("nativeLauncher")
     // P-252d: `init`, `add` and `clean` run the native gokt of this checkout (NativeGokt); P-252c: every command does, and compiles its requests in the test's JVM

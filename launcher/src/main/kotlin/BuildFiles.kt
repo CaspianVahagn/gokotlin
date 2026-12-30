@@ -10,8 +10,8 @@ object BuildFiles {
     const val BEGIN = "// gokt:projects begin"
     const val END = "// gokt:projects end"
     const val PLUGIN_ID = "io.github.caspianvahagn.gokotlin"
-    const val SETTINGS_INTRO = "// gokotlin projects of this build: gokt add writes the include lines between the markers; keep them."
-    const val GO_WORK_INTRO = "// gokotlin projects of this build: gokt add writes the use lines between the markers; keep them."
+    const val SETTINGS_INTRO = "// gokt projects of this build: gokt add writes the include lines between the markers; keep them."
+    const val GO_WORK_INTRO = "// gokt projects of this build: gokt add writes the use lines between the markers; keep them."
 
     private fun newline(text: String): String = if (text.contains("\r\n")) "\r\n" else "\n"
 

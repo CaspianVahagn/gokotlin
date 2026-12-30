@@ -163,7 +163,7 @@ private fun libraryProblem(root: String, lib: String): String? {
     }
     val dir = projectDirOf(root, lib)
     val label = if (lib == ".") "the root project" else lib
-    if (!isFile(join(dir, "go.mod"))) return "$label is not a gokotlin project of this build: $dir has no go.mod"
+    if (!isFile(join(dir, "go.mod"))) return "$label is not a gokt project of this build: $dir has no go.mod"
     val main = mainFileOf(dir)
     if (main != null) return "$label is a program ($main declares fun main): a dependency must be a library"
     return null
@@ -432,7 +432,7 @@ private fun addProject(o: AddOptions, root: String, settings: String): Int {
     println("gokt: settings.gradle.kts: " + if (included.isNotEmpty()) included.joinToString(", ") else "includes $name already")
     println("gokt: go.work: " + (if (workExists) "" else "created, ") + (if (workMoved) "use . is use ./$moveDir, " else "") + (if (workAdded.isEmpty()) "uses ./$name already" else workAdded.joinToString(", ") { "use $it" }) +
         if (workExists && goEdit.changed) ", go $newest (the newest go line of its modules; it was ${goBefore ?: "missing"})" else "")
-    if (!setup.pluginShared) println("gokt: note: the root build.gradle.kts does not declare the gokotlin plugin, so $name/build.gradle.kts names its version; declare it once in the root instead: plugins { id(\"${BuildFiles.PLUGIN_ID}\") version \"${setup.version}\" apply false }")
+    if (!setup.pluginShared) println("gokt: note: the root build.gradle.kts does not declare the gokt plugin, so $name/build.gradle.kts names its version; declare it once in the root instead: plugins { id(\"${BuildFiles.PLUGIN_ID}\") version \"${setup.version}\" apply false }")
     if (app) println("gokt: next: ./gradlew :$name:goktRun, or cd $name && gokt run")
     else println("gokt: next: gokt add app <name> --uses $name, or gokt add dep <app> $name")
     return 0
@@ -451,7 +451,7 @@ private fun addDependency(o: AddOptions, root: String): Int {
     val dir = projectDirOf(root, project)
     val label = if (project == ".") "the root project" else project
     if (!isFile(join(dir, "go.mod"))) {
-        note("$label is not a gokotlin project of this build: $dir has no go.mod")
+        note("$label is not a gokt project of this build: $dir has no go.mod")
         return 1
     }
     if (mainFileOf(dir) == null) {

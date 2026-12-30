@@ -228,7 +228,7 @@ object Driver {
     internal fun stdlibFailure(diagnostics: List<gokotlin.frontend.Diagnostic>): String? {
         val errors = diagnostics.filter { it.severity == Severity.ERROR }
         if (errors.isEmpty() || errors.any { it.file?.startsWith("<stdlib>/") != true }) return null
-        return "internal error: the gokotlin standard library does not compile (a gokotlin bug, not a problem of your sources):\n" + errors.take(5).joinToString("\n") { it.render() }
+        return "internal error: the gokt standard library does not compile (a gokt bug, not a problem of your sources):\n" + errors.take(5).joinToString("\n") { it.render() }
     }
 
     /** [marks] without duplicates, in the order of [MARKS_FILE] (Kotlin package, name, mark). */
@@ -272,7 +272,7 @@ object Driver {
         ctx.internalUnexported = internalUnexported
         ctx.variantDemand = variants
         // P-198c: a library header is a file the compiler wrote (`@file:gokotlin.internal.GoHeader`); its names are read before the lowerings, which keep the declarations' identity
-        fe.headerFiles.firstOrNull { !gokotlin.backend.HeaderDeclarations.isHeaderFile(it) }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: not a gokotlin library header (no @file:gokotlin.internal.GoHeader): a library header is written by the library's compile", emptyList()) }
+        fe.headerFiles.firstOrNull { !gokotlin.backend.HeaderDeclarations.isHeaderFile(it) }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: not a gokt library header (no @file:gokotlin.internal.GoHeader): a library header is written by the library's compile", emptyList()) }
         val headerDecls = if (fe.headerFiles.isEmpty()) null else gokotlin.backend.HeaderDeclarations.read(fe.headerFiles)
         val headerLibraries = fe.headerFiles.associate { f -> f.fileEntry.name to (libraryHeaders.entries.firstOrNull { it.key.toFile().path == f.fileEntry.name }?.value ?: "") }
         // P-145: the frontend sees the project and its dependencies as one module; `internal` of a dependency must still be closed to the project (P-198c: also of a library header)

@@ -32,7 +32,7 @@ kotlin { jvmToolchain(25) }
 
 intellijPlatform {
     pluginConfiguration {
-        name = "gokotlin"
+        name = "gokt"
         version = providers.gradleProperty("pluginVersion")
         ideaVersion {
             sinceBuild = providers.gradleProperty("pluginSinceBuild")

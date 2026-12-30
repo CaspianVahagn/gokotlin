@@ -66,7 +66,7 @@ object GoktStandalonePlan {
     fun problem(exit: Int, stderr: String, gokt: String): String {
         // exit 2 and "unknown option '--out' for gokt bind": a gokt from before P-682
         if (exit == 2 && "unknown option" in stderr && "--out" in stderr) {
-            return "$gokt is too old for this: it does not know `gokt bind --out`. Update it (${GoktTools.fix(GoktTools.GOKT)}), or name another one in Settings | Tools | gokotlin."
+            return "$gokt is too old for this: it does not know `gokt bind --out`. Update it (${GoktTools.fix(GoktTools.GOKT)}), or name another one in Settings | Tools | gokt."
         }
         val lines = stderr.lines().map { it.trimEnd() }.filter { it.isNotEmpty() }
         val shown = lines.takeLast(MAX_LINES).joinToString("\n") { if (it.length <= MAX_LINE) it else it.take(MAX_LINE) + "..." }

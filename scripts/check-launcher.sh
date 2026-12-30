@@ -117,7 +117,7 @@ run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit
 run_both build build --no-cache
 diff -r "$work/p/jvm/gen" "$work/p/native/gen" || die "gen/ differs"
 # P-254: the launcher's compile ran in its compiler daemon, which is still there for the next build
-(cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" serve --status >"$work/serve.status") && grep -q '^gokt: compiler daemon [0-9]* (gokotlin .*: up .*, 1 builds ' "$work/serve.status" \
+(cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" serve --status >"$work/serve.status") && grep -q '^gokt: compiler daemon [0-9]* (gokt .*: up .*, 1 builds ' "$work/serve.status" \
   || die "the launcher's build did not compile in a compiler daemon: $(cat "$work/serve.status")"
 echo "   gokt build compiled in the compiler daemon (gokt serve)"
 run_both again build
@@ -203,13 +203,13 @@ cat > "$work/wsroot/gradlew" <<'GRADLEW'
 echo "gradlew $*" >> "$(dirname "$0")/gradlew.log"
 case "$*" in
   *goktTasks*)
-    echo '[{"name":"goktTest","group":"gokotlin","description":"Tests core","project":":core"}]'
-    echo '[{"name":"goktRun","group":"gokotlin","description":"Runs app-a","project":":app-a"},{"name":"goktTest","group":"gokotlin","description":"Tests app-a","project":":app-a"}]' ;;
+    echo '[{"name":"goktTest","group":"gokt","description":"Tests core","project":":core"}]'
+    echo '[{"name":"goktRun","group":"gokt","description":"Runs app-a","project":":app-a"},{"name":"goktTest","group":"gokt","description":"Tests app-a","project":":app-a"}]' ;;
 esac
 GRADLEW
 chmod +x "$work/wsroot/gradlew"
 (cd "$work/wsroot" && env GOWORK=off "$gokt" tasks --json >"$work/ws.tasks") || die "gokt tasks at the root of a workspace failed"
-grep -q '{"name":":app-a:goktRun","kind":"gradle","group":"gokotlin","description":"Runs app-a"}' "$work/ws.tasks" && grep -q '"name":":core:goktTest"' "$work/ws.tasks" || die "gokt tasks at the root of a workspace does not list the tasks of the projects by path: $(cat "$work/ws.tasks")"
+grep -q '{"name":":app-a:goktRun","kind":"gradle","group":"gokt","description":"Runs app-a"}' "$work/ws.tasks" && grep -q '"name":":core:goktTest"' "$work/ws.tasks" || die "gokt tasks at the root of a workspace does not list the tasks of the projects by path: $(cat "$work/ws.tasks")"
 (cd "$work/wsroot/app-a" && env GOWORK=off "$gokt" tasks --json >"$work/ws.app.tasks") && grep -q '{"name":"goktRun","kind":"gradle"' "$work/ws.app.tasks" || die "gokt tasks in a project of a workspace must list its own tasks by name: $(cat "$work/ws.app.tasks")"
 (cd "$work/wsroot" && env GOWORK=off "$gokt" sync >"$work/ws.sync" 2>&1) && grep -q '^gokt: ./gradlew goktSync (app-a, app-b, core, util)$' "$work/ws.sync" && grep -qx 'gradlew goktSync' "$work/wsroot/gradlew.log" || die "gokt sync at the root of a workspace must run goktSync of all projects: $(cat "$work/ws.sync")"
 (cd "$work/wsroot" && env GOWORK=off "$gokt" doctor >"$work/ws.doctor" 2>&1) || true
@@ -302,7 +302,7 @@ if [ -x "$gobin/java" ]; then echo "   (java is next to go in $gobin: the no-JDK
   nojdk env REAL_JAVA_HOME=/nonexistent "$gokt" build >"$work/dl3.out" 2>"$work/dl3.err" \
     && [ "$(cat "$work/dl3.err")" = "gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)" ] || die "a build with nothing to do started the JVM of the downloaded jars: $(cat "$work/dl3.err")"
   nojdk "$gokt" doctor >"$work/doctor2.out" 2>&1 || true
-  grep -q "gokotlin $mfver is cached" "$work/doctor2.out" && grep -q 'downloaded to' "$work/doctor2.out" || { cat "$work/doctor2.out" >&2; die "doctor does not see the cached toolchain"; }
+  grep -q "gokt $mfver is cached" "$work/doctor2.out" && grep -q 'downloaded to' "$work/doctor2.out" || { cat "$work/doctor2.out" >&2; die "doctor does not see the cached toolchain"; }
   echo "   downloaded $first files from the mirror once; the second run: 0 downloads, started from the start-up cache"
 
   # P-646: several gokt that fetch the JDK and the compiler at the same time, after one that was killed in the middle; an empty GOKT_HOME of its own

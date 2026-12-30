@@ -16,15 +16,15 @@ class TasksTest {
     /** What `./gradlew -q goktTasks` prints, with a custom task of the build script (and an escape in its description), among Gradle's own lines. */
     private val json = "> Configure project :\n[{\"name\":\"build\",\"group\":\"build\",\"description\":\"Assembles and tests this project.\"}," +
         "{\"name\":\"deployDocs\",\"group\":\"publishing\",\"description\":\"Publishes the \\\"docs\\\"\\nto the site\"}," +
-        "{\"name\":\"goktBuild\",\"group\":\"gokotlin\",\"description\":\"Compiles the Kotlin sources to Go below gen/ (gokt build)\"}," +
-        "{\"name\":\"goktSync\",\"group\":\"gokotlin\",\"description\":\"Brings the project up to date\"}," +
+        "{\"name\":\"goktBuild\",\"group\":\"gokt\",\"description\":\"Compiles the Kotlin sources to Go below gen/ (gokt build)\"}," +
+        "{\"name\":\"goktSync\",\"group\":\"gokt\",\"description\":\"Brings the project up to date\"}," +
         "{\"name\":\"undocumented\",\"group\":\"other\",\"description\":\"\"}]\n"
 
     private val text = listOf(
         "> Task :tasks", "",
         "------------------------------------------------------------", "Tasks runnable from root project 'demo'", "------------------------------------------------------------", "",
         "Build tasks", "-----------", "build - Assembles and tests this project.", "",
-        "Gokotlin tasks", "--------------", "goktBuild - Compiles the Kotlin sources to Go below gen/ (gokt build)", "goktSync - Brings the project up to date", "",
+        "Gokt tasks", "--------------", "goktBuild - Compiles the Kotlin sources to Go below gen/ (gokt build)", "goktSync - Brings the project up to date", "",
         "Publishing tasks", "----------------", "deployDocs - Publishes the docs", "",
         "Other tasks", "-----------", "undocumented", "",
         "To see all tasks and more detail, run gradlew tasks --all",
@@ -37,7 +37,7 @@ class TasksTest {
         val custom = tasks.first { it.name == "deployDocs" }
         assertEquals("publishing", custom.group)
         assertEquals("Publishes the \"docs\"\nto the site", custom.description)
-        assertEquals("gokotlin", tasks.first { it.name == "goktSync" }.group)
+        assertEquals("gokt", tasks.first { it.name == "goktSync" }.group)
         assertEquals("", tasks.first { it.name == "undocumented" }.description)
         assertNull(parseTaskJson("no json here\n"))
         // the writer and the reader agree
@@ -48,7 +48,7 @@ class TasksTest {
     fun `the text of gradlew tasks --all is the fallback, with the groups of the headings`() {
         val tasks = parseTasksText(text)
         assertEquals(listOf("build", "goktBuild", "goktSync", "deployDocs", "undocumented"), tasks.map { it.name })
-        assertEquals("gokotlin", tasks.first { it.name == "goktSync" }.group)
+        assertEquals("gokt", tasks.first { it.name == "goktSync" }.group)
         assertEquals("publishing", tasks.first { it.name == "deployDocs" }.group)
         assertEquals("other", tasks.first { it.name == "undocumented" }.group)
         assertEquals("Publishes the docs", tasks.first { it.name == "deployDocs" }.description)
@@ -130,7 +130,7 @@ class TasksTest {
         val entries = entriesOf(CommandTable.commands.filter { it.name == "build" || it.name == "sync" }, parseTaskJson(json)!!)
         val out = tasksText(entries, "goktTasks")
         assertTrue(out.startsWith("gokt commands:\n  build "), out)
-        assertTrue(out.contains("\ngokotlin tasks (./gradlew, goktTasks):\n  goktBuild "), out)
+        assertTrue(out.contains("\ngokt tasks (./gradlew, goktTasks):\n  goktBuild "), out)
         assertTrue(out.contains("  goktBuild     Compiles the Kotlin sources"), out) // the names are padded to the widest one
         assertTrue(out.contains("publishing tasks (./gradlew, goktTasks):\n  deployDocs    Publishes the \"docs\"\n"), out) // the first line of a description only
         assertTrue(out.contains("  undocumented\n"), out)

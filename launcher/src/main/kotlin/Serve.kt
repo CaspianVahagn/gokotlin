@@ -334,7 +334,7 @@ fun statusLine(key: String, st: Map<String, String>): String {
     fun num(k: String): Long = st[k]?.toLongOrNull() ?: -1L
     val up = now().unixMilli() - num("started")
     val rss = num("rss")
-    return "gokt: compiler daemon ${st["pid"]} (gokotlin ${st["version"]}, toolchain $key): up ${minutes(up)}, ${st["builds"]} builds (fresh one after ${st["restartAfter"]}), " +
+    return "gokt: compiler daemon ${st["pid"]} (gokt ${st["version"]}, toolchain $key): up ${minutes(up)}, ${st["builds"]} builds (fresh one after ${st["restartAfter"]}), " +
         "${if (num("active") > 0) "compiling (${num("active")} queued or running)" else "idle ${minutes(num("idle"))} of ${minutes(num("idleLimit"))}"}, " +
         "heap ${mib(num("heapUsed"))} used of ${mib(num("heapCommitted"))} committed (limit ${mib(num("heapMax"))})" + (if (rss >= 0) ", resident ${mib(rss)}" else "")
 }
@@ -370,7 +370,7 @@ fun serveCommand(s: Settings, flags: Map<String, String>, version: String, class
     val off = serveDisabled { getenv(it) }
     if (off != null) throw GoktException("the compiler daemon is off ($off)")
     val classpath = classpathOf()
-    if (toolchainRequestFormat(classpath) != REQUEST_FORMAT) throw GoktException("gokotlin $version has no compiler daemon (it predates compile requests of format $REQUEST_FORMAT)")
+    if (toolchainRequestFormat(classpath) != REQUEST_FORMAT) throw GoktException("gokt $version has no compiler daemon (it predates compile requests of format $REQUEST_FORMAT)")
     val key = serveIdentity(classpath)
     if (join(dir, "$key.sock").length > MAX_SOCKET_PATH) throw GoktException("the socket path ${join(dir, "$key.sock")} is longer than $MAX_SOCKET_PATH bytes: set GOKT_SERVE_DIR to a shorter directory")
     if (daemonStatus(dir, key) == null && !startDaemon(s, version, classpath, dir, key, tui)) throw GoktException("the compiler daemon did not start (see ${join(dir, "$key.log")})")

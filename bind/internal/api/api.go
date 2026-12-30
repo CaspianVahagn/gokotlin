@@ -1,4 +1,4 @@
-// Package api writes and checks api.txt, the exported Go surface of a gokotlin
+// Package api writes and checks api.txt, the exported Go surface of a gokt
 // library (ADR-0030 section 5, decision #13). It reads Go only: the generated
 // packages below a directory, with go/types, so it also runs on a distributed
 // module that has no Kotlin sources.

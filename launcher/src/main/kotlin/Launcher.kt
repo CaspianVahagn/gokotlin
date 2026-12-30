@@ -157,7 +157,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
     /** `gokt sync` at the root of the workspace [ws] (P-172): `./gradlew goktSync` of all projects, else `bind` and `build` of the compiler in each project, in the order of their paths. */
     private fun syncWorkspace(ws: String): Int {
         val projects = includedProjects(ws)
-        if (projects.isEmpty()) throw GoktException("gokt sync: the workspace $ws has no gokotlin project yet (gokt add app|lib <name> adds one)")
+        if (projects.isEmpty()) throw GoktException("gokt sync: the workspace $ws has no gokt project yet (gokt add app|lib <name> adds one)")
         if (hasGradlew(ws) && declaresPlugin(ws)) {
             note("./gradlew goktSync (${projects.joinToString(", ")})")
             return runInherited(gradlew(ws), listOf("goktSync"), gradleEnvironment(javaHome(ws)), ws)
@@ -204,7 +204,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             println(versionLine())
             val root = findGradleDir(cwd())
             val pinned = if (root != null) pinnedVersion(root) else null
-            if (pinned != null && pinned != GOKT_VERSION) println("this project uses gokotlin $pinned (build.gradle.kts); its commands run that version")
+            if (pinned != null && pinned != GOKT_VERSION) println("this project uses gokt $pinned (build.gradle.kts); its commands run that version")
             return 0
         }
         // hidden: the manual check of the interface (docs/dev-setup.md), not in the command table, so the usage is unchanged
@@ -349,7 +349,7 @@ fun nativeBind(s: Settings, version: String, classpath: String, c: Command, args
 
 /** The line for a front end whose toolchain reads request format [format] (null: none) instead of this gokt's. */
 fun frontEndFormatMismatch(version: String, format: Int?): String =
-    "the compiler of the front end (gokotlin ${goVersionOf(version)}) reads compile requests of format ${format ?: "none"}, this gokt ($GOKT_GO_VERSION) writes format $REQUEST_FORMAT: " +
+    "the compiler of the front end (gokt ${goVersionOf(version)}) reads compile requests of format ${format ?: "none"}, this gokt ($GOKT_GO_VERSION) writes format $REQUEST_FORMAT: " +
         "run the native gokt of version ${goVersionOf(version)} (go install github.com/CaspianVahagn/gokotlin/gokt@${goVersionOf(version)})"
 
 /** The commands that a toolchain reading compile requests gets as a request (P-252a: build, run, test; P-252b: debug, export, api-dump, api-check). */

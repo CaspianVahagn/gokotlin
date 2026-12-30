@@ -160,6 +160,6 @@ class LibraryDemandTest {
         val notHeader = Files.writeString(dir.resolve("Plain.kt"), "package plain\n\nfun plain() = 1\n")
         val r = compileAgainst(program, mapOf(h.getValue("Lib") to "lib", h.getValue("Other") to "other", notHeader to "plain"))
         assertFalse(r.ok)
-        assertTrue(r.diagnostics.any { "not a gokotlin library header" in it }, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { "not a gokt library header" in it }, r.diagnostics.toString())
     }
 }

@@ -267,7 +267,7 @@ fun typeCheckGenerated(binder: GoBinder, project: ResolvedProject, tests: Boolea
         note("warning: the generated Go was not type-checked (gokt-bind -check exited with ${result.first}):\n${result.second}")
         return true
     }
-    note("internal error: the compiler generated Go that does not type-check (a gokotlin bug, not a problem of your sources):\n${result.second}\nPlease report it at https://github.com/CaspianVahagn/gokotlin/issues with the Kotlin source and this output (GOKT_TYPECHECK=0 skips this check).")
+    note("internal error: the compiler generated Go that does not type-check (a gokt bug, not a problem of your sources):\n${result.second}\nPlease report it at https://github.com/CaspianVahagn/gokotlin/issues with the Kotlin source and this output (GOKT_TYPECHECK=0 skips this check).")
     return false
 }
 

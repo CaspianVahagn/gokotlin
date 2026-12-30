@@ -72,7 +72,7 @@ class GoktBreakpointProperties : XBreakpointProperties<GoktBreakpointProperties.
  * S8-11: a line with code before a lambda offers "line" and "lambda" (Kotlin/JVM does the same), a `fun` line offers a method breakpoint; conditions (Go syntax) and log
  * expressions are the platform's fields, the hit count is ours.
  */
-class GoktLineBreakpointType : XLineBreakpointType<GoktBreakpointProperties>(ID, "gokotlin Line Breakpoints") {
+class GoktLineBreakpointType : XLineBreakpointType<GoktBreakpointProperties>(ID, "gokt Line Breakpoints") {
     override fun createBreakpointProperties(file: VirtualFile, line: Int): GoktBreakpointProperties = GoktBreakpointProperties()
 
     override fun getPriority(): Int = 1000

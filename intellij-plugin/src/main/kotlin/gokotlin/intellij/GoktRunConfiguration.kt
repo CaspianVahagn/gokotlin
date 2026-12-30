@@ -28,10 +28,10 @@ class GoktRunOptions : RunConfigurationOptions() {
     var programArguments by string("")
 }
 
-class GoktConfigurationType : ConfigurationTypeBase("GoktRunConfiguration", "gokotlin", "Run a gokotlin program with gokt run / gokt debug", AllIcons.RunConfigurations.Application) {
+class GoktConfigurationType : ConfigurationTypeBase("GoktRunConfiguration", "gokt", "Run a gokt program with gokt run / gokt debug", AllIcons.RunConfigurations.Application) {
     val factory: ConfigurationFactory = object : ConfigurationFactory(this) {
         override fun getId(): String = "gokotlin"
-        override fun createTemplateConfiguration(project: Project): RunConfiguration = GoktRunConfiguration(project, this, "gokotlin")
+        override fun createTemplateConfiguration(project: Project): RunConfiguration = GoktRunConfiguration(project, this, "gokt")
         override fun getOptionsClass(): Class<out RunConfigurationOptions> = GoktRunOptions::class.java
     }
 
@@ -72,7 +72,7 @@ class GoktRunState(private val config: GoktRunConfiguration, environment: Execut
 
 private class GoktSettingsEditor(private val project: Project) : SettingsEditor<GoktRunConfiguration>() {
     private val dir = TextFieldWithBrowseButton().also {
-        it.addBrowseFolderListener(project, com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.createSingleFolderDescriptor().withTitle("gokotlin Project Directory"))
+        it.addBrowseFolderListener(project, com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.createSingleFolderDescriptor().withTitle("gokt Project Directory"))
     }
     private val args = JBTextField()
 
