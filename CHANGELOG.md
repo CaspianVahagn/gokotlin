@@ -2,7 +2,23 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased (0.22.4-alpha)
+## Unreleased
+
+- none
+
+## v0.22.4-alpha (2026-12-31)
+
+A bugfix release: five results that were silently wrong are corrected, and more ordinary Kotlin compiles. In the projects of the showcase the generated Go is the same as with 0.22.3-alpha.
+
+**Before you update:**
+
+- `getOrThrow()` of a `ChannelResult` of a channel that was closed without a cause throws `IllegalStateException` as in Kotlin, no longer `ClosedReceiveChannelException` (P-825).
+- A generic function that uses its own `T` as the key of a set or map is refused for a `ChannelResult`; it found no equal ones before (P-861).
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+
+**Known limits of this release** (rare, older): a value class over a nullable list that holds null reads as null in generic code, `value class Ids(val xs: List<Int>?)` with `listOf(Ids(null))` (P-864); `==` of two failed `Result`s whose exception has an `equals` with an effect is evaluated in another order (P-867); an `object` that captures a `lateinit` local (P-858), `lazy { object : R { .. } }` without a type argument (P-859) and `+` of two sequences with different element types (P-857) stop the build with an internal error.
+
+**Compared with JVM Kotlin:** 990 generated programs: 976 the same, 6 refused as documented, 8 different (2 known causes).
 
 ### Changed
 

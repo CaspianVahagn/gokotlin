@@ -24,7 +24,7 @@ Today an internal error, `multiple-value ... in single-value context`.
 
 ## Acceptance criteria
 - [x] golden with the output of JVM Kotlin, normal and `--prod`
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Definition of Done (CLAUDE.md) satisfied (docs site: 2026-12-31)
 
 ## Notes
 Found by the agent of P-828 (2026-12-30); not new in 0.22.3.
