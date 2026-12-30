@@ -3578,6 +3578,8 @@ fun main() {
 
 A negative array size, such as `IntArray(-1)`, throws `IllegalArgumentException`. A constant slice bound out of order, such as `"abc".substring(3, 1)`, fails at run time.
 
+The same holds for `maxOf` / `minOf` of constants and for texts made of constants: `maxOf(Long.MAX_VALUE, 5L) * 4L` is `-4`, `1 / maxOf(0, 0)` throws `ArithmeticException`, and `("a" + 'b').substring(5)` throws `IndexOutOfBoundsException` when the program runs.
+
 ### Long constants
 
 [Section titled “Long constants”](#long-constants)
@@ -3885,7 +3887,7 @@ A loop variable or a local in an inner block may have the name of a variable tha
 
 [Section titled “Unused locals”](#unused-locals)
 
-Kotlin warns about a local that is never read, Go refuses to compile it. The compiler keeps the declaration, so its initializer still runs, and adds `_ = x`. An inline function argument that its body never reads is handled the same way ([Functions and lambdas](/gokotlin/guide/functions-and-lambdas/#inline-functions)).
+Kotlin warns about a local that is never read, Go refuses to compile it. The compiler keeps the declaration, so its initializer still runs, and adds `_ = x`, also when the only read is in a branch that can never run. A `when (val r = f())` whose branches do not need `r` is `switch r.(type)`. An inline function argument that its body never reads is handled the same way ([Functions and lambdas](/gokotlin/guide/functions-and-lambdas/#inline-functions)).
 
 ## Differs from JVM Kotlin
 
@@ -6518,9 +6520,11 @@ Arrays have the list reads `first()`, `last()`, `firstOrNull()`, `lastOrNull()` 
 
 Every array type (`IntArray`, `Array<T>`, and so on) has the reading functions of a `List`: `fold`, `first { }`, `maxOrNull`, `groupBy`, `zip`, `sorted`, `reversed`, `flatten`, `asSequence`. `sortedArray`, `reversedArray` and `sliceArray(a..b)` give a new array. An `Array<T>` also sorts in place with `sortWith`, `sortBy` and `sortByDescending`, and `sortedArrayWith` gives a sorted copy. Every array has `isSorted`, `isSortedDescending`, `isSortedWith`, `isSortedBy`, `isSortedByDescending`, `allEqual`, `allEqualBy` and `contentHashCode()`.
 
-`withIndex()` of a set, of `m.keys`, `m.values` or of an array is also a value: `val ws = m.values.withIndex()` can be passed on and walked again. You can make a pair yourself: `IndexedValue(3, "a")` is a small Go struct, `rt.IndexedValue[string]{Index: 3, Value: "a"}`, with the `==`, `hashCode()`, `copy` and destructuring of a data class. It cannot be a map key or a set element; use a data class of your own.
+`withIndex()` is a view, as in Kotlin: it reads the list when it is walked, so a write `ml[i] = x` during the walk is seen. It has no `size` and no `[i]`; use `xs.size` or `xs.withIndex().toList()`. Loops and collection functions on it make no list of pairs. It is also a value, of a set, of `m.keys`, `m.values` or of an array too: `val ws = m.values.withIndex()` can be passed on and walked again. You can make a pair yourself: `IndexedValue(3, "a")` is a small Go struct, `rt.IndexedValue[string]{Index: 3, Value: "a"}`, with the `==`, `hashCode()`, `copy` and destructuring of a data class. It cannot be a map key or a set element; use a data class of your own.
 
 `m.keys`, `m.values` and `m.entries` kept in a variable are a copy: `val vs = m.values; m[3] = 4` leaves `vs` as it was, where Kotlin’s view follows the map. Read `m.values` again, or use a `linkedMapOf`, whose views are live.
+
+The entry of a lambda is live, as in Kotlin: in `m.forEach { e -> }`, `e.value` after `m[1] = "w"` is `"w"`, also in a closure or an `object` that the lambda makes. `val v = e.value` or `(k, v)` keeps the value of the step.
 
 A view or a range at a call reads its variable before the other arguments run, as in Kotlin: `(1..n).fold(run { n = 9; 0 }) { a, x -> a + x }` walks to the old `n`, and the Go has `_t1 := n` in front. Where nothing before the loop can change the variable, there is no temporary.
 
@@ -6728,6 +6732,8 @@ These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`),
 
 * Sort with `sortedWith(naturalOrder())`, `reverseOrder()`, `nullsFirst()`, `nullsLast(naturalOrder())`, `compareBy({ it.name }, { it.age })` or `String.CASE_INSENSITIVE_ORDER`; `maxWith`, `minWithOrNull` and `maxOfWith` take a comparator. A sort key may be null, null comes first. Numbers, strings, chars and enums are compared without boxing; `compareBy` with four or more keys boxes them. A comparator of a supertype works too, and `compareBy(comparator) { it.key }` orders a key by a comparator.
 
+* The selector of `sortedBy { }` runs twice for each comparison, 27,096 times for 1000 elements, and another number of times than on the JVM. The result is the same. Do not count or change anything in it, and compute an expensive key first: `xs.map { it to key(it) }.sortedBy { p -> p.second }.map { p -> p.first }`.
+
 * Copies: `toList()`, `toMutableList()` and `ArrayList(xs)` of a `List` (or `m.values`) are one Go expression, `append([]T{}, xs...)`: a new backing array, so a change of the copy does not show in the original and the reverse (the elements are shared, as in Kotlin). The copy of a nil Go slice is `[]`, never `null`, and so is every other copy (`copyOf()`, `toTypedArray()`, the list `sortedBy` sorts).
 
 * Sub-lists: `xs.subList(from, to)` is the Go slice `xs[from:to:to]`, a **view** of the same memory as on the JVM, not a copy. A change of a `MutableList` source shows in it; its capacity ends at `to`, so an `add` to a `MutableList` made from it (`toMutableList()`) copies and never writes into the source:
@@ -6784,7 +6790,9 @@ These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`),
 
 * Also: `singleOrNull`, `elementAtOrNull`, `findLast`, `indexOfLast`, `runningFold`, `scan`, `runningReduce`, `zipWithNext`, `windowed` with `step` and a transform, `chunked(n) { }`, `distinctBy`, `dropWhile`, `foldRight`, `reduceRight`, `binarySearch`, `binarySearchBy`, `slice`, `asReversed` (a copy), `listOfNotNull`, `isNullOrEmpty`, `groupingBy { }.eachCount()` / `fold` / `reduce` / `aggregate`, `mapTo` and the other `...To` forms, `joinTo`, and `joinToString` with `limit` and `truncated`.
 
-* Aggregates: `fold`, `reduce`, `sum`, `sumOf`, `average`, `count`, `any`, `all`, `none`, `first`, `last`, `single()`, `single { }` (Kotlin’s exceptions and messages), `min`, `max`, `joinToString`, and the `...OrNull` forms.
+* Aggregates: `fold`, `reduce`, `sum`, `sumOf`, `average`, `count`, `any`, `all`, `none`, `first`, `last`, `single()`, `single { }` (Kotlin’s exceptions and messages), `min`, `max`, `joinToString`, and the `...OrNull` forms. A literal in `sumOf` is an `Int`, as in Kotlin: `xs.sumOf { 2 }`, `xs.sumOf { if (it > 0) 1 else 0 }`; write `2L` for a `Long`.
+
+* `xs.mapNotNull { null }` and `xs.map { error("x") }` are a `List<Nothing>`, which can be used where any list is expected. A map with `Nothing` values, a set and a `Sequence` of `Nothing` are reported: give the type, `mapNotNull<Int, String> { null }`.
 
 * **On every collection.** A collection function has one body, and the static type of the receiver decides the loop: `for x := range s` for a `Set`, `for _, v := range m` for `m.values`, `m.keys` and `m.entries` (the map itself, no copy), a counting loop for a range (`(1..4).fold(0) { a, x -> a + x }`, `xs.indices.map { }`), `Iterator()` / `HasNext()` / `Next()` for an `Iterable` value. So `fold`, `reduce`, `firstOrNull`, `find`, `min`, `maxBy`, `sorted`, `partition`, `chunked`, `zip`, `associateWith`, … work on all of them. An early exit asks for no further element. Calls on an `Iterable` value, `m.values` and `m.entries` are not fused into one loop. The elements of a set or a map come in random order, so `first()`, `take(n)` and `zip` of one give any of them.
 
@@ -8135,6 +8143,7 @@ func Label(s Screen) string {
 * Ranges are never Go objects. A range written at the call or kept in a local `val` still has `first`, `last`, `step`, `isEmpty()` and `count()`, computed from its bounds: `val r = 0 until n; r.last` is `n - 1`, `(1..9 step 3).last` is `7` (the last element reached, as in Kotlin), and `for (i in r)` over such a `val` is the counting loop. The bounds are evaluated once, where the `val` is: a call or a `var` goes to a temporary first. Any other range used as a value is a diagnostic: `r.first` of a parameter, a property or a `var`, and a range `val` that is also passed to a function that is not `inline`, returned or stored in a list.
 * The collection functions work on a range written at the call and on a local `val` of one: `(1..5).map { it * 2 }`, `(0 until n).filter { }`, `(1..10 step 2).toList()`, `(1..3).zip('a'..'c')`, `val r = 1..n; r.sum()` (also `downTo`, `Long`, `Char` and unsigned ranges). Each becomes a counting loop, with no list of the numbers. `List(n) { i -> }` and `MutableList(n) { i -> }` build a list from indices.
 * A range `val` may also be declared as `Iterable<Int>` (or `Iterable<Long>`, `Iterable<Char>`, or a range class such as `IntProgression`): `val r: Iterable<Int> = 1..n` is read like `val r = 1..n`, so `for (i in r)`, `for ((i, v) in r.withIndex())`, `"$r"`, `r == other` and the collection functions work. A range declared nullable or as `Iterable<Any>` can only be printed or handed to an `inline` function: declare it without a type, or make a list with `(a..b).toList()`.
+* A function or a property cannot give a range to a loop. An own `operator fun rangeTo` returns a list, `(n..o.n).toList()`, or the loop gets the two bounds.
 * `(a until b).reversed()` with a variable `b` stands in `if b > a { }`; the plain loop has no check. `a` is evaluated before `b`. An `until` whose bound is the least value of its type is the empty range, as in Kotlin.
 * `for` over an iterator goes on where the iterator was, also for `(a..b).iterator()` and `"text".iterator()`. These are `Iterator<T>`; `IntIterator` and `CharIterator` are not types of the dialect.
 * `xs?.indices` of a list, array or string that may be null compiles where you use it: `xs?.indices?.forEach { }`, `for (i in xs?.indices ?: return)`, `println(xs?.indices)`. The Go is a null test of `xs` and a counting loop. It is not a value: `val r = xs?.indices` and `xs?.indices == null` are diagnostics. Use `?: return`, or `if (xs != null)` around the use.
@@ -10541,6 +10550,8 @@ A `vararg` need not be the last parameter in an `inline` function; the arguments
 An `inline fun` is copied into every call, with its `try` / `catch`: a guard used by twenty handlers is twenty copies of the `try`. Keep such a helper a plain `fun` (`fun guarded(w: ResponseWriter, block: () -> Unit) { try { block() } catch (e: ApiException) { w.writeHeader(e.status) } }`); make it `inline` only when the lambda must `return` from the caller or the body is small.
 
 An `internal inline` function may not use a `private` type of its file or class (Kotlin 2.5): its body is copied to places that do not see the type. Make the type `internal`, or the function `private` or not `inline`.
+
+It may use `private` functions and properties of its file or class, also when another package calls it. The Go package then has an exported accessor such as `MakeForInline`, which `gokt api-dump` marks with `// internal`. Do not call it from Go.
 
 An argument that the inlined body never reads is still evaluated for its effect (a call such as `Bytes("a")` stays as a statement), or left out when it has none (a constant, a read, a lambda literal). A local whose only reads went that way gets `_ = h`, as an unused local does, so the Go code compiles.
 
@@ -16053,7 +16064,7 @@ A fixture is an ordinary Go file of its package: `Fixtures.kt` becomes `gen/q/Fi
 * The directory is fixed. There is no key in `gokt.yaml` for it.
 * A `path:` dependency’s fixtures count too (0.8.1-alpha). `gokt test` of a project also compiles the `src/testFixtures/kotlin` of each `path:` entry of its `gokt.yaml`, as Gradle’s `testFixtures(project(..))` does, into that library’s Go packages. The tests of the project import them (`import genki.testkit.gitIn`), and a fixture sees the library’s `internal`. The project’s main sources still cannot use them. A `module:` dependency has no fixtures, and neither has a library that is only required by another library. The IDE analyses them with the sources and the tests, and the Gradle plugin adds the directory as a source root for each `path:` library.
 
-Use the same rule for a helper that one package needs: keep it in that package’s tests (`src/test/kotlin`), where every test of the package sees it. A helper that the program needs goes into `src/main/kotlin`.
+Use the same rule for a helper that one package needs: keep it in that package’s tests (`src/test/kotlin`), where every test of the package sees it. A helper that the program needs goes into `src/main/kotlin`, in a file without a `@Test` function: main sources never see a declaration of the tests, not even in the same package, and `gokt test` reports such a use.
 
 ## External test packages
 
@@ -22795,7 +22806,7 @@ Write chains so they fuse:
 * Iterators: `for (x in iterator)`, `iterator.asSequence()`, `iterator.withIndex()`, `(1..9).iterator()` kept as a value (`Iterator<T>`, no `IntIterator`), `arr.iterator()` / `arr.withIndex()` as values. `sortWith` / `sortBy` sort an `Array<T>` in place; every array, `Iterable` and `Sequence` has `isSorted*` and `allEqual*` (the latter need `@OptIn(ExperimentalStdlibApi::class)`). `a zip b`, `then`, `compareTo` are `infix`. `iterator()` of your own `Iterable<E>` may return your own iterator class or a `ListIterator` / `MutableIterator` / `MutableListIterator` (`bag::iterator` of it is a diagnostic, write `{ bag.iterator() }`).
 * Objects and companions start where the JVM starts them: an object passed to an `inline fun` at the call, a companion used as a value (`take(Config)`) at that point, also of a library. A read of an unset `lateinit` (also top level, companion) throws even when its value is not used.
 * Context parameters: `context(l: Log) fun work(n: Int)` is `func Work(l *Log, n int)`; call it inside `context(log) { work(1) }` or `with(log) { }`. Contexts come first in Go, after `ctx` of a `suspend` function. No `::work`, write `{ n -> work(n) }`. To add or reorder a context of a public function changes its Go API.
-* Trailing lambdas, default and named arguments, `vararg` and spread `*arr` (also on `inline` functions), local functions, closures by reference. A default that names a private declaration of another package is passed as that package’s exported `<Fun>Default<Param>()` helper.
+* Trailing lambdas, default and named arguments, `vararg` and spread `*arr` (also on `inline` functions), local functions, closures by reference. A default that names a private declaration of another package is passed as that package’s exported `<Fun>Default<Param>()` helper. An `internal inline` function may use private functions and properties (an exported accessor `<Name>ForInline`), but no private types.
 * `buildList`, `buildMap`, `generateSequence`, `sequence { yield(x); yieldAll(xs) }` with helpers `suspend fun SequenceScope<T>.walk(n: Node?)` (`finally` and `use { }` in the block also run when the consumer stops early, unlike on the JVM), `repeat(n) { }`, labels (`break@outer`).
 * `lazy`, `lateinit`, `companion object`, `object : Interface { }`, `by` delegation of interfaces, `fun interface` (also with a `T?` or a `vararg` in its method), operator overloading, `@GoName`.
 * Tests: `kotlin.test` (`@Test`, `@BeforeTest`, `@AfterTest`, `assertEquals`, `assertFailsWith<T> { }`), run by `gokt test`. A `@Test` of a superclass or interface runs for every concrete subclass, and its hooks run too (superclass `@BeforeTest` first, `@AfterTest` last); an overridden hook needs the annotation again. A `@Test fun x(t: T)` takes the Go test’s `t` (`import go.testing.T`): `t.tempDir()`, `t.cleanup { }`, `t.helper()`, and `t.subtest(name) { st -> }` after `import gokotlin.testing.*`. `t.context()` is `Context?`: write `t.context()!!`. Benchmarks and fuzz tests (`B`, `F` parameters) are not supported.
@@ -22837,11 +22848,12 @@ Write chains so they fuse:
 * Kotlin twin results (breaking): the twin of a Go method with two or three values returns Go’s results, `ReadRune_() (rune, int)`, not `*rt.Pair`; `val (c, n) = r.readRune()` is `c, n := r.ReadRune_()`, and a pair is made only where one is kept.
 * Nullable value-class results (breaking): a function, member or interface method returning `X?` of a value class with several properties returns Go’s `(X, bool)`, `b, ok := r.Last()` at a call that only tests the result; a property, a parameter or a `var` keeps `rt.Opt[X]`.
 * `f(*arr)` never changes `arr`; it is copied only when a function that the call can reach writes to or keeps its `vararg`. A function `var` converted to a wider function type keeps the function of that moment.
-* `MutableSet.addAll` / `removeAll` / `retainAll` return whether the set changed; `Boolean` has an order (false < true) in `<`, sorts, `max` and comparators; `runCatching { error("x") }` is a `Result<Nothing>` with every operation; `seq.withIndex()` is a sequence of `IndexedValue`s; `listOf(null, null)` and `1 to null` compile.
+* `MutableSet.addAll` / `removeAll` / `retainAll` return whether the set changed; `Boolean` has an order (false < true) in `<`, sorts, `max` and comparators; `runCatching { error("x") }` is a `Result<Nothing>` with every operation; `seq.withIndex()` is a sequence of `IndexedValue`s; `listOf(null, null)` and `1 to null` compile. `xs.withIndex()` is a view without `size` and `[i]` (`xs.withIndex().toList()` for a list). `xs.sumOf { 2 }` is an `Int`, `2L` a `Long`. `xs.mapNotNull { null }` is a `List<Nothing>`; a map, a set or a `Sequence` of `Nothing` needs the type: `mapNotNull<Int, String> { null }`.
+* The selector of `sortedBy { }` runs twice for each comparison: no side effects in it, and compute an expensive key first and sort the pairs.
 * `list + array`, `list - array`, `set + array`, `set - array`, `+=` / `-=` / `removeAll` / `retainAll` with an array (so with a `vararg`) add or remove the elements; `list - iterable` removes every occurrence; `getOrPut` replaces a stored `null`.
 * `kotlin.math` has `asin`, `acos`, `atan` and the hyperbolic functions and their inverses for `Double` / `Float`.
 * `joinToString` is linear: `strings.Join` or a `strings.Builder`.
-* Constant expressions Go rejects (overflow, narrowing, `1.0 / 0.0`, slice bounds out of order) take Kotlin’s value or fail at run time; a shift uses the low 6 bits (`1L shl 64` is `1`); a negative array size throws `IllegalArgumentException`.
+* Constant expressions Go rejects (overflow, narrowing, `1.0 / 0.0`, slice bounds out of order) take Kotlin’s value or fail at run time; a shift uses the low 6 bits (`1L shl 64` is `1`); a negative array size throws `IllegalArgumentException`. The same with `maxOf` / `minOf` of constants and constant texts.
 * Argument checks: `take` / `drop` / `takeLast` / `dropLast` / `repeat` / `padStart` / `padEnd` with a negative count, `chunked(0)`, `windowed(0)`, a negative size of `List(n) { }` or `ArrayList(n)`, and `from > to` in `subList`, `copyOfRange` and `fill` throw `IllegalArgumentException` as in Kotlin; a bound outside the receiver is `IndexOutOfBoundsException`. Guard a computed count with `coerceAtLeast(0)`.
 * Evaluation order is Kotlin’s: left to right, a failing `/` or `%` before the calls behind it, omitted defaults after the passed arguments; after `ptr(n)` any call may change `n`. Each part of a string template is text before the next part runs (`"$xs ${xs.add(2)}"` prints `[1] true`), also for a `toString` behind an interface, `Any` or a type parameter; a library’s templates do not see such a `toString` of your classes.
 * `@file:GoBuild` variants: a shared file has one Go file; variants that would change it (other Go names or default values) are an error.
@@ -22865,7 +22877,7 @@ Write chains so they fuse:
 * `produce { }` always closes its channel: with the exception when the block fails, with the `CancellationException` when it is cancelled. A consumer in another scope gets the buffer, then that exception. `ch.close(cause)` and `receiveCatching().exceptionOrNull()` exist.
 * Close a channel only after its senders have ended (`senders.joinAll(); ch.close()`): `close()` makes a waiting `send` throw, and its element is lost (a difference to Kotlin).
 * In a cancelled coroutine a `send` / `receive` that need not wait completes, one that would wait throws the `CancellationException`; use `ensureActive()` in a loop that must stop.
-* `keys`, `values` and `entries` of a map kept in a `val` are a copy; read `m.values` again after a change, or use `linkedMapOf`, whose views are live.
+* `keys`, `values` and `entries` of a map kept in a `val` are a copy; read `m.values` again after a change, or use `linkedMapOf`, whose views are live. The entry `e` of `m.forEach { e -> }` is live, also in a closure or an `object`; `val v = e.value` and `(k, v)` are copies.
 * `IndexedValue(i, x)` is supported, but `===`, `is` / `as` from `Any` and use as a map key or set element are diagnostics.
 * `.gokt-marks` lists declarations of the main sources only, not of tests or fixtures; `gokt test` writes the same Go for the main sources as `gokt build`.
 * A `var` that Kotlin smart-casts after an assignment is read at its declared Go type. If the compiler reports the smart cast, write `val xs: <declared type> = q` and use `xs`.
