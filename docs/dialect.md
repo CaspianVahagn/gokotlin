@@ -2041,6 +2041,7 @@ is `c.x_.Get()`. The initialiser runs on the first read; the later reads return 
 (rt/lazy.go holds a lock for the computation, as the Kotlin default mode does). A `lazy` in an `object` is the same, behind the object's accessor.
 
 - Other property delegates (`by Delegates.observable`, `by map`, a user `getValue` / `setValue`) are reported unsupported.
+- **A `Lazy` of a wider type (P-859).** Kotlin's `Lazy<out T>` is covariant, Go's `*rt.Lazy[*Sq]` and `*rt.Lazy[Shape]` are two types. A `lazy { }` written where a `Lazy<Shape>` is expected is made as one: `val t = lazy { object : R { .. } }`, whose public type is `Lazy<R>`, is `rt.NewLazy(func() R {...})`. A private or local one keeps the type of the object, so its own members can be read (`t.value.extra`). A `Lazy<Sq>` that exists already is given on as a new `Lazy` that reads it, `rt.NewLazy(func() Shape { return l.Get() })`: the value is still computed once, by the first read of either. Goldens `lazy_object_value`, `lazy_wider_value`.
 - A **local** `val x by lazy { ... }` inside a function is reported unsupported (won't fix, 2026-12-24): only a property of a class or an object and a top-level property can be
   delegated. Keep the Lazy in a plain local and read its `value`: `val x = lazy { load() }`, then `x.value`. It runs on the first read and once, as the delegate would.
 - Why not Go's `sync.Once`: it counts a call that panics as done, so a second read after a failed initialiser would return the zero value. Kotlin runs the initialiser again.

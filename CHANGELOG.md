@@ -8,6 +8,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-857: **`+` of two sequences with different element types compiles**: `sequenceOf(1, 2) + anys` and `anys + ints`, also `+ element`, `plusElement` and a list, set or array on the right side. It was an internal error. The narrower operand is converted lazily. **Silently wrong before:** `sequence + array` added the array as one element (Kotlin adds its elements), and `sequence + mutableList` read the list at the `+` instead of when the sequence is walked. A set of lists or of classes with an own `equals` on the right side, and `asSequence()` of one, compile too.
 - P-862: `val y = if (c) sequenceOf(null) else sequenceOf(1)` compiles (was an internal error). `xs.flatMap { it..it + 1 }` compiles: a range that the lambda of `flatMap`, `flatMapIndexed`, `flatMapTo` or of an own `inline` function gives is a counting loop. `for (i in 1..error("x"))` and `for (x: Any in 1..3)` compile (were refused with a message about a bound of another type). `object O { val q: Int = throw e }` has no code behind the `panic`, which `go vet` rejected. An empty `select { }` says that it has no case, `until`, `downTo` and `step` as a value say that a range is no value, and a loop that is refused gives one message instead of three.
+- P-859: `val t = lazy { object : R { .. } }` as a public property compiles (was an internal error), and a `Lazy<Sq>` can be given where a `Lazy<Shape>` is expected. `val x: Int by lazy { throw e }` compiles.
 
 ## v0.22.4-alpha (2026-12-31)
 

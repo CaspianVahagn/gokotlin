@@ -550,31 +550,17 @@ func main() {
 		return struct{}{}
 	}})
 //line unit_type_argument_lists.kt:98:7
-	h.Lazy(rt.NewLazy(func(f func() func()) func() func() struct{} {
-//line unit_type_argument_lists.kt:98:17
-		return func() func() struct{} {
-//line unit_type_argument_lists.kt:98:17
-			return func(f func()) func() struct{} {
-//line unit_type_argument_lists.kt:98:17
-				return func() struct{} {
-//line unit_type_argument_lists.kt:98:17
-					f()
-//line unit_type_argument_lists.kt:98:17
-					return struct{}{}
-				}
-//line unit_type_argument_lists.kt:98:17
-			}(f())
-		}
-//line unit_type_argument_lists.kt:98:17
-	}(func() func() {
+	h.Lazy(rt.NewLazy(func() func() struct{} {
 //line unit_type_argument_lists.kt:98:19
 		fmt.Println("once")
 //line unit_type_argument_lists.kt:98:55
-		return func() {
+		return func() struct{} {
 //line unit_type_argument_lists.kt:98:38
 			fmt.Println("lazy")
+//line unit_type_argument_lists.kt:98:36
+			return struct{}{}
 		}
-	})))
+	}))
 //line unit_type_argument_lists.kt:99:7
 	h.Box(NewBox[func() struct{}](func() struct{} {
 //line unit_type_argument_lists.kt:99:17

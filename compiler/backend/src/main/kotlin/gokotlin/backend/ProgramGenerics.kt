@@ -44,7 +44,7 @@ internal object ProgramGenerics {
 
     /**
      * True when a value of the Kotlin type [from] is used as a [to] and a class of the program, or an array, in it has another type argument there: `Box<Sq>` as `Box<Shape>`, `List<Box<Sq>>` as
-     * `Iterable<Box<Shape>>`, `Ok<Sq>` as `Res<Shape>`, `Array<Sq>` as `Array<out Shape>`. Not for a [to] that is erased (`Box<*>`, `Any`).
+     * `Iterable<Box<Shape>>`, `Ok<Sq>` as `Res<Shape>`, `Array<Sq>` as `Array<out Shape>`, `Lazy<Sq>` as `Lazy<Shape>`. Not for a [to] that is erased (`Box<*>`, `Any`).
      */
     fun differ(from: IrType, to: IrType): Boolean {
         if (from == to || TypeMapper.isTypeParam(from) || TypeMapper.isTypeParam(to)) return false
@@ -53,6 +53,8 @@ internal object ProgramGenerics {
         // P-789: a list, a map or a `Lazy` of `func()` where one of `func() struct{}` is expected
         if (TypeMapper.hasUnitResult(to) && !FuncTypes.isFunctionType(to) && !TypeMapper.hasUnitResult(from)) return true
         if (TypeMapper.userClass(to) != null || arrayElement(to) != null) return differingArguments(from, to).isNotEmpty()
+        // P-859: the `Lazy<R>` that a property has of a `lazy { object : R { .. } }`
+        if (TypeMapper.isLazy(to) && TypeMapper.isLazy(from)) return argumentsDiffer(argument(from, 0) ?: return false, argument(to, 0) ?: return false)
         val c = target.classOrNull?.takeIf { it.isBound }?.owner ?: return false
         val own = supertypeAs(from.makeNotNull(), c) ?: return false
         return target.arguments.indices.any { i -> differ(argument(own, i) ?: return@any false, argument(to, i) ?: return@any false) }

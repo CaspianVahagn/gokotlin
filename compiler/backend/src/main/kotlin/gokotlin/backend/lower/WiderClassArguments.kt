@@ -336,7 +336,10 @@ class WiderClassArguments : GoktLowering {
 
         /** The type of the `lazy` delegate of the type [delegate] for a property of the type [property], or null when it has it. */
         private fun lazyDelegate(delegate: IrType, property: IrType): IrType? {
-            if (!TypeMapper.isLazy(delegate) || !differ(argument(delegate, 0) ?: return null, property)) return null
+            if (!TypeMapper.isLazy(delegate)) return null
+            val value = argument(delegate, 0) ?: return null
+            // P-859: `val x: Int by lazy { throw e }` is a `Lazy<Nothing>`, which Go would hold without a value
+            if (!differ(value, property) && !(value.isNothing() && !property.isNothing())) return null
             return delegate.classOrNull?.typeWith(property)
         }
 
@@ -387,7 +390,13 @@ class WiderClassArguments : GoktLowering {
                 val type = if (map == null) p.type else placeType(p.type, map)
                 if (a is IrVararg) a.elements.forEach { e -> if (e is IrExpression) expect(e, p.varargElementType?.takeIf { map != null }?.let { placeType(it, map!!) } ?: a.varargElementType) else if (e is IrSpreadElement) spread(e.expression, type) } else expect(a, type)
             }
+            if (map != null && TypeMapper.isLazy(expression.type)) f.parameters.forEachIndexed { i, p -> lazyInitializer(expression.arguments.getOrNull(i), placeType(p.type, map)) }
             super.visitFunctionAccess(expression)
+        }
+
+        /** P-859: the lambda [a] of a `lazy<R> { object : R { .. } }` gives the [type] that the `Lazy` holds: Go infers the type of the `rt.Lazy` from it. */
+        private fun lazyInitializer(a: IrExpression?, type: IrType) {
+            if (a is IrFunctionExpression && FuncTypes.isFunctionType(type) && ProgramGenerics.argumentsDiffer(a.function.returnType, argument(type, 0) ?: return)) lambda(a, type, always = true)
         }
 
         /**
@@ -439,15 +448,15 @@ class WiderClassArguments : GoktLowering {
 
         private fun nullableAs(type: IrType, own: IrType): IrType = if (own.isMarkedNullable()) type else type.makeNotNull()
 
-        /** The lambda [e] where the function type [type] is expected: its body gives the result that [type] has. */
-        private fun lambda(e: IrFunctionExpression, type: IrType) {
+        /** The lambda [e] where the function type [type] is expected: its body gives the result that [type] has. With [always] also a result that is no generic class. */
+        private fun lambda(e: IrFunctionExpression, type: IrType, always: Boolean = false) {
             val own = e.type as? IrSimpleType ?: return
             if (!FuncTypes.isFunctionType(type) || !FuncTypes.isFunctionType(own)) return
             val last = own.arguments.lastIndex
             if ((type as IrSimpleType).arguments.size != own.arguments.size) return
             val wide = argument(type, last) ?: return
-            if (!differ(e.function.returnType, wide)) return
-            val result = nullableAs(wide, e.function.returnType)
+            if (!always && !differ(e.function.returnType, wide)) return
+            val result = if (always) wide else nullableAs(wide, e.function.returnType)
             e.function.returnType = result
             e.type = IrSimpleTypeImpl(own.classifier, own.nullability, own.arguments.mapIndexed { i, a -> if (i == last) makeTypeProjection(result, Variance.INVARIANT) else a }, own.annotations)
         }
