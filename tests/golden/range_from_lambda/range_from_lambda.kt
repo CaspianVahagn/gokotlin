@@ -1,0 +1,35 @@
+// P-862: `xs.flatMap { it..it + 1 }`: the range that a lambda gives to a loop of an inline function
+fun <T, R> gen(xs: List<T>, f: (T) -> List<R>) = xs.flatMap(f)
+inline fun walk(f: () -> Iterable<Int>): Int { var s = 0; for (x in f()) s += x; return s }
+fun main() {
+    val xs = listOf(1, 2, 3)
+    println(xs.flatMap { it..it + 1 })
+    println(xs.flatMap { 0 until it })
+    println(xs.flatMap { it downTo 0 })
+    println(xs.flatMap { 0..10 step 5 })
+    println(xs.flatMap { val n = it * 2; it..n })
+    val n = 1
+    println(xs.flatMap { val n = it + 2; it..n } + n)
+    println(xs.flatMap { x -> xs.flatMap { y -> x..y } })
+    println(xs.flatMap { x -> (x..3).map { y -> x to y } })
+    println(listOf("ab", "c").flatMap { it.indices })
+    println(listOf(listOf(1, 2), listOf(3)).flatMap { it.indices })
+    println(xs.flatMapIndexed { i, x -> i..x })
+    println(xs.flatMapTo(mutableListOf()) { 1..it })
+    println(xs.flatMap { 'a'..'b' })
+    println(xs.flatMap { 1L..it })
+    println(xs.flatMap { run { 1..it } })
+    println(xs.flatMap { x -> println("e$x"); (x..x + 1).reversed() })
+    println(arrayOf(1, 2).flatMap { 1..it })
+    println((1..3).flatMap { 1..it })
+    println(setOf(2).flatMap { 1..it })
+    println(mapOf(1 to 2).flatMap { (k, v) -> k..v })
+    println(walk { 1..4 }); println(walk { println("w"); 1..4 })
+    var c = 0; println(xs.flatMap { c++; c..c + 1 }); println(c)
+    println(xs.flatMap { x -> if (x > 1) (1..x).toList() else listOf(7) })
+
+    println(xs.flatMap { it..it + 1 }.map { it * 2 }.filter { it > 4 })
+    println(xs.filter { it > 1 }.flatMap { it..it + 1 }.sum())
+    println(xs.flatMap<Int, Any> { it..it + 1 })
+    println(xs.flatMap { 1u..2u })
+}

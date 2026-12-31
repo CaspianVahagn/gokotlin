@@ -623,6 +623,9 @@ public operator fun <T> Sequence<T>.plus(elements: Set<T>): Sequence<T>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqConcat(\$0, `github.com/CaspianVahagn/gokotlin/rt`.SeqOfIterable(\$1))")
 public operator fun <T> Sequence<T>.plus(elements: Iterable<T>): Sequence<T>
 
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqConcat(\$0, slices.Values(\$1))")
+public operator fun <T> Sequence<T>.plus(elements: Array<out T>): Sequence<T>
+
 public inline fun <T> Sequence<T>.plusElement(element: T): Sequence<T> = plus(element)
 
 /** Without the first element equal to [element]. */

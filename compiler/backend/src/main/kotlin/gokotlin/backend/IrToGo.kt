@@ -2468,9 +2468,9 @@ class IrToGo(
                     return
                 }
             }
-            val init = v.initializer?.let { expr(it) } ?: run { unsupported(v, "for loop without an iterator"); return }
             val name = freshTemp()
-            loopIterators[v.symbol] = name
+            loopIterators[v.symbol] = name // P-862: also for one that is reported, or the reads of it would report the name of the variable
+            val init = expr(v.initializer ?: run { unsupported(v, "for loop without an iterator"); return }) ?: return
             out += Assign(listOf(Ident(name, pos(v))), ":=", listOf(init), pos(v))
         }
 
@@ -5856,6 +5856,10 @@ class IrToGo(
             val clauses = ArrayList<CommClause>()
             var failed = false
             var seenDefault = false
+            // P-862: the `return` that ends the block is all there is
+            if (body.statements.all { it is IrReturn && it.returnTargetSymbol == lambda.function.symbol }) {
+                unsupported(c, "a `select` without a case (it would wait forever; give it one, `onReceive(ch) { v -> }`, `onSend(ch, v) { }` or `default { }`, or leave it out)"); return null
+            }
             for (s in body.statements) {
                 // the temporaries of an inlined argument of a case (`onAfter((n * 10).milliseconds)`): Go evaluates the channels and values of all cases once, when the `select`
                 // is reached, so the variable is declared before the `select` (P-99)
@@ -7001,6 +7005,9 @@ class IrToGo(
             // P-583: a `T?` that Kotlin narrowed (`xs.add(b)` after `if (b != null)`; no cast in the IR where the bound of `T` is not null) where the `T` of the call is not nullable
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !param.type.isMarkedNullable() && at is IrFunctionAccessExpression && TypeMapper.isOpt(a.type) &&
                 param.type.substitute(substitution(at, callee)).let { !it.isMarkedNullable() && TypeMapper.isTypeParam(it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-857: `xs + null` of a `Sequence<T>`: the zero value of the type parameter
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && a is IrConst && a.value == null &&
+                TypeMapper.isTypeParam(param.type.substitute(substitution(at, callee))) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-784: `l.addAll(fs)` of an array of `func() struct{}` where the list holds a `func()`
             param != null && param.kind == IrParameterKind.Regular && at is IrFunctionAccessExpression && TypeMapper.hasUnitResult(a.type) && ProgramGenerics.arrayElement(param.type) != null -> exprAs(a, param.type.substitute(substitution(at, callee)))
@@ -7015,9 +7022,12 @@ class IrToGo(
                 param.type.substitute(substitution(at, callee)).let { listWidens(a.type, it) || elementsConvert(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-821: a list, a `Collection` or a set given to an `Iterable` receiver or parameter that Go holds as the interface (`rt.IndexedIterable` of a `val vs = m.values`): its view, as anywhere else
             param != null && at is IrFunctionAccessExpression && TypeMapper.isIterable(param.type) -> exprAs(a, param.type.substitute(substitution(at, callee)))
-            // P-849: `none + sequenceOf("a")` with a `Sequence<Nothing>`: Go infers one element type for both
-            param != null && at is IrFunctionAccessExpression && TypeMapper.isSequence(a.type) && typeArgOf(a.type, 0)?.let(TypeMapper::isNothing) == true && TypeMapper.isSequence(param.type) ->
-                exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-849, P-857: `ints + anys`, a `Sequence<Int>` where the `T` of the call is a wider type: Go infers one element type for both, so the narrower one is converted ([sequenceAdapter])
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isSequence(param.type) &&
+                param.type.substitute(substitution(at, callee)).let { sequenceWidens(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-859: `lazy(make)` of a `() -> Sq` for a `Lazy<Shape>`
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isLazy(at.type) && FuncTypes.isFunctionType(param.type) &&
+                TypeMapper.instantiate(param.type, substitution(at, callee)).let { funcWidens(a.type, it) } -> exprAs(a, TypeMapper.instantiate(param.type, substitution(at, callee)))
             // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
             param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-662: `seq.map { println(it) }`: the Go function has a `func(T) R`; where Go has no result for `Unit` ([IntrinsicSpec.unitTarget]), the template takes the `func()`
@@ -7181,6 +7191,8 @@ class IrToGo(
             // P-343 (Q806): a null `List<T>?` / `Map<K, V>?` / `IntArray?` (a nil slice or map) is the nil interface there ([nilCollectionToAny])
             // P-789: a `Lazy`, an `ArrayDeque` or another object of the library with functions that Go gives another result
             else if (expected != null && TypeMapper.hasUnitResult(e.type) != TypeMapper.hasUnitResult(expected) && holdsOtherFunctions(e.type, expected)) { unitHolderProblem(e, e.type, expected); null }
+            // P-859: a `Lazy<Sq>` that exists where a `Lazy<Shape>` is expected (one that is made there is made as one, [gokotlin.backend.lower.WiderClassArguments])
+            else if (expected != null && lazyWidens(e.type, expected)) lazyAdapter(e.type, expected, e, simple = fixedFunction(e)) { expr(e) }
             else if (expected != null && TypeMapper.isAny(expected)) expr(e)?.let { nilCollectionToAny(goCalls.aliasAsAny(it, e, expected, e), e.type, pos(e)) }
             else if (expected != null && TypeMapper.isGoAny(expected) && !TypeMapper.isTypeParam(expected)) expr(e)?.let { nilCollectionToAny(it, e.type, pos(e)) }
             else expr(e)
@@ -7375,6 +7387,9 @@ class IrToGo(
             val p = pos(at)
             val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
             return when {
+                // P-862: the null of a `Nothing?` (`sequenceOf(null)` as a `Sequence<Int?>`) is an `any` that is nil, not yet the nil of another Go type
+                TypeMapper.isNull(from) && !TypeMapper.isNull(to) && TypeMapper.map(to).let { it != null && it != TypeMapper.map(from) } ->
+                    if (g is Ident && TypeMapper.isNilable(to)) Ident("nil", p) else goType(at, to)?.let { Call(rtq("Widen"), listOf(g), targs = listOf(it), pos = p) } ?: g
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && holdsBytes(from) -> bytesToAny(g, from, p) ?: g // P-235: the `[]byte` view
                 takesStructValue(to) && sendsStructValueType(from) -> structToAnyGo(g, from, to, p) ?: g // P-270: the struct value
                 TypeMapper.isBoxed(from) && TypeMapper.isGoAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)
@@ -7408,6 +7423,7 @@ class IrToGo(
                 // P-201: a function whose result is a function of another Go func type (`() -> () -> MutableList<Int>` as `() -> () -> List<Int>`): its own adapter
                 // P-662: the parameter of an adapter holds one function: the adapter of a `func() struct{}` may name it
                 funcWidens(from, to) -> funcAdapter(from, to, at, simple = g is Ident && (TypeMapper.givesUnitValue(from) || TypeMapper.givesUnitValue(to))) { g } ?: g
+                lazyWidens(from, to) -> lazyAdapter(from, to, at, simple = false) { g } ?: g // P-859
                 sequenceWidens(from, to) -> sequenceAdapter(from, to, at, simple = false) { g } ?: g // P-511
                 // P-201: any other collection whose Go type differs has no conversion here: a diagnostic, not Go that does not compile
                 collectionHole(from, to) || typeParamHole(from, to) -> { unsupported(at, "${asText(from, to)} in a function type (the Go types differ; convert it in a lambda)"); g }
@@ -7809,6 +7825,35 @@ class IrToGo(
             val body = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", s, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))
             else listOf(Return(listOf(lit), p))
             return Call(FuncLit(Signature(listOf(Param("s", src)), listOf(Param(null, dst))), Block(body, p), p), listOf(x), pos = p)
+        }
+
+        /** P-859: true for two `Lazy` types (nullable or not) whose Go types `*rt.Lazy[..]` differ. */
+        private fun lazyWidens(from: IrType, to: IrType): Boolean {
+            if (!TypeMapper.isLazy(from.makeNotNull()) || !TypeMapper.isLazy(to.makeNotNull())) return false
+            val a = TypeMapper.map(from.makeNotNull()) ?: return false
+            val b = TypeMapper.map(to.makeNotNull()) ?: return false
+            return a != b
+        }
+
+        /**
+         * P-859: the `Lazy` that [value] makes, of the Kotlin type [fromType], as a [toType]: `rt.NewLazy(func() Shape { return l.Get() })`. The value is computed once, by [value] itself,
+         * at the first read of either. A [simple] source is named in it, any other is the argument of the function that returns the new one; null stays null ([sequenceAdapter]).
+         */
+        private fun lazyAdapter(fromType: IrType, toType: IrType, at: IrElement, simple: Boolean, value: () -> GoExpr?): GoExpr? {
+            val a = typeArgOf(fromType, 0) ?: return null
+            val b = typeArgOf(toType, 0) ?: return null
+            val src = goType(at, fromType.makeNotNull()) ?: return null
+            val dst = goType(at, toType.makeNotNull()) ?: return null
+            val to = goType(at, b) ?: return null
+            val x = value() ?: return null
+            val p = pos(at)
+            val l: GoExpr = if (simple) x else Ident("l", p)
+            val get = Call(Selector(l, "Get", p), emptyList(), pos = p)
+            val body = if (TypeMapper.isNothing(a)) listOf(ExprStmt(get, p), unreachable(p)) else listOf(Return(listOf(convertGo(get, a, b, at)), p))
+            val made = Call(Selector(Ident(imports.use(Templates.RT)), "NewLazy"), listOf(FuncLit(Signature(emptyList(), listOf(Param(null, to))), Block(body, p), p)), pos = p)
+            if (simple) return made
+            val check = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", l, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p)) else emptyList()
+            return Call(FuncLit(Signature(listOf(Param("l", src)), listOf(Param(null, dst))), Block(check + Return(listOf(made), p), p), p), listOf(x), pos = p)
         }
 
         /**

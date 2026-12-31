@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
@@ -226,14 +227,37 @@ class ForLoopsLowering : GoktLowering {
             var user = (block.statements.getOrNull(0) as? IrVariable)?.initializer as? IrCall ?: return before
             while (true) {
                 val range = user.arguments.getOrNull(0) ?: return before
-                if (!IterableSources.isRange(range.type)) return before
+                // P-862: the lambda of `xs.flatMap { it..it + 1 }` gives an `Iterable`, which is the type of the block
+                val value = valueOf(range)
+                if (!IterableSources.isRange(value.type)) return before
                 if (range is IrBlock) {
-                    val value = range.statements.lastOrNull() as? IrCall ?: return before
-                    before += range.statements.dropLast(1)
+                    if (value !is IrCall) return before
+                    statementsBefore(range, before)
                     user.arguments[0] = value
                 }
                 user = user.arguments[0] as? IrCall ?: return before
             }
+        }
+
+        /** The value of the block [e], also through blocks in it; [e] itself for any other expression. */
+        private fun valueOf(e: IrExpression): IrExpression = if (e is IrBlock) (e.statements.lastOrNull() as? IrExpression)?.let(::valueOf) ?: e else e
+
+        /** The statements of the block [e] that run before its value ([valueOf]). */
+        private fun statementsBefore(e: IrBlock, to: MutableList<IrStatement>) {
+            to += e.statements.dropLast(1)
+            (e.statements.last() as? IrBlock)?.let { statementsBefore(it, to) }
+        }
+
+        /**
+         * P-862: `for (i in 1..error("x"))`: a bound that never completes. The range is evaluated, its first bound before its last, and no element is ever read: the loop is not there.
+         * Null for any other range.
+         */
+        private fun neverStarts(prog: Prog, block: IrBlock): IrExpression? {
+            val bounds = if (prog.reversed) listOf(prog.last, prog.first) else listOf(prog.first, prog.last)
+            val end = bounds.indexOfFirst { it.type.isNothing() }
+            if (end < 0) return null
+            val before = bounds.take(end).filter { !kit.isStable(it) }.map { IrTypeOperatorCallImpl(it.startOffset, it.endOffset, ctx.irBuiltIns.unitType, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, ctx.irBuiltIns.unitType, it) }
+            return IrBlockImpl(block.startOffset, block.endOffset, ctx.irBuiltIns.nothingType, null, before + bounds[end])
         }
 
         private fun report(at: IrElement, message: String) {
@@ -266,6 +290,9 @@ class ForLoopsLowering : GoktLowering {
 
             val prog = if (goRange == null) shapes.progression(source) else null
             if (prog == null) return rangeOver(block, owner, source, loop, body, goRange)
+            neverStarts(prog, block)?.let { return it }
+            // P-862: the elements of a range that is an `Iterable<Any>` (`xs.flatMap<Int, Any> { 1..it }`) are those of its bounds
+            if (prog.first.type.fq() == prog.last.type.fq()) narrowed(loopVar, prog.first.type, body.statements.drop(1))
             val stmts = ArrayList<IrStatement>()
             // evaluation order: first, then last. A bound that must not be re-evaluated per iteration goes to a temporary.
             var first = prog.first

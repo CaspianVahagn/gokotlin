@@ -260,26 +260,19 @@ func main() {
 		}
 	})
 //line unit_type_argument_lists_way_out.kt:25:7
-	h.Lazy(rt.NewLazy(func(f func() func()) func() func() struct{} {
-//line unit_type_argument_lists_way_out.kt:25:17
-		return func() func() struct{} {
-//line unit_type_argument_lists_way_out.kt:25:17
-			return func(f func()) func() struct{} {
-//line unit_type_argument_lists_way_out.kt:25:17
-				return func() struct{} {
-//line unit_type_argument_lists_way_out.kt:25:17
-					f()
-//line unit_type_argument_lists_way_out.kt:25:17
-					return struct{}{}
-				}
-//line unit_type_argument_lists_way_out.kt:25:17
-			}(f())
-		}
-//line unit_type_argument_lists_way_out.kt:25:17
-	}(func() func() {
+	h.Lazy(rt.NewLazy(func() func() struct{} {
 //line unit_type_argument_lists_way_out.kt:25:26
-		return z.Get()
-	})))
+		return func(f func()) func() struct{} {
+//line unit_type_argument_lists_way_out.kt:25:21
+			return func() struct{} {
+//line unit_type_argument_lists_way_out.kt:25:21
+				f()
+//line unit_type_argument_lists_way_out.kt:25:21
+				return struct{}{}
+			}
+//line unit_type_argument_lists_way_out.kt:25:21
+		}(z.Get())
+	}))
 //line unit_type_argument_lists_way_out.kt:26:13
 	_t1 := []func(){func() {
 //line unit_type_argument_lists_way_out.kt:26:33
