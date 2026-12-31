@@ -239,3 +239,5 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - An overload whose lambda returns `Nothing` wins before Kotlin looks at the lambda, also with `@OverloadResolutionByLambdaReturnType`, and breaks each ordinary call of that name.
 - When you compare what gokt and JVM Kotlin accept, add the opt-ins (`ExperimentalStdlibApi`), else the JVM refuses both and hides a difference.
 - After a merge that touches `launcher/`, run `launcherCheck`: the generated `gokt/*.go` can merge without a conflict and still be stale.
+- A stdlib operator without an overload for a kind of collection is not refused: the collection becomes the `T` (`sequence - list` removed nothing, P-873). Compare the overloads of a family with Kotlin's when you add one.
+- `-PupdateGolden` does not write `.err` files. The XML in `build/test-results` is that of earlier runs until the task ends.
