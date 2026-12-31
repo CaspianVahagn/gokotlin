@@ -938,7 +938,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-864 | **Silently wrong**, rare: a value class over a nullable list that holds null reads as null in a `T` (found by P-854; 0.22.5) | P-854 | major |
 | [ ] | P-865 | Internal errors: a nullable value class with several properties in a companion object and in an enum; `Level.MID::compareTo` (found by P-855; 0.22.5) | P-855 | major |
 | [ ] | P-866 | `rt.Compare` finds an inherited `compareTo` by reflection: a typed Go method instead (found by P-856; 0.23.0) | P-856 | major |
-| [ ] | P-867 | **Silently wrong**, very rare: `==` of two failed `Result`s whose exception has an `equals` with an effect (found by P-861; 0.22.5) | P-861 | major |
+| [x] | P-867 | **Silently wrong**, very rare: `==` of two failed `Result`s whose exception has an `equals` with an effect (found by P-861; 0.22.5) | P-861 | major |
 | [ ] | P-868 | `errors.Is(err, syscall.ECONNRESET)`: a Go value whose type implements `error` is refused where Go takes an `error` (found by P-844; 0.22.5) | — | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |

@@ -80,6 +80,11 @@ func (m *HashMap[K, V]) Put(key K, value V) {
 		m.entries[i].val = value
 		return
 	}
+	m.insert(key, value, h)
+}
+
+// insert adds the entry of a key that is not there, whose hash is h.
+func (m *HashMap[K, V]) insert(key K, value V, h int) {
 	if m.buckets == nil {
 		m.buckets = map[int][]int{}
 	}
@@ -224,12 +229,13 @@ func (s *HashSet[E]) Len() int { return s.m.n }
 // Has is `x in s` and `s.contains(x)`.
 func (s *HashSet[E]) Has(e E) bool { return s.m.Has(e) }
 
-// Add is `s.add(e)`: true when the element was not there.
+// Add is `s.add(e)`: true when the element was not there. It asks the element for its hash once, as the JVM does (P-867: a hashCode of the program may have an effect).
 func (s *HashSet[E]) Add(e E) bool {
-	if s.m.Has(e) {
+	h := HashCode(e)
+	if s.m.find(e, h) >= 0 {
 		return false
 	}
-	s.m.Put(e, struct{}{})
+	s.m.insert(e, struct{}{}, h)
 	return true
 }
 
