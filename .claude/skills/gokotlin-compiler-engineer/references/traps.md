@@ -229,3 +229,13 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - `ExpressionToStatementLowering` leaves a function alone when its `hasWork` finds nothing. A call that becomes a statement of the type `Nothing` (a `select` whose cases all return) must count there, or it works only in functions that have other work.
 - A library class that gets a `toString` must be in `READ_ONLY` of `Writes` (`TextOrder.kt`) when nothing writes to it, or a template next to one of its calls gets a needless temporary.
 - `inLibraryPackage` is false for `kotlinx.*`. A generic class there that runs the `equals`, `hashCode` or `toString` of what it holds must be named in `MemberEffects.of` (`isChannelResult`), or their effects are not seen and an earlier part of a template is read too late. A probe shows it only when a later part needs statements: `"$log ${if (a == b) { val n = log.size; n } else 0}"`.
+
+## Value classes that hold null, enum tables, overloads for `Nothing` (P-864, P-865, P-868, P-860, P-858)
+
+- The nil of a value class over a slice, map or function is a value (`Ids(null)`), the null of an `Ids?` is the nil pointer. A new nil test in `rt` asks `isValueClass(v)`, but never for a pointer: a class and the box of a value class have the same methods.
+- An enum table keeps the box of a nullable value class with several properties (ADR-0055); the accessor converts to the `rt.Opt` of the member that it overrides.
+- `ClassCodegen.fieldRead` is also reached for a getter without a receiver: do not index `arguments[0]`.
+- The Go type of a `lateinit` variable is `rt.Lateinit[T]`, not its `declType`. Code that builds a type for a captured variable must say so.
+- An overload whose lambda returns `Nothing` wins before Kotlin looks at the lambda, also with `@OverloadResolutionByLambdaReturnType`, and breaks each ordinary call of that name.
+- When you compare what gokt and JVM Kotlin accept, add the opt-ins (`ExperimentalStdlibApi`), else the JVM refuses both and hides a difference.
+- After a merge that touches `launcher/`, run `launcherCheck`: the generated `gokt/*.go` can merge without a conflict and still be stale.
