@@ -707,6 +707,7 @@ class GoCalls(private val host: ClassHost) {
                 val direct = directLambda(a, token)
                 if (direct != null) { args += goLambda(direct, token) ?: return null; continue }
                 errorIntoAny(a, param.type, token)?.let { args += it() ?: return null; continue }
+                errorValue(a, type, token)?.let { args += it() ?: return null; continue }
                 args += aliasConverted(convertArgument(host.exprAs(a, type) ?: return null, token, c, stub, type) ?: return null, a, type, token, c)
                 continue
             }
@@ -736,6 +737,7 @@ class GoCalls(private val host: ClassHost) {
                     val direct = directLambda(e, token)
                     if (direct != null) { args += goLambda(direct, token) ?: return null; continue }
                     errorIntoAny(e, param.varargElementType!!, token)?.let { args += it() ?: return null; continue }
+                    errorValue(e, elem, token)?.let { args += it() ?: return null; continue }
                     args += convertArgument(host.exprAs(e, elem) ?: return null, token, c, stub, elem) ?: return null
                 }
             }
@@ -771,6 +773,17 @@ class GoCalls(private val host: ClassHost) {
                 }
             }
         }
+    }
+
+    /**
+     * P-868: the argument [a] for a Go parameter of the type `error` ([type] is `GoErrorValue?`) when it is no `GoError` for the compiler: a value of a Go type that implements `error`
+     * is the Go value itself (`errors.Is(err, syscall.ECONNRESET)`), a `GoErrorValue` that may hold a `GoError` is `rt.ErrorOfValue(x)`. Null for a `GoError` and for `null`
+     * (the conversion `error`).
+     */
+    private fun errorValue(a: IrExpression, type: IrType, token: String): (() -> GoExpr?)? {
+        if (token != "error" || !TypeMapper.isGoErrorValue(type) || TypeMapper.isNull(a.type) || TypeMapper.isException(a.type)) return null
+        val goValue = TypeMapper.goClass(a.type) != null
+        return { host.exprAs(a, type)?.let { x -> if (goValue) x else rtCall("ErrorOfValue", x, pos = host.pos(a)) } }
     }
 
     /**

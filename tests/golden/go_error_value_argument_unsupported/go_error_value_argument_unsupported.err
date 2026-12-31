@@ -1,0 +1,4 @@
+go_error_value_argument_unsupported.kt:9:13: error: Assignment type mismatch: actual type is 'Errno', but 'GoError?' was expected. (`x.asGoError()` is the exception of the Go error `x`)
+go_error_value_argument_unsupported.kt:10:10: error: Argument type mismatch: actual type is 'Errno', but 'GoError' was expected. (`x.asGoError()` is the exception of the Go error `x`)
+go_error_value_argument_unsupported.kt:11:24: error: Initializer type mismatch: expected 'Exception', actual 'PathError'. (`x.asGoError()` is the exception of the Go error `x`)
+go_error_value_argument_unsupported.kt:12:11: error: Type mismatch: inferred type is 'Errno', but 'Throwable' was expected. (`x.asGoError()` is the exception of the Go error `x`)

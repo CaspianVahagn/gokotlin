@@ -4,12 +4,18 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### New
+
+- P-868: **a Go value whose type is an error goes where Go takes an `error`**: `` `is`(e, ECONNRESET) ``, `join(ENOENT, e)`, a `PathError` as the argument. It was `Argument type mismatch`. Such a type is a `GoErrorValue` in its stub. Where Kotlin needs the exception (a field, `throw`, a list, a Kotlin parameter), `x.asGoError()` gives the `GoError`, and the error message says so. Stubs are generated again.
+
 ### Fixed
 
 - P-864: **silently wrong before:** a value class over a nullable list, map, set or array that holds null (`value class Ids(val xs: List<Int>?)`, `Ids(null)`) is a value, not null, also where its static type is lost: in a `T` or `T?`, an `Any?`, a list, a map, a `Result`, a channel, in `==`, `toString()` and templates. `isNull(Ids(null))` was `true` and `listOf(Ids(null))` printed `[null]`. `null as T` with such a class as `T` throws a `NullPointerException`, as in Kotlin.
 - P-867: **silently wrong before:** the `equals`, `hashCode` and `toString` of the exception in a failed `Result` count for the order of evaluation. `"$xs ${if (r == q) { val z = xs.size; z } else 0}"` read `xs` too late when the `equals` writes to it. An element that is added to a set is asked for its `hashCode` once (it was twice).
 - P-865: a nullable value class with several properties compiles in a companion object that is initialised lazily (`companion object { val z: Pt? = mk() }`), as an argument of an enum entry (`A(Pt(1, "a"))`) and as an abstract property of an enum: internal errors before. The property of an enum may override one of an interface with such a type (it was refused).
 - P-865: a reference to a member that a class of the program only inherits from the standard library compiles: `Level.MID::compareTo` and `Level::compareTo` of an enum, `compareTo` of an interface or abstract class that extends `Comparable`, `equals`, `hashCode` and `toString` of any class. It was refused with "it has no Go name".
+- P-860: `sorted()`, `sortedDescending()`, `allEqual()` and `binarySearch()` of a `List<Nothing>` (`listOf(1).mapNotNull { null }.sorted()`), and the first three of a set or an `Iterable` of `Nothing`, compile. They were ambiguous. `sort()` of a `MutableList<Nothing>` in an `apply` was an internal error. The order of `Double` and `Float` is unchanged.
+- P-858: an `object` can use a `lateinit` local of the function around it, for reading and writing. It was an internal error (`cannot use &s (value of type *rt.Lateinit[string]) as *string`).
 
 ## v0.22.4-alpha (2026-12-31)
 

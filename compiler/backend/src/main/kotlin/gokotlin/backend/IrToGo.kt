@@ -1043,9 +1043,9 @@ class IrToGo(
         /** `rt.Lateinit[T]`: the Go type of a `lateinit var` of the Go type [t] that is top-level, local or a companion's (P-21, Q193, P-701). */
         private fun lateinitType(t: GoType): GoType = GoType.Named(imports.use(Templates.RT), "Lateinit", listOf(t))
 
-        /** `x.Get("x")` / `x.Set(v)` / `x.IsSet()`: a method of the holder [holder] of a `lateinit var` that is not a class member. */
+        /** `x.Get("x")` / `x.Set(v)` / `x.IsSet()`: a method of the holder [holder] of a `lateinit var` that is not a class member; an object has the pointer to it (P-858). */
         private fun lateinitCall(holder: GoExpr, method: String, args: List<GoExpr>, p: SourcePos?): GoExpr =
-            Call(Selector(if (holder is Star) Paren(holder, p) else holder, method, p), args, pos = p)
+            Call(Selector(if (holder is Star) holder.x else holder, method, p), args, pos = p)
 
 
         /** `func() T { statements; return v }()`: the initializer of a property that needs statements (see [GoktOrigins.INIT_FUNC]). */
@@ -4252,6 +4252,7 @@ class IrToGo(
                 val answer = if (e.typeOperand.isMarkedNullable()) Binary("||", Binary("==", value, Ident("nil", p), p), test, p) else test
                 return if (e.operator == IrTypeOperator.NOT_INSTANCEOF) Unary("!", answer, p) else answer
             }
+            goErrorUpcast(e)?.let { return it }
             // P-540: a Go class tested for or cast to a Go interface: the stubs know the answer
             GoClassCast.of(e)?.let { return goClassCast(e, it) }
             // `x is T` of a value whose static type is a user class: the static types decide the answer, so no run-time test (S3-21, Q110)
@@ -4694,6 +4695,19 @@ class IrToGo(
             return if (nullArg) x else Conversion(goT, x, p)
         }
 
+        /**
+         * P-868: the cast [e] of a value whose static type is a `GoErrorValue` to that type (`x as GoErrorValue`, the receiver of `code?.asGoError()`): Go's assignment to `error`, a box
+         * its value, a nil pointer the nil interface. Null for a cast that Kotlin does not decide.
+         */
+        private fun goErrorUpcast(e: IrTypeOperatorCall): GoExpr? {
+            if (!TypeMapper.isGoErrorValue(e.typeOperand) || e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) return null
+            val target = e.typeOperand.classOrNull?.owner ?: return null
+            if (e.argument.type.classOrNull?.takeIf { it.isBound }?.owner?.let { isSubclass(it, target) } != true) return null
+            val x = exprAs(e.argument, e.typeOperand.makeNullable()) ?: return null
+            if (e.operator != IrTypeOperator.CAST || e.typeOperand.isMarkedNullable() || !e.argument.type.isMarkedNullable()) return x
+            return Call(Selector(Ident(imports.use(Templates.RT)), "As"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), pos(e))), targs = listOf(goType(e, e.typeOperand) ?: return null), pos = pos(e))
+        }
+
         /** P-540: the operand of the cast [e] of a Go class to a Go interface that is a plain assignment ([goClassCast]): it is the value itself where the interface is expected. */
         private fun goUpcastValue(e: IrExpression): IrExpression? {
             if (e !is IrTypeOperatorCall || e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF || e.argument.type.isMarkedNullable()) return null
@@ -4973,11 +4987,14 @@ class IrToGo(
          * (`slog.Info("m", attr)` gives slog an `slog.Attr`, not the `*slog.Attr` that it prints as `!BADKEY`).
          */
         private fun structIntoAny(e: IrExpression, expected: IrType?): Boolean =
-            expected != null && TypeMapper.isGoAny(expected) && !TypeMapper.isTypeParam(expected) && sendsStructValue(e)
+            expected != null && takesStructValue(expected) && sendsStructValue(e)
+
+        /** P-270: [t] is a Go `any`; P-868: or Go's `error`, which holds a struct whose methods take the value as Go code returns it (`x509.HostnameError{...}`). */
+        private fun takesStructValue(t: IrType): Boolean = TypeMapper.isGoAny(t) && !TypeMapper.isTypeParam(t) || TypeMapper.isGoErrorValue(t)
 
         /** P-270: [g], a value of the Go struct class [from] (see [structIntoAny]), as the Go `any` [to] of a function adapter: `*g`, `rt.StructValue[any](g)` when nullable. */
         private fun structToAnyGo(g: GoExpr, from: IrType, to: IrType, p: SourcePos?): GoExpr? {
-            if (!TypeMapper.isGoAny(to) || TypeMapper.isTypeParam(to) || !sendsStructValueType(from)) return null
+            if (!takesStructValue(to) || !sendsStructValueType(from)) return null
             if (!from.isMarkedNullable()) return derefStruct(g, p)
             val target = TypeMapper.map(to) ?: return null
             return Call(Selector(Ident(imports.use(Templates.RT)), "StructValue"), listOf(g), targs = listOf(target), pos = p)
@@ -6109,6 +6126,7 @@ class IrToGo(
             typedHash(c, callee, p)?.let { return it }
             // P-444: `x.hashCode()` / `x.equals(y)` of a Go type, and `x.toString()` of a defined type without a String method: of the value (GoStubs.isContainer)
             goValueMember(c, callee, p)?.let { return it }
+            if ((callee.parent as? IrClass)?.let { TypeMapper.isGoErrorValue(it.defaultType) } == true) return anyCall(c, callee, p) // P-868: it has the members of `Any` only
             // P-240 (GK-091): `x.toString()` of a Go type is its `String() string` method (`fmt.Stringer`), with a value or a pointer receiver
             goToString(callee)?.let { type ->
                 val m = goCalls.stringMethod(type) ?: run {
@@ -7358,7 +7376,7 @@ class IrToGo(
             val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
             return when {
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && holdsBytes(from) -> bytesToAny(g, from, p) ?: g // P-235: the `[]byte` view
-                TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && sendsStructValueType(from) -> structToAnyGo(g, from, to, p) ?: g // P-270: the struct value
+                takesStructValue(to) && sendsStructValueType(from) -> structToAnyGo(g, from, to, p) ?: g // P-270: the struct value
                 TypeMapper.isBoxed(from) && TypeMapper.isGoAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)
                 TypeMapper.isGoAny(to) && isTypedNil(from) -> nilOrAny(g, from) // P-462, P-512
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null -> nilCollectionToAny(g, from, p) // P-343: nil for null
@@ -8035,7 +8053,7 @@ class IrToGo(
 
         /** P-119 (Q470): true when elements of the type [a], Go structs (pointers) whose methods take the value, go into the named Go empty interface [b]: Go code expects the values. */
         private fun structElements(a: IrType, b: IrType): Boolean =
-            TypeMapper.isGoAny(b) && !TypeMapper.isTypeParam(b) && sendsStructValueType(a) // P-270: any Go `any`, not only a named one
+            takesStructValue(b) && sendsStructValueType(a) // P-270: any Go `any`, not only a named one
 
         /**
          * True, after a diagnostic at [at], when the elements of the list [from] cannot be copied into the list [to] by `rt.WidenList`, which converts each element with
@@ -9108,7 +9126,7 @@ class IrToGo(
                 return true
             }
             // an exception prints `Kind: message` (S4-01): the run-time function (a null one is "null")
-            if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type) || TypeMapper.isUnit(e.type) || TypeMapper.isIndexedValue(e.type) || TypeMapper.isEntry(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            if (TypeMapper.isException(e.type) || TypeMapper.isGoErrorValue(e.type) || TypeMapper.isTuple(e.type) || TypeMapper.isUnit(e.type) || TypeMapper.isIndexedValue(e.type) || TypeMapper.isEntry(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             // P-416 (Q1020): a nil slice or map in it is null (`rt.ToStringNull`), as its equality reads it (P-405)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(textOf(e, expr(e) ?: return false)); return true }
@@ -9269,8 +9287,8 @@ class IrToGo(
             // an exception prints `Kind: message` (it is a Go error, fmt prints it so); a nullable one may be nil, which fmt prints as `<nil>`, not `null` (S4-01)
             // P-750: the Error() of a GoError is the Go text (P-413), so a type that may hold one asks rt.ToString for Kotlin's
             if (TypeMapper.isException(a.type) && (a.type.isMarkedNullable() || a !is IrConstructorCall && TypeMapper.fqName(a.type) in GO_ERROR_STATIC_TYPES)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
-            // a Pair or Triple prints `(1, 2)`, a null one `null` (S2-08)
-            if (TypeMapper.isTuple(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
+            // a Pair or Triple prints `(1, 2)`, a null one `null` (S2-08); P-868: a GoErrorValue may hold a GoError
+            if (TypeMapper.isTuple(a.type) || TypeMapper.isGoErrorValue(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // P-648: an element of a list of `Unit` (`struct{}`, which fmt prints as `{}`)
             if (TypeMapper.isUnit(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // an `Any` / `Any?` value prints what Kotlin prints: `null` for null, the text of a Double, the String() of a Stringer (rt.ToString)

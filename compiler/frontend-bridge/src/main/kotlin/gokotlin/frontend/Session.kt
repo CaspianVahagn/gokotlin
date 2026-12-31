@@ -259,7 +259,7 @@ internal object Pipeline {
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for ((d, message) in rewritten) {
                 val (line, col) = if (d is KtDiagnosticWithoutSource) 0 to 0 else d.firstRange.let { lineCol(text, it.startOffset) }
-                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: ContextualReferences.render(d) ?: VarargOverride.render(d) ?: ArrayDequeMismatch.render(d) ?: LinkedMismatch.render(d) ?: MissingFeatures.render(d) ?: d.renderMessage(), d.factoryName)
+                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: ContextualReferences.render(d) ?: VarargOverride.render(d) ?: ArrayDequeMismatch.render(d) ?: LinkedMismatch.render(d) ?: GoErrorMismatch.render(d, fir?.moduleData?.session) ?: MissingFeatures.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
         // like kotlinc, which prints equal messages once: a `var` with weaker access than the overridden one is reported for its getter and its setter

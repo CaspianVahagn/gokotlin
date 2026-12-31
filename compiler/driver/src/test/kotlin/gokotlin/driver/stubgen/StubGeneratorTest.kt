@@ -1546,4 +1546,19 @@ class StubGeneratorTest {
         assertHas(text, "name = \"High\", pkg = \"p\", value = \"1\")")
         assertLacks(text, "value = \"1.5\"", "value = \"3\"")
     }
+
+    @Test fun `P-868 a type whose held value has Error is a GoErrorValue, and an error parameter takes one`() {
+        val err = method("Error", results = p("", string))
+        val ptrErr = method("Error", results = p("", string), ptrRecv = true)
+        val text = one(
+            "p",
+            types = methodSet(namedType("Errno", int, methods = err), "Error()(string)") + "," + methodSet(struct("PathError", methods = ptrErr), "Error()(string)") + "," +
+                namedType("Level", int, methods = ptrErr) + "," + methodSet(iface("Sink", methods = method("Put", params = p("err", error))), "Put(error)()"),
+            funcs = fn("Is", params = p("err", error) + "," + p("target", error)) + "," + fn("Join", params = p("errs", slice(error)), variadic = true) + "," + fn("All", params = p("errs", slice(error))),
+        )
+        assertHas(text, "class Errno : GoErrorValue", "class PathError : GoErrorValue", "fun `is`(err: GoErrorValue?, target: GoErrorValue?)", "fun join(vararg errs: GoErrorValue?)", "fun all(errs: List<GoError?>)")
+        assertLacks(text, "class Level : GoErrorValue")
+        // the member that a Kotlin class implements keeps the exception, the extension takes the Go value
+        assertHas(text, "public fun put(err: GoError?)", "public external fun Sink.put(err: GoErrorValue?)")
+    }
 }

@@ -1072,3 +1072,23 @@ func TestAppend(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestErrorOfValue(t *testing.T) {
+	val := errors.New("plain")
+	wrapped := WrapError(val)
+	kotlin := NewIllegalStateException(nil, nil)
+	for _, c := range []struct {
+		name string
+		in   error
+		want error
+	}{
+		{"nil", nil, nil},
+		{"Go error", val, val},
+		{"GoError", wrapped, val},
+		{"Kotlin exception", kotlin, kotlin},
+	} {
+		if got := ErrorOfValue(c.in); got != c.want {
+			t.Errorf("%s: ErrorOfValue = %v, want %v", c.name, got, c.want)
+		}
+	}
+}

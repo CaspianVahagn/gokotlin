@@ -308,6 +308,14 @@ func ErrorOfThrowable(t Throwable) error {
 	return t
 }
 
+// ErrorOfValue is ErrorOf for a value of the Kotlin type `GoErrorValue` (P-868), a GoError or an error that Go made: the error that a GoError wraps, any other one itself.
+func ErrorOfValue(err error) error {
+	if g, ok := err.(GoError); ok {
+		return g.Err()
+	}
+	return err
+}
+
 // BytesList is the Kotlin `List<List<Byte>>`, a `[][]int8`, as the Go `[][]byte` (the outer slice is a copy, the byte slices share their memory).
 func BytesList(b [][]int8) [][]byte {
 	if b == nil {

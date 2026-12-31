@@ -1,0 +1,3 @@
+go_error_value_implement_unsupported.kt:2:1: error: unsupported: Mine with a supertype that is not a class or interface of the user's code, or an exception of the standard library
+go_error_value_implement_unsupported.kt:4:1: error: unsupported: Only with a supertype that is not a class or interface of the user's code, or an exception of the standard library
+go_error_value_implement_unsupported.kt:6:30: error: unsupported: `is GoErrorValue` of a value of type `Any`: `GoErrorValue` cannot be tested for or cast to at run time. Declare the value with that type, or use a sealed interface for the kinds of value you expect

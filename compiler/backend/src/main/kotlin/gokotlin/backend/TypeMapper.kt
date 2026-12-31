@@ -98,7 +98,7 @@ object TypeMapper {
     fun isNoResult(type: IrType): Boolean = isUnit(type) || isNothing(type)
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: nullableArrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: nullablePointerType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: sequenceScopeType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: groupingType(type) ?: arrayDequeType(type) ?: linkedType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: nullableArrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: nullablePointerType(type) ?: exceptionType(type) ?: goErrorValueType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: sequenceScopeType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: groupingType(type) ?: arrayDequeType(type) ?: linkedType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     /**
      * P-105 (Q447): a named empty interface of a stub (`type Event any`) is `Any?` in Kotlin and keeps its Go type where the type annotation `@GoNamedType` survives: a func type
@@ -180,10 +180,10 @@ object TypeMapper {
     fun isTypeParam(type: IrType): Boolean = typeParameter(type) != null
 
     /**
-     * True when [type] is a type parameter, `Boolean` (P-496: false < true in Kotlin, a Go bool has no `<`), `Double` or `Float` (P-664: NaN is the greatest and -0.0 less than 0.0, `slices.Sort` has NaN first) or a class of the program, a value class included (not an enum, whose
+     * True when [type] is a type parameter, `Boolean` (P-496: false < true in Kotlin, a Go bool has no `<`), `Double` or `Float` (P-664: NaN is the greatest and -0.0 less than 0.0, `slices.Sort` has NaN first), `Nothing` (P-860: a `struct{}`) or a class of the program, a value class included (not an enum, whose
      * Go type is an integer): no Go order that is Kotlin's, the order is `rt.Compare` (S3-23).
      */
-    fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || fqName(type).let { it == "kotlin.Boolean" || it == "kotlin.Double" || it == "kotlin.Float" } || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
+    fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || fqName(type).let { it == "kotlin.Boolean" || it == "kotlin.Double" || it == "kotlin.Float" || it == "kotlin.Nothing" } || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
 
     /** A type parameter is the Go type parameter of the same name, nullable or not: `T?` of a nullable instantiation is the same Go type (ADR-0003). */
     private fun typeParameterType(type: IrType): GoType? = typeParameter(type)?.let { tp ->
@@ -1151,6 +1151,12 @@ object TypeMapper {
     /** An exception is the Go interface `rt.X`: `nil` is null, nullable or not. */
     private fun exceptionType(type: IrType): GoType? = exceptionClass(type)?.let { GoType.Named("rt", exceptionName(it)!!) }
 
+    /** P-868: `GoErrorValue` (nullable or not), what a Go parameter of the type `error` takes: a `GoError` or a value of a Go type that implements `error`. */
+    fun isGoErrorValue(type: IrType): Boolean = type.classFqName?.asString() == "kotlin.GoErrorValue"
+
+    /** P-868: Go's `error`. A `GoError` in it is the exception itself, not the Go error that it wraps; a Go function gets that one ([gokotlin.backend.codegen.GoCalls]). */
+    private fun goErrorValueType(type: IrType): GoType? = if (isGoErrorValue(type)) GoType.Named(null, "error") else null
+
     /** `Ptr<T>` (S5-05, stdlib/src/gokotlin/Interop.kt) is the Go pointer `*T`: `ptr(x)` and `deref(p)` are `&x` and `*p`. */
     private fun pointerType(type: IrType): GoType? {
         if (fqName(type) != "kotlin.Ptr" || type !is IrSimpleType) return null
@@ -1482,10 +1488,10 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isArrayDeque(type) || isLinked(type) || isLinkedView(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNull(type) || isNullableCollection(type) || isNullableArray(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isGoErrorValue(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isArrayDeque(type) || isLinked(type) || isLinkedView(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNull(type) || isNullableCollection(type) || isNullableArray(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
-    fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
+    fun isInterface(type: IrType): Boolean = isException(type) || isGoErrorValue(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
 
     /** The class of a type for the question "is it the same class": a class of the user's code or a stub class. */
     fun classOf(type: IrType): IrClass? = userClass(type) ?: goClass(type)

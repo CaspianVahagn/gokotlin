@@ -929,9 +929,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-853 | gokt-realworld: login is 13 % slower than the original Go program (found by the comparison with Kotlin Multiplatform; 0.22.4) | — | major |
 | [x] | P-850 | The program calls itself gokt: help, messages, plugins, templates, header of generated files (ADR-0071; first after 0.22.2) | — | scout |
 | [ ] | P-857 | A `+` of two sequences with different element types is an internal error (found by P-849; 0.22.x) | — | major |
-| [ ] | P-858 | A `lateinit` local that an `object` captures is an internal error (found by P-851; 0.22.x) | — | major |
+| [x] | P-858 | A `lateinit` local that an `object` captures is an internal error (found by P-851; 0.22.x) | — | major |
 | [ ] | P-859 | `lazy { object : R { .. } }` is an internal error; way out `lazy<R> { .. }` (found by P-851; 0.22.x) | — | major |
-| [ ] | P-860 | `sorted()` on a `List<Nothing>` is refused as ambiguous (found by P-849; 0.22.x) | — | major |
+| [x] | P-860 | `sorted()` on a `List<Nothing>` is refused as ambiguous (found by P-849; 0.22.x) | — | major |
 | [x] | P-861 | **Silently wrong**, rare: `==` of two `ChannelResult`s compares pointers (found by P-825; 0.22.4) | P-825 | major |
 | [ ] | P-862 | Internal error: `if` with two sequences of different element types; four misleading messages (found by P-835; 0.22.5) | — | major |
 | [ ] | P-863 | `flatMapIndexedTo` and `String.flatMapIndexed` are missing (found by P-835; 0.23.0) | P-835 | scout |
@@ -939,7 +939,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-865 | Internal errors: a nullable value class with several properties in a companion object and in an enum; `Level.MID::compareTo` (found by P-855; 0.22.5) | P-855 | major |
 | [ ] | P-866 | `rt.Compare` finds an inherited `compareTo` by reflection: a typed Go method instead (found by P-856; 0.23.0) | P-856 | major |
 | [x] | P-867 | **Silently wrong**, very rare: `==` of two failed `Result`s whose exception has an `equals` with an effect (found by P-861; 0.22.5) | P-861 | major |
-| [ ] | P-868 | `errors.Is(err, syscall.ECONNRESET)`: a Go value whose type implements `error` is refused where Go takes an `error` (found by P-844; 0.22.5) | — | major |
+| [x] | P-868 | `errors.Is(err, syscall.ECONNRESET)`: a Go value whose type implements `error` is refused where Go takes an `error` (found by P-844; 0.22.5) | — | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

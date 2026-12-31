@@ -1235,11 +1235,15 @@ public inline fun Iterable<Float>.sorted(): List<Float> {
     return result
 }
 
+public inline fun Iterable<Nothing>.sorted(): List<Nothing> = toList()
+
 public inline fun <T : Comparable<T>> Iterable<T>.sortedDescending(): List<T> = toList().sortedDescending()
 
 public inline fun Iterable<Double>.sortedDescending(): List<Double> = toList().sortedDescending()
 
 public inline fun Iterable<Float>.sortedDescending(): List<Float> = toList().sortedDescending()
+
+public inline fun Iterable<Nothing>.sortedDescending(): List<Nothing> = toList()
 
 /** The elements in the order of [comparator], sorted stably from the order of the walk (P-258): equal elements of a set come in the random order of a Go map (D14). */
 public inline fun <T> Iterable<T>.sortedWith(comparator: Comparator<in T>): List<T> {

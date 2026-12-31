@@ -56,3 +56,13 @@ Measured on gokt-physics (51 bound packages, among them gogpu/gg; three runs of 
 - **`types.Implements` over all packages in the binder.** The JSON of one package would then depend on the others, and every new import would bind everything again.
 - **Supertypes made by a frontend extension, or a changed subtype check in K2.** The IDE reads the stubs as Kotlin sources and would show errors where the build has none.
 - **Only a checked cast.** `read(newBufferString("abc"))` is the ordinary Go line and would still not compile.
+
+## Amendment P-868 (2026-12-31): `error`
+
+`error` is the one Go interface that is no interface in Kotlin: a Go `error` is the exception `GoError` around it. A Go type with `Error() string` therefore has the
+supertype `GoErrorValue`, a stdlib interface that stands for the Go `error` itself, by rule 1 and with the method set of the value that Kotlin holds.
+
+- `GoError` is a `GoErrorValue` too. A parameter of the type `error` is `GoErrorValue?`, so it takes a Go value, a `GoError` and `null`.
+- The other positions stay `GoError?`: Kotlin reads them (`e.message`, `throw`), and Kotlin has no implicit conversion there. `asGoError()` is the explicit one.
+- Rejected: stubs that extend `GoError` (their members `err`, `message` and `cause` clash with the exception's, `PathError.err` for one), and an implicit conversion made by the
+  frontend, for the reason above (the IDE).

@@ -137,3 +137,6 @@ public inline fun Sequence<Float>.allEqual(): Boolean {
     }
     return true
 }
+
+/** P-860: without elements, as `sorted()` of a `List<Nothing>`; the source is asked as before. */
+public inline fun Sequence<Nothing>.allEqual(): Boolean = none()
