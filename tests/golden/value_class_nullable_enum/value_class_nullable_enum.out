@@ -1,0 +1,34 @@
+Pt(x=1, y=a)
+null
+1
+true
+A Pt(x=1, y=a) 1 true
+B null -1 false
+C Pt(x=1, y=a) 1 true
+D null -1 false
+F Pt(x=2, y=f) 2 false
+Pt(x=1, y=a)
+null
+b
+Pt(x=1, y=a) 1
+A Pt(x=3, y=s) Pt(x=3, y=q)
+B Pt(x=1, y=a) Pt(x=0, y=z)
+C Pt(x=8, y=c) Pt(x=9, y=d)
+A Pt(x=1, y=j) Pt(x=1, y=a) Pt(x=1, y=u)
+B null Pt(x=1, y=a) Pt(x=2, y=u)
+A Pt(x=1, y=oa) Pt(x=1, y=oa) false Pt(x=1, y=a)
+B null Pt(x=1, y=a) false Pt(x=1, y=a)
+C Pt(x=1, y=a) null true Pt(x=1, y=a)
+[Pt(x=1, y=a), null]
+(Pt(x=1, y=a), 1)
+Pt(x=1, y=a) Pt(x=1, y=a)
+null null
+Pt(x=1, y=a) Pt(x=1, y=a)
+null null
+<Pt(x=2, y=f)><Pt(x=1, y=a)><Pt(x=1, y=u)><Pt(x=2, y=u)>
+true
+1
+[Pt(x=1, y=a), null, Pt(x=1, y=a), null, Pt(x=2, y=f)]
+3
+B
+5

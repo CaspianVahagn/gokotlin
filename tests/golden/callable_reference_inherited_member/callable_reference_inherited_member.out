@@ -1,0 +1,50 @@
+1
+-1
+-2
+[1, 0, -1]
+[LOW, MID, HIGH]
+false
+true
+false
+true
+MID
+[LOW, MID, HIGH]
+[LOW, MID, HIGH]
+[0, 1, 2]
+MID
+-1
+2
+SUB
+-1
+[-1, 1]
+-1
+[LOW, MID, HIGH]
+-1
+2
+-1
+2
+-1
+2
+true
+false
+true
+true
+true
+false
+1
+D(x=1)
+[D(x=1)]
+true
+true
+NI
+true
+true
+[NI]
+[NI]
+5
+true
+5
+null
+[1, a]
+[1, 2]
+1

@@ -1,0 +1,33 @@
+null null true
+Pt(x=1, y=q) Pt(x=1, y=q) true
+1 1 1
+null null null
+null null null
+7 7 7
+Pt(x=1, y=s) s Pt(x=1, y=s)
+null null null
+null null null
+Pt(x=2, y=t) Pt(x=2, y=t) Pt(x=2, y=t)
+Pt(x=1, y=a)
+Pt(x=2, y=a) Pt(x=2, y=a) false
+8
+null
+null null true
+8
+null
+null null true
+8
+8 s
+null null
+Pt(x=4, y=z)
+Pt(x=1, y=oa) oa
+null none true
+k
+6
+null nil
+Pt(x=3, y=b) b false
+k
+6
+[Pt(x=4, y=z), Pt(x=8, y=s)]
+Pt(x=6, y=k)
+[Pt(x=4, y=z), Pt(x=8, y=s)]Pt(x=8, y=s)

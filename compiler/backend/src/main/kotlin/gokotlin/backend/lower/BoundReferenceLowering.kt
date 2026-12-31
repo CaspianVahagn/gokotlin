@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
+import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrPropertyReference
@@ -66,7 +67,8 @@ import java.util.IdentityHashMap
  *   and `::U` of a constructor or function with defaults `{ p0 -> U(p0) }`.
  *
  * - any other function that is no Go function or method value of the program ([hasGoValue]): `v::scaled` of an extension is `{ p0 -> v.scaled(p0) }`, `::V` is `{ p0 -> V(p0) }`,
- *   `::println` is `{ p0 -> println(p0) }`, a member with type parameters, a function of the standard library or of a Go package;
+ *   `::println` is `{ p0 -> println(p0) }`, a member with type parameters, a function of the standard library or of a Go package, a member that a class of the program only
+ *   inherits from the library: `Level.MID::compareTo` is `{ p0 -> Level.MID.compareTo(p0) }` (P-865);
  * - `::limit` of a top-level property is `{ limit }`.
  *
  * `V::of` of a companion object loses its receiver: the function of a companion is a Go function of the package.
@@ -201,7 +203,7 @@ class BoundReferenceLowering : GoktLowering {
          * True when IrToGo writes the reference [e] to [target] as a Go function or method value: a local function, a function of the program (`Id[int]` when it is generic), a
          * member of a class or object of the program without type parameters of its own, a function of the standard library that is one Go function (`math.Sqrt`).
          * Not one: a function whose Go function has other results than the function type, i.e. a `@Throws` function of another package (P-39), and a member that is a Go method with
-         * several results (P-113).
+         * several results (P-113), and a member that a class of the program only inherits from the library (`Level.MID::compareTo` of an enum, P-865), which is no Go method.
          */
         private fun hasGoValue(e: IrFunctionReference, target: IrFunction): Boolean {
             if (target !is IrSimpleFunction) return false
@@ -210,9 +212,13 @@ class BoundReferenceLowering : GoktLowering {
             if (!isUser(target)) return unbound && Builtins.goFunction(target) != null
             if (target.fileOrNull?.packageFqName != file.packageFqName && target.annotations.any { it.type.classFqName?.asString() == "kotlin.Throws" }) return false
             if (GoImplements.stubMethod(target)?.let { GoImplements.directMulti(target, it) } == true) return false
+            if (GoImplements.stubMethod(target) == null && !declaredByProgram(target)) return false
             val owner = target.parent as? IrClass ?: return unbound
             return !owner.isCompanion && target.typeParameters.isEmpty() && target.parameters.any { it.kind == IrParameterKind.DispatchReceiver }
         }
+
+        /** True for a member that the program writes, also where a class or interface inherits it. */
+        private fun declaredByProgram(f: IrSimpleFunction): Boolean = if (f.isFakeOverride) f.overriddenSymbols.any { declaredByProgram(it.owner) } else isUser(f)
 
         override fun visitPropertyReference(expression: IrPropertyReference): IrExpression {
             super.visitPropertyReference(expression)
@@ -267,7 +273,7 @@ class BoundReferenceLowering : GoktLowering {
         private fun isStable(e: IrExpression): Boolean = when (e) {
             // a name that a parameter of the lambda has too (`p0`) would hide the receiver in Go
             is IrGetValue -> e.symbol.owner.let { (it is IrValueParameter || it is IrVariable && !it.isVar) && !isLambdaParameterName(it.name.asString()) }
-            is IrConst -> true
+            is IrConst, is IrGetEnumValue -> true
             is IrGetObjectValue -> isInertObject(e.symbol.owner) // else [initialised]
             is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isStable(e.argument)
             else -> false

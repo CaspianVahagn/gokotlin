@@ -336,6 +336,59 @@ class HeaderLibraryRoundTripTest {
         assertEquals("true\nfalse\ntrue\n(1, a)\nnull\n-1\ntrue\nfalse\n2\n", runWithLibrary(dir, libSrc, appSrc))
     }
 
+    /** P-864, P-865, P-867: a value class that holds null, nullable value classes with several properties in a companion and an enum, references to inherited members and a failed `Result`. */
+    @Test
+    fun `value classes that hold null, their places in a companion and an enum, and inherited members work across the border of a library`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", """
+            package lib
+
+            value class Ids(val xs: List<Int>?)
+            value class Point(val x: Int, val y: String)
+            interface Placed { val p: Point? }
+            enum class Level(override val p: Point?, val q: Point?) : Placed { LOW(Point(1, "l"), null), HIGH(null, Point(2, "h")) }
+            enum class Kind { A { override val p: Point? = Point(3, "a") }, B { override val p: Point? = null }; abstract val p: Point? }
+            fun make(x: Int): Point? = if (x > 0) Point(x, "m") else null
+            class Holder { companion object { val some: Point? = make(1); val none: Point? = make(0); var last: Point? = make(4) } }
+            fun <T> isNull(t: T): Boolean = t == null
+            class Loud(val log: MutableList<Int>) : Exception("x") {
+                override fun equals(other: Any?): Boolean { log.add(1); return true }
+                override fun hashCode(): Int = 1
+            }
+        """.trimIndent() + "\n")
+        val appSrc = write(dir, "app/App.kt", """
+            package app
+
+            import lib.Holder
+            import lib.Ids
+            import lib.Kind
+            import lib.Level
+            import lib.Loud
+            import lib.Placed
+            import lib.Point
+            import lib.isNull
+
+            enum class Own(override val p: Point?) : Placed { X(Point(5, "x")), Y(null) }
+
+            fun main() {
+                println(isNull(Ids(null)))
+                println(listOf<Any?>(Ids(null), null))
+                val f = Level.LOW::compareTo
+                println(f(Level.HIGH))
+                for (l in Level.entries) println("${'$'}{l.p} ${'$'}{l.q?.x} ${'$'}{(l as Placed).p == null}")
+                for (k in Kind.entries) println("${'$'}{k.p}")
+                for (o in Own.entries) println("${'$'}{o.p} ${'$'}{(o as Placed).p?.y}")
+                Holder.last = Holder.none
+                println("${'$'}{Holder.some} ${'$'}{Holder.none} ${'$'}{Holder.last == null}")
+                val log = mutableListOf(0)
+                val a: Result<Int> = Result.failure(Loud(log))
+                val b: Result<Int> = Result.failure(Loud(log))
+                println("${'$'}log ${'$'}{if (a == b) { val n = log.size; n } else 0} ${'$'}log")
+            }
+        """.trimIndent() + "\n")
+        assertEquals("false\n[Ids(xs=null), null]\n-1\nPoint(x=1, y=l) null false\nnull 2 true\nPoint(x=3, y=a)\nnull\nPoint(x=5, y=x) x\nnull null\nPoint(x=1, y=m) null true\n[0] 2 [0, 1]\n",
+            runWithLibrary(dir, libSrc, appSrc))
+    }
+
     /** Compiles [libSrc] as a library, [appSrc] against its header, and runs the program. */
     private fun runWithLibrary(dir: Path, libSrc: Path, appSrc: Path): String {
         val out = dir.resolve("b")

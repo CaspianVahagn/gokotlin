@@ -865,7 +865,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val type: GoType
         // a property without an initialiser is set by an `init { }` block (P-21): the variable only, no statement of its own
         if (field.initializer == null && !p.isLateinit) {
-            type = host.goType(p, field.type) ?: return
+            type = host.declType(p, field) ?: return
             values += VarDecl(raw, type, pos = at)
         } else if (p.isLateinit) { // P-701: the holder, whose accessors check and mark it
             type = host.goType(p, field.type) ?: return
@@ -876,7 +876,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val tmp = ArrayList<GoDecl>()
             host.packageProperty(p, tmp)
             val decl = tmp.singleOrNull() as? VarDecl ?: return // after a diagnostic
-            type = decl.type ?: host.goType(p, field.type) ?: return
+            type = decl.type ?: host.declType(p, field) ?: return // `rt.Opt[X]` of a nullable value class with several properties (P-865)
             values += VarDecl(raw, type, pos = at)
             // P-703: as in a class, the JVM stores no default value: what an `init` block before it stored through a function stays
             if (field.initializer?.expression?.let { isDefault(field, it) } != true) inits += Assign(listOf(Ident(raw)), "=", listOf(decl.init ?: return), at)
@@ -1460,12 +1460,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // a package variable of the entry: the getter returns it, the setter stores the argument into it
         if (o.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property != null && isEntryVariable(property)) {
             val variable = QualifiedName.expr(names.field(property) ?: run { host.unsupported(o, "property ${property.name} of enum entry ${e.name} has no Go variable"); return null }, at)
-            return if (property.setter === o) Assign(listOf(variable), "=", listOf(Ident(sig.params.single().name!!)), at) else Return(listOf(variable), at)
+            return if (property.setter === o) Assign(listOf(variable), "=", listOf(host.optOverrideValue(o.parameters.last(), Ident(sig.params.single().name!!))), at) else Return(listOf(host.optOverrideOf(o, variable)), at)
         }
         if (o.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
             val field = o.correspondingPropertySymbol?.owner?.backingField
             val init = field?.initializer?.expression ?: run { host.unsupported(o, "enum entry ${e.name}: property ${o.correspondingPropertySymbol?.owner?.name} has no initialiser"); return null }
-            val value = host.inFunction(o, o.body as IrBlockBody) { host.exprAs(init, field.type) } ?: return null
+            val value = host.inFunction(o, o.body as IrBlockBody) { host.exprInto(init, o) } ?: return null
             return Return(listOf(value), at)
         }
         val fn = names.top(o) ?: run { host.unsupported(o, "member ${o.name} of enum entry ${e.name} has no Go name"); return null }
@@ -1521,6 +1521,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** P-321: the synthetic variables that stand for the package variables of [entryArguments] in the substituted IR; a read of one is its Go variable ([capturedRead]). */
     private val entryArgumentVariables = java.util.IdentityHashMap<IrDeclaration, String>()
+
+    /** True for the synthetic variable [d] of an enum entry ([entryArgumentVariables]). */
+    fun isEntryValue(d: IrDeclaration): Boolean = d in entryArgumentVariables
 
     /** P-355: the func literal (entry, call) whose results the synthetic variable of [entryArgumentVariables] is; all variables of one call are initialised together. */
     private val entryArgumentGroups = java.util.IdentityHashMap<IrDeclaration, Pair<IrEnumEntry, IrFunctionAccessExpression>>()
@@ -2856,7 +2859,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val getter = c.symbol.owner
         val property = getter.correspondingPropertySymbol?.owner ?: return null
         if (getter.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || c.arguments.getOrNull(0)?.type?.let(TypeMapper::isErased) == true) return null
-        return property.backingField?.takeIf { (property.parent as? IrClass)?.isCompanion == true || !accessorMethods(property, c.arguments[0]) }
+        if ((property.parent as? IrClass)?.kind == ClassKind.ENUM_ENTRY && !isEntryVariable(property)) return null // read through the method of the enum ([selector], P-709)
+        return property.backingField?.takeIf { (property.parent as? IrClass)?.isCompanion == true || c.arguments.getOrNull(0)?.let { r -> !accessorMethods(property, r) } == true }
     }
 
     /** `x.f` for a get or set of the backing field (inside accessors, constructors and initialisers). */

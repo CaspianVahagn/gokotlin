@@ -127,7 +127,8 @@ a parameter or result of an override whose overridden member does not have the O
 method has the signature of the method it implements), a member of a `fun interface` (a Go func type), lambdas and local functions (Go func values of a
 Kotlin function type), an enum constructor and the enum's properties, a `vararg`, and the parameter of a primary constructor that initialises a box property
 (`value class Chain(val v: Int, val next: Chain?)`: `next` is a `*Chain` field, so `NewChain` takes `*Chain` and does not box twice). A reference `::find`
-or `obj::pick` to a function with an Opt in its signature is an adapter func to the boxes of the function type. Implementation: the Go type of a `Segment?`
+or `obj::pick` to a function with an Opt in its signature is an adapter func to the boxes of the function type. (P-865, 2026-12-31: a default accessor of an enum
+that overrides a property whose Go type is the Opt has that type and converts, `return rt.OptBox(eP[e])`; the tables and entry variables of the enum keep the box.) Implementation: the Go type of a `Segment?`
 stays the box in `TypeMapper.map`; the declarations above (`TypeMapper.optParam` / `optReturn` / `optField` / `optVariable`) get `rt.Opt[Segment]`, a write
 into one converts (`rt.Some(v)`, `rt.None`, `rt.OptBox(p)`, `rt.AsOpt`), a read of one is first the box `o.Ptr()`, so that every existing box path stays
 correct, and a pass over the Go AST of the file (`OptReads`) turns the reads that do not need a box into the Opt forms (`o.IsNull()`, `o.Value()`,
