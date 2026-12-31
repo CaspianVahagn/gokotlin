@@ -85,7 +85,7 @@ func elementStringNulls(v reflect.Value, n Nulls) string {
 	if v.Kind() == reflect.Interface && v.IsNil() {
 		return "null"
 	}
-	if (v.Kind() == reflect.Slice || v.Kind() == reflect.Map) && v.IsNil() {
+	if (v.Kind() == reflect.Slice || v.Kind() == reflect.Map) && v.IsNil() && !isValueClass(v.Interface()) {
 		if n.self() {
 			return "null"
 		}
@@ -249,14 +249,14 @@ func collectionHash(rv reflect.Value, n Nulls) int {
 }
 
 // isNilCollection reports whether v is a nil slice or a nil map: Kotlin's `null` of a nullable collection (`List<T>?`, `Map<K, V>?`, ADR-0019).
-// Every collection the program makes is non-nil (`[]T{}`, `map[K]V{}`), so a nil one is a null.
+// Every collection the program makes is non-nil (`[]T{}`, `map[K]V{}`), so a nil one is a null. A value class that holds a null collection is none ([isValueClass]).
 func isNilCollection(v any) bool {
 	if v == nil {
 		return false
 	}
 	switch rv := reflect.ValueOf(v); rv.Kind() {
 	case reflect.Slice, reflect.Map:
-		return rv.IsNil()
+		return rv.IsNil() && !isValueClass(v)
 	}
 	return false
 }

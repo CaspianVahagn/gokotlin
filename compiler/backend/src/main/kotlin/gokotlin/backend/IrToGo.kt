@@ -2517,7 +2517,7 @@ class IrToGo(
                 val setter = optDeclaration(c.symbol.owner)
                 val subst = substitution(c, setter)
                 val declared = setter.parameters.last().type
-                val v = argAs(value, declared, subst)?.let { if (TypeMapper.optParam(setter.parameters.last())) intoOpt(it, declared) else it }
+                val v = argAs(value, declared, subst)?.let { if (TypeMapper.optParam(setter.parameters.last()) && prop.backingField?.let(TypeMapper::optField) != false) intoOpt(it, declared) else it }
                     // P-419: into the `[]byte` field of a tagged class, the `[]byte` view of the ByteArray
                     ?.let { if (classes.taggedBytes.isProperty(prop)) goCalls.bytesOf(it, it.pos) else it } ?: return null
                 return assignment(target, c.origin, value, v, p) { a -> classes.readsSame(a, c) }
@@ -8371,8 +8371,8 @@ class IrToGo(
         /** P-348: `o.Ptr()`, the box of the `rt.Opt[X]` value [g], remembered for [OptReads]. */
         private fun optPtr(g: GoExpr): GoExpr = Call(Selector(g, "Ptr", g.pos), pos = g.pos).also { optPtrs += it }
 
-        /** P-348: true when the local [v] is an `rt.Opt[X]` ([TypeMapper.optVariable]); a local that a Go statement of its own declares (`v, ok := m[k]`) keeps its form. */
-        private fun optLocal(v: IrVariable): Boolean = optAliases[v] ?: (TypeMapper.optVariable(v) && v.symbol !in splitLookups && v.symbol !in tryCopies && v.symbol !in goFuncLocals && !boxTemporary(v))
+        /** P-348: true when the local [v] is an `rt.Opt[X]` ([TypeMapper.optVariable]); a local that a Go statement of its own declares (`v, ok := m[k]`) keeps its form, and the variable of an enum entry the box of the tables (P-865). */
+        private fun optLocal(v: IrVariable): Boolean = optAliases[v] ?: (TypeMapper.optVariable(v) && v.symbol !in splitLookups && v.symbol !in tryCopies && v.symbol !in goFuncLocals && !boxTemporary(v) && !classes.isEntryValue(v))
 
         /**
          * P-348: a temporary of the lowerings that holds a box that is read (`_t2 := c.Next` of `c.next?.sum()`, a field of the class's own type, a list
@@ -8464,7 +8464,8 @@ class IrToGo(
                 else -> false
             }
             is IrGetField -> TypeMapper.optField(e.symbol.owner)
-            is IrCall -> TypeMapper.optReturn(e.symbol.owner) && !goCalls.handles(e.symbol.owner)
+            // P-865: in the body of an enum entry the property is its variable, a box also where its getter is an Opt
+            is IrCall -> TypeMapper.optReturn(e.symbol.owner) && !goCalls.handles(e.symbol.owner) && classes.fieldRead(e)?.let(TypeMapper::optField) != false
             else -> false
         }
 
@@ -8585,12 +8586,15 @@ class IrToGo(
         }
 
         override fun optOverrideOf(getter: IrFunction, field: GoExpr): GoExpr {
-            val u = TypeMapper.optOverride(getter) ?: return field
             if (ownOptField(getter)) return field
+            // P-865: the box of an enum's table as the result of the member it overrides
+            if (TypeMapper.optReturn(getter)) return intoOpt(field, getter.returnType)
+            val u = TypeMapper.optOverride(getter) ?: return field
             return Call(Selector(Ident(imports.use(Templates.RT), field.pos), if (TypeMapper.hasNil(u)) "OptNil" else "OptBox", field.pos), listOf(field), pos = field.pos)
         }
 
-        override fun optOverrideValue(p: IrValueParameter, v: GoExpr): GoExpr = TypeMapper.optOverride(p)?.takeIf { !ownOptField(p.parent) }?.let { u -> optValue(v, u) } ?: v
+        override fun optOverrideValue(p: IrValueParameter, v: GoExpr): GoExpr =
+            if (ownOptField(p.parent)) v else if (TypeMapper.optParam(p)) optPtr(v) else TypeMapper.optOverride(p)?.let { u -> optValue(v, u) } ?: v
 
         /** P-487: true when the field of the property of the accessor [accessor] is an `rt.Opt[X]` itself (a nullable struct value, P-348). */
         private fun ownOptField(accessor: Any): Boolean = (accessor as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.backingField?.let(TypeMapper::optField) == true

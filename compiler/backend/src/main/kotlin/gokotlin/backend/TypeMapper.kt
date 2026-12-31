@@ -856,12 +856,19 @@ object TypeMapper {
         if (f is org.jetbrains.kotlin.ir.declarations.IrConstructor && f.isPrimary) fieldOf(f, p)?.let { return optField(it) }
         if (f is IrSimpleFunction) {
             val property = f.correspondingPropertySymbol?.owner
-            if (property != null && property.setter === f && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) property.backingField?.let { if (!optField(it)) return false }
+            if (property != null && property.setter === f && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) property.backingField?.let { if (!optField(it) && !overridesFromEnum(f)) return false }
             val i = f.parameters.indexOf(p)
             if (!f.overriddenSymbols.all { o -> o.owner.parameters.getOrNull(i)?.let(::optParam) == true }) return false
         }
         return true
     }
+
+    /**
+     * P-865: true for the default accessor [f] of an enum or of the body of an entry that overrides another one. The enum keeps the box ([optField]), the accessor has the Go
+     * type of the one it overrides (`val p: Segment?` of an interface, an abstract `val p` of the enum) and converts ([gokotlin.backend.codegen.ClassHost.optOverrideOf]).
+     */
+    private fun overridesFromEnum(f: IrSimpleFunction): Boolean =
+        f.overriddenSymbols.isNotEmpty() && (f.parent as? IrClass)?.kind.let { it == ClassKind.ENUM_CLASS || it == ClassKind.ENUM_ENTRY }
 
     /** P-348: the field that the primary constructor [c] initializes with its parameter [p] alone (a property declared in the constructor), or null. */
     private fun fieldOf(c: org.jetbrains.kotlin.ir.declarations.IrConstructor, p: IrValueParameter): IrField? {
@@ -886,7 +893,7 @@ object TypeMapper {
         if (!isValueOpt(f.returnType) || !optFunction(f)) return false
         if (f is IrSimpleFunction) {
             val property = f.correspondingPropertySymbol?.owner
-            if (property != null && property.getter === f && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) property.backingField?.let { if (!optField(it)) return false }
+            if (property != null && property.getter === f && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) property.backingField?.let { if (!optField(it) && !overridesFromEnum(f)) return false }
             if (!f.overriddenSymbols.all { optReturn(it.owner) }) return false
         }
         return true

@@ -67,8 +67,8 @@ class MemberEffects private constructor(private val classes: List<IrClass>, priv
             if (p in seen) return 0
             return p.owner.superTypes.fold(bits[ANY] ?: 0) { b, s -> b and of(s, bits, seen + p) }
         }
-        val result = TypeMapper.isChannelResult(t)
-        // P-861: a ChannelResult has the members of its value, or of the exception that its channel was closed with
+        val result = TypeMapper.isResult(t) || TypeMapper.isChannelResult(t)
+        // P-861, P-867: a Result has the members of its value or of its exception, a ChannelResult those of its value or of the exception that its channel was closed with
         val own = bits[if (result) "kotlin.Throwable" else c.kotlinFqName.asString()] ?: 0
         // a list has the members of its elements; a class of the program says itself what it prints, one of a header does not
         if (!result && !inLibraryPackage(c) && !HeaderDeclarations.inHeader(c)) return own

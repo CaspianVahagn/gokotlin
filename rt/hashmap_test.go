@@ -136,3 +136,21 @@ func TestHashMapEqualsHashString(t *testing.T) {
 		t.Error("empty sets differ")
 	}
 }
+
+type countingKey struct{ hashes *int }
+
+func (k *countingKey) Equals(other any) bool { return k == other }
+func (k *countingKey) HashCode() int         { *k.hashes++; return 1 }
+
+// TestHashSetAddHashesOnce: a hashCode of the program may have an effect, and the JVM calls it once for each add (P-867).
+func TestHashSetAddHashesOnce(t *testing.T) {
+	n := 0
+	a, b := &countingKey{&n}, &countingKey{&n}
+	s := HashSetOf(a)
+	if n != 1 {
+		t.Errorf("HashSetOf: %d", n)
+	}
+	if n = 0; !s.Add(b) || s.Add(a) || n != 2 || s.Len() != 2 {
+		t.Errorf("Add: %d, size %d", n, s.Len())
+	}
+}

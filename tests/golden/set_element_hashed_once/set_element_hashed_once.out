@@ -1,0 +1,24 @@
+mutableSetOf1 1 1
+mutableSetOf2 2 2
+mutableSetOf3 2 3
+setOf3 2 3
+hashSetOf 2 2
+linkedSetOf 2 2
+mapOf2 2 2
+mutableMapOf1 1 1
+hashMapOf 1 2
+linkedMapOf 1 1
+add 1
+plusAssign 1
+remove 1
+in 1
+set 1
+get 1
+mremove 1
+toSet 3
+toMutableSet 3
+toHashSet 3
+addAll 3
+plus 1
+apply 1 1 1
+buildSet 1 2
