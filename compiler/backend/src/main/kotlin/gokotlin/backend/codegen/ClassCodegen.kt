@@ -1,6 +1,7 @@
 package gokotlin.backend.codegen
 
 import gokotlin.backend.lower.NestedClasses
+import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.isDefault
 import gokotlin.goast.*
 import gokotlin.backend.GoktOrigins
@@ -1179,7 +1180,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             var made = !together
             for (s in body.statements) {
                 val vf = storeOf(s)
-                if (vf == null) { host.statement(s, out); continue }
+                if (vf == null) { if (statements(listOf(s), out)) continue else break }
                 val set = s as IrSetField
                 val at = host.pos(set)
                 if (made) {
@@ -1206,7 +1207,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 }
                 out += Assign(listOf(Ident(recv)), ":=", listOf(make), at)
             }
-            out += Return(listOf(Ident(recv)), p)
+            endConstructor(recv, out, p)
             Block(out, p)
         } ?: return null
         return FuncDecl(null, name, sig = sig, body = block, pos = p, doc = host.doc(ctor))
@@ -2603,7 +2604,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     list += ExprStmt(Call(QualifiedName.expr(delegate), listOf<GoExpr>(Unary("&", base, at)) + args.args, args.ellipsis, targs, pos = at), at)
                 }
             }
-            for (s in tail) host.statement(s, list)
+            statements(tail, list)
             list
         } ?: return false
         val params = sig.params
@@ -2629,9 +2630,26 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (c.kind == ClassKind.OBJECT) names.objectInstance(c)?.let { full += Assign(listOf(Ident(it)), "=", listOf(Ident(recv)), p) } // visible to its own initialisers (Q93)
             full += stmts
         }
-        full += Return(listOf(Ident(recv)), p)
+        endConstructor(recv, full, p)
         out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Pointer(structType))), sig.variadic), body = Block(full, p), pos = p, doc = host.doc(ctor))
         return true
+    }
+
+    /**
+     * P-862: the initialisers and the body of a constructor, up to one that never completes (`val q: Int = throw ..`): what follows it in Kotlin never runs, and Go's `vet` rejects a
+     * statement after a `panic`. False when there was one.
+     */
+    private fun statements(from: List<IrStatement>, out: MutableList<GoStmt>): Boolean {
+        for (s in from) {
+            host.statement(s, out)
+            if (s is IrExpression && cannotComplete(s) && TryShapes.terminating(out.lastOrNull())) return false
+        }
+        return true
+    }
+
+    /** `return recv` at the end of a constructor, unless its last statement leaves it ([statements]). */
+    private fun endConstructor(recv: String, out: MutableList<GoStmt>, p: SourcePos?) {
+        if (!TryShapes.terminating(out.lastOrNull())) out += Return(listOf(Ident(recv)), p)
     }
 
     /**
@@ -2723,8 +2741,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 if (literal != null) out += Assign(listOf(Ident(recv)), ":=", listOf(literal), p)
                 // a lazy object is visible to its own initialisers as soon as it is allocated (Q93: the JVM's `INSTANCE` is set before they run)
                 if (c.kind == ClassKind.OBJECT) names.objectInstance(c)?.let { out += Assign(listOf(Ident(it)), "=", listOf(Ident(recv)), p) }
-                for (s in rest) host.statement(s, out)
-                out += Return(listOf(Ident(recv)), p)
+                statements(rest, out)
+                endConstructor(recv, out, p)
             }
             Block(out, p)
         } ?: return null

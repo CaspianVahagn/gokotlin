@@ -2468,9 +2468,9 @@ class IrToGo(
                     return
                 }
             }
-            val init = v.initializer?.let { expr(it) } ?: run { unsupported(v, "for loop without an iterator"); return }
             val name = freshTemp()
-            loopIterators[v.symbol] = name
+            loopIterators[v.symbol] = name // P-862: also for one that is reported, or the reads of it would report the name of the variable
+            val init = expr(v.initializer ?: run { unsupported(v, "for loop without an iterator"); return }) ?: return
             out += Assign(listOf(Ident(name, pos(v))), ":=", listOf(init), pos(v))
         }
 
@@ -5839,6 +5839,10 @@ class IrToGo(
             val clauses = ArrayList<CommClause>()
             var failed = false
             var seenDefault = false
+            // P-862: the `return` that ends the block is all there is
+            if (body.statements.all { it is IrReturn && it.returnTargetSymbol == lambda.function.symbol }) {
+                unsupported(c, "a `select` without a case (it would wait forever; give it one, `onReceive(ch) { v -> }`, `onSend(ch, v) { }` or `default { }`, or leave it out)"); return null
+            }
             for (s in body.statements) {
                 // the temporaries of an inlined argument of a case (`onAfter((n * 10).milliseconds)`): Go evaluates the channels and values of all cases once, when the `select`
                 // is reached, so the variable is declared before the `select` (P-99)
@@ -7360,6 +7364,9 @@ class IrToGo(
             val p = pos(at)
             val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
             return when {
+                // P-862: the null of a `Nothing?` (`sequenceOf(null)` as a `Sequence<Int?>`) is an `any` that is nil, not yet the nil of another Go type
+                TypeMapper.isNull(from) && !TypeMapper.isNull(to) && TypeMapper.map(to).let { it != null && it != TypeMapper.map(from) } ->
+                    if (g is Ident && TypeMapper.isNilable(to)) Ident("nil", p) else goType(at, to)?.let { Call(rtq("Widen"), listOf(g), targs = listOf(it), pos = p) } ?: g
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && holdsBytes(from) -> bytesToAny(g, from, p) ?: g // P-235: the `[]byte` view
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && sendsStructValueType(from) -> structToAnyGo(g, from, to, p) ?: g // P-270: the struct value
                 TypeMapper.isBoxed(from) && TypeMapper.isGoAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)

@@ -1,0 +1,4 @@
+select_empty_unsupported.kt:2:20: error: unsupported: a `select` without a case (it would wait forever; give it one, `onReceive(ch) { v -> }`, `onSend(ch, v) { }` or `default { }`, or leave it out)
+select_empty_unsupported.kt:5:5: error: unsupported: a `select` without a case (it would wait forever; give it one, `onReceive(ch) { v -> }`, `onSend(ch, v) { }` or `default { }`, or leave it out)
+select_empty_unsupported.kt:6:5: error: unsupported: a `select` without a case (it would wait forever; give it one, `onReceive(ch) { v -> }`, `onSend(ch, v) { }` or `default { }`, or leave it out)
+select_empty_unsupported.kt:10:13: error: unsupported: a `select` without a case (it would wait forever; give it one, `onReceive(ch) { v -> }`, `onSend(ch, v) { }` or `default { }`, or leave it out)

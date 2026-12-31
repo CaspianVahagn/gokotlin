@@ -3,6 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.IntrinsicSpec
 import gokotlin.backend.codegen.Operators
+import gokotlin.backend.lower.IterableSources
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -114,6 +115,9 @@ object Builtins {
         }
         // P-198c: a function of a library header has no body here, its Go is the library's own
         if (parent is IrFile && callee.body == null && !callee.isFakeOverride && !HeaderDeclarations.isHeaderFile(parent)) {
+            // P-862: `until`, `downTo`, `step`, `reversed()` where a range would be a value, as `a..b` (`Operators.member`)
+            if (parent.packageFqName.asString() == "kotlin.ranges" && IterableSources.isRange(callee.returnType))
+                return CalleeKind.Unsupported("a range of `${callee.name.asString()}` used as a value; write it in a `for` loop, after `in`, or at the call that reads it (`(a until b).toList()`)")
             return CalleeKind.NoMapping("call of `${callee.name.asString()}`: a function without a body needs a `@GoIntrinsic(\"...\")` Go mapping")
         }
         if (packageLevel && !callee.isFakeOverride) return CalleeKind.UserFunction
