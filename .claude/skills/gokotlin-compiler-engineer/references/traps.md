@@ -241,3 +241,6 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - After a merge that touches `launcher/`, run `launcherCheck`: the generated `gokt/*.go` can merge without a conflict and still be stale.
 - A stdlib operator without an overload for a kind of collection is not refused: the collection becomes the `T` (`sequence - list` removed nothing, P-873). Compare the overloads of a family with Kotlin's when you add one.
 - `-PupdateGolden` does not write `.err` files. The XML in `build/test-results` is that of earlier runs until the task ends.
+- An overload for `Iterable` + `Sequence` needs its own form for `List` and `SetLike`, or the call is ambiguous with their element form (P-873).
+- `x in elements` in an inlined stdlib function fails when the argument has a narrower Go element type. `CollectionOperandLowering.ASKING` names the functions that ask their collection: add a new one there.
+- A declared result type turns an overload that silently takes the element into a type error: test such families without the declared type too.
