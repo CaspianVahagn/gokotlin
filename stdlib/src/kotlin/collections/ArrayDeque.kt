@@ -186,3 +186,51 @@ public inline operator fun <E> ArrayDeque<E>.minusAssign(elements: Sequence<E>) 
 public inline operator fun <E> ArrayDeque<E>.plusAssign(element: E) {
     addLast(element)
 }
+
+// P-873: `removeAll` and `retainAll`; true when the deque changed.
+
+/** Removes every element for which [predicate] holds; it runs once for each element, in order. */
+public inline fun <E> ArrayDeque<E>.removeAll(predicate: (E) -> Boolean): Boolean = dequeShrinks(size, predicate)
+
+/** Keeps only the elements for which [predicate] holds. */
+public inline fun <E> ArrayDeque<E>.retainAll(predicate: (E) -> Boolean): Boolean = dequeShrinks(size) { element -> !predicate(element) }
+
+@PublishedApi
+internal inline fun <E> ArrayDeque<E>.dequeShrinks(before: Int, predicate: (E) -> Boolean): Boolean {
+    var kept = 0
+    for (i in 0 until before) {
+        val element = this[i]
+        if (!predicate(element)) {
+            this[kept] = element
+            kept++
+        }
+    }
+    while (size > kept) {
+        removeLast()
+    }
+    return size < before
+}
+
+public inline fun <E> ArrayDeque<E>.removeAll(elements: Iterable<E>): Boolean {
+    val gone = elements.toList()
+    return removeAll { it in gone }
+}
+
+public inline fun <E> ArrayDeque<E>.retainAll(elements: Iterable<E>): Boolean {
+    val kept = elements.toList()
+    return retainAll { it in kept }
+}
+
+public inline fun <E> ArrayDeque<E>.removeAll(elements: Array<out E>): Boolean = removeAll { it in elements }
+
+public inline fun <E> ArrayDeque<E>.retainAll(elements: Array<out E>): Boolean = retainAll { it in elements }
+
+public inline fun <E> ArrayDeque<E>.removeAll(elements: Sequence<E>): Boolean {
+    val gone = elements.toList()
+    return removeAll { it in gone }
+}
+
+public inline fun <E> ArrayDeque<E>.retainAll(elements: Sequence<E>): Boolean {
+    val kept = elements.toList()
+    return retainAll { it in kept }
+}

@@ -8,6 +8,8 @@ import gokotlin.internal.checkChunkSize
 import gokotlin.internal.checkElementCount
 import gokotlin.internal.checkWindowSize
 import gokotlin.internal.getOrZero
+import kotlin.sequences.Sequence
+import kotlin.sequences.toList
 
 // Collection transforms (S2-04) of a `List<T>` (a Go slice, ADR-0004) that use an index, the size or a Go call; the transforms that only walk are written once, for every
 // collection, in Iterables.kt (P-497, ADR-0064). Each operator is an ordinary Kotlin `inline` function: the backend inlines it, every stage is a plain Go loop and no lambda or
@@ -553,3 +555,59 @@ public inline fun <T> Set<T>.toList(): List<T> {
     }
     return result
 }
+
+// ------------------------------------------------------------ with a sequence (P-873)
+// Kotlin declares these for every `Iterable`; a list and a set have them too, or `xs + sequence` would be the ambiguous choice between `List + element` and `Iterable + sequence`.
+
+/** `xs + sequence`: a new list with the elements of the sequence, which is walked now, after those of the list. */
+public inline operator fun <T> List<T>.plus(elements: Sequence<T>): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (x in this) {
+        result.add(x)
+    }
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
+
+/** `xs - sequence`: a new list without the elements that are in [elements] (every occurrence); the sequence is walked once. */
+public inline operator fun <T> List<T>.minus(elements: Sequence<T>): List<T> {
+    val other = elements.toList()
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (x in this) {
+        if (!other.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+public inline operator fun <T> SetLike<T>.plus(elements: Sequence<T>): Set<T> {
+    val result = mutableSetOf<T>()
+    for (x in this) {
+        result.add(x)
+    }
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
+
+public inline operator fun <T> SetLike<T>.minus(elements: Sequence<T>): Set<T> {
+    val other = elements.toList()
+    val result = mutableSetOf<T>()
+    for (x in this) {
+        if (!other.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+/** A set again, as in Kotlin (that of any other `Iterable` is a list). */
+public inline fun <T> SetLike<T>.plusElement(element: T): Set<T> = plus(element)
+
+public inline fun <T> SetLike<T>.minusElement(element: T): Set<T> = minus(element)

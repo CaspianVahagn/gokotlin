@@ -945,7 +945,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-870 | Three internal errors: `sortedBy` with a wider selector, `binarySearch(null)`, `ArrayDeque<Nothing>.plus` (found by P-860; 0.22.6) | — | major |
 | [ ] | P-871 | Refusals with a wrong reason or without a way out (found by P-864, P-865 and P-860; 0.22.6) | — | major |
 | [ ] | P-872 | Missing in the stdlib: `allDistinct`, `ConcurrentModificationException`, three annotations (found by P-860 and earlier batches; 0.22.6) | — | major |
-| [ ] | P-873 | **Silently wrong**, ordinary code: `sequence - list` removes nothing, `list + sequence` adds the sequence as one element (found by P-857; 0.22.5) | P-857 | major |
+| [x] | P-873 | **Silently wrong**, ordinary code: `sequence - list` removes nothing, `list + sequence` adds the sequence as one element (found by P-857; 0.22.5) | P-857 | major |
 | [ ] | P-874 | **Silently wrong** text of a `Lazy`; `isInitialized()` and a nullable `Lazy` are missing (found by P-857; 0.22.6) | P-857 | major |
 | [ ] | P-875 | A companion whose initialiser throws does so at program start; three internal errors (found by P-857; 0.22.6) | P-857 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

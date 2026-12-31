@@ -1204,9 +1204,25 @@ public inline fun DoubleArray.sortedArrayDescending(): DoubleArray {
 @GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
 public operator fun <T> Array<T>.plus(element: T): Array<T>
 @GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
-public operator fun <T> Array<T>.plus(elements: Array<T>): Array<T>
+public operator fun <T> Array<T>.plus(elements: Array<out T>): Array<T>
+/** `shapes + squares`, whose Go arrays have different element types: the compiler calls it in place of `plus` (P-873). */
+@PublishedApi
+internal inline fun <T> Array<T>.plusEach(elements: Array<out T>): Array<T> {
+    val added = mutableListOf<T>()
+    for (x in elements) {
+        added.add(x)
+    }
+    return plus(added)
+}
 @GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
 public operator fun <T> Array<T>.plus(elements: Collection<T>): Array<T>
+
+// P-873: the collections of Kotlin that are no Go slice; without a form of its own each would be one element of an `Array<Any>`
+public inline operator fun <T> Array<T>.plus(elements: Set<T>): Array<T> = plus(elements.toList())
+public inline operator fun <T> Array<T>.plus(elements: kotlin.collections.SetLike<T>): Array<T> = plus(elements.toList())
+public inline operator fun <T> Array<T>.plus(elements: kotlin.collections.LinkedValues<out T>): Array<T> = plus(elements.toList())
+public inline operator fun <T> Array<T>.plus(elements: kotlin.collections.ArrayDeque<out T>): Array<T> = plus(elements.toList())
+public inline fun <T> Array<T>.plusElement(element: T): Array<T> = plus(element)
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun <T : Comparable<T>> Array<T>.sortedArray(): Array<T>
 public inline fun <T : Comparable<T>> Array<T>.sortedArrayDescending(): Array<T> {

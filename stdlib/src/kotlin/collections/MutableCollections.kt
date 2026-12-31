@@ -102,6 +102,11 @@ public inline fun <E> MutableSetLike<E>.removeAll(elements: Iterable<E>): Boolea
 
 public inline fun <E> MutableSetLike<E>.retainAll(elements: Iterable<E>): Boolean = retainShrinks(elements.toMutableSet(), size)
 
+/** Of a sequence, which is walked first, once (P-873). */
+public inline fun <E> MutableSetLike<E>.removeAll(elements: Sequence<E>): Boolean = removeShrinks(elements.toList(), size)
+
+public inline fun <E> MutableSetLike<E>.retainAll(elements: Sequence<E>): Boolean = retainShrinks(elements.toMutableSet(), size)
+
 /** Removes every element of [elements] (an array, a `vararg`) from the set; true when one was removed. */
 public inline fun <E> MutableSetLike<E>.removeAll(elements: Array<out E>): Boolean = removeShrinks(elements, size)
 
@@ -517,6 +522,17 @@ public inline fun <E> MutableList<E>.retainAll(elements: Collection<E>): Boolean
 }
 
 public inline fun <E> MutableList<E>.retainAll(elements: Set<E>): Boolean = retainAll { it in elements }
+
+/** Of a sequence, which is walked first, once (P-873): it may read this list. */
+public inline fun <E> MutableList<E>.removeAll(elements: Sequence<E>): Boolean {
+    val gone = elements.toList()
+    return removeAll { it in gone }
+}
+
+public inline fun <E> MutableList<E>.retainAll(elements: Sequence<E>): Boolean {
+    val kept = elements.toList()
+    return retainAll { it in kept }
+}
 
 @GoIntrinsic("slices.Reverse(\$0)", statement = true)
 public fun <E> MutableList<E>.reverse()

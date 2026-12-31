@@ -1,0 +1,1 @@
+minus_of_list_key_unsupported.kt:3:13: error: unsupported: `-` of a map with something that is no key of its type (a collection on the right side is always a collection of keys, as in Kotlin, also where the keys are collections); to remove one key write `m.filterKeys { it != key }`

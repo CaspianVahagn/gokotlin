@@ -227,8 +227,14 @@ internal object IterableSources {
             val room = c.arguments.getOrNull(1) as? IrCall ?: return false
             // `sizeHint(this)`, or `sizeHint(this) + 1` (`runningFold`, P-500: a string has no size without a walk)
             val hint = room.takeIf(::isSizeHint) ?: (room.arguments.getOrNull(0) as? IrCall)?.takeIf(::isSizeHint) ?: return false
-            val source = source(hint.arguments[0] ?: return false)
-            return source.type.fq() !in COUNTED && size(source, hint) == null
+            // `sizeHint(this) + sizeHint(elements)`: where only one is known, it is the room (P-873)
+            (room.arguments.getOrNull(1) as? IrCall)?.takeIf { hint !== room && isSizeHint(it) && !isKnown(it) }?.let { c.arguments[1] = hint }
+            return !isKnown(hint)
+        }
+
+        private fun isKnown(hint: IrCall): Boolean {
+            val source = source(hint.arguments[0] ?: return true)
+            return source.type.fq() in COUNTED || size(source, hint) != null
         }
 
         private fun source(e: IrExpression): IrExpression = (indexed(e)?.let(::source) ?: e).also(::retypeRead)
