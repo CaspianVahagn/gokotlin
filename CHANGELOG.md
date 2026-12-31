@@ -4,6 +4,23 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+- none
+
+## v0.22.5-alpha (2026-12-31)
+
+A bugfix release: `+` and `-` of whole collections give Kotlin's result everywhere, three rarer results that were silently wrong are corrected, and a Go error value such as `ECONNRESET` goes where Go takes an `error`. In the projects of the showcase the generated Go is the same as with 0.22.4-alpha.
+
+**Before you update:**
+
+- Look for `-` with a sequence on the left side and a list, set or sequence on the right, and for `+` or `-` of a list or set with a sequence: they took the collection for one element and now add or remove its elements (P-873).
+- `map - key` where the keys of the map are collections (`mapOf(listOf(1) to 2) - listOf(1)`) is refused: Kotlin reads the right side as several keys. Write `map.filterKeys { it != key }` (P-873).
+- `setOf(1).plusElement(x)` and `minusElement(x)` are a `Set`, no longer a `List` (P-873).
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again. The stubs of Go packages are generated again.
+
+**Known limits of this release** (older): `maxBy`, `minBy` and their `OrNull` forms call the selector also for a single element, which shows only when the selector has an effect (P-869); `println` of a `lazy { }` value prints the Go struct (P-874); a companion object whose initialiser throws does so at program start instead of at the first use (P-875).
+
+**Compared with JVM Kotlin:** 990 generated programs: 976 the same, 6 refused as documented, 8 different (2 known causes, the same as for 0.22.4-alpha). For P-873 every pair of 13 left sides and 13 right sides was compared for each operation, with ten element types.
+
 ### New
 
 - P-868: **a Go value whose type is an error goes where Go takes an `error`**: `` `is`(e, ECONNRESET) ``, `join(ENOENT, e)`, a `PathError` as the argument. It was `Argument type mismatch`. Such a type is a `GoErrorValue` in its stub. Where Kotlin needs the exception (a field, `throw`, a list, a Kotlin parameter), `x.asGoError()` gives the `GoError`, and the error message says so. Stubs are generated again.

@@ -4617,6 +4617,8 @@ val config = lazy { loadConfig() }
 if (needed) println(config.value) // loadConfig() runs here, once
 ```
 
+`val t = lazy { object : R { .. } }` as a public property is a `Lazy<R>`. A private one keeps the type of the object, so its own members can be read.
+
 ## `lateinit`
 
 [Section titled “lateinit”](#lateinit)
@@ -6564,7 +6566,7 @@ A view or a range at a call reads its variable before the other arguments run, a
 
 `+=` and `-=` of the three mutable collections take an element, a collection, an array or a sequence.
 
-`MutableSet` has `addAll`, `removeAll` and `retainAll` (a `for` loop over the Go map), also with a predicate. They take a collection or an array and return whether the set changed; the size is compared only where you use the result.
+`MutableSet` has `addAll`, `removeAll` and `retainAll` (a `for` loop over the Go map), also with a predicate. They take a collection, an array or a sequence and return whether the set changed; the size is compared only where you use the result.
 
 A `MutableList` is a reference ([above](#mutablelist-is-a-reference)). `xs.toMutableList()` kept in a local is the slice `c := append([]int{}, xs...)`; returned or shared it is the box `rt.Ptr(append([]int{}, xs...))`.
 
@@ -6574,7 +6576,7 @@ A `MutableList` is a reference ([above](#mutablelist-is-a-reference)). `xs.toMut
 
 An `ArrayDeque<E>` is `*rt.ArrayDeque[E]`, a ring buffer that adds and removes at both ends in constant time. It has `addFirst`, `addLast`, `removeFirst`, `removeLast` (and `OrNull` forms), `first`, `last`, `[i]`, `add`, `remove`, `removeAt`, `addAll`, `contains`, `indexOf`, `clear`, `size` and `isEmpty`. It is an `Iterable`, so `map`, `filter`, `sum`, `sorted` and `for` work on it, and it prints and compares by its elements.
 
-It is not a `MutableList`: where a `List` is asked for, give `toList()`, and it has no `removeAll { }` or `sort()`.
+It is not a `MutableList`: where a `List` is asked for, give `toList()`, and it has no `sort()`. `removeAll` and `retainAll` take a lambda, a collection, an array or a sequence.
 
 ## Order of maps and sets
 
@@ -6915,6 +6917,8 @@ true
 * `zip` without a transform, `then`, `thenDescending` of a `Comparator` and `compareTo` of a `Comparable` are `infix`, as in Kotlin (`a zip b`).
 * `isSorted`, `isSortedDescending`, `isSortedWith`, `isSortedBy`, `isSortedByDescending`, `allEqual` and `allEqualBy` work on every `Iterable`, `Sequence` and array. As in Kotlin 2.4, `allEqual` and `allEqualBy` need `@OptIn(ExperimentalStdlibApi::class)`, the others do not.
 * `xs.map { println(it) }` is a list of `Unit`, `[]struct{}` in Go; use `forEach` when you need only the effect. `Unit?` and a map or set with `Unit` values are diagnostics.
+
+The right side of `+` and `-` is an element, or a list, set, array, sequence or any other `Iterable`, whose elements are added or removed. A map takes pairs with `+` and a key or keys with `-`: `map - listOf(a, b)` removes two keys. To remove a key that is itself a list, write `map.filterKeys { it != key }`.
 
 `list + array`, `list - array`, `set + array`, `set - array`, and `+=`, `-=`, `removeAll`, `retainAll` with an array exist, so a `vararg` works. They add or remove the elements, not the array. A primitive `vararg` is an `IntArray` and one element of a `List<Any>`, as in Kotlin: write `args.toList()`. `list - iterable`, `set + iterable`, `set - list` and `set - iterable` exist too. `-` removes every occurrence of each element, `- x` only the first. `getOrPut` replaces a stored `null`, as Kotlin does. A `compareBy` or `thenBy` key may be a nullable number or `String`, or a class of your program with `compareTo`. A key that is not null and is a number, `Char`, `String`, `Double` or `Float` is compared without boxing.
 
@@ -7462,6 +7466,8 @@ The block is `suspend () -> T` without a coroutine scope; write `coroutineScope 
 | `onTick(ticker) { }`           | `case <-ticker.C:`                                                    | `gokotlin.concurrent.onTick`  |
 
 There is no `onTimeout`: written in a `select`, it is `Unresolved reference 'onTimeout'. (use onAfter(d) { }, the Go time.After case: import gokotlin.concurrent.onAfter)`.
+
+A `select` without a case would wait forever and is reported.
 
 ## API
 
@@ -10961,6 +10967,7 @@ If a plain value is not possible and the depth is always small, leave `tailrec` 
 | `Person::name`, `String::length`                                                                                                                                               | the lambda `{ it.name }`; a bound `p::name` is `func() string { return p.Name }`, read at each call, its receiver evaluated once, where the reference is. `Person::name.get(p)` and `p::name.get()` call it |
 | `::sqrt`, `Char::isLetter`                                                                                                                                                     | the Go function itself, `math.Sqrt`, `unicode.IsLetter`, when the stdlib function is exactly one Go function                                                                                                |
 | any other reference (`::println`, `v::scaled` of an extension, `::User`, `User::create` of a companion, `String::uppercase`, `xs::add`, `::limit`, a function of a Go package) | the lambda that it stands for: `{ println(it) }`, `{ k -> v.scaled(k) }`                                                                                                                                    |
+| `Level.MID::compareTo` of an enum: a member that your class only inherits from the standard library                                                                            | the lambda `{ other -> Level.MID.compareTo(other) }`                                                                                                                                                        |
 | `suspend (A) -> R`                                                                                                                                                             | `func(context.Context, A) R`                                                                                                                                                                                |
 
 A function reference is a Go function value: `::isValidEmail` is `IsValidEmail`, the bound `validator::isAllowed` is the method value `validator.IsAllowed`, and `Validator::isAllowed` is the method expression `(*Validator).IsAllowed`.
@@ -11963,6 +11970,8 @@ int null
 A `T` bounded by a non-null class of the program stays `t` (`fun <T : Shape> bounded(t: T) = takeAny(t)` is `TakeAny(t)`); `println(t)` and `"$t"` already read `t` through `rt.ToString`. A `t: T` given where Kotlin expects an interface of yours (`Named?`, an open class, `Throwable?`) is `rt.Widen[Named](t)`: null is the nil interface and a box is its value. After `n = t`, `n` read as a `T` is `rt.Widen[T](n)`. A `T` bounded by a class stays `t`. A `List<T : Any>` widened to `List<Any>` holds values, not boxes.
 
 The box of a value class over a list, a map or a set counts as a box too: given as a `T`, it is its value in an interface, in `Any?` and in a type test, as an `Int?` is. A value class over a list is a Go named slice type (`type ProductIds []int`), and a `ProductIds?` is its box `*ProductIds`:
+
+A value class over a nullable list, map, set or array is a value even when it holds null: `Ids(null)` is not null in a `T`, an `Any?` or a list. Only an `Ids?` can be null.
 
 source.kt
 
@@ -15413,6 +15422,9 @@ Elements that have no conversion are reported, as for a `List`.
 
 * Sources: `sequence { yield(x) }`, `sequenceOf`, `emptySequence`, `generateSequence`, and `asSequence()` of a list, array, set, map, `Iterator` or an `(a..b)` range written in the call. `Iterator.asSequence()` reads the elements the iterator has not handed out yet, as the sequence is walked. It can be walked once.
 * Lazy operators: `map`, `mapIndexed`, `mapNotNull`, `filter`, `filterNot`, `filterNotNull`, `onEach`, `take`, `drop`, `takeWhile`, `dropWhile`, `flatMap`, `flatMapIndexed`, `flatten`, `distinct`, `zip`, `zipWithNext`, `chunked`, `windowed`, `runningFold`, `scan`, `runningReduce`, `distinctBy`, `filterIndexed`, `filterIsInstance`, `sorted`, `sortedDescending`, `sortedBy`, `sortedByDescending`, `+` and `-`.
+* `+` takes operands of different element types: `sequenceOf(1, 2) + anys` is a `Sequence<Any>`, and the narrower one is converted lazily. A `MutableList` on the right side is read when the sequence is walked, so later elements are seen.
+* `a - gone` without the elements of a list, set, array or sequence is lazy: `gone` is read when the sequence is walked, at each walk.
+* A range as the last expression of a `flatMap` lambda is a counting loop: `xs.flatMap { it..it + 1 }`. In a branch, write `(1..it).toList()`.
 * Terminal operations: `toList`, `toSet`, `forEach`, `fold`, `reduce`, `count`, `sum`, `average`, `sumOf`, `any`, `all`, `none`, `first`, `firstOrNull`, `find`, `last`, `max`, `min`, `maxOf`, `minBy`, `single`, `singleOrNull`, `indexOf`, `indexOfFirst`, `groupBy`, `associate`, `associateBy`, `partition`, `toMap`, `toMutableSet`, `groupingBy`, `mapTo` and the other `...To` forms, `joinToString`, `contains`.
 
 ## Differs from JVM Kotlin
@@ -17133,6 +17145,18 @@ z.txt
 ```
 
 A `GoError` that you pass to a Go parameter of type `any` (an element of `fmt`’s `...any`, `log.Printf`, `slog` arguments, `json.Marshal`) is the Go error it wraps, as for a parameter of type `error`. `sprintf("read: %v", eof)` is `read: EOF`, `errorf("truncated: %w", errUnexpectedEOF)` wraps `io.ErrUnexpectedEOF` itself (so `errors.Unwrap` and Go’s `==` see the sentinel), and `sprintf("%T", e)` is the Go type. The rule reads the static type of the argument: a `GoError`, a `Throwable` or an `Exception` that holds one (as in `catch (e: Exception) { fmt.println(e) }`). Any other Kotlin exception is a Go `error` whose text is the Kotlin `toString`. An `Any` that holds a `GoError` stays the Kotlin object, but its Go `Error()` is the Go text: `val s: Any = e; sprintf("%v", s)` prints `EOF` too. The Kotlin `println(e)` and `"$e"` keep the Kotlin text.
+
+A Go type with a method `Error() string`, such as `syscall.Errno` or `*fs.PathError`, goes wherever a Go function takes an `error`, also as an element of `...error`:
+
+```kotlin
+import go.errors.`is`
+import go.syscall.ECONNRESET
+
+
+fun gone(e: GoError): Boolean = `is`(e, ECONNRESET)   // errors.Is(err, syscall.ECONNRESET)
+```
+
+Where Kotlin needs the exception (a Go field of type `error`, a lambda result, `throw`, your own function), write `x.asGoError()`: `throw ECONNRESET.asGoError()`.
 
 A Go error value that is no Kotlin exception, such as `e.err`, prints its `Error()` text, as in Go: with `println`, in a string template, with `toString()` and inside lists and data classes. A Go value with a `String()` method prints that instead.
 
@@ -22951,6 +22975,7 @@ Needs Go 1.26+ on `PATH`. A failed `gokt build` leaves `gen/` as it was. The JDK
 | exception                                                                                          | `panic(*rt.Throwable)`; `try` is `defer` and `recover`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `suspend fun f()`                                                                                  | `F(ctx context.Context, ...)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Go `error` result                                                                                  | thrown `GoError`; twin `fResult` returns `Result`; a Go interface’s twin is an external extension (`import go.net.closeResult`), and any exception a Kotlin implementation throws is its failure                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Go `error` parameter                                                                               | `GoErrorValue?`: pass a `GoError`, a Go value whose type has `Error() string` (`syscall.ECONNRESET`) or `null`; everywhere else `error` is `GoError?`, convert with `x.asGoError()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Go `(T, error)`, `context.Background()`, a functional option, a `bind.nonNull` symbol              | non-null `T` (no `!!`), checked at the call (`rt.NonNil`) except the built-in symbols, which are trusted (still checked: `r.url`, `Listener.Addr`); the twin is `Result<T?>`. Built in, no `!!`: `os.Stdin` / `Stdout` / `Stderr`, `io.Discard`, `net.Listener.Addr` (`listener.addr()`), the `base64` / `base32` encodings, `hmac.New`, `httptest.NewRequest` / `NewRecorder` / `NewServer`, `bufio.New*`, `bytes.NewBuffer` / `NewReader`, `strings.NewReader`, `http.MaxBytesReader`, `slog.New` / `NewJSONHandler` / `NewTextHandler`, `sql.DB.BeginTx` / `Conn.BeginTx`, `DB.QueryRow` / `QueryRowContext` / `Tx.QueryRow` / `Conn.QueryRowContext`, the entries of `os.ReadDir` (`List<DirEntry>`), the field `http.Request.URL` (`r.url`). `bind.nonNull` also takes a field: `<path>.<Type>.<Field>`, and a method of a Go interface. A Kotlin `override` of such a checked result may declare `T?` and return `null` (Go gets nil); a call through the interface stays `T`, checked; IntelliJ shows that override red, the build accepts it; a bare `= null` override needs the type written |
 | Go multiple results                                                                                | `Pair`, `Triple` (`val (a, b) = f()`); a function returning `Pair` / `Triple` is Go’s results `(A, B)`, a nullable one is niche `nil` or a trailing `bool`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Go defined func type (`tea.Cmd`, `http.HandlerFunc`)                                               | nullable in results, parameters, fields (`init(): Cmd?`); a `vararg` of func / interface / pointer elements takes nulls (`vararg cmds: Cmd?`); `List<Cmd>` elements stay non-null                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
