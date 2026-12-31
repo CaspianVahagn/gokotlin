@@ -302,6 +302,65 @@ func TestEqualsValueClassBoxes(t *testing.T) {
 	}
 }
 
+type nullMap map[string]int
+
+func (m nullMap) Equals(other any) bool {
+	o, ok := Unboxed[nullMap](other)
+	return ok && EqualsNull(map[string]int(m), map[string]int(o))
+}
+func (m nullMap) HashCode() int  { return HashCodeNull(map[string]int(m)) }
+func (m nullMap) String() string { return "M(" + ToStringNull(map[string]int(m)) + ")" }
+
+type nullFunc func(int) int
+
+func (f nullFunc) Equals(other any) bool {
+	o, ok := Unboxed[nullFunc](other)
+	return ok && (f == nil) == (o == nil)
+}
+func (f nullFunc) HashCode() int  { return HashAny(FuncOrNil((func(int) int)(f))) }
+func (f nullFunc) String() string { return "F(" + ToString(FuncOrNil((func(int) int)(f))) + ")" }
+
+// TestNullInValueClass: a value class that holds a null list, map or function is a value, the box of a nullable one is null when it is nil (P-864).
+func TestNullInValueClass(t *testing.T) {
+	checkNullIn(t, nullMap(nil), "M(null)")
+	checkNullIn(t, nullFunc(nil), "F(null)")
+	if !IsNil(map[string]int(nil)) || !IsNil([]int(nil)) || !IsNil((func(int) int)(nil)) {
+		t.Error("a nil map, slice and func are null")
+	}
+}
+
+func checkNullIn[T interface {
+	Equaler
+	Hasher
+}](t *testing.T, v T, text string) {
+	t.Helper()
+	if IsNil(v) || Erase(v) == nil || OptNil(v).IsNull() || Some(v).Any() == nil {
+		t.Errorf("%T is null", v)
+	}
+	if !IsNil((*T)(nil)) || Erase((*T)(nil)) != nil {
+		t.Errorf("the nil box of %T is not null", v)
+	}
+	if Equals(v, nil) || Equals(nil, v) || !Equals(v, v) || EqualsNull(v, nil) || EqualsNulls(v, nil, NullsAll, NullsAll) || !EqualsNulls(v, v, NullsAll, NullsAll) {
+		t.Errorf("Equals of %T", v)
+	}
+	if got := ToString([]T{v}); got != "["+text+"]" {
+		t.Errorf("ToString = %s", got)
+	}
+	if got := ToStringNull(v); got != text {
+		t.Errorf("ToStringNull = %s", got)
+	}
+	if got := ListIndexOf([]any{nil, v}, v); got != 1 {
+		t.Errorf("ListIndexOf = %d", got)
+	}
+	NotNil(v)
+	defer func() {
+		if _, ok := recover().(NullPointerException); !ok {
+			t.Errorf("null as %T is no NullPointerException", v)
+		}
+	}()
+	AsParam[T](nil, "T")
+}
+
 func TestEqPtrDouble(t *testing.T) {
 	f := func(x float64) *float64 { return &x }
 	g := func(x float32) *float32 { return &x }

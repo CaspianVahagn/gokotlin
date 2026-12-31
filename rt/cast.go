@@ -48,9 +48,11 @@ func AsParam[T any](x any, to string) T {
 
 // hasNull reports whether the Go type T has a nil, which is Kotlin's null: the type argument may be a nullable type.
 func hasNull[T any]() bool {
-	switch reflect.TypeFor[T]().Kind() {
-	case reflect.Interface, reflect.Pointer, reflect.Slice, reflect.Map, reflect.Func, reflect.Chan:
+	switch t := reflect.TypeFor[T](); t.Kind() {
+	case reflect.Interface, reflect.Pointer:
 		return true
+	case reflect.Slice, reflect.Map, reflect.Func, reflect.Chan:
+		return !t.Implements(reflect.TypeFor[valueClass]()) // the nil of a value class is its value `Ids(null)` (P-864)
 	}
 	return false
 }

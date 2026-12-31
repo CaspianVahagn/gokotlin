@@ -328,14 +328,19 @@ func className(t reflect.Type) string {
 }
 
 // isNilValue reports whether v is Kotlin's null: the nil interface, an interface holding a nil pointer, or a nil function (a `(() -> Unit)?` that Go holds in an
-// `any`, P-461, P-462).
+// `any`, P-461, P-462), not a value class that holds null ([isValueClass]).
 func isNilValue(v any) bool {
 	v = unOpt(v)
 	if v == nil {
 		return true
 	}
-	rv := reflect.ValueOf(v)
-	return (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Func || rv.Kind() == reflect.Chan) && rv.IsNil()
+	switch rv := reflect.ValueOf(v); rv.Kind() {
+	case reflect.Pointer:
+		return rv.IsNil()
+	case reflect.Func, reflect.Chan:
+		return rv.IsNil() && !isValueClass(v)
+	}
+	return false
 }
 
 // unOpt is the value inside an Opt (nil when null), the value that a view such as WidenIterable or PtrIterable shows (P-208, P-215: equals, hashCode

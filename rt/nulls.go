@@ -29,10 +29,12 @@ func isNullAt(v any, n Nulls) bool {
 		return true
 	}
 	switch rv := reflect.ValueOf(v); rv.Kind() {
-	case reflect.Pointer, reflect.Func:
+	case reflect.Pointer:
 		return rv.IsNil()
+	case reflect.Func:
+		return rv.IsNil() && !isValueClass(v)
 	case reflect.Slice, reflect.Map:
-		return n.self() && rv.IsNil()
+		return n.self() && rv.IsNil() && !isValueClass(v)
 	}
 	return false
 }

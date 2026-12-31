@@ -1,0 +1,35 @@
+isNull false false false false false false
+isNull full false false false false
+text L(v=null) M(v=null) S(v=null) L(v=[]) M(v={}) S(v=[1])
+any false false false
+L any false L(v=null) L(v=null) is L true is M false is S false
+M any false M(v=null) M(v=null) is L false is M true is S false
+S any false S(v=null) S(v=null) is L false is M false is S true
+L[] any false L(v=[]) L(v=[]) is L true is M false is S false
+L trueM trueS trueL false
+va [false, false, false, true]
+vt [false, false]
+[L(v=null), L(v=[]), L(v=[1])] true 1 true
+la [L(v=null), L(v=[]), L(v=[1])] [false, false, false] true true false
+{a=L(v=null)} false true true
+{a=L(v=null)} false
+(L(v=null), M(v=null)) true true false
+eq true false true false false false
+eq true false true false
+hash 0 0 0 true
+Row(l=L(v=null), m=M(v=null), a=L(v=null)) true false false false
+Row(l=L(v=null), m=null, a=S(v=null)) true false
+false L(v=null)
+L(v=null) null false true false true false true false true
+orElse L(v=null) L(v=[9]) L(v=null) L(v=null) null
+[L(v=null), null] [false, true] [L(v=null)] true 1
+true false true 0 true false
+false
+0
+[L(v=null), M(v=null)] [false, false]
+[L(v=null), L(v=null)] true true
+[L(v=null), null] false
+L(v=null) false
+Success(L(v=null)) false L(v=null)
+L(v=null)true
+(L(v=null), L(v=null), L(v=null)) false false

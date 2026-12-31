@@ -4,7 +4,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+### Fixed
+
+- P-864: **silently wrong before:** a value class over a nullable list, map, set or array that holds null (`value class Ids(val xs: List<Int>?)`, `Ids(null)`) is a value, not null, also where its static type is lost: in a `T` or `T?`, an `Any?`, a list, a map, a `Result`, a channel, in `==`, `toString()` and templates. `isNull(Ids(null))` was `true` and `listOf(Ids(null))` printed `[null]`. `null as T` with such a class as `T` throws a `NullPointerException`, as in Kotlin.
 
 ## v0.22.4-alpha (2026-12-31)
 

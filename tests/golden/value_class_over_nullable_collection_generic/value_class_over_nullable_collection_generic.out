@@ -1,0 +1,58 @@
+[V(xs=null), V(xs=[]), V(xs=[1])]
+V(xs=[])
+V(xs=[2])
+1
+-1
+0
+[null, V(xs=null)]
+true
+false
+false false Lnull Lnull
+true false null Lnull
+Lnull
+1
+(Lnull, null)
+false
+true
+0
+Lnull true
+L0 false
+Lnull false
+null true
+Lnull false true
+Lnull
+false
+Lnull false
+null true
+Lnull
+true
+false
+null
+[Lnull]
+[V(xs=null), V(xs=[])]
+[false, true]
+Lnull false
+[false, false]
+false
+Lnull
+null
+false
+false
+Lnull
+true
+is
+false
+false
+{1=Lnull}
+([Lnull], [null])
+[[Lnull], [Lnull]]
+{1=Lnull}
+[Lnull, null]
+Lnull
+[Lnull]
+Lnull
+V(xs=null)
+null
+V(xs=null)
+{1=Lnull}
+false

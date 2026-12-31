@@ -1838,7 +1838,9 @@ func (u UserId) Shout() string { return u.Raw() + "!" }
   would be an interface or a pointer). It is a struct of one field with the same value receivers: `value class Html(val w: BufWriter)` is
   `type Html struct { w_ BufWriter }`, `Html(w)` is `NewHtml(w)` (`Html{w_: w}`), `h.w` is `h.W()` (inside the class `h.w_`). The same holds for a property of
   type `Any`, an open class, an exception, a Go interface or struct, or a nullable type (`value class M(val s: String?)` is `struct { s_ *string }`); the value
-  classes over a primitive, `String`, an enum, a collection, an array or another value class stay the named type of their property. Everything else works as
+  classes over a primitive, `String`, an enum, a collection, an array or another value class stay the named type of their property. A value class over a nullable
+  list, map, set or array is that named type too (`value class Ids(val xs: List<Int>?)` is `type Ids []int`), and `Ids(null)`, a nil `Ids`, is a value: it is not
+  null in a `T`, an `Any?` or a list; the null of an `Ids?` is the nil pointer (P-864, golden `value_class_over_nullable_collection`). Everything else works as
   above (members, interfaces it implements, `Html?` as `*Html`, `toString`, collections, map keys stored by `hashCode` / `equals`). **A receiver lambda over it
   costs nothing**: with `inline fun BufWriter.html(block: Html.() -> Unit) = Html(this).block()` and inline members (`tag(name) { }`, `+"text"`), the inlined
   block reads the property only, so no `Html` is made and the Go is the writes on the writer itself (`w.WriteString("<p>")`). That holds when the receiver is a

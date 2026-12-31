@@ -210,14 +210,17 @@ func component[T any](x T) any {
 	return v
 }
 
-// isValueClass reports whether the slice or map v is a value class over a list or a map, by its generated methods: its nil is a value (`Ids(null)`),
-// the null of a `Ids?` is the nil pointer (P-731).
+// valueClass has the methods that every value class of a program has.
+type valueClass interface {
+	Equals(other any) bool
+	HashCode() int
+	String() string
+}
+
+// isValueClass reports whether the slice, map or function v is a value class over a list, a map or a function, by its generated methods: its nil is a value
+// (`Ids(null)`), the null of a `Ids?` is the nil pointer (P-731, P-864). Not to be asked for a pointer: a class has these methods too, and so has the box of a value class.
 func isValueClass(v any) bool {
-	_, ok := v.(interface {
-		Equals(other any) bool
-		HashCode() int
-		String() string
-	})
+	_, ok := v.(valueClass)
 	return ok
 }
 

@@ -1,0 +1,84 @@
+O(l=L(v=null)) false false true 0
+ON(l=null) ON(l=L(v=null)) false false false [ON(l=null), ON(l=L(v=null))]
+false false [A(v=null)] [B(v=null)] true false 0
+true false false false false
+L(v=null) L(v=null)
+L(v=null) null false true
+L(v=null)
+null
+NPE
+true true false false L(v=null) null false
+G(L(v=null),null) true
+G(L(v=null),L(v=null)) false L(v=null) false L(v=null)
+G(L(v=null),null) true L(v=[3])
+DG(t=L(v=null), u=null) DG(t=L(v=null), u=L(v=null)) false true 0
+Ok(v=L(v=null)) false
+Ok(v=L(v=null)) false
+nnullLN(v=null)
+null
+nnullLN(v=null)
+[LN(v=null)]
+L(v=null) false
+null true
+S(v=null) false
+false
+L(v=null) false
+L(v=null) false
+L(v=null) false
+L(v=null) false
+[[7]]
+[L(v=null)]
+L(v=null)
+false
+null
+true
+[L(v=null)]
+[(L(v=null), M(v=null))]
+[IndexedValue(index=0, value=L(v=null))]
+L(v=null)
+L(v=null)
+null
+L(v=null)
+L(v=null)
+L(v=null)
+null
+k=L(v=null)
+[L(v=null)]
+[(k, L(v=null)), (n, null)]
+L(v=null)
+L(v=null)
+false
+null
+L(v=null)
+[L(v=null), null]
+1
+1
+0
+2
+[L(v=null), null]
+false
+true
+[L(v=null)]
+[[L(v=null)], [L(v=[])]]
+true
+false
+62
+L(v=null)
+L(v=null)
+2
+L(v=null)
+L(v=null)
+true
+L(v=null)
+{1=L(v=null)}
+false
+true
+L(v=null)L(v=null)
+xL(v=null)
+[L(v=null), L(v=null), L(v=null)]
+0
+L(v=null)
+(L(v=null), null, L(v=null))
+(L(v=null), null)
+[L(v=null), L(v=null)]
+9
