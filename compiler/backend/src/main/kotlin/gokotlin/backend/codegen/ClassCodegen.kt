@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrField
@@ -2528,6 +2529,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // `this` of an enclosing open class: the struct pointer (field reads); its virtual calls and `this` as a value go through `self` (S3-29)
         d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true ->
             names.baseType(receiverClass(d)!!)?.let { GoType.Pointer(QualifiedName.type(it)) }
+        // P-858: a `lateinit` local is the holder `rt.Lateinit[T]`
+        d is IrVariable && d.isLateinit -> GoType.Pointer(GoType.Named(host.importPkg(Templates.RT), "Lateinit", listOf(host.declType(c, d) ?: return null)))
         d is IrValueDeclaration -> (host.declType(c, d) ?: return null).let { if (AnonymousObjects.isShared(d)) GoType.Pointer(it) else it }
         else -> null
     }

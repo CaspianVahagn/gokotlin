@@ -1043,9 +1043,9 @@ class IrToGo(
         /** `rt.Lateinit[T]`: the Go type of a `lateinit var` of the Go type [t] that is top-level, local or a companion's (P-21, Q193, P-701). */
         private fun lateinitType(t: GoType): GoType = GoType.Named(imports.use(Templates.RT), "Lateinit", listOf(t))
 
-        /** `x.Get("x")` / `x.Set(v)` / `x.IsSet()`: a method of the holder [holder] of a `lateinit var` that is not a class member. */
+        /** `x.Get("x")` / `x.Set(v)` / `x.IsSet()`: a method of the holder [holder] of a `lateinit var` that is not a class member; an object has the pointer to it (P-858). */
         private fun lateinitCall(holder: GoExpr, method: String, args: List<GoExpr>, p: SourcePos?): GoExpr =
-            Call(Selector(if (holder is Star) Paren(holder, p) else holder, method, p), args, pos = p)
+            Call(Selector(if (holder is Star) holder.x else holder, method, p), args, pos = p)
 
 
         /** `func() T { statements; return v }()`: the initializer of a property that needs statements (see [GoktOrigins.INIT_FUNC]). */

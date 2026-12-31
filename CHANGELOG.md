@@ -11,6 +11,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - P-860: `sorted()`, `sortedDescending()`, `allEqual()` and `binarySearch()` of a `List<Nothing>` (`listOf(1).mapNotNull { null }.sorted()`), and the first three of a set or an `Iterable` of `Nothing`, compile. They were ambiguous. `sort()` of a `MutableList<Nothing>` in an `apply` was an internal error. The order of `Double` and `Float` is unchanged.
+- P-858: an `object` can use a `lateinit` local of the function around it, for reading and writing. It was an internal error (`cannot use &s (value of type *rt.Lateinit[string]) as *string`).
 
 ## v0.22.4-alpha (2026-12-31)
 
