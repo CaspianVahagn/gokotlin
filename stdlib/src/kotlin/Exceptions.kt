@@ -280,7 +280,7 @@ public open class AssertionError : Error {
  * A Go `error` seen as an exception (S4-03, S5); it is made by the runtime, not by Kotlin code. [err] is the Go error itself (a Go value of
  * type `error`, typed `Any` here); `cause` is null, the error is not a Throwable.
  */
-public open class GoError private constructor() : Exception() {
+public open class GoError private constructor() : Exception(), GoErrorValue {
     @get:GoIntrinsic("\$0.Err()")
     public val err: Any
 
@@ -288,3 +288,12 @@ public open class GoError private constructor() : Exception() {
     @get:GoIntrinsic("\$0.Err().Error()")
     public override val message: String
 }
+
+/**
+ * What a Go function takes for its parameter of the type `error` (P-868): a [GoError], or a value of a Go type that implements `error` (`syscall.Errno`, `*fs.PathError`), whose
+ * stub has this supertype. A class of the program cannot implement it; an exception that is thrown to Go needs nothing.
+ */
+public interface GoErrorValue
+
+/** The Go error as the exception that Kotlin throws, assigns or returns where a [GoError] is expected (`failure.err = ENOENT.asGoError()`). */
+public inline fun GoErrorValue.asGoError(): GoError = gokotlin.internal.wrapGoError(this)

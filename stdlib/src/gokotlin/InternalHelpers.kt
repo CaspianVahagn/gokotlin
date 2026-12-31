@@ -79,6 +79,10 @@ public fun <T> appendAllToFresh(fresh: List<T>, elements: List<T>): MutableList<
 @gokotlin.GoName(name = "Check", pkg = "github.com/CaspianVahagn/gokotlin/rt", params = "error")
 public external fun checkGoError(err: GoError?)
 
+/** P-868: `rt.WrapError(err)`, the exception of a Go error value ([asGoError]). */
+@gokotlin.GoName(name = "WrapError", pkg = "github.com/CaspianVahagn/gokotlin/rt", params = "error", results = 1)
+public external fun wrapGoError(err: GoErrorValue): GoError
+
 // P-484: the argument checks of the stdlib (rt/args.go). IntrinsicLowering writes no call for one that constants prove to pass.
 
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckElementCount(\$0)")

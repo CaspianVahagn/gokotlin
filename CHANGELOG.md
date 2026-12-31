@@ -4,7 +4,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+### New
+
+- P-868: **a Go value whose type is an error goes where Go takes an `error`**: `` `is`(e, ECONNRESET) ``, `join(ENOENT, e)`, a `PathError` as the argument. It was `Argument type mismatch`. Such a type is a `GoErrorValue` in its stub. Where Kotlin needs the exception (a field, `throw`, a list, a Kotlin parameter), `x.asGoError()` gives the `GoError`, and the error message says so. Stubs are generated again.
 
 ## v0.22.4-alpha (2026-12-31)
 

@@ -50,7 +50,7 @@ val STUB_KEYWORDS = listOf(
 
 private val BUILTIN_TYPES = listOf(
     "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char", "String", "Any", "Unit", "Nothing",
-    "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "ByteArray", "Comparable", "GoError",
+    "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "ByteArray", "Comparable", "GoError", "GoErrorValue",
 )
 
 /** The Go keywords (`GoNames.KEYWORDS`). */
@@ -375,7 +375,8 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
 
     private fun named(t: TypeRef, pos: Int): String {
         if (t.pkg.isEmpty()) {
-            if (t.name == "error") return "${std("GoError")}?"
+            // P-868: Kotlin gives a Go function a GoError or a Go value that implements `error`; what Go gives, and what Kotlin code implements, stays a GoError
+            if (t.name == "error") return "${std(if (pos == POS_PARAM) "GoErrorValue" else "GoError")}?"
             if (t.name == "any") return "${std("Any")}?"
             if (t.name == "comparable") return std("Any")
             throw Unmappable("predeclared type '${t.name}'")
