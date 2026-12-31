@@ -9,6 +9,8 @@ import gokotlin.internal.checkWindowSize
 import gokotlin.internal.getOrZero
 import gokotlin.internal.indexedValue
 import kotlin.ranges.sizeHint
+import kotlin.sequences.Sequence
+import kotlin.sequences.toList
 
 // The collection functions (P-497, ADR-0064): one body per function, an inline `for` over an `Iterable<T>`, for every collection: a `List`, a `Set`, `m.keys`, `m.values`,
 // `m.entries`, a range or progression written at the call or kept in a local `val`, a class of the program that implements `Iterable`, and an `Iterable` value (`rt.Iterable[T]`).
@@ -1356,8 +1358,66 @@ public inline operator fun <T> Iterable<T>.minus(element: T): List<T> {
     return result
 }
 
-/** `xs - ys`: a new list without the elements that are in [elements] (every occurrence). */
-public inline operator fun <T> Iterable<T>.minus(elements: Iterable<T>): List<T> = toList().minus(elements)
+/** `xs - ys`: a new list without the elements that are in [elements] (every occurrence), which are read first, as in Kotlin (P-873). */
+public inline operator fun <T> Iterable<T>.minus(elements: Iterable<T>): List<T> {
+    val other = elements.toList()
+    val result = mutableListOf<T>()
+    for (x in this) {
+        if (!other.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+/** `xs + array` (P-873): a new list with the elements of both. */
+public inline operator fun <T> Iterable<T>.plus(elements: Array<out T>): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(sizeHint(this) + elements.size)
+    for (x in this) {
+        result.add(x)
+    }
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
+
+/** `xs + sequence` (P-873): a new list with the elements of both; the sequence is walked now. */
+public inline operator fun <T> Iterable<T>.plus(elements: Sequence<T>): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(sizeHint(this))
+    for (x in this) {
+        result.add(x)
+    }
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
+
+/** `xs - array` (P-873): a new list without the elements that are in [elements] (every occurrence). */
+public inline operator fun <T> Iterable<T>.minus(elements: Array<out T>): List<T> {
+    val result = mutableListOf<T>()
+    for (x in this) {
+        if (!elements.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+/** `xs - sequence` (P-873): the sequence is walked first, once. */
+public inline operator fun <T> Iterable<T>.minus(elements: Sequence<T>): List<T> {
+    val other = elements.toList()
+    val result = mutableListOf<T>()
+    for (x in this) {
+        if (!other.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
 
 /** The elements of both as a new set. */
 public inline infix fun <T> Iterable<T>.union(other: Iterable<T>): Set<T> {

@@ -4,6 +4,7 @@ package kotlin.collections
 
 import gokotlin.internal.AsksArgument
 import gokotlin.internal.GoIntrinsic
+import kotlin.sequences.Sequence
 
 // Map transforms (S2-04, S2-08). The lambda of `mapValues`, `mapKeys` and `Map.filter` takes a `Map.Entry`, the Go struct value `rt.Entry[K, V]`
 // that the loop makes for each pair (no allocation). Like the List transforms, the result is a new map and the loops are inline.
@@ -94,8 +95,8 @@ public inline operator fun <K, V> MapLike<K, V>.plus(map: MapLike<K, V>): Map<K,
     return result
 }
 
-/** `map - key`: a new map without [key]. */
-public inline operator fun <K, V> MapLike<K, V>.minus(key: K): Map<K, V> {
+/** `map - key`: a new map without [key]. `out K` as in Kotlin: `mapOf(listOf(1) to 2) - listOf(1)` is the form for a collection of keys (P-873). */
+public inline operator fun <K, V> MapLike<out K, V>.minus(key: K): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((k, value) in this) {
         if (k != key) {
@@ -252,11 +253,55 @@ public inline fun <K, V> MapLike<K, V>.containsValue(value: V): Boolean {
 public inline fun <K, V> MapLike<K, V>.getOrElse(key: K, defaultValue: () -> V): V = this[key] ?: defaultValue()
 
 /** `m - keys`: a new map without the keys in [keys]. */
-public inline operator fun <K, V> MapLike<K, V>.minus(keys: Iterable<K>): Map<K, V> {
-    val result = toMutableMap()
+public inline operator fun <K, V> MapLike<out K, V>.minus(keys: Iterable<K>): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        result[key] = value
+    }
     for (key in keys) {
         result.remove(key)
     }
+    return result
+}
+
+public inline operator fun <K, V> MapLike<out K, V>.minus(keys: Array<out K>): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        result[key] = value
+    }
+    for (key in keys) {
+        result.remove(key)
+    }
+    return result
+}
+
+public inline operator fun <K, V> MapLike<out K, V>.minus(keys: Sequence<K>): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        result[key] = value
+    }
+    for (key in keys) {
+        result.remove(key)
+    }
+    return result
+}
+
+/** `m + pairs` (P-873): a new map with the pairs added in their order: the last one of a key wins. */
+public inline operator fun <K, V> MapLike<K, V>.plus(pairs: Iterable<Pair<K, V>>): Map<K, V> {
+    val result = toMutableMap()
+    result.putAll(pairs)
+    return result
+}
+
+public inline operator fun <K, V> MapLike<K, V>.plus(pairs: Array<out Pair<K, V>>): Map<K, V> {
+    val result = toMutableMap()
+    result.putAll(pairs)
+    return result
+}
+
+public inline operator fun <K, V> MapLike<K, V>.plus(pairs: Sequence<Pair<K, V>>): Map<K, V> {
+    val result = toMutableMap()
+    result.putAll(pairs)
     return result
 }
 

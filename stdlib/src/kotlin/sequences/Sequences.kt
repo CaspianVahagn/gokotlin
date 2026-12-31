@@ -57,6 +57,16 @@ public fun <T> Collection<T>.asSequence(): Sequence<T>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqOfSet(\$0)")
 public fun <T> Set<T>.asSequence(): Sequence<T>
 
+/** The elements of a set of data classes (P-873), which is a Go map of key structs, read from the set as the sequence is walked. Only the compiler calls it, for `sequence + set`. */
+@PublishedApi
+internal inline fun <T> SetLike<T>.setAsSequence(): Sequence<T> = seq { `yield` ->
+    for (element in this) {
+        if (!`yield`(element)) {
+            return@seq
+        }
+    }
+}
+
 /** The entries of the map, in Go's map order. They are `Map.Entry` values, usable in lambdas (`entry.key`, `entry.value`), not as a value kept elsewhere. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqOfMap(\$0)")
 public fun <K, V> Map<K, V>.asSequence(): Sequence<Map.Entry<K, V>>
@@ -641,6 +651,62 @@ public inline operator fun <T> Sequence<T>.minus(element: T): Sequence<T> = seq 
 }
 
 public inline fun <T> Sequence<T>.minusElement(element: T): Sequence<T> = minus(element)
+
+// P-873: without the elements of a collection, every occurrence. As in Kotlin the collection is read when the sequence is walked, at each walk: a list, a set and an array where they
+// are, any other `Iterable` and a sequence once at the start of the walk. One that is empty at the start removes nothing.
+
+public inline operator fun <T> Sequence<T>.minus(elements: List<T>): Sequence<T> = seq { `yield` ->
+    for (x in this) {
+        if (x !in elements && !`yield`(x)) {
+            return@seq
+        }
+    }
+}
+
+/** The list is not copied: `val s = a - gone; gone.add(1); s.toList()` is without the 1. */
+public inline operator fun <T> Sequence<T>.minus(elements: MutableList<T>): Sequence<T> = seq { `yield` ->
+    val all = elements.isEmpty()
+    for (x in this) {
+        if ((all || x !in elements) && !`yield`(x)) {
+            return@seq
+        }
+    }
+}
+
+public inline operator fun <T> Sequence<T>.minus(elements: SetLike<T>): Sequence<T> = seq { `yield` ->
+    val all = elements.isEmpty()
+    for (x in this) {
+        if ((all || x !in elements) && !`yield`(x)) {
+            return@seq
+        }
+    }
+}
+
+public inline operator fun <T> Sequence<T>.minus(elements: Array<out T>): Sequence<T> = seq { `yield` ->
+    for (x in this) {
+        if (x !in elements && !`yield`(x)) {
+            return@seq
+        }
+    }
+}
+
+public inline operator fun <T> Sequence<T>.minus(elements: Iterable<T>): Sequence<T> = seq { `yield` ->
+    val gone = elements.toList()
+    for (x in this) {
+        if (x !in gone && !`yield`(x)) {
+            return@seq
+        }
+    }
+}
+
+public inline operator fun <T> Sequence<T>.minus(elements: Sequence<T>): Sequence<T> = seq { `yield` ->
+    val gone = elements.toList()
+    for (x in this) {
+        if (x !in gone && !`yield`(x)) {
+            return@seq
+        }
+    }
+}
 
 @OverloadResolutionByLambdaReturnType
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqFlatMapSlice(\$0, \$1)")

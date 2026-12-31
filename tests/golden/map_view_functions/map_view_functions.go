@@ -443,17 +443,17 @@ loop:
 		return 0
 	})
 //line map_view_functions.kt:33:45
-	result_2 := make([]int, 0, len(result))
+	result_1 := make([]int, 0, len(result))
 //line map_view_functions.kt:33:45
 	for _, it := range result {
 //line map_view_functions.kt:33:45
-		result_2 = append(result_2, it.Key)
+		result_1 = append(result_1, it.Key)
 	}
 //line map_view_functions.kt:33:5
-	fmt.Println(rt.ToString(result_2))
-	result_3 := append([]rt.Entry[int, int]{}, rt.Entries(m)...)
+	fmt.Println(rt.ToString(result_1))
+	result_2 := append([]rt.Entry[int, int]{}, rt.Entries(m)...)
 //line map_view_functions.kt:34:23
-	slices.SortStableFunc(result_3, func(a rt.Entry[int, int], b rt.Entry[int, int]) int {
+	slices.SortStableFunc(result_2, func(a rt.Entry[int, int], b rt.Entry[int, int]) int {
 //line map_view_functions.kt:34:23
 		x := a.Key
 //line map_view_functions.kt:34:23
@@ -472,22 +472,22 @@ loop:
 		return 0
 	})
 //line map_view_functions.kt:34:53
-	if len(result_3) == 0 {
+	if len(result_2) == 0 {
 //line map_view_functions.kt:34:53
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line map_view_functions.kt:34:5
-	fmt.Println(result_3[0])
-	result_4 := map[int]int{}
+	fmt.Println(result_2[0])
+	result_3 := map[int]int{}
 //line map_view_functions.kt:35:23
 	for key_8, value_7 := range m {
 //line map_view_functions.kt:35:23
 		pair := &rt.Pair[int, int]{First: value_7, Second: key_8}
 //line map_view_functions.kt:35:23
-		result_4[pair.First] = pair.Second
+		result_3[pair.First] = pair.Second
 	}
 //line map_view_functions.kt:35:5
-	fmt.Println(rt.GetValue(result_4, 9))
+	fmt.Println(rt.GetValue(result_3, 9))
 	_t10, ok := m[9]
 //line map_view_functions.kt:36:18
 	var _t11 int
@@ -513,19 +513,19 @@ loop:
 	}
 //line map_view_functions.kt:36:5
 	fmt.Println(strconv.Itoa(_t11) + " " + strconv.Itoa(_t13))
-	result_5 := map[int]int{}
+	result_4 := map[int]int{}
 //line map_view_functions.kt:37:13
 	for key, value := range m {
 //line map_view_functions.kt:37:13
-		result_5[key] = value
+		result_4[key] = value
 	}
 //line map_view_functions.kt:37:13
 	for _, key_1 := range []int{1, 2} {
 //line map_view_functions.kt:37:13
-		delete(result_5, key_1)
+		delete(result_4, key_1)
 	}
 //line map_view_functions.kt:37:5
-	fmt.Println(rt.ToString(result_5))
+	fmt.Println(rt.ToString(result_4))
 	var _t14 *int
 //line map_view_functions.kt:38:15
 loop2:
@@ -609,14 +609,14 @@ loop2:
 		grown[key] = value
 	}
 //line map_view_functions.kt:46:27
-	result_6 := make([]int, 0, len(grown))
+	result_5 := make([]int, 0, len(grown))
 //line map_view_functions.kt:46:27
 	for key_10, value_9 := range grown {
 //line map_view_functions.kt:46:27
-		result_6 = append(result_6, key_10+value_9)
+		result_5 = append(result_5, key_10+value_9)
 	}
 //line map_view_functions.kt:46:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(result_6)))
+	fmt.Println(rt.ToString(rt.SortedOrdered(result_5)))
 	later := make([]func() int, 0, len(grown))
 //line map_view_functions.kt:47:31
 	for key_11 := range grown {
@@ -627,14 +627,14 @@ loop2:
 		})
 	}
 //line map_view_functions.kt:48:19
-	result_8 := make([]int, 0, len(later))
+	result_7 := make([]int, 0, len(later))
 //line map_view_functions.kt:48:19
 	for _, it := range later {
 //line map_view_functions.kt:48:19
-		result_8 = append(result_8, it())
+		result_7 = append(result_7, it())
 	}
 //line map_view_functions.kt:48:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(result_8)))
+	fmt.Println(rt.ToString(rt.SortedOrdered(result_7)))
 	current := m
 	total_3 := 0
 //line map_view_functions.kt:50:28
@@ -677,22 +677,22 @@ loop2:
 	}
 //line map_view_functions.kt:56:5
 	fmt.Println(best_6)
-	result_9 := []Color{}
+	result_8 := []Color{}
 //line map_view_functions.kt:57:27
 	for _, it := range ColorEntries {
 //line map_view_functions.kt:57:27
 		if it.Weight() > 1 {
 //line map_view_functions.kt:57:27
-			result_9 = append(result_9, it)
+			result_8 = append(result_8, it)
 		}
 	}
 //line map_view_functions.kt:57:52
-	result_10 := make([]string, 0, len(result_9))
+	result_9 := make([]string, 0, len(result_8))
 //line map_view_functions.kt:57:52
-	for _, it := range result_9 {
+	for _, it := range result_8 {
 //line map_view_functions.kt:57:52
-		result_10 = append(result_10, it.String())
+		result_9 = append(result_9, it.String())
 	}
 //line map_view_functions.kt:57:5
-	fmt.Println(rt.ToString(result_10))
+	fmt.Println(rt.ToString(result_9))
 }
