@@ -4,7 +4,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+### Fixed
+
+- P-857: **`+` of two sequences with different element types compiles**: `sequenceOf(1, 2) + anys` and `anys + ints`, also `+ element`, `plusElement` and a list, set or array on the right side. It was an internal error. The narrower operand is converted lazily. **Silently wrong before:** `sequence + array` added the array as one element (Kotlin adds its elements), and `sequence + mutableList` read the list at the `+` instead of when the sequence is walked. A set of lists or of classes with an own `equals` on the right side, and `asSequence()` of one, compile too.
 
 ## v0.22.4-alpha (2026-12-31)
 

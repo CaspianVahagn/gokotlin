@@ -6983,6 +6983,9 @@ class IrToGo(
             // P-583: a `T?` that Kotlin narrowed (`xs.add(b)` after `if (b != null)`; no cast in the IR where the bound of `T` is not null) where the `T` of the call is not nullable
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !param.type.isMarkedNullable() && at is IrFunctionAccessExpression && TypeMapper.isOpt(a.type) &&
                 param.type.substitute(substitution(at, callee)).let { !it.isMarkedNullable() && TypeMapper.isTypeParam(it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-857: `xs + null` of a `Sequence<T>`: the zero value of the type parameter
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && a is IrConst && a.value == null &&
+                TypeMapper.isTypeParam(param.type.substitute(substitution(at, callee))) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-784: `l.addAll(fs)` of an array of `func() struct{}` where the list holds a `func()`
             param != null && param.kind == IrParameterKind.Regular && at is IrFunctionAccessExpression && TypeMapper.hasUnitResult(a.type) && ProgramGenerics.arrayElement(param.type) != null -> exprAs(a, param.type.substitute(substitution(at, callee)))
@@ -6997,9 +7000,9 @@ class IrToGo(
                 param.type.substitute(substitution(at, callee)).let { listWidens(a.type, it) || elementsConvert(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-821: a list, a `Collection` or a set given to an `Iterable` receiver or parameter that Go holds as the interface (`rt.IndexedIterable` of a `val vs = m.values`): its view, as anywhere else
             param != null && at is IrFunctionAccessExpression && TypeMapper.isIterable(param.type) -> exprAs(a, param.type.substitute(substitution(at, callee)))
-            // P-849: `none + sequenceOf("a")` with a `Sequence<Nothing>`: Go infers one element type for both
-            param != null && at is IrFunctionAccessExpression && TypeMapper.isSequence(a.type) && typeArgOf(a.type, 0)?.let(TypeMapper::isNothing) == true && TypeMapper.isSequence(param.type) ->
-                exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-849, P-857: `ints + anys`, a `Sequence<Int>` where the `T` of the call is a wider type: Go infers one element type for both, so the narrower one is converted ([sequenceAdapter])
+            param != null && at is IrFunctionAccessExpression && TypeMapper.isSequence(param.type) &&
+                param.type.substitute(substitution(at, callee)).let { sequenceWidens(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
             param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-662: `seq.map { println(it) }`: the Go function has a `func(T) R`; where Go has no result for `Unit` ([IntrinsicSpec.unitTarget]), the template takes the `func()`
