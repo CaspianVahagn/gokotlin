@@ -1,0 +1,21 @@
+[]
+at 1
+at 2
+list: [][][][]
+chain: []0null[][1.5]
+collection: [][][][]
+set: [][][]
+seq 1
+sequence: [][]
+mutable: []
+as another list: [][]
+search: todo
+comparator: [][][]
+aggregates: nullnull0.0null
+seq 1
+all equal: truetruetruefalsetrue
+none: no element
+double: [-0.0, 0.0, 2.0, NaN][NaN, 2.0, 0.0, -0.0][-0.0, 0.0, 2.0, NaN]NaNNaN3
+float: [-0.0, 0.0, 2.0, NaN][NaN, 2.0, 0.0, -0.0][-0.0, 0.0, 2.0, NaN]NaNNaN3
+sequence of double: [-0.0, 0.0, 2.0, NaN][NaN, 2.0, 0.0, -0.0]
+empty double: [][]

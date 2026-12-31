@@ -180,10 +180,10 @@ object TypeMapper {
     fun isTypeParam(type: IrType): Boolean = typeParameter(type) != null
 
     /**
-     * True when [type] is a type parameter, `Boolean` (P-496: false < true in Kotlin, a Go bool has no `<`), `Double` or `Float` (P-664: NaN is the greatest and -0.0 less than 0.0, `slices.Sort` has NaN first) or a class of the program, a value class included (not an enum, whose
+     * True when [type] is a type parameter, `Boolean` (P-496: false < true in Kotlin, a Go bool has no `<`), `Double` or `Float` (P-664: NaN is the greatest and -0.0 less than 0.0, `slices.Sort` has NaN first), `Nothing` (P-860: a `struct{}`) or a class of the program, a value class included (not an enum, whose
      * Go type is an integer): no Go order that is Kotlin's, the order is `rt.Compare` (S3-23).
      */
-    fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || fqName(type).let { it == "kotlin.Boolean" || it == "kotlin.Double" || it == "kotlin.Float" } || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
+    fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || fqName(type).let { it == "kotlin.Boolean" || it == "kotlin.Double" || it == "kotlin.Float" || it == "kotlin.Nothing" } || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
 
     /** A type parameter is the Go type parameter of the same name, nullable or not: `T?` of a nullable instantiation is the same Go type (ADR-0003). */
     private fun typeParameterType(type: IrType): GoType? = typeParameter(type)?.let { tp ->

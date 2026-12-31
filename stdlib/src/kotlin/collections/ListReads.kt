@@ -181,6 +181,9 @@ public inline fun List<Double>.binarySearch(element: Double, fromIndex: Int = 0,
 public inline fun List<Float>.binarySearch(element: Float, fromIndex: Int = 0, toIndex: Int = size): Int =
     binarySearch(fromIndex, toIndex) { it.compareTo(element) }
 
+/** P-860: a list without elements; the call ends in [element]. */
+public inline fun List<Nothing>.binarySearch(element: Nothing, fromIndex: Int = 0, toIndex: Int = size): Int = element
+
 /** A list with `null`s, sorted as `compareValues` orders: `null` first. */
 public inline fun <T : Comparable<T>> List<T?>.binarySearch(element: T?, fromIndex: Int = 0, toIndex: Int = size): Int =
     binarySearch(fromIndex, toIndex) { compareValues(it, element) }

@@ -200,6 +200,8 @@ public fun Collection<Double>.sorted(): List<Double>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun Collection<Float>.sorted(): List<Float>
 
+public inline fun Collection<Nothing>.sorted(): List<Nothing> = toList()
+
 /** Destructuring of a `List` (`val (a, b) = list`, Q610): the element at index 0..4 (Kotlin's `component1()`..`component5()`); a shorter list is a Go panic. */
 public inline operator fun <T> List<T>.component1(): T = this[0]
 

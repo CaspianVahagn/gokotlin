@@ -32,6 +32,9 @@ public fun List<Double>.sorted(): List<Double>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun List<Float>.sorted(): List<Float>
 
+/** P-860: a list without elements is a `List<Double>` and a `List<Float>` at once; the overload for `Nothing` decides. The same for each function of this family. */
+public inline fun List<Nothing>.sorted(): List<Nothing> = toList()
+
 /** Copy sorted the greatest first (stable); the receiver is not changed. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedDescendingOrdered(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.SortedDescending(\$0)")
 public fun <T : Comparable<T>> List<T>.sortedDescending(): List<T>
@@ -43,6 +46,8 @@ public fun List<Double>.sortedDescending(): List<Double>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedDescending(\$0)")
 public fun List<Float>.sortedDescending(): List<Float>
 
+public inline fun List<Nothing>.sortedDescending(): List<Nothing> = toList()
+
 /** The elements of a set in order, as a list (`m.keys.sorted()` is the keys of a map in order). Go's map order is random, this is the way to a stable one. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedKeys(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.SortedKeysFunc(\$0)")
 public fun <T : Comparable<T>> Set<T>.sorted(): List<T>
@@ -51,6 +56,8 @@ public fun <T : Comparable<T>> Set<T>.sorted(): List<T>
 public inline fun Set<Double>.sorted(): List<Double> = toList().sorted()
 
 public inline fun Set<Float>.sorted(): List<Float> = toList().sorted()
+
+public inline fun Set<Nothing>.sorted(): List<Nothing> = toList()
 
 public inline fun <T> List<T>.forEachIndexed(action: (index: Int, T) -> Unit) {
     for (index in 0 until size) {
