@@ -234,3 +234,7 @@ public inline fun <E> ArrayDeque<E>.retainAll(elements: Sequence<E>): Boolean {
     val kept = elements.toList()
     return retainAll { it in kept }
 }
+
+// P-870: an `ArrayDeque` is a `MutableList` in Kotlin, whose `asReversed()` shows later changes.
+@Deprecated("a live `asReversed()` of an ArrayDeque does not exist (ADR-0060); use `reversed()` for a copy, or `for (i in d.size - 1 downTo 0)`", level = DeprecationLevel.ERROR)
+public fun <E> ArrayDeque<E>.asReversed(): MutableList<E>

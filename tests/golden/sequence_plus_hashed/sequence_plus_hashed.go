@@ -213,7 +213,7 @@ func main() {
 		return len(it)
 	}))))
 //line sequence_plus_hashed.kt:16:5
-	shapes := rt.HashSetOf[Shape](NewSq(3))
+	shapes := rt.HashSetOfOne[Shape](NewSq(3))
 //line sequence_plus_hashed.kt:16:39
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqConcat(slices.Values([]Shape{NewSq(1)}), shapes.All()))))
 //line sequence_plus_hashed.kt:16:94

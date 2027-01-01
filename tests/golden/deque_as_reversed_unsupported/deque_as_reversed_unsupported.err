@@ -1,0 +1,2 @@
+deque_as_reversed_unsupported.kt:6:19: error: 'fun <E> ArrayDeque<E>.asReversed(): MutableList<E>' is deprecated. a live `asReversed()` of an ArrayDeque does not exist (ADR-0060); use `reversed()` for a copy, or `for (i in d.size - 1 downTo 0)`.
+deque_as_reversed_unsupported.kt:7:21: error: 'fun <E> ArrayDeque<E>.asReversed(): MutableList<E>' is deprecated. a live `asReversed()` of an ArrayDeque does not exist (ADR-0060); use `reversed()` for a copy, or `for (i in d.size - 1 downTo 0)`.

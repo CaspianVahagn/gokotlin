@@ -1,8 +1,6 @@
 missing_features_unsupported.kt:2:11: error: companion blocks are not available in gokt; declare the members in a companion object: companion object { ... }
 missing_features_unsupported.kt:3:49: error: an 'operator fun of' is for collection literals, which are not available in gokt; remove 'operator' and call the function by its name
 missing_features_unsupported.kt:6:1: error: error classes and types such as Int | NotFound are not available in gokt; return a nullable type or a sealed interface, or throw an exception
-missing_features_unsupported.kt:6:7: error: Cannot access 'kotlin.RichError' which is a supertype of 'NotFound'. Check your module classpath for missing or conflicting dependencies.
-missing_features_unsupported.kt:6:7: error: Unresolved reference '<init>'.
 missing_features_unsupported.kt:9:13: error: error classes and types such as Int | NotFound are not available in gokt; return a nullable type or a sealed interface, or throw an exception
 missing_features_unsupported.kt:12:15: error: companion blocks are not available in gokt; declare the members in a companion object: companion object { ... }
 missing_features_unsupported.kt:13:13: error: collection literals are not available in gokt; call the function that makes the collection: listOf(1, 2), mutableListOf(1, 2), setOf(1, 2), arrayOf(1, 2)

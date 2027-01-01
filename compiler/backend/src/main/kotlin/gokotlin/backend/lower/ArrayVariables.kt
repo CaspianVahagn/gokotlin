@@ -201,8 +201,8 @@ private class ArrayVariableTypes(private val calls: WiderClassArguments.Calls, p
         return init.type.takeIf { argumentsDiffer(wide, element) }
     }
 
-    /** The element type of an array or a list. */
-    private fun elementOf(t: IrType): IrType? = arrayElement(t) ?: if (t.fq() == "kotlin.collections.List") IterableSources.elementType(t) else null
+    /** The element type of an array or a list, also a `MutableList` (P-870: the `result` of an inlined `filter { }` read as a `List<Int?>`). */
+    private fun elementOf(t: IrType): IrType? = arrayElement(t) ?: if (t.fq() == "kotlin.collections.List" || t.fq() == "kotlin.collections.MutableList") IterableSources.elementType(t) else null
 
     private fun topLevel(p: IrProperty): Boolean = p.parent is IrFile && !p.isLateinit && !p.isDelegated && !p.isConst && p.backingField?.let { arrayElement(it.type) } != null &&
         listOf(p.getter, p.setter).all { it == null || it.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR } && (!library || DescriptorVisibilities.isPrivate(p.visibility))

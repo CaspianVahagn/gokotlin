@@ -1620,7 +1620,7 @@ func main() {
 	Check("Narrow", []any{NewNarrow(rt.Ptr[int16](1), rt.Ptr[int8](-1), rt.Ptr(uint8(200))), NewNarrow(rt.Ptr[int16](1), rt.Ptr[int8](-1), rt.Ptr(uint8(200))), NewNarrow(nil, nil, nil)})
 	Check("Segment", []any{NewSegment(rt.Some(NewSeg(1, 2))), NewSegment(rt.Some(NewSeg(1, 2))), NewSegment(rt.None[Seg]()), NewSegment(rt.Some(NewSeg(0, 0)))})
 	Check("Generic", []any{NewGeneric("a", rt.None[string](), []string{"a"}), NewGeneric("a", rt.None[string](), []string{"a"}), NewGeneric("a", rt.Some[string]("a"), []string{"a"}), NewGeneric(1, rt.Some[int](1), []int{1})})
-	Check("Keyed", []any{NewKeyed(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "a"})), NewKeyed(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "a"})), NewKeyed(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{2}, Value: "a"}))})
+	Check("Keyed", []any{NewKeyed(rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "a"})), NewKeyed(rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "a"})), NewKeyed(rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{2}, Value: "a"}))})
 	// `other` is another class, null, a class of the same base, an object that holds an equal one
 //line data_class_typed_members.kt:103:5
 	user := NewUser("ann", []string{"dev"})

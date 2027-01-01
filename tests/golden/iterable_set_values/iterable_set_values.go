@@ -194,7 +194,7 @@ func main() {
 	fmt.Println(Total(rt.SetIterable(map[int]struct{}{1: {}, 2: {}, 3: {}})))
 	fmt.Println(Total(rt.SetIterable(rt.Keys(map[int]int{1: 2, 3: 4}))))
 	fmt.Println(FirstOf[*Point](rt.SetIterableBy(map[PointKey]struct{}{NewPoint(5, 6).AsKey(): {}}, PointKey.AsValue)).String())
-	fmt.Println(rt.ToString(FirstOf[[]float64](rt.HashSetOf[[]float64]([]float64{1.5}))))
+	fmt.Println(rt.ToString(FirstOf[[]float64](rt.HashSetOfOne[[]float64]([]float64{1.5}))))
 	joined := new(strings.Builder)
 //line iterable_set_values.kt:46:28
 	first := true

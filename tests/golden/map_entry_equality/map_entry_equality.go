@@ -392,7 +392,7 @@ func Basics() {
 	}
 //line map_entry_equality.kt:30:5
 	fmt.Println("10 " + strconv.FormatBool(rt.Equals(ln, le)) + " " + strconv.FormatBool(rt.Equals(ln, ln)) + " " + strconv.FormatBool(rt.Equals(le, le)) + " " + strconv.FormatBool(!rt.Equals(ln, le)))
-	_t15 := rt.HashMapOf[float64, float64](rt.Entry[float64, float64]{Key: 1.0, Value: math.NaN()})
+	_t15 := rt.HashMapOfOne[float64, float64](rt.Entry[float64, float64]{Key: 1.0, Value: math.NaN()})
 //line map_entry_equality.kt:31:47
 	if _t15.Len() == 0 {
 //line map_entry_equality.kt:31:47
@@ -410,7 +410,7 @@ func Basics() {
 		break
 	}
 //line map_entry_equality.kt:31:65
-	_t16 := rt.HashMapOf[float64, float64](rt.Entry[float64, float64]{Key: 1.0, Value: math.NaN()})
+	_t16 := rt.HashMapOfOne[float64, float64](rt.Entry[float64, float64]{Key: 1.0, Value: math.NaN()})
 //line map_entry_equality.kt:31:98
 	if _t16.Len() == 0 {
 //line map_entry_equality.kt:31:98

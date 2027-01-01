@@ -452,7 +452,7 @@ func main() {
 	Show[*Q]("q set", rt.PtrIterable[*Q](result_15))
 	_t6 := slices.Values([][]int{[]int{1}, []int{2}})
 //line plus_minus_element_types.kt:16:20
-	_t7 := rt.HashSetOf[[]int]([]int{1})
+	_t7 := rt.HashSetOfOne[[]int]([]int{1})
 //line plus_minus_element_types.kt:16:5
 	Show[[]int]("lists", rt.SliceIterable[[]int](rt.SeqToList(func(yield func([]int) bool) {
 //line plus_minus_element_types.kt:16:20

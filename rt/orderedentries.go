@@ -66,23 +66,40 @@ func (o *orderedEntries[K, V]) add(key K, value V) int {
 
 // drop marks the entry at i as dead and lets go of its key and value. It reports whether the entries were moved: the index has to be made again.
 func (o *orderedEntries[K, V]) drop(i int) bool {
+	if !o.kill(i) {
+		return false
+	}
+	o.compact(false)
+	return true
+}
+
+// kill is drop without moving the entries. It reports whether it is time for compact.
+func (o *orderedEntries[K, V]) kill(i int) bool {
 	o.entries[i] = orderedEntry[K, V]{seq: -o.entries[i].seq}
 	o.n--
 	for o.head < len(o.entries) && o.entries[o.head].seq < 0 {
 		o.head++
 	}
-	if len(o.entries) <= 16 || o.n*2 >= len(o.entries) {
-		return false
+	return len(o.entries) > 16 && o.n*2 < len(o.entries)
+}
+
+// compact moves the live entries together. If places is true the result says where the entry at i went, for a live one.
+func (o *orderedEntries[K, V]) compact(places bool) (to []int) {
+	if places {
+		to = make([]int, len(o.entries))
 	}
 	live := make([]orderedEntry[K, V], 0, o.n+o.n/2)
-	for _, e := range o.entries[o.head:] {
-		if e.seq > 0 {
-			live = append(live, e)
+	for i := o.head; i < len(o.entries); i++ {
+		if e := &o.entries[i]; e.seq > 0 {
+			if places {
+				to[i] = len(live)
+			}
+			live = append(live, *e)
 		}
 	}
 	o.entries, o.head = live, 0
 	o.moves++
-	return true
+	return to
 }
 
 // reset removes every entry.

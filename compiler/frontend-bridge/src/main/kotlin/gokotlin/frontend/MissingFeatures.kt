@@ -4,8 +4,14 @@ import org.jetbrains.kotlin.KtSourceElement
 import org.jetbrains.kotlin.config.LanguageFeature
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithParameters1
+import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithParameters2
+import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithParameters3
 import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.name.FqName
+import org.jetbrains.kotlin.name.SpecialNames
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * P-805: what Kotlin says about a language feature that is off names the compiler argument that turns it on (`-Xcollection-literals`) or the language version that has it.
@@ -17,13 +23,31 @@ import org.jetbrains.kotlin.lexer.KtTokens
 internal object MissingFeatures {
     fun render(d: KtDiagnostic): String? {
         if (d.factory == FirErrors.DATA_CLASS_COPY_VISIBILITY_WILL_BE_CHANGED.warningFactory) return DATA_CLASS_COPY
-        if (d.factory != FirErrors.UNSUPPORTED_FEATURE || d !is KtDiagnosticWithParameters1<*>) return null
-        val feature = (d.a as? Pair<*, *>)?.first as? LanguageFeature ?: return null
-        return text(feature, atOperator = (d.element as? KtSourceElement)?.elementType == KtTokens.OPERATOR_KEYWORD)
+        if (d.factory != FirErrors.UNSUPPORTED_FEATURE) return null
+        val feature = featureOf(d) ?: return null
+        return text(feature, atOperator = ((d as KtDiagnosticWithParameters1<*>).element as? KtSourceElement)?.elementType == KtTokens.OPERATOR_KEYWORD)
     }
 
     /** Kotlin reports the array literal and, at the same element, the feature `CollectionLiterals`, always both: the second one says what to write. */
     fun saidTwice(d: KtDiagnostic): Boolean = d.factory == FirErrors.UNSUPPORTED_ARRAY_LITERAL_OUTSIDE_OF_ANNOTATION.errorFactory
+
+    /**
+     * P-870: what Kotlin reports next to the feature `RichErrors` for each `error class E`: its superclass `kotlin.RichError`, which no stdlib has, is missing, and at the same place
+     * the constructor of it is unresolved. Both say nothing that the error of the feature, which is always there, does not.
+     */
+    fun consequences(all: List<KtDiagnostic>): Set<KtDiagnostic> {
+        val missing = all.filter { it.factory == FirErrors.MISSING_DEPENDENCY_SUPERCLASS && it is KtDiagnosticWithParameters2<*, *> && it.a == RICH_ERROR }
+        if (missing.isEmpty() || all.none { it.factory == FirErrors.UNSUPPORTED_FEATURE && featureOf(it) == LanguageFeature.RichErrors }) return emptySet()
+        val places = missing.mapTo(HashSet()) { it.firstRange.startOffset } // lookups only
+        val result: MutableSet<KtDiagnostic> = Collections.newSetFromMap(IdentityHashMap())
+        result += missing
+        all.filterTo(result) { it.factory == FirErrors.UNRESOLVED_REFERENCE && it is KtDiagnosticWithParameters3<*, *, *> && it.a == SpecialNames.INIT.asString() && it.firstRange.startOffset in places }
+        return result
+    }
+
+    private val RICH_ERROR = FqName("kotlin.RichError")
+
+    private fun featureOf(d: KtDiagnostic): LanguageFeature? = ((d as? KtDiagnosticWithParameters1<*>)?.a as? Pair<*, *>)?.first as? LanguageFeature
 
     /** [atOperator]: the error is at the `operator` of a function `of`, the declaration side of the collection literals. */
     fun text(feature: LanguageFeature, atOperator: Boolean = false): String = when (feature) {

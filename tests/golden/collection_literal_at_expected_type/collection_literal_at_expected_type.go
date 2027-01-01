@@ -211,7 +211,7 @@ func main() {
 	points := map[PointKey]*float64{NewPoint(1, 2).AsKey(): rt.Ptr(7.5)}
 	fmt.Println(rt.StrDouble(points[NewPoint(1, 2).AsKey()]))
 	fmt.Println(rt.StrDouble(points[NewPoint(2, 1).AsKey()]))
-	hashed := rt.HashMapOf[[]int, *float64](rt.Entry[[]int, *float64]{Key: []int{1}, Value: rt.Ptr(8.5)})
+	hashed := rt.HashMapOfOne[[]int, *float64](rt.Entry[[]int, *float64]{Key: []int{1}, Value: rt.Ptr(8.5)})
 	fmt.Println(rt.StrDouble(hashed.GetRef([]int{1})))
 	fmt.Println(rt.StrDouble(hashed.GetRef([]int{2})))
 	// lists and sets
@@ -230,7 +230,7 @@ func main() {
 	n := rt.Ptr(9)
 	anyList := []any{rt.AnyOrNil(n)}
 	fmt.Println(rt.Is[int](anyList[0]))
-	shapeSet := rt.HashSetOf[Shape](NewSq(2))
+	shapeSet := rt.HashSetOfOne[Shape](NewSq(2))
 	fmt.Println(shapeSet.Len())
 	mutableShapes := rt.HashSetOf[Shape](NewSq(4))
 	total_1 := 0

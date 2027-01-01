@@ -1,0 +1,37 @@
+setOf none: 0 -> 0
+setOf one: 0 -> [K1]
+setOf two: 2 -> 2
+one: in: 0 -> true
+one: not in: 0 -> false
+one: ==: 0 -> true
+one: + other: 2 -> 2
+one: + same: 2 -> 1
+one: - same: 0 -> 0
+one: loop: 0 -> 1
+one: hashCode: 1 -> 1
+mutableSetOf one: 1 -> 1
+mapOf one: 0 -> {K1=1}
+mapOf two: 2 -> 2
+map of one: get: 0 -> 1
+map of one: no: 0 -> null
+map of one: containsKey: 0 -> true
+map of one: getValue: 0 -> 1
+map of one: +: 2 -> 2
+map of one: ==: 0 -> true
+map of one: keys: 0 -> true
+list in a set: 0 -> 1
+pair as the key: 0 -> 1
+lists in a set: 4 -> true
+remove from a set: 80 -> 10
+add again: 5 -> [0, 1, 2, 3, 4, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89]
+remove a missing one: 1 -> false
+remove as a condition: 1 -> gone
+add as a condition: 1 -> there
+remove from a map: 90 -> 0
+empty after that: 1 -> null
+distinct: 4 -> [K1, K2, K8]
+distinct of an array: 3 -> [K1, K2]
+distinct of a sequence: 3 -> [K1, K2]
+distinct of a set: 4 -> [K1, K2]
+distinctBy: 4 -> [1, 2, 8]
+distinctBy of a sequence: 4 -> [1, 2, 8]

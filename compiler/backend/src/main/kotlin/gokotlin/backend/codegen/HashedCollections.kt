@@ -1,5 +1,8 @@
 package gokotlin.backend.codegen
 
+import org.jetbrains.kotlin.ir.expressions.IrSpreadElement
+import org.jetbrains.kotlin.ir.expressions.IrVararg
+
 /**
  * `Set` / `Map` whose keys a Go map cannot compare (a `List`, a class with its own `equals`, a `Double` ...) are `*rt.HashSet[E]` / `*rt.HashMap[K, V]`
  * (P-25, ADR-0043, `rt/hashmap.go`). Like the key structs of P-18 they have their own table of the operations that work: the Go form of each is a method
@@ -19,6 +22,12 @@ object HashedCollections {
         "hashMapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1](\$0)",
         "emptyMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
         "HashMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
+    )
+
+    /** P-869: `setOf(x)` and `mapOf(k to v)`, which are never changed: the JVM does not ask the one element or key for its hash. */
+    private val FACTORIES_OF_ONE = mapOf(
+        "setOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashSetOfOne[\$T0](\$0)",
+        "mapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOfOne[\$T0, \$T1](\$0)",
     )
 
     fun isFactory(name: String): Boolean = name in FACTORIES
@@ -67,8 +76,11 @@ object HashedCollections {
     /** The spec of the member or function [name] on a hashed `Set` ([set]) or `Map`, or null when it has no hashed form. */
     fun spec(name: String, set: Boolean): IntrinsicSpec? = (if (set) SET else MAP)[name]
 
-    /** The spec of the factory [name] (`setOf`, `mapOf`, `HashMap` ...), or null. */
-    fun factory(name: String): IntrinsicSpec? = FACTORIES[name]?.let { IntrinsicSpec(it, null) }
+    /** The spec of the factory [name] (`setOf`, `mapOf`, `HashMap` ...), or null. [elements]: its `vararg`, when it has one. */
+    fun factory(name: String, elements: IrVararg?): IntrinsicSpec? {
+        val one = elements?.elements?.singleOrNull()?.takeIf { it !is IrSpreadElement } != null
+        return (FACTORIES_OF_ONE[name]?.takeIf { one } ?: FACTORIES[name])?.let { IntrinsicSpec(it, null) }
+    }
 
     const val SUPPORTED = "supported are `m[k]`, `m[k] = v`, `k in s`, add, remove, put, containsKey, getOrDefault, getValue, size, isEmpty, clear, keys, values, entries, " +
         "the literals, for loops and everything written with them in the stdlib (toSet, distinct, groupBy, associateBy, filter, map ...)"

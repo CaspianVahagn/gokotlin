@@ -122,6 +122,7 @@ import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.types.Variance
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
@@ -819,9 +820,12 @@ class IrToGo(
             diagnostics.report(GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what, warning = true))
         }
 
-        override fun problem(e: IrElement, what: String) {
+        override fun problem(e: IrElement, what: String) = problem(e, what, null)
+
+        /** [reason]: [what] without the call that it names, see [GoktDiagnostic.reasonInCall]. */
+        private fun problem(e: IrElement, what: String, reason: String?) {
             val p = pos(generatedFrom(e) ?: e)
-            val d = GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what)
+            val d = GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what).also { it.reasonInCall = reason }
             // P-240 (GK-069): a use of a local class that is reported already is no problem of its own
             val locals = LocalClassUses.mentioned(e)
             if (locals.any { it in reportedLocalClasses }) { diagnostics.suppress(); return }
@@ -6423,7 +6427,7 @@ class IrToGo(
                 // P-717: `HashMap(original)`, the one factory that is handed a map and no elements
                 val copies = name == "HashMap" && callee.parameters.singleOrNull()?.let { it.varargElementType == null } == true && args0.single()?.type?.let { TypeMapper.map(it) } == TypeMapper.map(hashedType)
                 (if (copies) HashedCollections.COPY
-                    else if (HashedCollections.isFactory(name) && callee.parameters.all { it.kind != IrParameterKind.Regular || it.varargElementType != null }) HashedCollections.factory(name)
+                    else if (HashedCollections.isFactory(name) && callee.parameters.all { it.kind != IrParameterKind.Regular || it.varargElementType != null }) HashedCollections.factory(name, args0.singleOrNull() as? IrVararg)
                     else HashedCollections.spec(name, TypeMapper.isSet(hashedType.let { if (it.isMarkedNullable()) it.makeNotNull() else it }))) ?: run {
                     unsupported(at, "${callee.name} on a Set or Map whose keys are compared by hashCode / equals (an rt.HashSet / rt.HashMap): ${HashedCollections.SUPPORTED}; use a List or a key of Int / String for this operation")
                     return null
@@ -6509,7 +6513,7 @@ class IrToGo(
             return try {
                 IntrinsicCodegen.expand(spec, holes, imports, p)
             } catch (e: IntrinsicException) {
-                unsupported(at, "${if (callee.fileOrNull.let { it != null && it in userFiles }) "@GoIntrinsic of " else "in a call of "}`${callee.name}`: ${e.message}"); null
+                problem(at, "unsupported: ${if (callee.fileOrNull.let { it != null && it in userFiles }) "@GoIntrinsic of " else "in a call of "}`${callee.name}`: ${e.message}", "unsupported: ${e.message}"); null
             } catch (_: Reported) {
                 if (diagnostics.reports == reported) unsupported(at, "argument of ${callee.name}")
                 null
@@ -7008,6 +7012,8 @@ class IrToGo(
             // P-857: `xs + null` of a `Sequence<T>`: the zero value of the type parameter
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && a is IrConst && a.value == null &&
                 TypeMapper.isTypeParam(param.type.substitute(substitution(at, callee))) -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-870: `xs.add(b)`, `m[k] = b` with `val b = null`: the null of the element type
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && nullAsAny(a) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-784: `l.addAll(fs)` of an array of `func() struct{}` where the list holds a `func()`
             param != null && param.kind == IrParameterKind.Regular && at is IrFunctionAccessExpression && TypeMapper.hasUnitResult(a.type) && ProgramGenerics.arrayElement(param.type) != null -> exprAs(a, param.type.substitute(substitution(at, callee)))
@@ -7025,8 +7031,8 @@ class IrToGo(
             // P-849, P-857: `ints + anys`, a `Sequence<Int>` where the `T` of the call is a wider type: Go infers one element type for both, so the narrower one is converted ([sequenceAdapter])
             param != null && at is IrFunctionAccessExpression && TypeMapper.isSequence(param.type) &&
                 param.type.substitute(substitution(at, callee)).let { sequenceWidens(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
-            // P-859: `lazy(make)` of a `() -> Sq` for a `Lazy<Shape>`
-            param != null && at is IrFunctionAccessExpression && TypeMapper.isLazy(at.type) && FuncTypes.isFunctionType(param.type) &&
+            // P-859: `lazy(make)` of a `() -> Sq` for a `Lazy<Shape>`; P-870: `ints.asSequence().sortedBy(f)` of an `f: (Any?) -> String`. Not the block of a function with a form of its own for `Unit`
+            param != null && at is IrFunctionAccessExpression && FuncTypes.isFunctionType(param.type) && Builtins.intrinsic(callee)?.unitTarget == null &&
                 TypeMapper.instantiate(param.type, substitution(at, callee)).let { funcWidens(a.type, it) } -> exprAs(a, TypeMapper.instantiate(param.type, substitution(at, callee)))
             // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
             param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
@@ -7044,6 +7050,9 @@ class IrToGo(
         /** P-832: true for a read of a variable declared as `Nothing?` and for a call with that result, whose Go value is an `any`; a smart cast to `Nothing?` keeps the Go type of its variable. */
         private fun nullAsAny(e: IrExpression): Boolean = TypeMapper.isNull(e.type) && ((e as? IrGetValue)?.symbol?.owner?.type?.let(TypeMapper::isNull) == true || e is IrCall)
 
+        /** P-870: the constant `null` at the place of [e]. */
+        private fun nullOf(e: IrExpression): IrExpression = IrConstImpl.constNull(e.startOffset, e.endOffset, e.type)
+
         /** [e] where a Go value of the Kotlin type [expected] is needed: a `MutableList` (`*[]T`) given to a read-only `List` parameter is its slice. */
         /** P-701: Go calls no value of a type parameter, and a constraint would refuse the function types that Kotlin takes as subtypes of the bound. */
         private fun typeParameterAsFunction(e: IrExpression, use: String): GoExpr? {
@@ -7059,7 +7068,11 @@ class IrToGo(
             // the inliner casts the `null` of an inlined `return null` to the type of the call (`T?`): the cast is no Go operation (S3-23)
             if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && e.argument.let { it is IrConst && it.value == null }) exprAs(e.argument, expected)
             // P-832: a variable or a call of the type `Nothing?` (`val s: String? = e.firstOrNull()` of a `List<Nothing>`) is an `any` that is nil, not yet the nil of another Go type
-            else if (expected != null && nullAsAny(e) && !TypeMapper.isNull(expected) && TypeMapper.map(expected).let { it != null && it != TypeMapper.map(e.type) }) goType(e, expected)?.let { t ->
+            // P-870: the `b` of `xs + b` with `val b = null`, the argument of an inlined `plus`: the cast to its `String?` says nothing about the Go value
+            else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && nullAsAny(e.argument)) exprAs(e.argument, expected)
+            else if (expected != null && nullAsAny(e) && !TypeMapper.isNull(expected) && TypeMapper.map(expected).let { it != null && it != TypeMapper.map(e.type) })
+                // P-870: reading the variable does nothing, the value is known
+                if (isPlainRead(e)) exprAs(nullOf(e), expected) else goType(e, expected)?.let { t ->
                 expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "Widen"), listOf(it), targs = listOf(t), pos = pos(e)) } }
             // P-540: `b as Reader` of a Go class that is one, where the interface is expected: Go assigns the value
             else if (expected != null && goUpcastValue(e) != null && TypeMapper.goClass(expected).let { it != null && it == TypeMapper.goClass((e as IrTypeOperatorCall).typeOperand) }) exprAs(goUpcastValue(e)!!, expected)
@@ -9541,7 +9554,8 @@ class IrToGo(
         }
 
         private fun operator(c: IrCall, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
-            val args = c.arguments.map { it ?: run { unsupported(c, "call without argument"); return null } }
+            // P-870: `x == b` with `val b = null` is `x == null`
+            val args = c.arguments.map { a -> (a ?: run { unsupported(c, "call without argument"); return null }).let { if (nullAsAny(it) && isPlainRead(it)) nullOf(it) else it } }
             floatEquality(c, args, kind, p)?.let { return it }
             // P-650: the IEEE comparison of a `T : Double`, a Go `any`: `rt.Equals` would be Kotlin's `equals`
             if (c.symbol.owner.name.asString() == "ieee754equals" && args.any { TypeMapper.isTypeParam(it.type) }) {

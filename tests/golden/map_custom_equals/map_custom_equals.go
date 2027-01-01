@@ -222,27 +222,9 @@ func main() {
 	fmt.Println(tags.Has(NewTag("B")))
 //line map_custom_equals.kt:35:5
 	teams := rt.HashSetOf[*Team]()
-	_t1 := NewTeam("x", []string{"a", "b"})
-//line map_custom_equals.kt:36:19
-	_t2 := !teams.Has(_t1)
-//line map_custom_equals.kt:36:19
-	teams.Add(_t1)
-//line map_custom_equals.kt:36:5
-	fmt.Println(_t2)
-	_t3 := NewTeam("x", []string{"a", "b"})
-//line map_custom_equals.kt:37:19
-	_t4 := !teams.Has(_t3)
-//line map_custom_equals.kt:37:19
-	teams.Add(_t3)
-//line map_custom_equals.kt:37:5
-	fmt.Println(_t4)
-	_t5 := NewTeam("x", []string{"a"})
-//line map_custom_equals.kt:38:19
-	_t6 := !teams.Has(_t5)
-//line map_custom_equals.kt:38:19
-	teams.Add(_t5)
-//line map_custom_equals.kt:38:5
-	fmt.Println(_t6)
+	fmt.Println(teams.Add(NewTeam("x", []string{"a", "b"})))
+	fmt.Println(teams.Add(NewTeam("x", []string{"a", "b"})))
+	fmt.Println(teams.Add(NewTeam("x", []string{"a"})))
 	fmt.Println(teams.Len())
 	fmt.Println(teams.Has(NewTeam("x", []string{"a"})))
 //line map_custom_equals.kt:42:5
@@ -253,13 +235,7 @@ func main() {
 	shapes := rt.HashSetOf[Shape](NewShape(3), NewSquare())
 	fmt.Println(shapes.Len())
 	fmt.Println(shapes.Has(NewShape(4)))
-	_t7 := NewSquare()
-//line map_custom_equals.kt:49:20
-	_t8 := !shapes.Has(_t7)
-//line map_custom_equals.kt:49:20
-	shapes.Add(_t7)
-//line map_custom_equals.kt:49:5
-	fmt.Println(_t8)
+	fmt.Println(shapes.Add(NewSquare()))
 //line map_custom_equals.kt:51:44
 	byTag := rt.HashMapOf[*Tag, []string]()
 //line map_custom_equals.kt:51:44

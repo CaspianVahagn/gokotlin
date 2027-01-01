@@ -662,7 +662,7 @@ func main() {
 			})
 		}
 //line sequence_plus_collections.kt:39:68
-	}(slices.Values([]*Sq{NewSq(1)})), rt.HashSetOf[Shape](NewCi(4)).All()))))
+	}(slices.Values([]*Sq{NewSq(1)})), rt.HashSetOfOne[Shape](NewCi(4)).All()))))
 //line sequence_plus_collections.kt:41:5
 	lsq := []*Sq{NewSq(4)}
 //line sequence_plus_collections.kt:41:30

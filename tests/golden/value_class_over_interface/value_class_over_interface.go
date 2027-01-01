@@ -562,5 +562,5 @@ func main() {
 	fmt.Println(NewNested(h).H().W() == o)
 	// keys stored by hashCode / equals
 	fmt.Println(rt.HashSetOf[Html](NewHtml(o), h).Len())
-	fmt.Println(rt.StrInt(rt.HashMapOf[Html, int](rt.Entry[Html, int]{Key: h, Value: 1}).Lookup(NewHtml(o))))
+	fmt.Println(rt.StrInt(rt.HashMapOfOne[Html, int](rt.Entry[Html, int]{Key: h, Value: 1}).Lookup(NewHtml(o))))
 }

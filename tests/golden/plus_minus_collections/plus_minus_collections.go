@@ -759,7 +759,7 @@ func main() {
 //line plus_minus_collections.kt:15:47
 	fmt.Println(rt.ToString(result_40))
 //line plus_minus_collections.kt:15:110
-	_t54 := rt.HashSetOf[[]int]([]int{1})
+	_t54 := rt.HashSetOfOne[[]int]([]int{1})
 //line plus_minus_collections.kt:15:110
 	result_41 := rt.HashSetOf[[]int]()
 //line plus_minus_collections.kt:15:110

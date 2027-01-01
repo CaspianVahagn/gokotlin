@@ -515,8 +515,10 @@ func main() {
 	fmt.Println(s.Equals(rt.IfaceOrNil[any](z)))
 //line equals_called_with_null.kt:29:163
 	var nn any = nil
+//line equals_called_with_null.kt:29:163
+	_ = nn
 //line equals_called_with_null.kt:29:178
-	fmt.Println(s.Equals(rt.Erase(nn)))
+	fmt.Println(s.Equals(nil))
 	fmt.Println("true for null")
 //line equals_called_with_null.kt:30:31
 	y := NewYes()

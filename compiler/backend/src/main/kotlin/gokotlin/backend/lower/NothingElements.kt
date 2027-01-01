@@ -31,7 +31,7 @@ import org.jetbrains.kotlin.name.Name
  * loop of `e + listOf("a")` would append the elements of a `[]struct{}`. Go could not infer the `T` of a generic function from it either. Every other place (a variable, a result, an
  * element) is converted where the Go is made, as any list with another element type.
  *
- * P-849: a `Set<Nothing>` (`map[struct{}]struct{}`) becomes `emptySetAs<String>(e)` in the same place.
+ * P-849: a `Set<Nothing>` (`map[struct{}]struct{}`) becomes `emptySetAs<String>(e)` in the same place; P-870: an `ArrayDeque<Nothing>` the list `emptyDequeAs<String>(e)`.
  */
 class NothingElements : GoktLowering {
     @OptIn(InternalSymbolFinderAPI::class)
@@ -39,6 +39,7 @@ class NothingElements : GoktLowering {
         fun helper(name: String) = lazy { ctx.irBuiltIns.symbolFinder.findFunctions(CallableId(FqName("gokotlin.internal"), Name.identifier(name))).single() }
         val listHelper by helper("emptyAs")
         val setHelper by helper("emptySetAs")
+        val dequeHelper by helper("emptyDequeAs")
         val calls = WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))
         for (file in module.files) file.transformChildrenVoid(object : IrElementTransformerVoid() {
             override fun visitFunctionAccess(expression: IrFunctionAccessExpression): IrExpression {
@@ -50,7 +51,7 @@ class NothingElements : GoktLowering {
                     val element = elementType(p.type.substitute(types))?.takeIf { !it.isNothing() } ?: continue
                     val set = TypeMapper.isSet(a.type)
                     val type = (if (set) ctx.irBuiltIns.setClass else ctx.irBuiltIns.listClass).typeWith(element).let { if (a.type.isMarkedNullable()) it.makeNullable() else it }
-                    expression.arguments[i] = IrCallImpl(a.startOffset, a.endOffset, type, if (set) setHelper else listHelper, 1).also { it.typeArguments[0] = element; it.arguments[0] = a }
+                    expression.arguments[i] = IrCallImpl(a.startOffset, a.endOffset, type, if (set) setHelper else if (TypeMapper.isArrayDeque(a.type)) dequeHelper else listHelper, 1).also { it.typeArguments[0] = element; it.arguments[0] = a }
                 }
                 return expression
             }
@@ -59,7 +60,7 @@ class NothingElements : GoktLowering {
 
     /** The element type of a parameter; a `SetLike<T>` is the receiver of the functions of sets (`s + "a"`). */
     private fun elementType(t: IrType): IrType? =
-        IterableSources.elementType(t) ?: ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type.takeIf { t.classFqName?.asString() == "kotlin.collections.SetLike" }
+        IterableSources.elementType(t) ?: ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type.takeIf { t.classFqName?.asString().let { it == "kotlin.collections.SetLike" || it == "kotlin.collections.ArrayDeque" } }
 
-    private fun ofNothing(t: IrType): Boolean = (TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isSet(t)) && IterableSources.elementType(t)?.isNothing() == true
+    private fun ofNothing(t: IrType): Boolean = (TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isSet(t) || TypeMapper.isArrayDeque(t)) && elementType(t)?.isNothing() == true
 }
