@@ -6,9 +6,11 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - none
 
-## v0.22.8-alpha
+## v0.22.8-alpha (2027-01-02)
 
 A bugfix release: the companion of an enum class or a value class that runs code starts at the first use of the class, as on the JVM; an `Iterable` plus `null`, lookups in an empty `List<Nothing>`, `groupByTo` with a value lambda and `Random` as a value compile.
+
+**Compared with JVM Kotlin:** 990 generated programs: 976 the same, 6 refused as documented, 8 different (2 known causes, the same as for 0.22.7-alpha).
 
 **Before you update:**
 
