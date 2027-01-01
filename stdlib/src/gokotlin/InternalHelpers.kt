@@ -231,3 +231,6 @@ public fun <T> emptyAs(xs: List<Nothing>?): List<T>
 
 /** P-849: [emptyAs] for a set [xs] of `Nothing`, which is always empty. */
 public inline fun <T> emptySetAs(xs: Set<Nothing>): Set<T> = emptySet<T>()
+
+/** P-870: [emptyAs] for a deque [xs] of `Nothing`, which is always empty. */
+public inline fun <T> emptyDequeAs(xs: ArrayDeque<Nothing>): List<T> = emptyList<T>()

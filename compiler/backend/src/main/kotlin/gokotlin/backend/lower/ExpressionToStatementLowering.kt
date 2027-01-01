@@ -2081,7 +2081,8 @@ private class FunctionLowering(
         if (callee.returnType.isUnit()) return "unit"
         val key = (owner + "." + callee.name.asString()).takeIf { it in valueForms } ?: return if (c.type == builtIns.unitType) "unit" else null
         // an rt.HashSet's Add / Remove is an expression that already returns the Boolean (HashedCollections): no value form, no `!Has` + `Add` (P-138)
-        if (key.startsWith("kotlin.collections.MutableSet.") && c.arguments.firstOrNull()?.type?.let { TypeMapper.isHashed(it) } == true) return null
+        // P-869: with identity names, a class of the program is no hashed element without them, and its `hashCode` ran twice
+        if (key.startsWith("kotlin.collections.MutableSet.") && c.arguments.firstOrNull()?.type?.let { TypeMapper.withIdentityNames { TypeMapper.isHashed(it) } } == true) return null
         return key
     }
 

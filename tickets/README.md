@@ -941,13 +941,15 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-866 | `rt.Compare` finds an inherited `compareTo` by reflection: a typed Go method instead (found by P-856; 0.23.0) | P-856 | major |
 | [x] | P-867 | **Silently wrong**, very rare: `==` of two failed `Result`s whose exception has an `equals` with an effect (found by P-861; 0.22.5) | P-861 | major |
 | [x] | P-868 | `errors.Is(err, syscall.ECONNRESET)`: a Go value whose type implements `error` is refused where Go takes an `error` (found by P-844; 0.22.5) | — | major |
-| [ ] | P-869 | `maxBy` of one element calls the selector, `remove` hashes twice (found by P-864 and P-860; 0.22.6) | — | major |
-| [ ] | P-870 | Three internal errors: `sortedBy` with a wider selector, `binarySearch(null)`, `ArrayDeque<Nothing>.plus` (found by P-860; 0.22.6) | — | major |
+| [x] | P-869 | `maxBy` of one element calls the selector, `remove` hashes twice (found by P-864 and P-860; 0.22.6) | — | major |
+| [x] | P-870 | Three internal errors: `sortedBy` with a wider selector, `binarySearch(null)`, `ArrayDeque<Nothing>.plus` (found by P-860; 0.22.6) | — | major |
 | [ ] | P-871 | Refusals with a wrong reason or without a way out (found by P-864, P-865 and P-860; 0.22.6) | — | major |
 | [ ] | P-872 | Missing in the stdlib: `allDistinct`, `ConcurrentModificationException`, three annotations (found by P-860 and earlier batches; 0.22.6) | — | major |
 | [x] | P-873 | **Silently wrong**, ordinary code: `sequence - list` removes nothing, `list + sequence` adds the sequence as one element (found by P-857; 0.22.5) | P-857 | major |
 | [ ] | P-874 | **Silently wrong** text of a `Lazy`; `isInitialized()` and a nullable `Lazy` are missing (found by P-857; 0.22.6) | P-857 | major |
 | [ ] | P-875 | A companion whose initialiser throws does so at program start; three internal errors (found by P-857; 0.22.6) | P-857 | major |
+| [ ] | P-876 | What P-869 left: `toSet()` of one element, `put`, `intersect`, `retainAll` call `hashCode` once more than the JVM (only an effect shows it) | P-869 | major |
+| [ ] | P-877 | `ArrayDeque.indices` is missing, internal error for an `Iterable<Nothing>` as an operand, `arrayOf("a").binarySearch(null)` is no exception (found by P-870) | P-870 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

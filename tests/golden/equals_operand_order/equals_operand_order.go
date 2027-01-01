@@ -840,7 +840,7 @@ loop6:
 //line equals_operand_order.kt:29:13
 	result_9 := rt.HashSetOf[P]()
 //line equals_operand_order.kt:29:13
-	for x := range rt.HashSetOf[P](b).All() {
+	for x := range rt.HashSetOfOne[P](b).All() {
 //line equals_operand_order.kt:29:13
 		if !rt.Equals(x, a) {
 //line equals_operand_order.kt:29:13
@@ -852,7 +852,7 @@ loop6:
 //line equals_operand_order.kt:29:36
 	result_10 := rt.HashSetOf[P]()
 //line equals_operand_order.kt:29:36
-	for x := range rt.HashSetOf[P](a).All() {
+	for x := range rt.HashSetOfOne[P](a).All() {
 //line equals_operand_order.kt:29:36
 		if !rt.Equals(x, b) {
 //line equals_operand_order.kt:29:36
@@ -867,7 +867,7 @@ loop6:
 //line equals_operand_order.kt:30:54
 	fmt.Println(rt.ListLastIndexOf(bs, a))
 //line equals_operand_order.kt:30:82
-	fmt.Println(rt.HashSetOf[P](b).Has(a))
+	fmt.Println(rt.HashSetOfOne[P](b).Has(a))
 	fmt.Println(rt.ListContains([]P{b}, a))
 //line equals_operand_order.kt:31:38
 	fmt.Println(rt.ListIndexOf([]P{b}, a))
@@ -910,7 +910,7 @@ loop6:
 //line equals_operand_order.kt:32:86
 	_t43 := []P{b}
 //line equals_operand_order.kt:32:86
-	_t44 := rt.HashSetOf[P](a)
+	_t44 := rt.HashSetOfOne[P](a)
 //line equals_operand_order.kt:32:86
 	result_13 := make([]P, 0, len(_t43))
 //line equals_operand_order.kt:32:86

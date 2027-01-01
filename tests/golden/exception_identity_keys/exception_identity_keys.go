@@ -422,9 +422,7 @@ func main() {
 //line exception_identity_keys.kt:60:42
 	for _, element := range errs {
 //line exception_identity_keys.kt:60:42
-		if !seen.Has(element) {
-//line exception_identity_keys.kt:60:42
-			seen.Add(element)
+		if seen.Add(element) {
 //line exception_identity_keys.kt:60:42
 			result_1 = append(result_1, element)
 		}
@@ -454,7 +452,7 @@ func main() {
 	hs := rt.HashSetOf[rt.RuntimeException]()
 	fmt.Println(strconv.FormatBool(hs.Add(boom)) + " " + strconv.FormatBool(hs.Add(boom)) + " " + strconv.FormatBool(hs.Has(boom)))
 	fmt.Println(rt.HashSetOf[rt.Throwable](a, b).Len())
-	fmt.Println(rt.StrInt(rt.HashMapOf[*rt.Pair[rt.Throwable, int], int](rt.Entry[*rt.Pair[rt.Throwable, int], int]{Key: &rt.Pair[rt.Throwable, int]{First: a, Second: 1}, Value: 2}).Lookup(&rt.Pair[rt.Throwable, int]{First: a, Second: 1})))
+	fmt.Println(rt.StrInt(rt.HashMapOfOne[*rt.Pair[rt.Throwable, int], int](rt.Entry[*rt.Pair[rt.Throwable, int], int]{Key: &rt.Pair[rt.Throwable, int]{First: a, Second: 1}, Value: 2}).Lookup(&rt.Pair[rt.Throwable, int]{First: a, Second: 1})))
 	fmt.Println(len(map[*Boom]struct{}{boom: {}, NewBoom("boom"): {}}))
 	fmt.Println(Count(errs))
 	defer func() {

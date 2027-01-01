@@ -150,9 +150,7 @@ func main() {
 //line result_equals.kt:20:34
 	for _, element := range _t1 {
 //line result_equals.kt:20:34
-		if !seen.Has(element) {
-//line result_equals.kt:20:34
-			seen.Add(element)
+		if seen.Add(element) {
 //line result_equals.kt:20:34
 			result = append(result, element)
 		}

@@ -802,9 +802,9 @@ loop:
 //line sequence_minus_collection.kt:38:14
 		gone_7 := make([]*int, 0, len(_t50))
 //line sequence_minus_collection.kt:38:14
-		for _, _t1 := range _t50 {
+		for range _t50 {
 //line sequence_minus_collection.kt:38:14
-			element := rt.Widen[*int](_t1)
+			var element *int = nil
 //line sequence_minus_collection.kt:38:14
 			gone_7 = append(gone_7, element)
 		}

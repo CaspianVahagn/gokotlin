@@ -326,7 +326,7 @@ func ClassesAndKeys() {
 	seen := rt.HashSetOf[*rt.ChannelResult[int]](Value(1), Value(1), Failed[int](), Failed[int](), Closed[int](nil))
 	fmt.Println(strconv.Itoa(seen.Len()) + " " + strconv.FormatBool(seen.Add(Closed[int](nil))) + " " + strconv.FormatBool(seen.Remove(Value(1))) + " " + strconv.FormatBool(seen.Has(Value(1))))
 	names := rt.HashMapOf[*rt.ChannelResult[int], string](rt.Entry[*rt.ChannelResult[int], string]{Key: Value(1), Value: "one"}, rt.Entry[*rt.ChannelResult[int], string]{Key: Closed[int](nil), Value: "end"})
-	fmt.Println(rt.StrString(names.Lookup(Value(1))) + " " + rt.StrString(names.Lookup(Closed[int](nil))) + " " + rt.StrString(names.Lookup(Failed[int]())) + " " + rt.StrInt(rt.HashMapOf[*Box[int], int](rt.Entry[*Box[int], int]{Key: NewBox(Value(1)), Value: 2}).Lookup(NewBox(Value(1)))))
+	fmt.Println(rt.StrString(names.Lookup(Value(1))) + " " + rt.StrString(names.Lookup(Closed[int](nil))) + " " + rt.StrString(names.Lookup(Failed[int]())) + " " + rt.StrInt(rt.HashMapOfOne[*Box[int], int](rt.Entry[*Box[int], int]{Key: NewBox(Value(1)), Value: 2}).Lookup(NewBox(Value(1)))))
 	_t1 := []*rt.ChannelResult[int]{Value(1), Value(2), Value(1)}
 //line channel_result_equality.kt:85:53
 	seen_1 := rt.HashSetOf[*rt.ChannelResult[int]]()
@@ -335,9 +335,7 @@ func ClassesAndKeys() {
 //line channel_result_equality.kt:85:53
 	for _, element := range _t1 {
 //line channel_result_equality.kt:85:53
-		if !seen_1.Has(element) {
-//line channel_result_equality.kt:85:53
-			seen_1.Add(element)
+		if seen_1.Add(element) {
 //line channel_result_equality.kt:85:53
 			result = append(result, element)
 		}

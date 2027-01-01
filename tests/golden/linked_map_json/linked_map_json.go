@@ -121,5 +121,5 @@ func main() {
 		fmt.Println(_t9.Limits)
 //line linked_map_json.kt:19:5
 	}()
-	fmt.Println(rt.HashMapOf[[]int, int](rt.Entry[[]int, int]{Key: []int{1}, Value: 2}).Len())
+	fmt.Println(rt.HashMapOfOne[[]int, int](rt.Entry[[]int, int]{Key: []int{1}, Value: 2}).Len())
 }

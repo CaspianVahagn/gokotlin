@@ -155,7 +155,7 @@ func main() {
 	fmt.Println(Counted(xs))
 	fmt.Println(InList(xs))
 	fmt.Println(InList([]map[int]struct{}{map[int]struct{}{1: {}}, map[int]struct{}{1: {}}, map[int]struct{}{}, map[int]struct{}{}}))
-	fmt.Println(InList([]*rt.HashSet[float64]{rt.HashSetOf[float64](1.5), rt.HashSetOf[float64](1.5)}))
+	fmt.Println(InList([]*rt.HashSet[float64]{rt.HashSetOfOne[float64](1.5), rt.HashSetOfOne[float64](1.5)}))
 	fmt.Println(InList([]map[string][]int{map[string][]int{"a": []int{1}}, map[string][]int{"a": []int{1}}, map[string][]int{}}))
 	fmt.Println(InList([]*rt.LinkedMap[int, int]{rt.LinkedMapOf[int, int](rt.Entry[int, int]{Key: 1, Value: 2}), rt.LinkedMapOf[int, int](rt.Entry[int, int]{Key: 1, Value: 2})}))
 	fmt.Println(InList([]*rt.LinkedSet[int]{rt.LinkedSetOf[int](1), rt.LinkedSetOf[int](1)}))

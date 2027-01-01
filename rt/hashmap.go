@@ -14,6 +14,9 @@ import (
 // use, like a Go map.
 
 // HashMap is a `Map<K, V>` / `MutableMap<K, V>` with keys compared by Equals / HashCode.
+//
+// The buckets are nil as long as no key was asked for its hash: in an empty map, and in the `mapOf(k to v)` of one entry (HashMapOfOne), whose key is only compared, as on the JVM
+// (P-869: a hashCode of the program may have an effect).
 type HashMap[K, V any] struct {
 	orderedEntries[K, V]
 	buckets map[int][]int
@@ -21,10 +24,20 @@ type HashMap[K, V any] struct {
 
 // HashMapOf is `mapOf(a to b, ...)`, `mutableMapOf(...)`, `emptyMap()` and `HashMap()` of such keys: a later pair with an equal key replaces the value.
 func HashMapOf[K, V any](pairs ...Entry[K, V]) *HashMap[K, V] {
-	m := &HashMap[K, V]{buckets: make(map[int][]int, len(pairs))}
+	m := &HashMap[K, V]{}
+	if len(pairs) > 0 {
+		m.buckets = make(map[int][]int, len(pairs))
+	}
 	for _, p := range pairs {
 		m.Put(p.Key, p.Value)
 	}
+	return m
+}
+
+// HashMapOfOne is `mapOf(a to b)`: a read-only map that does not ask its key for the hash.
+func HashMapOfOne[K, V any](pair Entry[K, V]) *HashMap[K, V] {
+	m := &HashMap[K, V]{}
+	m.add(pair.Key, pair.Value)
 	return m
 }
 
@@ -37,8 +50,29 @@ func (m *HashMap[K, V]) Clone() *HashMap[K, V] {
 	return c
 }
 
-// find is the index in entries of the live entry of key, or -1. The key that is looked up is the receiver of equals, as on the JVM.
-func (m *HashMap[K, V]) find(key K, h int) int {
+// find is the index in entries of the live entry of key, or -1.
+func (m *HashMap[K, V]) find(key K) int {
+	if m.buckets == nil {
+		return m.findOnly(key)
+	}
+	for _, i := range m.buckets[HashCode(key)] { // findHashed, without the call: every read comes here
+		if Equals(key, m.entries[i].key) {
+			return i
+		}
+	}
+	return -1
+}
+
+// findOnly is find in a map without buckets, which has one entry at most.
+func (m *HashMap[K, V]) findOnly(key any) int {
+	if m.n == 0 || !Equals(key, m.entries[m.head].key) {
+		return -1
+	}
+	return m.head
+}
+
+// findHashed is find for a key with the hash h. The key that is looked up is the receiver of equals, as on the JVM.
+func (m *HashMap[K, V]) findHashed(key K, h int) int {
 	for _, i := range m.buckets[h] {
 		if Equals(key, m.entries[i].key) {
 			return i
@@ -48,10 +82,10 @@ func (m *HashMap[K, V]) find(key K, h int) int {
 }
 
 // Has is `m.containsKey(key)`.
-func (m *HashMap[K, V]) Has(key K) bool { return m.find(key, HashCode(key)) >= 0 }
+func (m *HashMap[K, V]) Has(key K) bool { return m.find(key) >= 0 }
 
 // Get is the value of key and whether it is there.
-func (m *HashMap[K, V]) Get(key K) (V, bool) { return m.at(m.find(key, HashCode(key))) }
+func (m *HashMap[K, V]) Get(key K) (V, bool) { return m.at(m.find(key)) }
 
 // GetRef is `m[key]` of a value that is a Go nil when null (a class reference, an interface): the value, or the zero value (nil) when the key is missing.
 func (m *HashMap[K, V]) GetRef(key K) V {
@@ -60,7 +94,7 @@ func (m *HashMap[K, V]) GetRef(key K) V {
 }
 
 // Lookup is `m[key]` of a value type: the box of the value, or nil (null) when the key is missing.
-func (m *HashMap[K, V]) Lookup(key K) *V { return m.lookupAt(m.find(key, HashCode(key))) }
+func (m *HashMap[K, V]) Lookup(key K) *V { return m.lookupAt(m.find(key)) }
 
 // GetOrDefault is `m.getOrDefault(key, def)`.
 func (m *HashMap[K, V]) GetOrDefault(key K, def V) V {
@@ -71,30 +105,41 @@ func (m *HashMap[K, V]) GetOrDefault(key K, def V) V {
 }
 
 // GetValue is `m.getValue(key)`: a missing key throws NoSuchElementException, as for a Go map (GetValue of this package).
-func (m *HashMap[K, V]) GetValue(key K) V { return m.getValueAt(m.find(key, HashCode(key)), key) }
+func (m *HashMap[K, V]) GetValue(key K) V { return m.getValueAt(m.find(key), key) }
 
 // Put is `m[key] = value` and `m.put(key, value)`: an equal key keeps its place and its (first) key object, Kotlin's behaviour.
 func (m *HashMap[K, V]) Put(key K, value V) {
+	if m.buckets == nil {
+		m.hashOnly()
+	}
 	h := HashCode(key)
-	if i := m.find(key, h); i >= 0 {
+	if i := m.findHashed(key, h); i >= 0 {
 		m.entries[i].val = value
 		return
 	}
 	m.insert(key, value, h)
 }
 
-// insert adds the entry of a key that is not there, whose hash is h.
+// insert adds the entry of a key that is not there, whose hash is h, to a map with buckets.
 func (m *HashMap[K, V]) insert(key K, value V, h int) {
-	if m.buckets == nil {
-		m.buckets = map[int][]int{}
-	}
 	m.buckets[h] = append(m.buckets[h], m.add(key, value))
 }
 
-// Remove is `m.remove(key)`: it reports whether the key was there.
+// hashOnly makes the buckets of a map that has none, with its entry if there is one: a read-only map that is changed after all (through a cast).
+func (m *HashMap[K, V]) hashOnly() {
+	m.buckets = map[int][]int{}
+	if m.n > 0 {
+		m.buckets[HashCode(m.entries[m.head].key)] = []int{m.head}
+	}
+}
+
+// Remove is `m.remove(key)`: it reports whether the key was there. The key is asked for its hash once, the other keys are not (P-869).
 func (m *HashMap[K, V]) Remove(key K) bool {
+	if m.buckets == nil {
+		m.hashOnly()
+	}
 	h := HashCode(key)
-	i := m.find(key, h)
+	i := m.findHashed(key, h)
 	if i < 0 {
 		return false
 	}
@@ -110,20 +155,29 @@ func (m *HashMap[K, V]) Remove(key K) bool {
 	} else {
 		m.buckets[h] = b
 	}
-	if m.drop(i) {
-		m.buckets = make(map[int][]int, m.n)
-		for i := range m.entries {
-			h := HashCode(m.entries[i].key)
-			m.buckets[h] = append(m.buckets[h], i)
-		}
+	if m.kill(i) {
+		m.move(m.compact(true))
 	}
 	return true
+}
+
+// move makes the buckets of entries that moved: the one at i is at to[i] now.
+func (m *HashMap[K, V]) move(to []int) {
+	buckets, moved := make(map[int][]int, m.n), make([]int, 0, m.n)
+	for h, b := range m.buckets {
+		from := len(moved)
+		for _, i := range b {
+			moved = append(moved, to[i])
+		}
+		buckets[h] = moved[from:len(moved):len(moved)]
+	}
+	m.buckets = buckets
 }
 
 // Clear is `m.clear()`.
 func (m *HashMap[K, V]) Clear() {
 	m.reset()
-	m.buckets = nil
+	m.buckets = map[int][]int{}
 }
 
 // All is the loop `for ((k, v) in m)`, in insertion order.
@@ -134,11 +188,11 @@ func (m *HashMap[K, V]) All() iter.Seq2[K, V] {
 	return m.orderedEntries.All()
 }
 
-// Keys is `m.keys` of a map that is no LinkedHashMap in Kotlin: a new set (a copy, not a view; KeyView is the view).
+// Keys is `m.keys` of a map that is no LinkedHashMap in Kotlin: a new set (a copy, not a view; KeyView is the view). No key is asked for its hash.
 func (m *HashMap[K, V]) Keys() *HashSet[K] {
-	s := HashSetOf[K]()
-	for k := range m.All() {
-		s.Add(k)
+	s := &HashSet[K]{}
+	if m != nil {
+		s.m = *HashMapValues(m, func(V) struct{} { return struct{}{} })
 	}
 	return s
 }
@@ -158,12 +212,23 @@ type hashedMap interface {
 func (m *HashMap[K, V]) isSet() bool { return false }
 
 func (m *HashMap[K, V]) lookup(key any) (any, bool) {
+	if m.buckets == nil {
+		return m.valueAt(m.findOnly(key))
+	}
 	for _, i := range m.buckets[HashCode(key)] {
 		if Equals(key, m.entries[i].key) {
 			return m.entries[i].val, true
 		}
 	}
 	return nil, false
+}
+
+// valueAt is at as an any.
+func (m *HashMap[K, V]) valueAt(i int) (any, bool) {
+	if i < 0 {
+		return nil, false
+	}
+	return m.entries[i].val, true
 }
 
 func (m *HashMap[K, V]) equalsMap(o reflect.Value) bool { return goMapEquals(m, o) }
@@ -223,6 +288,13 @@ func HashSetOf[E any](elements ...E) *HashSet[E] {
 	return s
 }
 
+// HashSetOfOne is `setOf(a)`: a read-only set that does not ask its element for the hash (HashMapOfOne).
+func HashSetOfOne[E any](element E) *HashSet[E] {
+	s := &HashSet[E]{}
+	s.m.add(element, struct{}{})
+	return s
+}
+
 // Len is `s.size`.
 func (s *HashSet[E]) Len() int { return s.m.n }
 
@@ -231,8 +303,11 @@ func (s *HashSet[E]) Has(e E) bool { return s.m.Has(e) }
 
 // Add is `s.add(e)`: true when the element was not there. It asks the element for its hash once, as the JVM does (P-867: a hashCode of the program may have an effect).
 func (s *HashSet[E]) Add(e E) bool {
+	if s.m.buckets == nil {
+		s.m.hashOnly()
+	}
 	h := HashCode(e)
-	if s.m.find(e, h) >= 0 {
+	if s.m.findHashed(e, h) >= 0 {
 		return false
 	}
 	s.m.insert(e, struct{}{}, h)

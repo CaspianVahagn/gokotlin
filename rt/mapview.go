@@ -31,7 +31,7 @@ func HashMapValues[K, V, W any](m *HashMap[K, V], f func(V) W) *HashMap[K, W] {
 	if m == nil {
 		return nil
 	}
-	out := &HashMap[K, W]{buckets: make(map[int][]int, len(m.buckets))}
+	out := &HashMap[K, W]{}
 	out.entries = make([]orderedEntry[K, W], len(m.entries))
 	out.head, out.n, out.last = m.head, m.n, m.last
 	for i, e := range m.entries {
@@ -41,6 +41,10 @@ func HashMapValues[K, V, W any](m *HashMap[K, V], f func(V) W) *HashMap[K, W] {
 		}
 		out.entries[i] = c
 	}
+	if m.buckets == nil { // no key has been hashed yet
+		return out
+	}
+	out.buckets = make(map[int][]int, len(m.buckets))
 	for h, b := range m.buckets {
 		out.buckets[h] = b[:len(b):len(b)]
 	}

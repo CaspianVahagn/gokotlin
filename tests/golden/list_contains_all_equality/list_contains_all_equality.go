@@ -354,7 +354,7 @@ loop8:
 	fmt.Println(_t17)
 	// a set argument
 //line list_contains_all_equality.kt:30:22
-	_t18 := rt.HashSetOf[Message](NewExit(0))
+	_t18 := rt.HashSetOfOne[Message](NewExit(0))
 //line list_contains_all_equality.kt:30:22
 	var _t19 bool
 //line list_contains_all_equality.kt:30:22

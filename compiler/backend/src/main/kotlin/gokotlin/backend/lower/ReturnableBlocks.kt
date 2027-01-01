@@ -241,6 +241,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             // any other argument has a temporary of the parameter's type already
             if (root is IrGetValue && otherComponents(p, root.symbol.owner.type, parts, copies)) { keepsType += p; continue }
             val c = given.classOrNull?.takeIf { it.isBound }?.owner ?: continue
+            // P-870: `xs + b` with `val b = null`: the variable of a `Nothing?` is a Go `any`, the parameter the null of its own type
+            if (given.isNullableNothing() && root !is IrConst && !isErased(p.type) && !p.type.isNullableNothing()) { keepsType += chain; continue }
             if (given.isNothing() || TypeMapper.isException(given) || (given.isNullableNothing() && !isErased(p.type))) continue
             // a value of a Go interface type (an open class, an interface, `Any`) can be asserted to be another class; anything else has one Go type
             val oneGoType = (c.kind != org.jetbrains.kotlin.descriptors.ClassKind.INTERFACE && c.modality == org.jetbrains.kotlin.descriptors.Modality.FINAL) ||

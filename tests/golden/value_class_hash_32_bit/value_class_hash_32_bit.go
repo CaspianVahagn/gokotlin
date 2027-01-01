@@ -252,6 +252,6 @@ func main() {
 	v := NewV2(1.0, 2.0)
 	fmt.Println(strconv.Itoa(v.HashCode()) + " " + strconv.Itoa(Erased(v)) + " " + strconv.Itoa(Generic(v)) + " " + strconv.Itoa(NewOne(v).HashCode()) + " " + strconv.Itoa(NewV3(2000000000, "hello world", nil).HashCode()) + " " + strconv.Itoa(NewV3(-1, "hello world", rt.Ptr("zz")).HashCode()))
 	fmt.Println(strconv.Itoa(NewVO(NewOwn(2000000000, 7), 3).HashCode()) + " " + strconv.Itoa(NewH(v, rt.None[V2]()).HashCode()) + " " + strconv.Itoa(NewH(v, rt.Some(v)).HashCode()) + " " + strconv.Itoa(rt.HashCode(&rt.Pair[V2, V2]{First: v, Second: v})) + " " + strconv.Itoa(rt.HashCode([]V2{v})))
-	fmt.Println(rt.HashSetOf[V3](NewV3(1, "a", rt.Ptr("b"))).Has(NewV3(1, "a", rt.Ptr("b"))))
+	fmt.Println(rt.HashSetOfOne[V3](NewV3(1, "a", rt.Ptr("b"))).Has(NewV3(1, "a", rt.Ptr("b"))))
 	fmt.Println(rt.HashSetOf[any](NewV2(1.0, 2.0)).Has(v))
 }

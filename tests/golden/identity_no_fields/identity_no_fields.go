@@ -181,9 +181,7 @@ func main() {
 //line identity_no_fields.kt:26:15
 	for _, element := range l {
 //line identity_no_fields.kt:26:15
-		if !seen_1.Has(element) {
-//line identity_no_fields.kt:26:15
-			seen_1.Add(element)
+		if seen_1.Add(element) {
 //line identity_no_fields.kt:26:15
 			result = append(result, element)
 		}

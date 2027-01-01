@@ -4,7 +4,11 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+### Fixed
+
+- P-869: **silently wrong before, only where a `hashCode` of the program has an effect:** it runs as often as on the JVM. `setOf(x)` and `mapOf(x to 1)` do not ask the only key, `remove` asks once instead of about twice, and `distinct()` and `distinctBy { }` once for each element. `rt.HashSet` and `rt.HashMap` are as fast as before, `keys` of such a map is about 2.5 times faster.
+- P-870: internal errors that compile now: a function with a wider parameter in the functions of a sequence (`sequenceOf(3, 1).sortedBy(f)` with `f: (Any?) -> String`, also `map`, `filter`, `zip` and the others), `binarySearch(null)` in the result of a `filter` or `map`, an `ArrayDeque<Nothing>` as the operand of `+` and `-`, and a `val b = null` as the operand of `+`, `-`, `+=`, `-=`, `==` or the argument of `add`, `put`, `contains` and `indexOf`.
+- P-870: `error class E` is one error, not three, and a map with the key type `Nothing` is refused once for each line. `asReversed()` of an `ArrayDeque` was an unresolved reference; the error now names the ways out (`reversed()`, or a loop over the indices), as for a `MutableList`.
 
 ## v0.22.5-alpha (2026-12-31)
 
@@ -1063,7 +1067,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q44 (rest) | `for (i in e - 2..e)` where only a caller passes `Long.MAX_VALUE` (or `Int.MAX_VALUE`) as `e` does not end: a test in every loop would make running programs slower; a limit that the source shows is guarded | 2026-12-27 (rule of P-700), confirmed 2026-12-28 (owner) | `docs/dialect.md` (ranges) |
 | Q738 | `s::class.simpleName` of a value whose static type is an interface, open, abstract or sealed is a diagnostic | 2026-12-28 (owner) | Go has no Kotlin class name at run time, and a table of all names would be in every program; a `when` with `is` branches, or a `val name` in the interface | `docs/dialect.md`, docs site `reference/not-supported` |
 | Q214 (rest) | `iterator { yield(x) }`, an iterator that is read by hand, is a diagnostic | 2026-12-28 (owner) | a half-read one would leave a goroutine that nobody stops (ADR-0023); `sequence { }`, or a class with `hasNext()` and `next()` | `docs/dialect.md` (Sequences), ADR-0023 |
-| Q646 (rest) | the live view `asReversed()` of a `MutableList` is a diagnostic | 2026-12-28 (owner) | a list is a Go slice (ADR-0004); `reversed()` for a copy, or walk the indices downwards | the message; `docs/dialect.md` (Collections) |
+| Q646 (rest) | the live view `asReversed()` of a `MutableList` (P-870: and of an `ArrayDeque`) is a diagnostic | 2026-12-28 (owner) | a list is a Go slice (ADR-0004); `reversed()` for a copy, or walk the indices downwards | the message; `docs/dialect.md` (Collections) |
 | Q77 | `const val X = 1.5.toInt()`, a constant that mixes decimals with an `Int` conversion, is a diagnostic | 2026-12-28 (owner) | Kotlin folds constants with a 32-bit `Int`; leave `const` out | the message; `docs/dialect.md` (Numbers) |
 | P-707 | The text of an exception names its class without the outer class (`Deep: d`, on the JVM `Outer$Deep: d`): gokt prints simple class names everywhere, without package and outer class, as `ClassName@hash` and `simpleName` do | 2026-12-27 (documented difference) | `docs/dialect.md` (exceptions) |
 | P-734 | A type test through `Any` (`is`, `as`, `as?`, `when`) does not see the class of an object that was given as an `Iterable`, `Iterator` or `Comparator` of a wider type before (`fun f(v: Iterator<Number>) { val a: Any = v; println(a is MyIntIterator) }`: false, JVM true). A fix would add work to type tests of programs that are right today; test the value before it becomes an `Any` | owner 2026-12-27 | `docs/dialect.md` (views of `Iterable` and `Iterator`) |

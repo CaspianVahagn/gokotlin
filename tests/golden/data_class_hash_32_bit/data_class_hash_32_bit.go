@@ -1351,7 +1351,7 @@ func main() {
 	// 62000000007 in 64 bits
 	o := NewOwn(2000000000, 7)
 	P("own", NewOneOwn(o).HashCode(), NewOneOwnNull(o).HashCode(), NewOneOwnNull(nil).HashCode(), NewOneAny(o).HashCode(), NewOne(o).HashCode(), NewOwnId(o).HashCode(), Erased(NewOwnId(o)), NewTwoOwn(o, NewOwn(5, 6)).HashCode())
-	P("own in a collection", rt.HashCode(&rt.Pair[*Own, *Own]{First: o, Second: o}), rt.HashCode([]*Own{o}), rt.HashCode(rt.HashSetOf[*Own](o)), rt.HashCode(rt.HashMapOf[*Own, int](rt.Entry[*Own, int]{Key: o, Value: 1})), rt.ResultSuccess[*Own](o).HashCode())
+	P("own in a collection", rt.HashCode(&rt.Pair[*Own, *Own]{First: o, Second: o}), rt.HashCode([]*Own{o}), rt.HashCode(rt.HashSetOfOne[*Own](o)), rt.HashCode(rt.HashMapOfOne[*Own, int](rt.Entry[*Own, int]{Key: o, Value: 1})), rt.ResultSuccess[*Own](o).HashCode())
 	for key_1, value_1 := range map[int]*Own{1: o} {
 //line data_class_hash_32_bit.kt:75:10
 		e := rt.Entry[int, *Own]{Key: key_1, Value: value_1}

@@ -872,15 +872,13 @@ func Uses() {
 //line data_class_comparable.kt:44:73
 	for _, element := range []*Ov{NewOv(1), NewOv(1)} {
 //line data_class_comparable.kt:44:73
-		if !seen.Has(element) {
-//line data_class_comparable.kt:44:73
-			seen.Add(element)
+		if seen.Add(element) {
 //line data_class_comparable.kt:44:73
 			result = append(result, element)
 		}
 	}
 //line data_class_comparable.kt:44:22
-	fmt.Println("10 " + strconv.Itoa(_t7) + " " + rt.ToString(result) + " " + strconv.Itoa(rt.HashSetOf[*One](NewOne(NewBig(1))).Len()))
+	fmt.Println("10 " + strconv.Itoa(_t7) + " " + rt.ToString(result) + " " + strconv.Itoa(rt.HashSetOfOne[*One](NewOne(NewBig(1))).Len()))
 	_t8 := []any{1, 2}
 //line data_class_comparable.kt:45:49
 	result_1 := make([]int, 0, len(_t8))

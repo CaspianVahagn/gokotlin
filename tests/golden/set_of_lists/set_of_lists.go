@@ -103,9 +103,7 @@ func main() {
 //line set_of_lists.kt:40:42
 	for _, element := range result_3 {
 //line set_of_lists.kt:40:42
-		if !seen_1.Has(element) {
-//line set_of_lists.kt:40:42
-			seen_1.Add(element)
+		if seen_1.Add(element) {
 //line set_of_lists.kt:40:42
 			result_4 = append(result_4, element)
 		}
@@ -131,9 +129,9 @@ func main() {
 //line set_of_lists.kt:42:5
 	fmt.Println(rt.ToString(sizes))
 //line set_of_lists.kt:44:5
-	fmt.Println(rt.EqualsRef(rt.HashSetOf[[]int]([]int{1}, []int{1}), rt.HashSetOf[[]int]([]int{1})))
-	fmt.Println(rt.EqualsRef(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"})))
-	fmt.Println(rt.EqualsRef(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{2}, Value: "x"})))
+	fmt.Println(rt.EqualsRef(rt.HashSetOf[[]int]([]int{1}, []int{1}), rt.HashSetOfOne[[]int]([]int{1})))
+	fmt.Println(rt.EqualsRef(rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"})))
+	fmt.Println(rt.EqualsRef(rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{2}, Value: "x"})))
 	doubles := rt.HashSetOf[float64](0.0, 1.5)
 	doubles.Add(0.0)
 	fmt.Println(doubles.Len())

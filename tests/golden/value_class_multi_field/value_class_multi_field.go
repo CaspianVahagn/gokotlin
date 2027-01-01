@@ -531,7 +531,7 @@ func main() {
 	bySeg := map[Segment]string{a: "a", NewSegment(2, 3, 0): "b"}
 	fmt.Println(rt.StrString(rt.Lookup(bySeg, NewSegment(1, 4, 0))))
 	fmt.Println(len(map[Segment]struct{}{a: {}, b: {}, NewSegment(2, 3, 0): {}}))
-	byPoint := rt.HashMapOf[Point, string](rt.Entry[Point, string]{Key: NewPoint(0.0, 1.0), Value: "p"})
+	byPoint := rt.HashMapOfOne[Point, string](rt.Entry[Point, string]{Key: NewPoint(0.0, 1.0), Value: "p"})
 	fmt.Println(rt.StrString(byPoint.Lookup(NewPoint(0.0, 1.0))))
 	fmt.Println(rt.StrString(byPoint.Lookup(NewPoint(math.Copysign(0, -1), 1.0))))
 	// Double fields: equals, not IEEE

@@ -192,10 +192,10 @@ loop:
 	byId := map[IdKey]*Id{NewId(2).AsKey(): NewId(3)}
 	keys := rt.Keys(byId)
 	fmt.Println("keys " + rt.ToString(Texts(rt.IndexedIterable(rt.SetIterableBy(keys, IdKey.AsValue)))))
-	lists := rt.HashSetOf[[]int]([]int{1, 2})
+	lists := rt.HashSetOfOne[[]int]([]int{1, 2})
 	wl := rt.IndexedIterable[[]int](lists)
 	fmt.Println("lists " + rt.ToString(Texts(wl)))
-	byList := rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{4}, Value: "v"})
+	byList := rt.HashMapOfOne[[]int, string](rt.Entry[[]int, string]{Key: []int{4}, Value: "v"})
 	listKeys := byList.Keys()
 	fmt.Println("list keys " + rt.ToString(Texts(rt.IndexedIterable[[]int](listKeys))))
 }

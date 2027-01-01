@@ -31,7 +31,7 @@ func (i *Index) Add(key []int, name string) {
 	i.Rows.Put(key, name)
 	_t1 := i.Seen
 //line hashed_collections_usage.kt:8:16
-	_t2 := rt.HashSetOf[[]int](key)
+	_t2 := rt.HashSetOfOne[[]int](key)
 //line hashed_collections_usage.kt:8:16
 	result := rt.HashSetOf[[]int]()
 //line hashed_collections_usage.kt:8:16
@@ -106,10 +106,10 @@ func main() {
 	fmt.Println(fib([]int{40}))
 	fmt.Println(memo.Len())
 //line hashed_collections_usage.kt:46:5
-	nested := []*rt.HashSet[[]int]{rt.HashSetOf[[]int]([]int{1}), rt.HashSetOf[[]int]([]int{1, 2}, []int{3})}
+	nested := []*rt.HashSet[[]int]{rt.HashSetOfOne[[]int]([]int{1}), rt.HashSetOf[[]int]([]int{1, 2}, []int{3})}
 	fmt.Println(rt.ToStringNulls(nested, rt.NullsAll&^0b111))
 	fmt.Println(nested[1].Len())
-	byName := map[string]*rt.HashSet[[]int]{"x": rt.HashSetOf[[]int]([]int{7})}
+	byName := map[string]*rt.HashSet[[]int]{"x": rt.HashSetOfOne[[]int]([]int{7})}
 	fmt.Println(rt.ToStringNulls(byName["x"], rt.NullsAll&^0b10))
 	fmt.Println(rt.GetValue(byName, "x").Has([]int{7}))
 //line hashed_collections_usage.kt:53:5
@@ -117,7 +117,7 @@ func main() {
 //line hashed_collections_usage.kt:53:43
 	if idx.Rows.Len() > 1 {
 //line hashed_collections_usage.kt:53:62
-		maybe = rt.HashMapOf[[]int, int](rt.Entry[[]int, int]{Key: []int{0}, Value: 1})
+		maybe = rt.HashMapOfOne[[]int, int](rt.Entry[[]int, int]{Key: []int{0}, Value: 1})
 	}
 //line hashed_collections_usage.kt:54:20
 	var _t1 *int
