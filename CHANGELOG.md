@@ -7,6 +7,12 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### New
 
 - P-878: `lazyOf(x)`, a `Lazy` that has its value already, also as `by lazyOf(x)` and where a `Lazy` of a wider type is expected.
+- P-877: `indices` and `lastIndex` of an `ArrayDeque`.
+
+### Fixed
+
+- P-877: **silently wrong before:** `arrayOf("a").binarySearch(null)`, and the search in an array that meets a `null`, throws a `NullPointerException` as on the JVM; it gave `-1` or another index. `binarySearch` of a `List` still takes `null` for the smallest value, as in Kotlin.
+- P-877: an `Iterable<Nothing>` as an operand or argument compiles (`val none: Iterable<Nothing> = listOf(1).mapNotNull { null }; none + 1.0`, `listOf(1) + none`, `none.zip(xs)`); internal error before. A class of the program that is one is walked as often and at the same moment as on the JVM.
 
 ## v0.22.6-alpha (2027-01-01)
 

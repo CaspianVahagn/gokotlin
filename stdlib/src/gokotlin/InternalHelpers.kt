@@ -234,3 +234,7 @@ public inline fun <T> emptySetAs(xs: Set<Nothing>): Set<T> = emptySet<T>()
 
 /** P-870: [emptyAs] for a deque [xs] of `Nothing`, which is always empty. */
 public inline fun <T> emptyDequeAs(xs: ArrayDeque<Nothing>): List<T> = emptyList<T>()
+
+/** P-877: [emptyAs] for any other `Iterable` of `Nothing`: a view, since the `iterator()` of a class may have an effect. It runs when the function walks [xs], as often as on the JVM. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WidenIterable[\$T0](\$0)")
+public fun <T> emptyIterableAs(xs: Iterable<Nothing>?): Iterable<T>

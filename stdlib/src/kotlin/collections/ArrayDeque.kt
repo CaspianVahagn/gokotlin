@@ -79,6 +79,14 @@ public inline fun <E> ArrayDeque(elements: Collection<E>): ArrayDeque<E> {
 
 public inline fun <E> ArrayDeque<E>.isNotEmpty(): Boolean = size > 0
 
+/** The source of a `for` loop, or a range (P-877). */
+public val ArrayDeque<*>.indices: kotlin.ranges.IntRange
+    get() = 0..size - 1
+
+@get:GoIntrinsic("\$0.Len() - 1")
+public val ArrayDeque<*>.lastIndex: Int
+    get() = size - 1
+
 public inline fun <E> ArrayDeque<E>.firstOrNull(): E? = if (isEmpty()) null else first()
 
 public inline fun <E> ArrayDeque<E>.lastOrNull(): E? = if (isEmpty()) null else last()
