@@ -1,0 +1,104 @@
+load 1
+true
+3
+3
+3
+3
+4
+any 3
+[3]
+(3, 1)
+{1=3}
+D(l=x)
+top
+1
+1
+true
+1
+load 4
+8
+4
+null
+Sq4
+4
+load 7
+7
+8
+[1, 2]
+1
+true
+true
+null
+true
+null
+null
+true
+true
+null
+true
+none
+5
+5
+true
+null
+true
+true
+false
+6
+Sq1
+true
+true Sq1 Sq1
+true Sq2 Sq2
+2
+true Sq3 Sq3
+[1, a]
+2
+[Sq1]
+[1, 2]
+g
+2
+null
+1.0
+9
+1
+6
+1
+Lazy value not initialized yet.
+run
+2
+c
+A
+3
+called
+B
+Id(n=3)
+3
+2.0
+1.5
+3
+7
+kotlin.Unit
+unit
+kotlin.Unit
+1
+Lazy value not initialized yet.
+1
+1
+made
+text 1
+P1
+text 1
+P1 1
+1 2
+2
+2
+2
+false
+true
+5
+obj
+no
+1
+[1, 2]
+[1, 2]
+4

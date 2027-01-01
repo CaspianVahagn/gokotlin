@@ -4,7 +4,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+### New
+
+- P-878: `lazyOf(x)`, a `Lazy` that has its value already, also as `by lazyOf(x)` and where a `Lazy` of a wider type is expected.
 
 ## v0.22.6-alpha (2027-01-01)
 
