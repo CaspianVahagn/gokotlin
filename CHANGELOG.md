@@ -17,6 +17,8 @@ A bugfix release: classes start in the order of the JVM, the superclass first an
 
 **Known limits of this release** (older): the companion of an enum class or a value class does not start at the first use of the class, so an `init` block there runs only when a member of the companion is used (P-886); a few rare collection calls are refused or stop the build, such as an `Iterable` plus `null` (P-885).
 
+**Compared with JVM Kotlin:** 990 generated programs: 976 the same, 6 refused as documented, 8 different (2 known causes, the same as for 0.22.6-alpha).
+
 **Sample projects:** the generated Go of 14 of the 15 is the same as with 0.22.6-alpha; in `gokt-physics` one `getOrPut` looks its key up once (P-876).
 
 ### New
