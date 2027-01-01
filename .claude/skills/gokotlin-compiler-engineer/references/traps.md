@@ -244,3 +244,21 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - An overload for `Iterable` + `Sequence` needs its own form for `List` and `SetLike`, or the call is ambiguous with their element form (P-873).
 - `x in elements` in an inlined stdlib function fails when the argument has a narrower Go element type. `CollectionOperandLowering.ASKING` names the functions that ask their collection: add a new one there.
 - A declared result type turns an overload that silently takes the element into a type error: test such families without the declared type too.
+
+## Companions, `Lazy`, spreads, hash counts (P-869 to P-875)
+
+- When a companion starts is decided once (`CompanionStarts`, `companionRunsAtFirstUse` in `Evaluation.kt`), because a loop over a range is a different IR before and after `ForLoopsLowering`. Extend that rule, never a second copy.
+- The lambda of a `by lazy` is no code that runs with the companion, but Go still sees an initialization cycle through it (`readsItself`). Limit such a rule to delegated properties.
+- A new function in `rt` that never panics belongs in `HARMLESS_FUNCTIONS` of `IntrinsicCodegen.kt`. Without it a companion that uses it becomes lazy: correct, but its Go names change.
+- `GoConstants.Const.value` is a `BigInteger` for integers and `Char`; use `.int`.
+- A call of type `Nothing` may have a Go result (an override, `Lazy<Nothing>.Get()`): ask the callee's `returnType`.
+- fmt swallows a panic in `String()`: a type whose text may throw goes through `rt.ToString`.
+- `in` projections on stdlib receivers matter (`MutableMapLike<in K, in V>`): without them `V` is the map's wider type while the Go pair holds the narrower one.
+- In a test of intrinsic templates write a package as its quoted path, not as `rt.`.
+- A function with a `unitTarget` in `@GoIntrinsic` (`runBlocking`, `async`) takes a `func()`; `TypeMapper.instantiate` gives `func() struct{}`. Check it before converting a function argument.
+- `TypeMapper.isHashed` in a lowering is false for program classes outside `TypeMapper.withIdentityNames { }`.
+- `var best: T` without an initialiser in the stdlib needs `@file:Suppress("UNINITIALIZED_VARIABLE")`; `:stdlib:checkStdlib` says so, programs do not.
+- A `Nothing?` variable is a Go `any`; after inlining, its read sits under an `IMPLICIT_CAST` to the parameter type (`nullAsAny`).
+- `rt.HashMap.buckets == nil` means "no key hashed yet", not "empty". A method that writes calls `hashOnly()` first, a copy keeps nil as nil.
+- JVM sequences: `filter` and `sequence { }` compute in `hasNext()`, `map`, `onEach` and `zip` in `next()`. A Go iterator does both at once.
+- Before a ticket reverses a documented behaviour, look at who decided it: the won't-fix list of `CHANGELOG.md` and the ticket it names (P-631).

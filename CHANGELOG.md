@@ -4,10 +4,18 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+- none
+
+## v0.22.6-alpha (2027-01-01)
+
+A bugfix release: a companion object whose initialiser throws does so at the first use of its class, where a `catch` sees it, a `lazy` value prints as in Kotlin, and more ordinary Kotlin compiles: a spread in every collection literal, `by lazy` in a companion object, every value class but one over a function as the key of a map.
+
 **Before you update:**
 
 - The Go names of a companion property change when its initialiser may throw: `val limit = "8080".toInt()` is the function `ConfigLimit()`, no longer the variable `ConfigLimit`. Only Go code that you wrote by hand and that reads it has to change (P-875).
-- Generated code needs `rt` of the same version.
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+
+**Known limits of this release** (older): the companion of a subclass starts before that of its superclass, which shows only when both have an effect (P-880); a top-level `lazy` or lambda that reads itself stops the build with an internal error (P-879, P-882).
 
 ### New
 
@@ -1149,7 +1157,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q1491, Q1497 | `x in a..b` when evaluating one side changes the other: the range is evaluated first, both bounds, then `x`. The JVM reads a plain variable only when it compares, and when `x` and the first bound are constants or plain variables it skips the second bound if the first comparison is false. `run { n = 2; 3 } in 1..n`, `c in 'c'..run { c = 'x'; c }`, `2 in err..run { err = 1; err }` | 2026-12-29 and 2026-12-30 (owner) | by design: one order for every form; it shows only when one side changes a variable of the other, or when a skipped bound has a side effect | `docs/dialect.md` (ranges) |
 | `subList` | the exception type of wrong bounds: `listOf(1).subList(5, 3)` throws an `IllegalArgumentException`, on the JVM an `IndexOutOfBoundsException`, because it tests `to > size` before `from > to` (P-833) | 2026-12-30 (owner) | it throws either way; the JVM's order needs the size at every call, so the receiver in a local | `docs/dialect.md` (argument checks) |
 | Q1494 | `sortedBy { }` (also `sortBy`, `compareBy { }`) calls its selector another number of times than the JVM; the sorted result is the same | 2026-12-29 (owner) | by design: Go's sort compares other pairs than Java's. It shows only when the selector has side effects or gives another key at each call, whose order is not reliable on the JVM either. Compute such keys first: `xs.map { it to key(it) }.sortedBy { p -> p.second }.map { p -> p.first }` | `docs/dialect.md` (sorting) |
-| P-631 | `maxBy`, `minBy` and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same, only a selector with a side effect shows it | 2026-12-26 | by design: one loop without a special case in the Go of every call | `docs/dialect.md`, "Empty collections" |
+| P-631 | `maxBy`, `minBy` and their `OrNull` forms call the selector for a single element too; Kotlin returns the element without a call. The result is the same, only a selector with a side effect shows it | 2026-12-26, confirmed 2027-01-01 (owner) | by design: one loop without a special case in the Go of every call | `docs/dialect.md`, "Empty collections" |
 | GG-012 (gokt-gg) | `sin`, `cos`, `tan`, `acos`, `atan2`, `exp`, `ln`, `pow`, `hypot` differ from Kotlin/JVM in the last digit | 2026-12-26 (P-645) | by design: they are Go's `math`, another library than the JVM's; Kotlin does not promise the digits, and computing them as the JVM does would mean shipping its library in `rt` | `docs/dialect.md`, kotlin.math |
 | P-853 (gokt-realworld) | a query of 5, 6 or 7 columns takes about 20 µs longer than one of 4 or 8 with `modernc.org/sqlite` v1.40.1, in Go as in gokt; not gokt: the memory for the column names (280 bytes a column, 1,201 to 2,048 bytes) is then alone in its page, which the driver maps and unmaps for every query. Select all columns, or another number of them | 2026-12-30 (P-853) | `tickets/done/P-853-realworld-login-slower-than-go.md` |
 

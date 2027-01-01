@@ -25,7 +25,7 @@
 ## Completion note
 - Date: 2027-01-01
 - Summary:
-  - `maxBy`, `minBy` and their `OrNull` forms: not merged. The owner decided on 2026-12-26 that the selector runs for a single element too (P-631, by design); this ticket overlooked it. A finished implementation that leaves the Go of ordinary selectors unchanged is on the branch `p869-maxby`.
+  - `maxBy`, `minBy` and their `OrNull` forms: not merged. The owner decided on 2026-12-26 that the selector runs for a single element too (P-631, by design); this ticket overlooked it. The owner confirmed it on 2027-01-01. A finished implementation that leaves the Go of ordinary selectors unchanged is on the branch `p869-maxby`.
   - `rt.HashMap` and `rt.HashSet` have no buckets until a key is asked for its hash: `setOf(x)` is `rt.HashSetOfOne`, `mapOf(x to 1)` is `rt.HashMapOfOne`, whose key is only compared. `Remove` asks its own key once; the compaction moves the indices and asks nobody. `Keys()` asks nobody.
   - `distinct()` and `distinctBy { }` of a hashed set are `if seen.Add(x)` instead of `Has` and `Add` (`NewElementLowering`); `if (s.add(k))` and `if (s.remove(k))` of a set of program classes hash once as well.
 - Deviations: the `maxBy` line of the scope, see above. Some counts of `hashCode` outside the scope are left (P-876).
