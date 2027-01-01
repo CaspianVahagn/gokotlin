@@ -196,10 +196,13 @@ interface IntrinsicHoles {
     fun packageCallArgs(n: Int): List<GoExpr> = args(n)
 
     /**
-     * P-308: the `vararg` argument [n] as one Go slice when it has a spread (`*xs`), else null. Only the last argument of a builtin `append(...)` takes it (`append(x, xs...)`):
-     * `append` copies the elements and keeps no hold of the slice, so a single spread is the array as it is, no copy of its own.
+     * P-308: the `vararg` argument [n] as one Go slice when it has a spread (`*xs`), else null, for the last argument of a builtin `append(...)` (`append(x, xs...)`) or, P-871, of
+     * another Go function (`rt.LinkedSetOf[string](xs...)`): neither keeps a hold of the slice, so a single spread is the array as it is, no copy of its own.
      */
     fun spread(n: Int): GoExpr? = null
+
+    /** P-871: the `vararg` argument [n] when it has a spread, as the slice that stands for the literal `[]T{$n}` of a template (`listOf(*xs)`), else null. */
+    fun spreadLiteral(n: Int): GoExpr? = null
 
     /** P-479: what Go knows the key or element [e] of a literal as, when it is a constant there (`ONE`, `1`, an enum entry): Go rejects the same one twice. */
     fun constantKey(e: GoExpr): String? = null
@@ -402,7 +405,7 @@ private class TemplateParser(
                 "(" -> {
                     next()
                     val append = (e as? Ident)?.name == "append"
-                    val args = items(")", spreadable = append, packageCall = e in packageFunctions)
+                    val args = items(")", spreadable = append || e in packageFunctions, packageCall = e in packageFunctions, leading = append)
                     val ellipsis = isOp(peek(), "...") || spreadTail
                     if (isOp(peek(), "...")) next()
                     spreadTail = false
@@ -433,9 +436,9 @@ private class TemplateParser(
 
     /**
      * Comma separated items up to [close] (not consumed); a vararg placeholder or `$*` contributes several. [spreadable]: the items of a builtin `append(...)`, whose last
-     * placeholder may be a vararg with a spread ([spreadTail]).
+     * placeholder may be a vararg with a spread ([spreadTail]), and of a function of a package; [leading]: it cannot be the only item (`append`).
      */
-    private fun items(close: String, spreadable: Boolean = false, packageCall: Boolean = false): List<GoExpr> {
+    private fun items(close: String, spreadable: Boolean = false, packageCall: Boolean = false, leading: Boolean = false): List<GoExpr> {
         val out = ArrayList<GoExpr>()
         while (!isOp(peek(), close) && !isOp(peek(), "...") && peek() != Tok.Eof) {
             val t = peek()
@@ -447,7 +450,7 @@ private class TemplateParser(
                     val v = expr(1)
                     out += holes.args(t.n).map { KeyValue(it, v, pos) }
                 }
-                t is Tok.Hole && spreadable && isOp(after, close) && out.isNotEmpty() && holes.spread(t.n) != null -> { next(); out += holes.spread(t.n)!!; spreadTail = true }
+                t is Tok.Hole && spreadable && isOp(after, close) && !(leading && out.isEmpty()) && holes.spread(t.n) != null -> { next(); out += holes.spread(t.n)!!; spreadTail = true }
                 t is Tok.Hole && last -> { next(); out += if (packageCall) holes.packageCallArgs(t.n) else holes.args(t.n) }
                 t is Tok.HoleAll && last -> { next(); for (n in 0 until holes.argCount) out += if (packageCall) holes.packageCallArgs(n) else holes.args(n) }
                 else -> {
@@ -522,11 +525,19 @@ private class TemplateParser(
     private fun typeOperand(): GoExpr {
         val type = type()
         return when {
-            isOp(peek(), "{") -> { next(); val elts = items("}"); expect("}"); CompositeLit(type, dedupe(elts), pos) }
+            isOp(peek(), "{") -> {
+                next()
+                val whole = (peek() as? Tok.Hole)?.takeIf { type is GoType.Slice && isOp(peek(1), "}") }?.let { holes.spreadLiteral(it.n) }
+                if (whole != null) { next(); next(); return whole }
+                val elts = items("}")
+                expect("}")
+                CompositeLit(type, dedupe(elts), pos)
+            }
             isOp(peek(), "(") -> {
                 next()
-                val args = items(")")
+                val args = items(")", spreadable = true)
                 expect(")")
+                if (spreadTail) { spreadTail = false; return Call(TypeExpr(type, pos), args, ellipsis = true, pos = pos) }
                 // `rt.Name[$T0](x)` of one argument is printed like a conversion; none or several arguments (a vararg `rt.HashSetOf[$T0]($0)`) are a call
                 if (args.size == 1) Conversion(type, args[0], pos) else Call(TypeExpr(type, pos), args, pos = pos)
             }

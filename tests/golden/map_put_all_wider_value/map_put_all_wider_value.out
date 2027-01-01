@@ -1,0 +1,11 @@
+[(a, 1), (d, 4), (z, null)]
+{a=sq}
+true
+3
+{a=[1], b=[]}
+true
+true
+true
+{a=1}
+{a=[1]}
+0

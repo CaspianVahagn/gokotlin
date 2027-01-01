@@ -389,6 +389,63 @@ class HeaderLibraryRoundTripTest {
             runWithLibrary(dir, libSrc, appSrc))
     }
 
+    /** P-871: the header holds a `by lazy` of a companion as an accessor; spreads in the body of an inline function are written in the program. */
+    @Test
+    fun `lazy properties of a companion, spreads in literals and value class keys work across the border of a library`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", """
+            package lib
+
+            data class Point(val x: Int, val y: String)
+            value class Ids(val xs: List<Int>?)
+            interface Named { val name: String }
+
+            class Plain {
+                companion object : Named {
+                    override val name by lazy { println("name"); "plain" }
+                    val origin: Point? by lazy { Point(0, name) }
+                    private val hidden by lazy { 41 }
+                    fun shown() = hidden + 1
+                }
+            }
+            class Loud {
+                companion object {
+                    init { println("init") }
+                    val table by lazy { println("table"); mapOf("a" to ::half) }
+                    fun half(n: Int): Int = if (n > 9) table.size else n / 2
+                }
+            }
+            enum class Level(val code: Int) { LOW(1), HIGH(9); companion object { val byCode by lazy { entries.associateBy { it.code } } } }
+
+            inline fun <T> listed(vararg xs: T): List<T> = listOf(*xs)
+            inline fun <T> counted(vararg xs: T): Int = setOf(*xs).size
+            inline fun <K, V> mapped(vararg ps: Pair<K, V>): Map<K, V> = mapOf(*ps)
+            fun ids(): Set<Ids> = setOf(Ids(null), Ids(listOf(1)), Ids(null))
+        """.trimIndent() + "\n")
+        val appSrc = write(dir, "app/Main.kt", """
+            package app
+
+            import lib.*
+
+            fun main() {
+                println("start")
+                println(Plain.name)
+                println((Plain as Named).name)
+                println(Plain.origin)
+                println(Plain.shown())
+                println(Loud.half(4))
+                println(Loud.half(10))
+                println(Loud.table.getValue("a")(8))
+                println(Level.byCode[9])
+                println(listed(1, 2))
+                println(counted("a", "b", "a"))
+                println(mapped("a" to 1, "a" to 2))
+                println(ids().size)
+                println(Ids(listOf(1)) in ids())
+            }
+        """.trimIndent() + "\n")
+        assertEquals("start\nname\nplain\nplain\nPoint(x=0, y=plain)\n42\ninit\n2\ntable\n1\n4\nHIGH\n[1, 2]\n2\n{a=2}\n2\ntrue\n", runWithLibrary(dir, libSrc, appSrc))
+    }
+
     /** Compiles [libSrc] as a library, [appSrc] against its header, and runs the program. */
     private fun runWithLibrary(dir: Path, libSrc: Path, appSrc: Path): String {
         val out = dir.resolve("b")

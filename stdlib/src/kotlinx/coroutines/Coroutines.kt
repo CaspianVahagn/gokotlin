@@ -98,7 +98,7 @@ public suspend fun <T> awaitAll(vararg deferreds: Deferred<T>): List<T>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.AwaitAllList(ctx, \$0)")
 public suspend fun <T> Collection<Deferred<T>>.awaitAll(): List<T>
 
-/** `joinAll(j1, j2)`: [Job.join] of each. A spread (`joinAll(*jobs)`) is not supported (a Go slice of `Deferred` is no `[]Job`): use `jobs.toList().joinAll()`. */
+/** `joinAll(j1, j2)`, `joinAll(*jobs)`: [Job.join] of each. An `Array<Deferred<T>>` is spread as a copy (a Go slice of `Deferred` is no `[]Job`), or use `jobs.toList().joinAll()`. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.JoinAll(ctx, \$0)")
 public suspend fun joinAll(vararg jobs: Job)
 

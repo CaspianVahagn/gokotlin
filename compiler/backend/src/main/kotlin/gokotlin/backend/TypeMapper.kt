@@ -1126,7 +1126,7 @@ object TypeMapper {
     /** The stdlib exception classes (`stdlib/src/kotlin/Throwable.kt`, `Exceptions.kt`), each the Go interface of the same name in `rt`; keep in step with `rt/throwable.go`. */
     val EXCEPTIONS: Set<String> = linkedSetOf(
         "Throwable", "Exception", "Error", "RuntimeException", "IllegalArgumentException", "NumberFormatException", "IllegalStateException", "NullPointerException",
-        "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException",
+        "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException", "ConcurrentModificationException",
         "NotImplementedError", "AssertionError", "UninitializedPropertyAccessException", "NoWhenBranchMatchedException", "GoError", "LinkageError", "ExceptionInInitializerError", "NoClassDefFoundError",
     )
 
@@ -1646,7 +1646,7 @@ object TypeMapper {
      * True when [key], a key of a `Map` / `Set` that is no plain Go key, no data class key struct and no identity class, is stored by `HashCode` / `Equals` in
      * an `rt.HashMap` / `rt.HashSet` (P-25, ADR-0043): a `List` (compared by its elements), a `Float` / `Double` (compared by bits), a `Pair` / `Triple` with
      * any component, a stdlib exception type, a class of the program (own `equals`, a data class with a List / Double / nullable field, an open class or interface). A nullable key, an
-     * array, a `Set` / `Map` and a value class over a type that is no key stay reported.
+     * array and a `Set` / `Map` stay reported.
      */
     fun isHashKey(key: IrType): Boolean {
         if (key.isMarkedNullable() || isTypeParam(key)) return false
@@ -1659,9 +1659,9 @@ object TypeMapper {
         // P-729: a stdlib exception is the Go interface rt.X: a class below it may have an equals of its own, which a Go map would not call
         if (isException(key)) return true
         val c = userClass(key) ?: return false
-        // P-347: a value class with its own equals, or with several properties of which one is no Go key (a Double, a class, a list), is hashed by its members
-        if (c.isValue && (declaresEquals(c) || isMultiFieldValueClass(c))) return !isValueKey(c)
-        if (c.isValue) return userClass(key)?.declarations?.filterIsInstance<IrProperty>()?.any { p -> p.backingField?.type?.let { isHashKey(it) } == true } == true
+        // P-347: a value class with its own equals, or with several properties of which one is no Go key (a Double, a class, a list), is hashed by its members;
+        // P-871: so is one over a type that is no Go key (a nullable value, a set, a map, a class)
+        if (c.isValue) return !isValueKey(c)
         return true
     }
 

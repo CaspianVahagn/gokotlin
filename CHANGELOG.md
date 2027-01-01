@@ -4,7 +4,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+- P-871: **a spread in the literal of a collection compiles**: `listOf("a", *xs)`, `setOf(*xs)`, `mapOf(*pairs)`, `mutableListOf`, `sequenceOf`, `linkedMapOf` and the others, also `awaitAll(*jobs)`. It was refused. An array whose elements have another Go type and no conversion (`listOf<List<Any>>(*lists)`, `f(*pairs)`) is reported with the copy to write; for a `vararg` of the program that was an internal error.
+- P-871: **`val x by lazy { }` in a companion object compiles** for every type (it was "delegated property x"), also when the lambda uses functions that read `x` again.
+- P-871: a value class over a nullable list, a set, a map, a class or an array is an element of a set and the key of a map. It was refused with a wrong reason ("declares its own equals / hashCode").
+- P-871: `m.putAll(listOf("a" to 1))` with an `m: MutableMap<String, Int?>`, or any map whose value type is wider, compiles (was an internal error).
+- P-871: messages: a value class over a function type gets one message with the reason and two ways out (it was one or more about a `hashCode` that the program does not call); the ambiguity of `sortedBy { TODO() }` says to write `sortedBy<T, Int> { .. }`.
+- P-872: new, as in Kotlin 2.5: `allDistinct()` and `allDistinctBy { }` (experimental) of an `Iterable`, a sequence and every array; `ConcurrentModificationException`, which gokt itself throws nowhere; `@ConsistentCopyVisibility`, `@ExposedCopyVisibility` and `@SubclassOptInRequired`, which do what they do on the JVM. The warning about the public `copy()` of a data class with a private constructor names the two annotations.
+- Generated code needs `rt` of the same version (`rt.ConcurrentModificationException`, only for programs that use it).
 
 ## v0.22.5-alpha (2026-12-31)
 

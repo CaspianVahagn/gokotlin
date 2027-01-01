@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
@@ -195,18 +196,32 @@ internal fun isLazyCompanionRead(p: IrProperty): Boolean {
 /** An initialiser of the companion [comp] runs code of the program or prints, or it has an `init` block: at least what makes `GoNames` hold the companion lazy. */
 internal fun companionRunsAtFirstUse(comp: IrClass): Boolean {
     var runs = false
+    var delegated = false
     val calls = object : IrVisitorVoid() {
         override fun visitElement(element: IrElement) { if (!runs) element.acceptChildren(this, null) }
         override fun visitFunctionAccess(expression: IrFunctionAccessExpression) {
-            if (isInertConstruction(expression, comp)) return
+            if (isInertConstruction(expression, comp) || delegated && visitLazyDelegate(expression, this)) return
             val f = expression.symbol.owner
             if (!inLibraryPackage(f) || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) runs = true else super.visitFunctionAccess(expression)
         }
     }
     return comp.declarations.any { d ->
-        if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.acceptChildren(calls, null)
+        if (d is IrProperty && !d.isFakeOverride && !d.isConst) {
+            delegated = d.isDelegated
+            d.backingField?.initializer?.acceptChildren(calls, null)
+        }
         runs || (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
     }
+}
+
+/**
+ * P-871: true for the `lazy { .. }` [c] of a delegated property `val x by lazy { .. }`, after [v] has visited its arguments without the function that computes the value: that one runs with the
+ * first read of the property and not when the Lazy is made.
+ */
+internal fun visitLazyDelegate(c: IrFunctionAccessExpression, v: IrVisitorVoid): Boolean {
+    if (!TypeMapper.isLazy(c.type) || c.arguments.none { it is IrFunctionExpression } || !inLibraryPackage(c.symbol.owner)) return false
+    for (a in c.arguments) if (a != null && a !is IrFunctionExpression) a.accept(v, null)
+    return true
 }
 
 /** P-671, P-675: a read of a companion in front of which its first use has already run: no trigger stands at it. */

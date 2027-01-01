@@ -18,7 +18,8 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-861, P-854, P-855, P-856, P-853, P-825, P-835, P-836, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
 | **0.22.5-alpha** (proposed 2026-12-30: one rare silently wrong result, internal errors, messages) | P-864, P-867, P-857, P-858, P-859, P-860, P-862, P-865, P-868, P-873 |
 | **0.22.6-alpha** (proposed 2026-12-31: findings of 0.22.5, rare silently wrong results, internal errors, messages) | P-869, P-870, P-871, P-872, P-874, P-875 |
-| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-866, P-839 (measure first) |
+| **0.22.7-alpha** (proposed 2027-01-01: findings of 0.22.6) | P-882 |
+| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-866, P-883, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
 A bug found from now on joins 0.22.0 only if that release caused it (compare with 0.21.0-alpha); every other one gets a ticket for 0.22.x.
@@ -943,11 +944,13 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-868 | `errors.Is(err, syscall.ECONNRESET)`: a Go value whose type implements `error` is refused where Go takes an `error` (found by P-844; 0.22.5) | — | major |
 | [ ] | P-869 | `maxBy` of one element calls the selector, `remove` hashes twice (found by P-864 and P-860; 0.22.6) | — | major |
 | [ ] | P-870 | Three internal errors: `sortedBy` with a wider selector, `binarySearch(null)`, `ArrayDeque<Nothing>.plus` (found by P-860; 0.22.6) | — | major |
-| [ ] | P-871 | Refusals with a wrong reason or without a way out (found by P-864, P-865 and P-860; 0.22.6) | — | major |
-| [ ] | P-872 | Missing in the stdlib: `allDistinct`, `ConcurrentModificationException`, three annotations (found by P-860 and earlier batches; 0.22.6) | — | major |
+| [x] | P-871 | Refusals with a wrong reason or without a way out (found by P-864, P-865 and P-860; 0.22.6) | — | major |
+| [x] | P-872 | Missing in the stdlib: `allDistinct`, `ConcurrentModificationException`, three annotations (found by P-860 and earlier batches; 0.22.6) | — | major |
 | [x] | P-873 | **Silently wrong**, ordinary code: `sequence - list` removes nothing, `list + sequence` adds the sequence as one element (found by P-857; 0.22.5) | P-857 | major |
 | [ ] | P-874 | **Silently wrong** text of a `Lazy`; `isInitialized()` and a nullable `Lazy` are missing (found by P-857; 0.22.6) | P-857 | major |
 | [ ] | P-875 | A companion whose initialiser throws does so at program start; three internal errors (found by P-857; 0.22.6) | P-857 | major |
+| [ ] | P-882 | Internal errors: a top-level `by lazy` that reads itself through a function, `map += pairs` with a wider map (found by P-871; 0.22.x) | P-871 | major |
+| [ ] | P-883 | `mapOf(p)` with a `Pair` value (found by P-871; 0.23.0) | P-871 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

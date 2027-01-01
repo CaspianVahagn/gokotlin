@@ -9,6 +9,10 @@ import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol
+import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol
+import org.jetbrains.kotlin.fir.types.ConeKotlinType
+import org.jetbrains.kotlin.fir.types.ConeTypeParameterType
+import org.jetbrains.kotlin.fir.types.type
 import org.jetbrains.kotlin.name.ClassIdBasedLocality
 
 /**
@@ -43,7 +47,23 @@ internal object AmbiguityMessages {
         if (!message.endsWith(list)) return null
         val names = symbols.map(::qualifiedName)
         val qualified = lines.zip(names).joinToString("\n", prefix = "\n") { (line, fq) -> if (fq == null) line else "$line  ($fq)" }
-        return message.removeSuffix(list) + qualified + importHint(symbols, names)
+        return message.removeSuffix(list) + qualified + importHint(symbols, names) + selectorHint(symbols)
+    }
+
+    /**
+     * P-871: `xs.sortedBy { TODO() }`. The stdlib of gokt has an overload for a `Double` and one for a `Float` selector next to that for a `K : Comparable<K>`, the only one in Kotlin, and a
+     * lambda without a result chooses none of them. Type arguments do, as only the last one has a type parameter for the result of the lambda. Empty for any other set of candidates.
+     */
+    private fun selectorHint(symbols: List<FirBasedSymbol<*>>): String {
+        val functions = symbols.map { s -> (s as? FirNamedFunctionSymbol)?.takeIf { it.callableId.packageName.asString().startsWith("kotlin.") } ?: return "" }
+        fun result(f: FirNamedFunctionSymbol): ConeKotlinType? = f.valueParameterSymbols.lastOrNull()?.resolvedReturnType?.takeIf { it.typeArguments.size > 1 }?.typeArguments?.last()?.type
+        val generic = functions.filter { result(it) is ConeTypeParameterType }
+        if (generic.isEmpty() || generic.size == functions.size) return ""
+        val f = generic.first()
+        val own = (result(f) as ConeTypeParameterType).lookupTag.name
+        val arguments = f.typeParameterSymbols.map { if (it.name == own) "Int" else it.name.asString() }
+        if (functions.any { it !in generic && it.typeParameterSymbols.size == arguments.size }) return ""
+        return "\nThe lambda has no result type that chooses one of them. Write the type arguments, `${f.name.asString()}<${arguments.joinToString()}> { .. }` with the types of this call."
     }
 
     /**

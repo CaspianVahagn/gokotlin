@@ -633,19 +633,19 @@ public inline operator fun <K, V> MutableMapLike<K, V>.plusAssign(pairs: Sequenc
 }
 
 /** The pairs are put in order: the last one of a key wins. */
-public inline fun <K, V> MutableMapLike<K, V>.putAll(pairs: Iterable<Pair<K, V>>) {
+public inline fun <K, V> MutableMapLike<in K, in V>.putAll(pairs: Iterable<Pair<K, V>>) {
     for (pair in pairs) {
         this[pair.first] = pair.second
     }
 }
 
-public inline fun <K, V> MutableMapLike<K, V>.putAll(pairs: Array<out Pair<K, V>>) {
+public inline fun <K, V> MutableMapLike<in K, in V>.putAll(pairs: Array<out Pair<K, V>>) {
     for (pair in pairs) {
         this[pair.first] = pair.second
     }
 }
 
-public inline fun <K, V> MutableMapLike<K, V>.putAll(pairs: Sequence<Pair<K, V>>) {
+public inline fun <K, V> MutableMapLike<in K, in V>.putAll(pairs: Sequence<Pair<K, V>>) {
     for (pair in pairs) {
         this[pair.first] = pair.second
     }

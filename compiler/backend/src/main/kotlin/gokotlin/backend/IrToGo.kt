@@ -2627,7 +2627,7 @@ class IrToGo(
             if (f.parent !is IrFile && (f.parent as? IrClass)?.isCompanion != true) { unsupported(e, "field access of ${f.name} outside of its class"); return null }
             val property = f.correspondingPropertySymbol?.owner ?: run { unsupported(e, "field ${f.name} without a property"); return null }
             // the field of a lazy companion's property is its unexported variable, the exported name is the accessor (P-09, Q92)
-            (f.parent as? IrClass)?.takeIf { it.isCompanion && names.lazyCompanion(it) && !property.isConst }?.let { return names.companionValue(property)?.let { v -> ident(e, v) } ?: run { unsupported(e, "property ${property.name} has no Go variable"); null } }
+            (f.parent as? IrClass)?.takeIf { it.isCompanion && names.lazyCompanion(it) && !property.isConst && !property.isDelegated }?.let { return names.companionValue(property)?.let { v -> ident(e, v) } ?: run { unsupported(e, "property ${property.name} has no Go variable"); null } }
             return propertyName(e, property)
         }
 
@@ -6484,15 +6484,21 @@ class IrToGo(
                 private val spreads = HashMap<Int, GoExpr?>()
 
                 // P-308: a vararg with a spread as the slice that `append(x, $n)` appends: one spread is its array as it is (`append` copies the elements), several parts the new
-                // slice of [sliceOf]
-                override fun spread(n: Int): GoExpr? = spreads.getOrPut(n) {
+                // slice of [sliceOf]. P-871: `awaitAll(*xs)` reads the array while other coroutines run, so it takes a copy, as in Kotlin
+                override fun spread(n: Int): GoExpr? = spreadOf(n, copy = callee.kotlinFqName.asString().startsWith("kotlinx.coroutines."))
+
+                // P-871: `listOf(*xs)` and `sequenceOf(*xs)` hold the slice, `s.split(*xs)` only reads it
+                override fun spreadLiteral(n: Int): GoExpr? = spreadOf(n, copy = !callee.kotlinFqName.asString().startsWith("kotlin.text."))
+
+                private fun spreadOf(n: Int, copy: Boolean): GoExpr? = spreads.getOrPut(n) {
                     if (params.getOrNull(n)?.varargElementType == null) return@getOrPut null
                     val v = args[n] as? IrVararg ?: return@getOrPut null
-                    val elem = v.varargElementType
                     val parts = varargParts(v)
                     if (parts.none { it.spread }) return@getOrPut null
+                    // P-202: the element type of a literal that is made at a wider type is its type argument
+                    val elem = (at as? IrCall)?.takeIf { isRetypedLiteral(it.symbol.owner) }?.typeArguments?.singleOrNull() ?: v.varargElementType
                     val type = GoType.Slice(goType(v, elem) ?: throw Reported)
-                    (if (parts.size == 1) spreadSlice(parts[0].expr, elem)?.first else sliceOf(v, type, pos(v), elem)) ?: throw Reported
+                    (if (parts.size == 1 && !copy) spreadSlice(parts[0].expr, elem)?.first else sliceOf(v, type, pos(v), elem)) ?: throw Reported
                 }
 
                 override fun resultType(): GoType {
@@ -6969,6 +6975,9 @@ class IrToGo(
             // P-587: an `S`, `S?` or `List<S>` that goes into a collection of `T`, with `S : T`: Kotlin infers `S` for the function (`MutableCollection<in T>.plusAssign`), the Go list holds `T`
             param != null && at is IrFunctionAccessExpression && mentionsTypeParam(param.type) && mentionsTypeParam(a.type) && !looksUpByEquality(at, callee) &&
                 storedAs(at, callee, param)?.let { boundedValue(a.type, it) || boundedList(a.type, it) || TypeMapper.isTypeParam(a.type) && FuncTypes.isFunctionType(it) } == true -> exprAs(a, storedAs(at, callee, param)!!)
+            // P-871: `m.putAll(pairs)` of a `Pair<String, Int>` with an `m: MutableMap<String, Int?>` (`MutableMapLike<in K, in V>`): the map decides what Go stores, not the `V` of the function
+            param != null && at is IrFunctionAccessExpression && param.type.classifierOrNull is IrTypeParameterSymbol && !looksUpByEquality(at, callee) &&
+                storedAs(at, callee, param)?.let { held -> ProgramGenerics.argumentsDiffer(held, param.type.substitute(substitution(at, callee))) } == true -> exprAs(a, storedAs(at, callee, param)!!)
             // P-468: a nullable key of `compareValues` is its value or nil (`rt.AnyOrNil`, `rt.IfaceOrNil`), not the box or a typed nil pointer, which `rt.CompareValues` would not take for null
             // P-583: the `T?` of a type parameter is `n.Any()` (`rt.CompareValues` takes no `rt.Opt`), a `T` that may be a box or a typed nil `rt.Erase(n)`
             callee.kotlinFqName.asString() == "kotlin.compareValues" && (uncoercedKey(a).type.isMarkedNullable() || erasesOperand(uncoercedKey(a).type)) -> uncoercedKey(a).let { k ->
@@ -9095,7 +9104,7 @@ class IrToGo(
          * so the elements are copied as a list is widened ([listWiden]): `rt.PtrList(arr)` of values that go into boxes (`Int` as `Int?`), `rt.WidenList[B](arr)`
          * into `Any` / an interface (a box is its value, P-222, also the box of a value class over a list or a map, P-228; a nil pointer the nil interface;
          * `rt.WidenStructList` of Go structs into a named Go empty interface, P-119). Elements that `rt.Widen` does not convert into an interface
-         * ([elementWidenProblem]) have no such copy: a diagnostic. Any other pair is the array as it is (same Go type, or no conversion known: Go reports it).
+         * ([elementWidenProblem]) have no such copy, nor have those of any other pair of Go types (`List<Int>` and `List<Any>`, P-871): a diagnostic.
          */
         private fun spreadSlice(e: IrExpression, elem: IrType): Pair<GoExpr, Boolean>? {
             val g = expr(e) ?: return null
@@ -9111,7 +9120,8 @@ class IrToGo(
                 !a.isMarkedNullable() && elem.isMarkedNullable() && a == elem.makeNotNull() && gb is GoType.Pointer && ga !is GoType.Pointer -> Call(rtq("PtrList"), listOf(g), pos = p) to true
                 bounded -> Call(rtq("WidenList"), listOf(g), targs = listOf(gb), pos = p) to true
                 resultWidens(a, elem) -> resultList(g, a, elem, e)?.let { it to true } // P-744
-                !iface && !(typeParamsInScope(elem) && funcWidens(a, elem)) -> g to false
+                // P-871: a slice of another element type is never assignable in Go (`[][]int` as `[][]any`); only a type parameter may still turn out to be the same type
+                !iface && !(typeParamsInScope(elem) && funcWidens(a, elem)) && (mentionsTypeParam(a) || mentionsTypeParam(elem)) -> g to false
                 iface && (TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem)) ->
                     Call(rtq(if (structElements(a, elem)) "WidenStructList" else widenListFn(a, elem)), listOf(g), targs = listOf(gb), pos = p) to true
                 else -> {

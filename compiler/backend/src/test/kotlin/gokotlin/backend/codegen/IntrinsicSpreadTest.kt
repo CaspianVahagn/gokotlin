@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * P-308 (GK-116): a `vararg` placeholder that ends a builtin `append(...)` of a `@GoIntrinsic` template (`appendToFresh`, `&append($0, $1)`): its elements, or the
+ * P-308 (GK-116), P-871: a `vararg` placeholder that ends a builtin `append(...)` of a `@GoIntrinsic` template (`appendToFresh`, `&append($0, $1)`): its elements, or the
  * slice of a spread with `...`, and `append(f())` of no element is `f()`.
  */
 class IntrinsicSpreadTest {
@@ -23,6 +23,7 @@ class IntrinsicSpreadTest {
         override val argCount: Int get() = args.size
         override fun args(n: Int): List<GoExpr> = if (n in spreads) error("a spread placeholder read as elements") else args[n]
         override fun spread(n: Int): GoExpr? = spreads[n]
+        override fun spreadLiteral(n: Int): GoExpr? = spreads[n]
         override fun resultType(): GoType = GoType.Pointer(GoType.Slice(GoType.Named(null, "string")))
         override fun typeArg(n: Int): GoType = GoType.Named(null, "string")
     }
@@ -62,11 +63,20 @@ class IntrinsicSpreadTest {
 
     @Test
     fun `a spread placeholder outside the end of append is read as elements`() {
-        // the first argument of append and any other call never take the slice of a spread: the placeholder's elements are asked for (here: the stub fails)
+        // the first argument of append and a place that is not the last never take the slice of a spread: the placeholder's elements are asked for (here: the stub fails)
         val holes = Holes(listOf(listOf(Ident("a")), listOf(Ident("b"))), mapOf(0 to Ident("xs")))
         val failure = runCatching { expand("append(\$0, \$1)", holes) }.exceptionOrNull()
         assertEquals("a spread placeholder read as elements", failure?.message)
         val other = Holes(listOf(listOf(Ident("a")), listOf(Ident("b"))), mapOf(1 to Ident("xs")))
-        assertEquals("a spread placeholder read as elements", runCatching { expand("fmt.Println(\$0, \$1)", other) }.exceptionOrNull()?.message)
+        assertEquals("a spread placeholder read as elements", runCatching { expand("fmt.Println(\$1, \$0)", other) }.exceptionOrNull()?.message)
+    }
+
+    /** P-871 */
+    @Test
+    fun `a spread is the last argument of a package function, and the slice that stands for a slice literal`() {
+        val holes = Holes(listOf(listOf(Ident("ctx")), emptyList()), mapOf(1 to Ident("xs")))
+        assertEquals("rt.JoinAll(ctx, xs...)", expand("`github.com/CaspianVahagn/gokotlin/rt`.JoinAll(\$0, \$1)", holes))
+        assertEquals("rt.LinkedSetOf[string](xs...)", expand("`github.com/CaspianVahagn/gokotlin/rt`.LinkedSetOf[\$T0](\$1)", holes))
+        assertEquals("xs", expand("[]\$T0{\$1}", holes))
     }
 }

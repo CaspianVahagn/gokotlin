@@ -140,3 +140,29 @@ public inline fun Sequence<Float>.allEqual(): Boolean {
 
 /** P-860: without elements, as `sorted()` of a `List<Nothing>`; the source is asked as before. */
 public inline fun Sequence<Nothing>.allEqual(): Boolean = none()
+
+/** True when no two elements are equal (P-872). As in Kotlin a single element is not asked for its `hashCode`. */
+@ExperimentalStdlibApi
+public inline fun <T> Sequence<T>.allDistinct(): Boolean = allDistinctBy { it }
+
+/**
+ * As [allDistinct] for the keys of [selector], which is not called for a single element, nor after the first key that was there before. Whether there is a second element is known only
+ * when Go has made it, so the first call of [selector] comes after that.
+ */
+@ExperimentalStdlibApi
+public inline fun <T, K> Sequence<T>.allDistinctBy(selector: (T) -> K): Boolean {
+    val seen = mutableSetOf<K>()
+    var count = 0
+    var head: T
+    for (element in this) {
+        if (count == 0) {
+            head = element
+        } else {
+            if (count == 1) seen.add(selector(head))
+            seen.add(selector(element))
+            if (seen.size == count) return false // the set did not grow
+        }
+        count++
+    }
+    return true
+}

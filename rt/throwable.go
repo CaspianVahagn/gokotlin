@@ -679,6 +679,32 @@ func NewNoSuchElementExceptionCause(cause Throwable) NoSuchElementException {
 	return NewNoSuchElementException(CauseMessage(cause), cause)
 }
 
+// ConcurrentModificationException is `kotlin.ConcurrentModificationException` (P-872): declared for programs that throw and catch it. Nothing in this package does.
+type ConcurrentModificationException interface {
+	RuntimeException
+	isConcurrentModificationException()
+}
+
+// ConcurrentModificationExceptionBase is the struct of `ConcurrentModificationException`; a subclass embeds it.
+type ConcurrentModificationExceptionBase struct{ RuntimeExceptionBase }
+
+func (*ConcurrentModificationExceptionBase) isConcurrentModificationException() {}
+
+// Kind is the name of the Kotlin class.
+func (*ConcurrentModificationExceptionBase) Kind() string { return "ConcurrentModificationException" }
+
+// NewConcurrentModificationException is `ConcurrentModificationException(message, cause)`.
+func NewConcurrentModificationException(message *string, cause Throwable) ConcurrentModificationException {
+	b := &ConcurrentModificationExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewConcurrentModificationExceptionCause is `ConcurrentModificationException(cause)`: the message is the text of the cause.
+func NewConcurrentModificationExceptionCause(cause Throwable) ConcurrentModificationException {
+	return NewConcurrentModificationException(CauseMessage(cause), cause)
+}
+
 // UninitializedPropertyAccessException is `kotlin.UninitializedPropertyAccessException`: a `lateinit` property that is read before it is set.
 type UninitializedPropertyAccessException interface {
 	RuntimeException

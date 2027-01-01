@@ -40,8 +40,7 @@ internal object MissingFeatures {
         else -> "the feature \"${feature.presentableName}\" is not available in gokt"
     }
 
-    /** The annotations that Kotlin recommends besides the flag are not in the stdlib of gokt. */
+    /** Kotlin recommends a compiler flag besides the two annotations; gokt has none (P-805, P-872). */
     private const val DATA_CLASS_COPY = "the primary constructor of this data class is not public, but its 'copy()' is: other code can make any instance with it. " +
-        "A later version of Kotlin gives 'copy()' the visibility of the constructor (https://youtrack.jetbrains.com/issue/KT-11914). Make the constructor public or the class no data class; " +
-        "to keep both, write @Suppress(\"DATA_CLASS_COPY_VISIBILITY_WILL_BE_CHANGED_WARNING\") in front of the class"
+        "A later version of Kotlin gives 'copy()' the visibility of the constructor (https://youtrack.jetbrains.com/issue/KT-11914). Write @ConsistentCopyVisibility in front of the class for that now, or @ExposedCopyVisibility to keep the 'copy()' public"
 }

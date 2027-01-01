@@ -50,6 +50,8 @@ import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.symbols.IrSymbol
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
@@ -948,6 +950,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             is IrProperty -> if (d.backingField != null && !d.isFakeOverride) {
                 val explicit = explicitName(d, exported && exported(d))
                 val n = explicit ?: (base + pascal(d.name.asString()))
+                // P-871: `val x by lazy { }`: the Lazy is in an unexported variable behind the getter `ConfigX()`, which has the name that the accessor of a lazy companion has
+                val delegated = d.getter?.takeIf { _ -> d.isDelegated }
+                if (delegated != null) {
+                    out += Entry(delegated, true, n, GoNameRules.withCase(n, exported && exported(d)), emptyList()).also { it.setExplicit(explicit) }
+                    out += Entry(d, false, n + "Value", GoNameRules.withCase(n + "Value", false), emptyList())
+                    continue
+                }
                 out += Entry(d, false, n, GoNameRules.withCase(n, exported && exported(d)), emptyList()).also { it.setExplicit(explicit) }
                 // a lazy companion keeps the value in an unexported variable behind the accessors `ConfigDefault()` / `SetConfigCount(v)`
                 if (lazy && !d.isConst) {
@@ -966,9 +975,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     private fun isLazyCompanion(comp: IrClass): Boolean {
         var impure = false
+        var delegated = false
         val visitor = object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (!impure) element.acceptChildren(this, null) }
             override fun visitCall(expression: IrCall) {
+                if (delegated && gokotlin.backend.lower.visitLazyDelegate(expression, this)) return
                 val f = expression.symbol.owner
                 if (f.fileOrNull in projectFileSet || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) impure = true
                 super.visitCall(expression)
@@ -980,10 +991,37 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 super.visitConstructorCall(expression)
             }
         }
-        for (d in comp.declarations) if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.acceptChildren(visitor, null)
+        for (d in comp.declarations) if (d is IrProperty && !d.isFakeOverride && !d.isConst) {
+            delegated = d.isDelegated
+            d.backingField?.initializer?.acceptChildren(visitor, null)
+        }
         // an `init { }` block is code that runs with the class (P-21, Q192)
         if (comp.declarations.any { it is IrSimpleFunction && it.origin == GoktOrigins.INIT_BLOCK }) impure = true
-        return impure
+        return impure || comp.declarations.any { it is IrProperty && it.isDelegated && readsItself(it) }
+    }
+
+    /**
+     * P-871: the `lazy { .. }` of [p] names a function of the program that reads [p], `val table by lazy { mapOf("x" to ::parse) }` with a `parse` that looks into `table`. As the initialiser
+     * of a package variable that is an "initialization cycle" for Go, also when the function never runs there; in the function that initialises a lazy companion it is none.
+     */
+    private fun readsItself(p: IrProperty): Boolean {
+        val getter = p.getter ?: return false
+        val seen = HashSet<IrElement>() // lookups only
+        var found = false
+        val walk = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitFunctionAccess(expression: IrFunctionAccessExpression) { names(expression.symbol.owner); super.visitFunctionAccess(expression) }
+            override fun visitFunctionReference(expression: IrFunctionReference) { names(expression.symbol.owner); super.visitFunctionReference(expression) }
+            private fun names(f: IrFunction) {
+                if (f === getter) found = true
+                if (found || f.fileOrNull !in projectFileSet || !seen.add(f)) return
+                f.body?.accept(this, null)
+                // a package variable that is read: Go sees what its initialiser names
+                (f as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.let { if (seen.add(it)) it.backingField?.initializer?.accept(this, null) }
+            }
+        }
+        p.backingField?.initializer?.accept(walk, null)
+        return found
     }
 
     /** Table key of the `colorNames` variable of an enum class. */

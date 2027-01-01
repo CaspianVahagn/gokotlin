@@ -1,0 +1,33 @@
+// P-871: a value class over a nullable list, a set, a map, an enum, a class or an array is an element of a set and the key of a map, by the equals of what it holds
+value class Nul(val v: Int?)
+value class S(val v: Set<Int>)
+value class M(val v: Map<String, Int>?)
+value class En(val v: E)
+value class In(val v: L)
+value class L(val v: List<Int>?)
+value class Cl(val v: D?)
+value class Any1(val v: Any?)
+value class Str(val v: String?)
+value class Dbl(val v: Double?)
+value class Ar(val v: IntArray)
+enum class E { A, B }
+data class D(val n: Int)
+data class Holder(val l: L, val n: Nul?)
+fun main() {
+    println(setOf(Nul(null), Nul(1), Nul(1), Nul(2)).size); println(Nul(null) in setOf(Nul(null)))
+    println(setOf(S(setOf(1)), S(setOf(1)), S(setOf())).size); println(setOf(M(null), M(mapOf()), M(mapOf("a" to 1)), M(mapOf("a" to 1))).size)
+    println(setOf(En(E.A), En(E.A), En(E.B)).size); println(setOf(In(L(null)), In(L(null)), In(L(listOf()))).size)
+    println(setOf(Cl(null), Cl(D(1)), Cl(D(1))).size); println(setOf(Any1(null), Any1(1), Any1("1"), Any1(1)).size); println(setOf(Str(null), Str("a"), Str("a")).size)
+    println(setOf(Dbl(null), Dbl(Double.NaN), Dbl(Double.NaN), Dbl(0.0), Dbl(-0.0)).size)
+    val a = intArrayOf(1); println(setOf(Ar(a), Ar(a)).size); println(Ar(a) == Ar(intArrayOf(1)))
+    println(setOf(Ar(intArrayOf(1)), Ar(intArrayOf(1))).size)
+    val m = mutableMapOf(L(null) to 1, L(listOf(1)) to 2); m[L(null)] = 5; m[L(listOf())] = 6
+    println(m[L(null)]); println(m.size); println(m[L(listOf())]); m.remove(L(listOf(1))); println(m.keys.size); println(m.containsKey(L(listOf(1))))
+    println(listOf(L(null), L(null), L(listOf(2))).distinct()); println(listOf(L(null), L(null), L(listOf(2))).groupBy { it }.size)
+    println(listOf(1, 2, 3).associateBy { L(if (it > 1) null else listOf(it)) }.size); println(listOf(L(null), L(listOf(1))).toSet().map { it.v?.size })
+    println(setOf(Holder(L(null), null), Holder(L(null), null), Holder(L(listOf()), Nul(null))).size)
+    val ls = linkedSetOf(L(null), L(listOf(3)), L(null)); println(ls); println(linkedMapOf(L(null) to "n", L(listOf(1)) to "o"))
+    val s = mutableSetOf<L>(); println(s.add(L(null))); println(s.add(L(null))); s += L(listOf(9)); println(s.size); for (x in s) print(x.v == null); println()
+    println(setOf(L(null)) == setOf(L(null))); println(setOf(L(null)).hashCode() == setOf(L(null)).hashCode())
+    println((setOf(L(null)) + L(null)).size); println((setOf(L(null)) - L(null)).size); println(setOf(L(null) to 1, L(null) to 1).size)
+}

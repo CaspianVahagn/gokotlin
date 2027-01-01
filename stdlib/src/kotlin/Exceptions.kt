@@ -175,6 +175,22 @@ public open class NoSuchElementException : RuntimeException {
 }
 
 /** Thrown by the read of a `lateinit` property before its first write (P-09, Q85). */
+/** Resolves, and a program can throw and catch its own (P-872). Nothing in gokt throws one: a collection that is changed while it is walked is no error in Go. */
+public open class ConcurrentModificationException : RuntimeException {
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewConcurrentModificationException(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewConcurrentModificationException(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewConcurrentModificationException(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewConcurrentModificationExceptionCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
+/** Thrown by the read of a `lateinit` property before its first write (P-09, Q85). */
 public open class UninitializedPropertyAccessException : RuntimeException {
     @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewUninitializedPropertyAccessException(nil, nil)")
     public constructor() : super()

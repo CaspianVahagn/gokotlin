@@ -17,3 +17,7 @@ public annotation class OptIn(vararg val markerClass: KClass<out Annotation>)
 @RequiresOptIn
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY)
 public annotation class ExperimentalStdlibApi
+
+/** A subclass of the annotated class or interface needs the opt-in of the markers, a use does not (P-872). The frontend checks it. */
+@Target(AnnotationTarget.CLASS)
+public annotation class SubclassOptInRequired(vararg val markerClass: KClass<out Annotation>)
