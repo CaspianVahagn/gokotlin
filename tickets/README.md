@@ -956,7 +956,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-880 | **Silently wrong order**: the companion of a subclass starts before that of its superclass (found by P-875) | P-875 | major |
 | [ ] | P-882 | Internal errors: a top-level `by lazy` that reads itself through a function, `map += pairs` with a wider map (found by P-871; 0.22.x) | P-871 | major |
 | [ ] | P-883 | `mapOf(p)` with a `Pair` value (found by P-871; 0.23.0) | P-871 | scout |
-| [ ] | P-884 | **Silently wrong order**: the arguments of a constructor call run before the companion of its class starts, and a value read before the call is read after it (found by P-880) | P-880 | major |
+| [x] | P-884 | **Silently wrong order**: the arguments of a constructor call run before the companion of its class starts, and a value read before the call is read after it (found by P-880) | P-880 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

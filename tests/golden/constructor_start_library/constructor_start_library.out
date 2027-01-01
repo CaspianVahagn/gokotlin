@@ -1,0 +1,28 @@
+start
+lib Fin
+fin
+7
+lib Own
+own
+default
+7
+lib Far
+sub
+3
+lib Other
+super argument
+other default
+14
+lib Gen
+gen
+3
+inl
+lib Inl
+in the body
+7
+late
+lib Late
+1
+0 1
+quiet
+1

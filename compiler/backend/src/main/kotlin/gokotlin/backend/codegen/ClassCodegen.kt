@@ -5,6 +5,7 @@ import gokotlin.backend.lower.Effects
 import gokotlin.backend.lower.NestedClasses
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.isDefault
+import gokotlin.backend.lower.startIsSeen
 import gokotlin.backend.lower.startedSuperclass
 import gokotlin.goast.*
 import gokotlin.backend.GoktOrigins
@@ -833,15 +834,16 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /**
      * The statement that starts the constructor [ctor] of [c], or null when there is none: Kotlin initialises the class before its first instance (Q92). A class without a lazy companion
-     * leaves the start of its superclass (P-880) to the constructor of that one, unless the arguments [head], [call] of the superclass's constructor can tell: Kotlin evaluates them after it.
+     * leaves the start of its superclass (P-880) to the constructor of that one, and `this(..)` to the constructor that it calls, unless the arguments [head], [call] can tell
+     * ([startIsSeen], P-884): Kotlin evaluates them after it. But those of an object expression are evaluated where it stands, before.
      */
     private fun constructorTrigger(c: IrClass, ctor: IrConstructor, head: List<IrStatement>, call: IrDelegatingConstructorCall?): GoStmt? {
         val own = c.declarations.firstOrNull { it is IrClass && it.isCompanion && names.lazyCompanion(it) } as IrClass?
-        if (own != null) return classInitTrigger(own, host.pos(ctor))
-        val base = startedSuperclass(c) ?: return null
-        val effects = Effects(ctor, CalleeAnswers())
-        if (head.isEmpty() && call?.arguments.orEmpty().all { effects.of(it) and Effects.CLOSURE.inv() == 0 }) return null
-        return companionTrigger(base, ctor)
+        if (own != null && call?.symbol?.owner?.parentAsClass != c) return classInitTrigger(own, host.pos(ctor))
+        if (call == null || c.kind == ClassKind.ENUM_CLASS || names.anonymousObject(c) != null) return null
+        val comp = own ?: startedSuperclass(c) ?: return null
+        val answers = CalleeAnswers()
+        return if (startIsSeen(comp, head + call.arguments.filterNotNull(), Effects(ctor, answers), answers)) companionTrigger(comp, ctor) else null
     }
 
     private fun companionFunction(f: IrSimpleFunction, decls: MutableList<GoDecl>, trigger: GoStmt?) {
@@ -2636,7 +2638,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // the statements after the delegation, on the allocated value `recv`
         val stmts: List<GoStmt> = host.inFunction(ctor, body) {
             val list = ArrayList<GoStmt>(host.varargEntry(ctor))
-            if (!toSameClass) constructorTrigger(c, ctor, pre, first)?.let { list += it } // the class is initialised before its first instance (Q92)
+            constructorTrigger(c, ctor, pre, first)?.let { list += it } // the class is initialised before its first instance (Q92)
             for (s in pre) host.statement(s, list)
             if (first != null) {
                 val target = first.symbol.owner
@@ -2762,7 +2764,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val (pre, delegation, tail) = delegationHead(body)
             var rest: List<IrStatement> = if (delegation != null) tail else body.statements
             val first: IrStatement? = delegation ?: rest.firstOrNull()
-            if (first !is IrDelegatingConstructorCall) constructorTrigger(c, ctor, pre, null)?.let { out += it } // the class is initialised before its first instance (Q92)
+            constructorTrigger(c, ctor, pre, first as? IrDelegatingConstructorCall)?.let { out += it } // the class is initialised before its first instance (Q92)
             for (s in pre) host.statement(s, out)
             var literal: GoExpr? = null
             if (first is IrDelegatingConstructorCall) {

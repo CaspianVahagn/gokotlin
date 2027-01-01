@@ -117,7 +117,10 @@ internal class Writes(
     /** The locals and parameters that hold an object which the walked code made, for a question that is not [kept] ([Walk.fresh]). Lookups only. */
     private val made = HashSet<IrValueSymbol>()
 
-    fun inStatements(statements: List<IrStatement>): Boolean = Walk(null).also { w -> statements.forEach { it.accept(w, null) } }.found != 0
+    fun inStatements(statements: List<IrStatement>): Boolean = bitsOf(statements) != 0
+
+    /** What [statements] do, of what is [wanted]. */
+    fun bitsOf(statements: List<IrStatement>): Int = Walk(null).also { w -> statements.forEach { it.accept(w, null) } }.found
 
     /** [own]: the parameters, by index, that the call gives an object which the walked code made (`render(sb)` with the `StringBuilder` of a `toString`). */
     fun inFunction(f: IrFunction, own: Set<Int> = emptySet()): Int {
@@ -138,6 +141,9 @@ internal class Writes(
         }
         return found
     }
+
+    /** P-884: what the start of the companion [c] does, of what is [wanted]. */
+    fun ofStart(c: IrClass): Int = starts(c)
 
     /** The first use of the object or companion [c]: its initialisers and `init` blocks. */
     private fun starts(c: IrClass): Int {
@@ -254,7 +260,12 @@ internal class Writes(
             if (!inLibraryPackage(c) && !isInertObject(c)) add(starts(c))
         }
 
-        override fun visitConstructorCall(expression: IrConstructorCall) { super.visitConstructorCall(expression); constructor(expression) }
+        override fun visitConstructorCall(expression: IrConstructorCall) {
+            super.visitConstructorCall(expression)
+            constructor(expression)
+            // P-884: the first instance starts the class
+            (expression.symbol.owner.parent as? IrClass)?.let(members.answers::startedBy)?.let { add(starts(it)) }
+        }
         override fun visitDelegatingConstructorCall(expression: IrDelegatingConstructorCall) { super.visitDelegatingConstructorCall(expression); constructor(expression) }
         override fun visitEnumConstructorCall(expression: IrEnumConstructorCall) { super.visitEnumConstructorCall(expression); constructor(expression) }
 

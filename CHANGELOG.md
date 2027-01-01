@@ -11,6 +11,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - P-880: **silently wrong before:** the first use of a class starts the companions of its superclasses before its own, as on the JVM, over several levels and also from another package or library. `Sub()` started the companion of `Sub` first, and a read of a companion property of `Sub` alone did not start `Base` at all. A class whose superclasses have no companion that runs code keeps its Go.
+- P-884: **silently wrong before:** a constructor call starts its class before the arguments are evaluated, as on the JVM: `Own(log("arg"))` with an `init { println("own") }` in the companion prints `own`, `arg`, also for `this(log("arg"))`, through a superclass and for a class of another package or library. Where Kotlin starts the class after the arguments (`Own(xs.map { f(it) })`, a `try`, a loop, a `suspend` call among them) gokt does the same.
+- P-884: **silently wrong before:** a variable that is read before a constructor call has the value from before the class started: `show(counter, Own(1).n)` with an `init { counter++ }` in the companion printed `1 1`, not `0 1`. A constructor call where nobody can see the start keeps its Go.
 
 ## v0.22.6-alpha (2027-01-01)
 

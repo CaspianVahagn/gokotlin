@@ -1,0 +1,75 @@
+-- member
+C3
+in companion
+C1
+field
+10
+12
+-- object
+C4
+object field
+12
+C5
+object fn
+10
+C7
+enum fn
+7
+-- sam
+C8
+arg
+sam
+3
+-- operator
+one
+x
+plus
+plus
+12
+-- sealed
+Ok
+ok
+2
+Err
+err
+e3
+-- abstract
+Abs
+impl
+m
+9
+-- levels
+Top1
+two this
+two 8
+mid 5
+5
+true
+false
+Lazy1
+l1
+lazy
+6
+NN
+npe
+Div
+div
+Idx
+idx
+Cast
+cast
+-- generic
+g
+Gen
+[s]
+LA
+la
+2
+A
+e1
+e2
+2
+B
+b
+1
+3

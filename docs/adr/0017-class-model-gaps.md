@@ -65,3 +65,11 @@ The JVM initialises the superclass of a class before the class. A companion is t
 - A class whose companion has nothing to use, or that has none, gets no `rt.ClassInit`: the constructor of the superclass starts it. Only where the arguments of that constructor have an effect does the constructor of the subclass start it first. The price is the name in the later `NoClassDefFoundError`, which is that of the superclass.
 - The header of a library keeps the private companion of a class that can have subclasses, without its members, because it records the Go names of the start.
 - Not taken: the `NullPointerException` of the JVM for a superclass that uses the companion of a subclass while that one starts. The JVM gives it only outside of the subclass's own code, so `rt.ClassInit` could not tell.
+
+## Amendment (P-884, 2027-01-01)
+
+`new` starts the class before the arguments of the constructor are evaluated; the Go constructor starts it after them. The trigger therefore also stands in front of a constructor call, as the statement that a companion used as a value has (P-675), where the program can tell: an argument (or a default) writes, prints or may fail, or reads what the start writes (`startIsSeen` in `ConstructorStarts.kt`, asked by the pass and by the constructors for `this(..)` and `super(..)`). The constructor keeps its own trigger, which then costs one atomic load. `CalleeEffects` counts the start as part of the constructor call, so a read in front of it gets a temporary.
+
+- Kotlin's compiler moves the `new` behind the arguments where code in them cannot run above an unfinished object: a `try`, a loop, a jump, a `suspend` call, an inlined lambda. `LateStarts` marks these calls before the inliners run. The rule was found by comparing 134 forms of an argument with the JVM; it is that of the compiler 2.5.0, no part of the language. Seven functions of gokt's stdlib are `inline` and not in Kotlin's (`joinToString`, `chunked`, ...), they are named in the pass.
+- The header of a library keeps the private companion of a final class too when a constructor with parameters is visible, for the Go name of its start.
+- Not taken: a trigger in front of every call. It would be right as well, but a program in which nobody can see the difference keeps its Go.

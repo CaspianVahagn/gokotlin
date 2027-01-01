@@ -275,9 +275,13 @@ internal object HeaderWriter {
             if (d is FirRegularClass) for (s in index.inheritors[d].orEmpty()) keep(s)
         }
 
-        /** P-880: the first use of a subclass starts the companion [comp] of [c], also a private one: the header has to record its Go names. */
+        /**
+         * P-880: the first use of a subclass starts the companion [comp] of [c], also a private one: the header has to record its Go names. P-884: so does a constructor call of the program, in front of
+         * its arguments.
+         */
         private fun keepStart(c: FirRegularClass, comp: FirRegularClass) {
-            if (!comp.isCompanion || c.classKind != ClassKind.CLASS || c.modality == Modality.FINAL) return
+            if (!comp.isCompanion || c.classKind != ClassKind.CLASS) return
+            if (c.modality == Modality.FINAL && index.members[c].orEmpty().none { it is FirConstructor && it.valueParameters.isNotEmpty() && !isPrivate(it) }) return
             if (comp.superTypeRefs.any { !it.coneType.isAny }) keep(comp) // what it overrides belongs to it
             else if (kept.add(comp)) { startedOnly += comp; queue += comp }
         }

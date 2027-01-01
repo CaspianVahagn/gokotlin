@@ -94,7 +94,7 @@ class MemberEffects private constructor(private val classes: List<IrClass>, priv
                 for (f in comparing) if (add(c, ownComparison, comparison, ofMember(c, f, ::ofComparison))) grown = true
             }
         } while (grown) // ends: every round but the last sets a bit of a class, and there are three for each
-        answers = CalleeAnswers()
+        answers = CalleeAnswers(lazyOf(this))
     }
 
     /** What [f] does as a member of [c]. The generated one of a data class does what those of its properties do. */

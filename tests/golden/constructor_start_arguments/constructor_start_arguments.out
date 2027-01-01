@@ -1,0 +1,128 @@
+Top
+top arg
+-- own
+Own
+arg
+3
+-- this
+This
+this arg
+-- super
+Base
+sub arg
+SubOwn
+subown arg
+super arg
+-- super string
+Base2
+sub2 this
+base2 this s9
+base2 this s3
+-- defaults
+Def
+a
+default b
+10
+Def2
+default2 b
+-- named
+b
+aa
+Named
+b
+Named2
+Named3
+a
+bb
+-- nested
+Out
+In
+in
+2
+-- receiver
+Recv
+recv
+plus
+8
+-- ref
+made
+ref arg
+Ref
+7
+1
+-- copy
+Dt
+d1
+copy
+Dt(a=2, b=4)
+-- generic
+Gen
+g
+1
+GenB
+gs
+x2
+-- fail
+Fail
+f
+FailParse
+nfe
+-- broken
+broken
+Could not initialize class Broken
+-- throw
+AppError
+err
+3
+-- object
+obj arg
+ObjBase
+obj init
+15
+-- local
+LocBase
+loc
+3
+-- vararg
+Var
+v1
+v
+3
+-- lambda
+Lam
+later
+5
+-- read
+10
+10
+-- private
+Priv
+priv
+-- return
+Ret
+early
+r4
+-- cond
+Cond
+yes
+y
+-- loop
+Loop
+w0
+w1
+w2
+2
+-- elvis
+Nul
+nul
+d3
+-- inline
+inl
+Inl
+3
+inl2
+Inl2
+in body
+11
+-- top
+7

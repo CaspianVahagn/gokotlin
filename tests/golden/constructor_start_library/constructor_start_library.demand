@@ -1,0 +1,6 @@
+library companionStart lib.Far
+library companionStart lib.Fin
+library companionStart lib.Gen
+library companionStart lib.Inl
+library companionStart lib.Other
+library companionStart lib.Own

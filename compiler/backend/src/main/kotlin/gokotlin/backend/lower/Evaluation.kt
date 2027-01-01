@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.util.getAllSuperclasses
 import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
@@ -213,10 +214,21 @@ internal var IrClass.startsAtFirstUse: Boolean? by irAttribute(copyByDefault = t
  */
 internal fun startedSuperclass(c: IrClass?): IrClass? {
     val base = c?.superTypes?.firstNotNullOfOrNull { t -> t.classOrNull?.owner?.takeIf { it.kind == org.jetbrains.kotlin.descriptors.ClassKind.CLASS } } ?: return null
-    if (inLibraryPackage(base) || GoStub.isStubClass(base)) return null
-    val comp = base.declarations.firstOrNull { it is IrClass && it.isCompanion } as IrClass?
+    return startedCompanion(base)
+}
+
+/** P-884: the companion that the first instance of [c] starts: its own when that one starts at the first use, else that of a superclass ([startedSuperclass]). */
+internal fun startedCompanion(c: IrClass): IrClass? {
+    if (inLibraryPackage(c) || GoStub.isStubClass(c)) return null
+    val comp = c.declarations.firstOrNull { it is IrClass && it.isCompanion } as IrClass?
     val starts = comp != null && if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) gokotlin.backend.HeaderDeclarations.recordedName(comp, "clinit") != null else companionRunsAtFirstUse(comp)
-    return if (starts) comp else startedSuperclass(base)
+    return if (starts) comp else startedSuperclass(c)
+}
+
+/** P-884: code of the class [inside] runs only after the start of [comp]: it is of that class, of its companion or of a subclass. */
+internal fun isStarted(comp: IrClass, inside: IrClass?): Boolean {
+    val c = (if (inside?.isCompanion == true) inside.parent as? IrClass else inside) ?: return false
+    return c === comp.parent || c.getAllSuperclasses().any { it === comp.parent }
 }
 
 /** P-880: a use of [comp] that Kotlin compiles to one: a property that is no constant, a function, or the companion as a value of its interface. */
@@ -460,7 +472,33 @@ internal fun operandsOfStable(e: IrExpression): List<IrExpression>? {
  * the stdlib in one pass and two comparisons in a later one), so one that is kept for the passes after it depends on who asked first. P-809: that was a test, for a function of the
  * main code, whose callers then got a temporary that `gokt build` does not write. Lookups only.
  */
-internal typealias CalleeAnswers = HashMap<IrFunction, Int>
+internal class CalleeAnswers(
+    /** P-884: what the `toString` and the like of the program do, when that is known: the start of a companion is then looked at more closely ([CalleeEffects.ofStart]). */
+    private val effects: Lazy<MemberEffects>? = null,
+    /** P-884: the companions whose start is being looked at: a use of them in it runs nothing. The answers are then good for that one question only. */
+    val starting: Set<IrClass> = emptySet(),
+) : HashMap<IrFunction, Int>() {
+    val members: MemberEffects? get() = effects?.value
+
+    /** The same for the question what the start of [comp] does. */
+    fun within(comp: IrClass): CalleeAnswers = CalleeAnswers(effects, starting + comp)
+
+    /** P-884: what the start of a companion does ([CalleeEffects.ofStart]). */
+    val starts = HashMap<IrClass, Int>()
+    private val started = HashMap<IrClass, java.util.Optional<IrClass>>()
+    private val writing = HashMap<IrClass, Boolean>()
+
+    /** P-884: the start of [comp] may write what the code around it can read; output alone is nothing that it reads. */
+    fun startWrites(comp: IrClass): Boolean = writing.getOrPut(comp) {
+        // asked with a second bit: the answers for [Writes.WRITES] alone are kept on the functions, and a later pass sees another form of them
+        Writes(unknown = true, members ?: return@getOrPut true, Writes.WRITES or Writes.ASSIGNS).ofStart(comp) and Writes.WRITES != 0
+    }
+
+    /** [startedCompanion] of [c] for its constructors; that of a value class is a function, whose arguments come first. */
+    fun startedBy(c: IrClass): IrClass? = started.getOrPut(c) {
+        java.util.Optional.ofNullable(if (c.kind == ClassKind.CLASS && !c.isValue) startedCompanion(c) else null)
+    }.orElse(null)
+}
 
 /**
  * P-543: what a call of a function or constructor of the program does besides evaluating its arguments, as bits of [Effects]: no bit for `fun dot(o: V) = x * o.x + y * o.y` of `val`s and
@@ -471,11 +509,51 @@ internal typealias CalleeAnswers = HashMap<IrFunction, Int>
  * Asked for the function that runs, so an open or abstract member is one that is not known: the class of the receiver may override it.
  */
 internal object CalleeEffects {
-    fun of(call: IrFunctionAccessExpression, answers: CalleeAnswers): Int {
+    fun of(call: IrFunctionAccessExpression, answers: CalleeAnswers, inside: IrClass? = null): Int {
         val callee = call.symbol.takeIf { it.isBound }?.owner ?: return Effects.RUNS
         if (call is IrCall && call.superQualifierSymbol != null) return Effects.RUNS
-        return ofExact(target(callee) ?: return Effects.RUNS, answers)
+        val own = ofExact(target(callee) ?: return Effects.RUNS, answers)
+        // P-884: the first instance starts the class; a `super(..)` runs when that has happened
+        val comp = if (call is IrConstructorCall) (callee.parent as? IrClass)?.let(answers::startedBy) else null
+        return if (comp == null || isStarted(comp, inside)) own else own or ofStart(comp, answers)
     }
+
+    /**
+     * P-884: what the start of the companion [comp] does, as the bits of a call: its initialisers and `init` blocks, and those of the superclasses that start first. A start that only makes values
+     * ([Effects.of] has no bit for it) is as good as none.
+     */
+    fun ofStart(comp: IrClass, answers: CalleeAnswers): Int {
+        if (comp in answers.starting) return 0
+        answers.starts[comp]?.let { return it }
+        if (gokotlin.backend.HeaderDeclarations.inHeader(comp) || answers.starting.size >= MAX_STARTS) return Effects.RUNS
+        val own = answers.within(comp)
+        var bits = startedSuperclass(comp.parent as? IrClass)?.let { ofStart(it, own) } ?: 0
+        for (d in comp.declarations) {
+            val code: List<IrStatement> = when {
+                d is IrProperty && !d.isConst -> listOfNotNull(d.backingField?.initializer?.expression)
+                d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer -> d.body.statements
+                d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK -> (d.body as? IrBlockBody)?.statements.orEmpty()
+                else -> continue
+            }
+            val effects = Effects(d, own, body = true)
+            for (s in code) {
+                if (bits and Effects.RUNS != 0) break
+                bits = bits or effects.of(s)
+            }
+        }
+        bits = bits and (Effects.RUNS or Effects.FAILS or Effects.SHARED)
+        // a loop (`(0 until 9).map { it * 2 }`) is one that runs anything for [Effects]
+        val members = if (bits and Effects.RUNS != 0) answers.members else null
+        if (members != null) {
+            val does = Writes(unknown = true, members, Writes.WRITES or Writes.FAILS, prints = true).ofStart(comp)
+            if (does and Writes.WRITES == 0) bits = Effects.SHARED or Effects.FAILS
+        }
+        answers.starts[comp] = bits
+        return bits
+    }
+
+    /** Companions that start each other: behind this many a start counts as one that may do anything. */
+    private const val MAX_STARTS = 4
 
     /** [of] for a call that is certain to run [f] itself. */
     fun ofExact(f: IrFunction, answers: CalleeAnswers): Int {
@@ -623,7 +701,10 @@ internal class Effects(private val root: IrElement, private val answers: CalleeA
     fun of(e: IrStatement?): Int = when (e) {
         null, is IrConst, is IrGetEnumValue -> 0
         is IrGetValue -> value(e)
-        is IrGetObjectValue -> if (TypeMapper.isUnit(e.type) || gokotlin.backend.codegen.objectHasConstInit(e.symbol.owner)) 0 else RUNS
+        is IrGetObjectValue -> e.symbol.owner.let { c ->
+            // P-884: a companion with nothing but an `init` block, or in a library header, which has none of its initialisers, has no constructor that tells
+            if (TypeMapper.isUnit(e.type) || c in answers.starting || gokotlin.backend.codegen.objectHasConstInit(c) && (!c.isCompanion || isInertObject(c))) 0 else RUNS
+        }
         is IrFunctionExpression -> CLOSURE
         is IrFunctionReference -> CLOSURE or all(e.arguments)
         is IrGetField -> of(e.receiver) or (if (e.symbol.owner.isFinal && !constructing) 0 else SHARED) or if (e.symbol.owner.correspondingPropertySymbol?.owner?.isLateinit == true) FAILS else 0
@@ -660,9 +741,12 @@ internal class Effects(private val root: IrElement, private val answers: CalleeA
     private fun called(e: IrFunctionAccessExpression): Int {
         // a default that is still to be filled in; an empty `vararg` is nothing
         if (e.arguments.indices.any { i -> e.arguments[i] == null && e.symbol.owner.parameters.getOrNull(i)?.varargElementType == null }) return RUNS
-        val bits = CalleeEffects.of(e, answers)
+        val bits = CalleeEffects.of(e, answers, home)
         return if (bits == 0 && e is IrCall && constructing) SHARED else bits
     }
+
+    /** P-884: the class around [root], whose own code runs only after its start. */
+    private val home: IrClass? = generateSequence(root as? IrDeclaration) { it.parent as? IrDeclaration }.firstOrNull { it is IrClass } as IrClass?
 
     private val constructing: Boolean = root is IrConstructor || (root as? IrFunction)?.origin == GoktOrigins.INIT_BLOCK
 
@@ -717,7 +801,7 @@ internal class Effects(private val root: IrElement, private val answers: CalleeA
             is CalleeKind.Primitive -> if (kind.name in INFALLIBLE || ((kind.name == "div" || kind.name == "rem") && e.type.fq().let { it == "kotlin.Double" || it == "kotlin.Float" })) 0 else FAILS
             is CalleeKind.StringPlus -> e.arguments.getOrNull(1)?.let { text(listOf(it)) } ?: RUNS
             is CalleeKind.ArrayOp -> when (kind.op) { "size" -> 0; "get" -> SHARED or FAILS; else -> STATEMENT or RUNS }
-            is CalleeKind.PropertyRead -> if (companionMayInit(kind.property)) RUNS else if (kind.property.isConst) 0 else SHARED or if (kind.property.isLateinit) FAILS else 0
+            is CalleeKind.PropertyRead -> if (companionMayInit(kind.property) && kind.property.parent !in answers.starting) RUNS else if (kind.property.isConst) 0 else SHARED or if (kind.property.isLateinit) FAILS else 0
             is CalleeKind.PropertyWrite -> STATEMENT or RUNS
             else -> when {
                 Builtins.isElementRead(e) -> SHARED or FAILS
