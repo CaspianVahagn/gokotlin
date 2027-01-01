@@ -1,0 +1,3 @@
+top_level_reads_itself_unsupported.kt:2:1: error: the initialiser of `names` reads `names` itself through `load`, before it has a value; give `names` the type `List<String>?`, which is null until then, or a value that does not need it
+top_level_reads_itself_unsupported.kt:5:1: error: the initialiser of `text` reads `text` itself through `more`, before it has a value; give `text` the type `String?`, which is null until then, or a value that does not need it
+top_level_reads_itself_unsupported.kt:12:5: error: the enum entry `LOW` reads `down` at program start, which has no value yet then: its initialiser leads back to itself through the functions that it names. Read it when it is needed, in a function or a getter of `Level`

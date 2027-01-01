@@ -329,7 +329,7 @@ func main() {
 		result = append(result, it)
 	}
 //line function_collection_adapters.kt:83:56
-	shapes := rt.HashSetOf[Shape]()
+	shapes := rt.ReadOnlyHashSet[Shape]()
 //line function_collection_adapters.kt:83:56
 	for _, element := range result {
 //line function_collection_adapters.kt:83:56

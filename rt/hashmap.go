@@ -41,6 +41,13 @@ func HashMapOfOne[K, V any](pair Entry[K, V]) *HashMap[K, V] {
 	return m
 }
 
+// ReadOnlyHashMap is the new map that `pairs.toMap()` and `map.toMap()` fill: nobody changes the result, and on the JVM the key of a map of one entry is not asked for its hash (P-876).
+func ReadOnlyHashMap[K, V any]() *HashMap[K, V] {
+	m := &HashMap[K, V]{}
+	m.readOnly = true
+	return m
+}
+
 // Clone is `HashMap(original)`: a new map with the entries of m, in their order.
 func (m *HashMap[K, V]) Clone() *HashMap[K, V] {
 	c := &HashMap[K, V]{buckets: make(map[int][]int, m.n)}
@@ -109,8 +116,8 @@ func (m *HashMap[K, V]) GetValue(key K) V { return m.getValueAt(m.find(key), key
 
 // Put is `m[key] = value` and `m.put(key, value)`: an equal key keeps its place and its (first) key object, Kotlin's behaviour.
 func (m *HashMap[K, V]) Put(key K, value V) {
-	if m.buckets == nil {
-		m.hashOnly()
+	if m.buckets == nil && m.first(key, value) {
+		return
 	}
 	h := HashCode(key)
 	if i := m.findHashed(key, h); i >= 0 {
@@ -118,6 +125,49 @@ func (m *HashMap[K, V]) Put(key K, value V) {
 		return
 	}
 	m.insert(key, value, h)
+}
+
+// first is for a map without buckets: it adds the entry to an empty map of ReadOnlyHashMap, without asking the key for its hash, and reports that; else it makes the buckets.
+func (m *HashMap[K, V]) first(key K, value V) bool {
+	if m.readOnly && m.n == 0 {
+		m.add(key, value)
+		return true
+	}
+	m.hashOnly()
+	return false
+}
+
+// Swap is `m.put(key, value)` where the result is read, for a value type: the box of the value that the key had, nil (null) without one. The key is asked for its hash once, as on the
+// JVM; a Lookup before the Put asked twice (P-876).
+func (m *HashMap[K, V]) Swap(key K, value V) *V {
+	i, h := m.place(key)
+	if i < 0 {
+		m.insert(key, value, h)
+		return nil
+	}
+	old := m.lookupAt(i)
+	m.entries[i].val = value
+	return old
+}
+
+// SwapRef is Swap for a value that is a Go nil when null, as GetRef is Lookup.
+func (m *HashMap[K, V]) SwapRef(key K, value V) (old V) {
+	i, h := m.place(key)
+	if i < 0 {
+		m.insert(key, value, h)
+		return old
+	}
+	old, m.entries[i].val = m.entries[i].val, value
+	return old
+}
+
+// place is the index of the entry of key, or -1, and the hash of key, for a method that changes the map.
+func (m *HashMap[K, V]) place(key K) (i, h int) {
+	if m.buckets == nil {
+		m.hashOnly()
+	}
+	h = HashCode(key)
+	return m.findHashed(key, h), h
 }
 
 // insert adds the entry of a key that is not there, whose hash is h, to a map with buckets.
@@ -138,11 +188,38 @@ func (m *HashMap[K, V]) Remove(key K) bool {
 	if m.buckets == nil {
 		m.hashOnly()
 	}
-	h := HashCode(key)
+	h := HashCode(key) // place, without the call
 	i := m.findHashed(key, h)
 	if i < 0 {
 		return false
 	}
+	m.removeAt(i, h)
+	return true
+}
+
+// Take is `m.remove(key)` where the result is read, for a value type: the box of the value that the key had, nil (null) without one (P-876).
+func (m *HashMap[K, V]) Take(key K) *V {
+	i, h := m.place(key)
+	if i < 0 {
+		return nil
+	}
+	old := m.lookupAt(i)
+	m.removeAt(i, h)
+	return old
+}
+
+// TakeRef is Take for a value that is a Go nil when null, as GetRef is Lookup.
+func (m *HashMap[K, V]) TakeRef(key K) (old V) {
+	i, h := m.place(key)
+	if i >= 0 {
+		old = m.entries[i].val
+		m.removeAt(i, h)
+	}
+	return old
+}
+
+// removeAt removes the entry at i, whose key has the hash h.
+func (m *HashMap[K, V]) removeAt(i, h int) {
 	b := m.buckets[h]
 	for j, x := range b {
 		if x == i {
@@ -158,7 +235,6 @@ func (m *HashMap[K, V]) Remove(key K) bool {
 	if m.kill(i) {
 		m.move(m.compact(true))
 	}
-	return true
 }
 
 // move makes the buckets of entries that moved: the one at i is at to[i] now.
@@ -195,6 +271,23 @@ func (m *HashMap[K, V]) Keys() *HashSet[K] {
 		s.m = *HashMapValues(m, func(V) struct{} { return struct{}{} })
 	}
 	return s
+}
+
+// GroupOf is the list of key in the map that `groupBy` fills, a new one when the key has none. The key is asked for its hash as often as by Kotlin's `getOrPut`, once for a key that is
+// there (P-876). The pointer is good until groups changes.
+func GroupOf[K, T any](groups *HashMap[K, []T], key K) *[]T {
+	i := groups.find(key)
+	if i < 0 {
+		groups.Put(key, nil)
+		i = len(groups.entries) - 1
+	}
+	return &groups.entries[i].val
+}
+
+// AppendTo is the step of `groupBy { .. }`: element goes to the end of the list of key.
+func AppendTo[K, T any](groups *HashMap[K, []T], key K, element T) {
+	group := GroupOf(groups, key)
+	*group = append(*group, element)
 }
 
 // hashedMap is a *HashMap, a *HashSet, a *LinkedMap, a *LinkedSet or the keys of a map, of any type arguments, as an equality with a map of another Go type sees it (P-481).
@@ -295,6 +388,16 @@ func HashSetOfOne[E any](element E) *HashSet[E] {
 	return s
 }
 
+// ReadOnlyHashSet is the new set that `xs.toSet()` fills, and `setOf(*xs)`: nobody changes the result, and on the JVM the only element of such a set is not asked for its hash (P-876).
+func ReadOnlyHashSet[E any](elements ...E) *HashSet[E] {
+	s := &HashSet[E]{}
+	s.m.readOnly = true
+	for _, e := range elements {
+		s.Add(e)
+	}
+	return s
+}
+
 // Len is `s.size`.
 func (s *HashSet[E]) Len() int { return s.m.n }
 
@@ -303,8 +406,8 @@ func (s *HashSet[E]) Has(e E) bool { return s.m.Has(e) }
 
 // Add is `s.add(e)`: true when the element was not there. It asks the element for its hash once, as the JVM does (P-867: a hashCode of the program may have an effect).
 func (s *HashSet[E]) Add(e E) bool {
-	if s.m.buckets == nil {
-		s.m.hashOnly()
+	if s.m.buckets == nil && s.m.first(e, struct{}{}) {
+		return true
 	}
 	h := HashCode(e)
 	if s.m.findHashed(e, h) >= 0 {

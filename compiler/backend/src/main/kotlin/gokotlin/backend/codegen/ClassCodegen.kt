@@ -82,6 +82,11 @@ interface ClassHost {
     fun doc(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): List<String> = emptyList()
     fun unsupported(e: IrElement, what: String)
 
+    /** P-879: a Go `init()` sets the package variable of [p] ([StartOrder]). */
+    fun setsInInit(p: IrProperty): Boolean
+    /** P-879: the variable [name] of such a property, and the `init()` that gives it the [value]. */
+    fun setInInit(p: IrProperty, name: String, type: GoType, value: GoExpr, decls: MutableList<GoDecl>)
+
     /** P-704: `a.equals(b)` when it must reach an `equals` of the program for a null [b]; null (no diagnostic) for any other pair. */
     fun equalsWithNull(a: IrExpression, b: IrExpression, p: SourcePos?): GoExpr?
 
@@ -1299,7 +1304,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     for (a in listOfNotNull(d.getter, d.setter)) if (a.isFakeOverride) (if (entries.any { overrideOf(it, a) != null }) dispatch(c, a, entries, entryNames, recv, self) else forwarder(c, a, recv, self))?.let { methods += it }
                     continue
                 }
-                if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name}"); failed = true; continue }
+                if (d.isDelegated && !isLazyDelegate(d)) { host.unsupported(d, otherDelegate(d)); failed = true; continue }
                 val field = d.backingField
                 if (field != null) {
                     val table = names.field(d)
@@ -1307,7 +1312,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     if (table == null || elemType == null) { failed = true; continue }
                     val values = entries.map { e -> enumValue(c, e, elements, field, d) ?: run { failed = true; null } }
                     if (values.any { it == null }) continue
-                    tables += VarDecl(table, init = CompositeLit(GoType.Array(null, elemType), values.map { it!! }, host.pos(d)), pos = host.pos(d))
+                    val literal = CompositeLit(GoType.Array(null, elemType), values.map { it!! }, host.pos(d))
+                    // P-882: a `by lazy` that leads back to itself (`val label by lazy { if (this == A) "a" else A.label + "b" }`)
+                    if (host.setsInInit(d)) host.setInInit(d, table, GoType.Array(BasicLit.int(entries.size.toLong()), elemType), literal, tables)
+                    else tables += VarDecl(table, init = literal, pos = host.pos(d))
                 }
                 for (a in listOfNotNull(d.getter, d.setter)) {
                     val decl = when {
@@ -1429,7 +1437,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (d in ec.declarations) when (d) {
             is IrSimpleFunction -> if (!d.isFakeOverride && d.body !is IrBlockBody) return no(d, "has function ${d.name} without a block body")
             is IrProperty -> if (!d.isFakeOverride) {
-                if (d.isDelegated) return no(d, "has the delegated property ${d.name}")
+                if (d.isDelegated) return no(d, "has the delegated property ${d.name}" + if (isLazyDelegate(d)) ", which the enum class ${c.name} itself can have `by lazy`, with a `when` on `this` where the entries differ" else "")
                 if (d.isLateinit) return no(d, "has the lateinit property ${d.name}")
             }
             is IrClass -> return no(d, "has the inner class ${d.name}")
@@ -1616,7 +1624,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun tableElements(c: IrClass, entries: List<IrEnumEntry>, runs: List<List<CtorRun>>): TableElements? {
         val fields = LinkedHashMap<IrField, IrProperty>()
-        for (d in c.declarations) if (d is IrProperty && !d.isFakeOverride && !d.isDelegated && d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) d.backingField?.let { fields[it] = d }
+        for (d in c.declarations) if (d is IrProperty && !d.isFakeOverride && (!d.isDelegated || isLazyDelegate(d)) && d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) d.backingField?.let { fields[it] = d }
         // in entry order (an entry is its own key: IR declarations compare by identity), so that [resolved] runs in a fixed order
         val byEntry = LinkedHashMap<IrEnumEntry, Map<IrField, TableElement>>()
         var ok = true
@@ -1625,6 +1633,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val found = java.util.IdentityHashMap<IrField, TableElement>()
             for (run in runs[i]) for (store in run.statements) if (store is IrSetField && store.symbol.owner in fields && store.symbol.owner !in found) {
                 val property = fields[store.symbol.owner]!!
+                if (property.isDelegated && readsConstructorLocal(run, store.value)) { // P-882: `lazy(mode) { .. }` is an `if` over the mode
+                    if (reported.add(property)) host.unsupported(property, "property ${property.name} of enum ${c.name}: `lazy` with a mode or a value that it computes first needs statements of the constructor, which a table " +
+                        "of the enum cannot hold. Write `by lazy { .. }` without a mode, which computes the value once too")
+                    ok = false
+                    continue
+                }
                 if (readsConstructorLocal(run, store.value)) {
                     if (reported.add(property)) host.unsupported(property, "property ${property.name} of enum ${c.name}: its value needs statements of the constructor (an `if`, " +
                         "`when` or `try` as a value, an inlined collection call such as `map` or `sum`, a local of an `init` block), which a table of the enum cannot hold. " +
@@ -1714,7 +1728,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun initCycleFree(c: IrClass, entries: List<IrEnumEntry>, runs: List<List<CtorRun>>, elements: TableElements): Boolean {
         val tables = LinkedHashSet<IrField>()
-        for (d in c.declarations) if (d is IrProperty && !d.isFakeOverride && d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) d.backingField?.let { tables += it }
+        for (d in c.declarations) if (d is IrProperty && !d.isFakeOverride && d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER && !host.setsInInit(d)) d.backingField?.let { tables += it }
         if (tables.isEmpty()) return true
         val groups = LinkedHashMap<Pair<IrEnumEntry, IrFunctionAccessExpression>, Pair<IrEnumEntry, CtorRun>>()
         for ((i, e) in entries.withIndex()) for (r in runs[i]) r.delegation?.let { groups[e to it] = e to r }
@@ -2912,6 +2926,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             baseCalls += base
             return Selector(base, field, host.pos(at))
         }
+        // P-882: the field behind a getter of an enum (`by lazy`, `val n = 1; get() = field + 1`) is a table indexed by the entry
+        if ((property.parent as? IrClass)?.kind == ClassKind.ENUM_CLASS) return Index(Ident(field, host.pos(at)), listOf(receiverExpr(receiver) ?: return null), host.pos(at))
         return Selector(receiverExpr(receiver) ?: return null, field, host.pos(at))
     }
 

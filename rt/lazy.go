@@ -55,6 +55,9 @@ func NewLazyUnsynchronized[T any](init func() T) *Lazy[T] {
 	return &Lazy[T]{init: init, unsynchronized: true}
 }
 
+// LazyOf is `lazyOf(value)`: a Lazy that has its value already (P-878).
+func LazyOf[T any](value T) *Lazy[T] { return &Lazy[T]{done: 1, value: value} }
+
 // NewLazyView is the Lazy source as one of a wider type (P-859): init converts the value of source. Kotlin has one object there, so the state and the
 // text are those of source (P-874).
 func NewLazyView[T any](source lazySource, init func() T) *Lazy[T] {

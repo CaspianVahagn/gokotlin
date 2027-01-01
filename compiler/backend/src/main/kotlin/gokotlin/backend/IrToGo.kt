@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.StartOrder
 import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.UnusedLocals
@@ -344,7 +345,8 @@ class IrToGo(
         for (c in demanded?.startedCompanions.orEmpty()) startedCompanions += c
         for (c in classesNamed(otherSelections?.companionStarts.orEmpty())) c.declarations.firstOrNull { it is IrClass && it.isCompanion }?.let { startedCompanions += it as IrClass }
         val layers = SourceLayers(userFiles.filter { isTestFile(it) }.toSet(), userFiles.filter { !isTestFile(it) && it.fileEntry.name in fixtureFiles }.toSet())
-        val names = GoNaming(userFiles, packages, ::goQualifiers, keyLayers(keyClasses, layers, userFiles), layers, exportCheck, libraryMode = library != null, header = header, defaultHelpers = defaultHelpers)
+        starts = StartOrder.of(userFiles, layers, onePackage = packages == null, closedWorld, diagnostics)
+        val names = GoNaming(userFiles, packages, ::goQualifiers, keyLayers(keyClasses, layers, userFiles), layers, exportCheck, libraryMode = library != null, header = header, defaultHelpers = defaultHelpers, startFunctions = starts.named)
         if (library != null) {
             library.verify(names, diagnostics)
             if (diagnostics.hasErrors) return emptyList()
@@ -402,6 +404,9 @@ class IrToGo(
             companionStarts(userFiles, closedWorldAliases(userFiles, files, names), names)
         }
     }
+
+    /** P-879: the top-level properties that a Go `init()` sets; known before the names. */
+    private var starts: StartOrder = StartOrder.EMPTY
 
     /** P-654: the lazy companions of the files that another Go package starts (`StartLCompanion`): known when all files are generated, lookups only. */
     private val startedCompanions = HashSet<IrClass>()
@@ -924,6 +929,7 @@ class IrToGo(
                 exprInto(initExpr, field)
             }
             if (folded == null) return
+            if (starts.setsInInit(p)) { setInInit(p, name, type, folded, decls); return }
             // P-247: a `const val` as written (`1 << 10`), when Go gives that the value of the constant
             val source = if (p.isConst && initExpr is IrConst) constSource(p, initExpr) else null
             val init = source ?: folded
@@ -936,6 +942,21 @@ class IrToGo(
             // P-479: -0.0, an Infinity and a NaN are calls in Go, so the `const val` of one is a variable
             decls += if (p.isConst && initExpr is IrConst && (initExpr.value !is Number || GoConstants.of(initExpr) != null)) ConstDecl(name, init, type = goType, pos = pos(p), doc = doc(p))
             else VarDecl(name, goType, init, pos(p), doc = doc(p))
+        }
+
+        override fun setsInInit(p: IrProperty): Boolean = starts.setsInInit(p)
+
+        /**
+         * P-879: `var F func(int) int` and `func init() { F = .. }`, for a property whose initialiser Go does not take in the declaration ([StartOrder]). Where the order of the file is not the one in
+         * which the variables get their values, `func initF()` instead, and behind the last of them the `init()` that calls all of these.
+         */
+        override fun setInInit(p: IrProperty, name: String, type: GoType, value: GoExpr, decls: MutableList<GoDecl>) {
+            val at = pos(p)
+            fun function(called: String, body: List<GoStmt>) = FuncDecl(null, called, body = Block(body, at), pos = at)
+            decls += VarDecl(name, type, pos = at, doc = doc(p))
+            val set = Assign(listOf(Ident(name, at)), "=", listOf(value), at)
+            decls += function(if (starts.isOrdered(p)) names.startFunction(p) ?: return else "init", listOf(set))
+            starts.callsBehind(p)?.let { all -> decls += function("init", all.map { ExprStmt(Call(Ident(names.startFunction(it) ?: return, at), emptyList(), pos = at), at) }) }
         }
 
         /**
@@ -2808,7 +2829,7 @@ class IrToGo(
          * not: [backingVariable] writes the type of a variable that this says false for.
          */
         private fun ownTypeProperty(p: IrProperty, seen: MutableSet<IrProperty> = HashSet()): Boolean {
-            if (!seen.add(p)) return false
+            if (!seen.add(p) || starts.setsInInit(p)) return false
             val type = p.backingField?.type ?: p.getter?.returnType ?: return false
             if (TypeMapper.isTypeParam(type)) return false
             if (TypeMapper.isSequence(type)) return true
@@ -6264,12 +6285,13 @@ class IrToGo(
         private fun intrinsicCall(c: IrCall, callee: IrFunction, spec: IntrinsicSpec, p: SourcePos?): GoExpr? {
             // P-138: the Go form of an rt.HashSet's add / remove is a method that returns the Boolean (HashedCollections), whatever the template of the Go-map set says
             val hashedValue = c.arguments.firstOrNull()?.type?.takeIf { TypeMapper.isHashed(it) && !TypeMapper.isLinked(it) }?.let { t -> HashedCollections.spec(callee.name.asString(), TypeMapper.isSet(if (t.isMarkedNullable()) t.makeNotNull() else t))?.isStatement == false } == true
-            if (spec.isStatement && !hashedValue) { unsupported(c, "the result of ${callee.name} (it is the Go statement `$spec`, which has no value)"); return null }
+            val old = HashedCollections.oldValue(c)
+            if (spec.isStatement && !hashedValue && old == null) { unsupported(c, "the result of ${callee.name} (it is the Go statement `$spec`, which has no value)"); return null }
             typedCompare(c, callee, p)?.let { return it }
-            val value = expandIntrinsic(c, c.arguments, callee, spec, p)?.value ?: return null
+            val value = expandIntrinsic(c, c.arguments, callee, spec, p, old)?.value ?: return null
             untypedBuiltinConstant(c, value, p)?.let { return it }
             // P-140: `m[k]` of a `Map<K, V>` whose `V?` is an rt.Opt (a type parameter of the declaration) is the box of the template as an Opt, so `m[k] ?: d` reads it like any `T?`
-            if (callee.name.asString() == "get" && TypeMapper.isOpt(c.type) && c.arguments.firstOrNull()?.type?.let { TypeMapper.isMap(it) || TypeMapper.isLinked(it) } == true) {
+            if ((callee.name.asString() == "get" || old != null) && TypeMapper.isOpt(c.type) && c.arguments.firstOrNull()?.type?.let { TypeMapper.isMap(it) || TypeMapper.isLinked(it) } == true) {
                 val call = value as? Call
                 val fn = call?.fn as? Selector
                 if (fn != null && fn.sel == "Lookup" && (fn.x as? Ident)?.name == imports.use(Templates.RT)) return Call(Selector(fn.x, "LookupOpt"), call.args, pos = p)
@@ -6414,14 +6436,14 @@ class IrToGo(
             return Assign(listOf(place), "=", listOf(x.value), p)
         }
 
-        private fun expandIntrinsic(at: IrElement, args0: List<IrExpression?>, callee: IrFunction, spec00: IntrinsicSpec, p: SourcePos?): Expansion? {
+        private fun expandIntrinsic(at: IrElement, args0: List<IrExpression?>, callee: IrFunction, spec00: IntrinsicSpec, p: SourcePos?, value: IntrinsicSpec? = null): Expansion? {
             splicedSuspending(args0, callee)?.let { return it }
             // a `Set` / `Map` that a Go map cannot hold (a List key, a class with its own equals ...) is an rt.HashSet / rt.HashMap: its own table of operations (P-25, ADR-0043)
             val hashedType = args0.firstOrNull()?.type?.takeIf { TypeMapper.isHashed(it) && !TypeMapper.isLinked(it) && callee.parameters.firstOrNull()?.kind.let { k -> k != null && k != IrParameterKind.Regular } }
                 ?: (at as? IrExpression)?.type?.takeIf { TypeMapper.isHashed(it) && HashedCollections.isFactory(callee.name.asString()) && callee.parameters.none { it.kind != IrParameterKind.Regular } }
             // P-506: a new `LinkedHashMap` whose keys Go's == cannot compare is the rt.HashMap of ADR-0043, which has the same methods
             val linkedKey = (at as? IrExpression)?.type?.takeIf { TypeMapper.isLinked(it) && !it.isMarkedNullable() }?.let { typeArgOf(it, 0) }
-            val spec0 = if (hashedType == null) linkedKey?.takeIf { !TypeMapper.isLinkedKey(it) && callee.parameters.none { p -> p.kind != IrParameterKind.Regular } }
+            val spec0 = value ?: if (hashedType == null) linkedKey?.takeIf { !TypeMapper.isLinkedKey(it) && callee.parameters.none { p -> p.kind != IrParameterKind.Regular } }
                 ?.let { HashedCollections.linkedFactory(callee.name.asString()) } ?: spec00 else {
                 val name = callee.name.asString()
                 // P-717: `HashMap(original)`, the one factory that is handed a map and no elements

@@ -1,7 +1,12 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.TypeMapper
+import gokotlin.goast.GoType
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement
 import org.jetbrains.kotlin.ir.expressions.IrVararg
+import org.jetbrains.kotlin.ir.types.IrType
 
 /**
  * `Set` / `Map` whose keys a Go map cannot compare (a `List`, a class with its own `equals`, a `Double` ...) are `*rt.HashSet[E]` / `*rt.HashMap[K, V]`
@@ -29,6 +34,9 @@ object HashedCollections {
         "setOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashSetOfOne[\$T0](\$0)",
         "mapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOfOne[\$T0, \$T1](\$0)",
     )
+
+    /** P-876: `setOf(*xs)`, which may have one element. */
+    private const val SPREAD_SET = "`github.com/CaspianVahagn/gokotlin/rt`.ReadOnlyHashSet[\$T0](\$0)"
 
     fun isFactory(name: String): Boolean = name in FACTORIES
 
@@ -73,13 +81,35 @@ object HashedCollections {
         "clear" to IntrinsicSpec("\$0.Clear()", null, statement = true),
     )
 
+    /** P-876: `put` and `remove` of a map where the result is read. A lookup of the old value before the call asked the key for its hash once more than the JVM. */
+    private val MAP_VALUES = mapOf(
+        "put" to IntrinsicSpec("\$0.Swap(\$1, \$2)", null, refTarget = "\$0.SwapRef(\$1, \$2)"),
+        "remove" to IntrinsicSpec("\$0.Take(\$1)", null, refTarget = "\$0.TakeRef(\$1)"),
+    )
+
+    /**
+     * The spec of [c], a `put` or `remove` of a map that is an `rt.HashMap` (also of a `LinkedHashMap` of such keys), as an expression that gives the old value; null for any other call ([asksKeys]).
+     */
+    fun oldValue(c: IrCall): IntrinsicSpec? {
+        val callee = c.symbol.owner
+        val spec = MAP_VALUES[callee.name.asString()]?.takeIf { callee.parent is IrClass } ?: return null
+        return spec.takeIf { c.arguments.firstOrNull()?.type?.let(::hashStruct) == "HashMap" }
+    }
+
+    /** True for a map or set that is an `rt.HashMap` / `rt.HashSet`, also a linked one of such keys: it asks a key for its `hashCode`. In a lowering it needs [TypeMapper.withIdentityNames]. */
+    fun asksKeys(t: IrType): Boolean = hashStruct(t) != null
+
+    /** "HashMap" or "HashSet", the struct of `rt` that the collection [t] is; null for any other type. */
+    private fun hashStruct(t: IrType): String? = ((TypeMapper.map(t) as? GoType.Pointer)?.elem as? GoType.Named)?.takeIf { it.pkg == "rt" }?.name?.takeIf { it == "HashMap" || it == "HashSet" }
+
     /** The spec of the member or function [name] on a hashed `Set` ([set]) or `Map`, or null when it has no hashed form. */
     fun spec(name: String, set: Boolean): IntrinsicSpec? = (if (set) SET else MAP)[name]
 
     /** The spec of the factory [name] (`setOf`, `mapOf`, `HashMap` ...), or null. [elements]: its `vararg`, when it has one. */
     fun factory(name: String, elements: IrVararg?): IntrinsicSpec? {
         val one = elements?.elements?.singleOrNull()?.takeIf { it !is IrSpreadElement } != null
-        return (FACTORIES_OF_ONE[name]?.takeIf { one } ?: FACTORIES[name])?.let { IntrinsicSpec(it, null) }
+        val spread = name == "setOf" && elements?.elements?.any { it is IrSpreadElement } == true
+        return (FACTORIES_OF_ONE[name]?.takeIf { one } ?: SPREAD_SET.takeIf { spread } ?: FACTORIES[name])?.let { IntrinsicSpec(it, null) }
     }
 
     const val SUPPORTED = "supported are `m[k]`, `m[k] = v`, `k in s`, add, remove, put, containsKey, getOrDefault, getValue, size, isEmpty, clear, keys, values, entries, " +

@@ -2,8 +2,11 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.ProgramGenerics
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.supertypeAs
 import org.jetbrains.kotlin.ir.InternalSymbolFinderAPI
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.expressions.IrExpression
@@ -14,8 +17,10 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.util.substitute
@@ -32,6 +37,8 @@ import org.jetbrains.kotlin.name.Name
  * element) is converted where the Go is made, as any list with another element type.
  *
  * P-849: a `Set<Nothing>` (`map[struct{}]struct{}`) becomes `emptySetAs<String>(e)` in the same place; P-870: an `ArrayDeque<Nothing>` the list `emptyDequeAs<String>(e)`.
+ *
+ * P-877: any other `Iterable<Nothing>`, also an object of a class of the program, becomes the view `emptyIterableAs<String>(e)`: its `iterator()` may have an effect, so only the callee walks it.
  */
 class NothingElements : GoktLowering {
     @OptIn(InternalSymbolFinderAPI::class)
@@ -40,18 +47,27 @@ class NothingElements : GoktLowering {
         val listHelper by helper("emptyAs")
         val setHelper by helper("emptySetAs")
         val dequeHelper by helper("emptyDequeAs")
+        val iterableHelper by helper("emptyIterableAs")
+        val iterable = { iterableHelper.owner.returnType.classOrNull?.owner }
         val calls = WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))
         for (file in module.files) file.transformChildrenVoid(object : IrElementTransformerVoid() {
             override fun visitFunctionAccess(expression: IrFunctionAccessExpression): IrExpression {
                 expression.transformChildrenVoid(this)
-                if (expression.arguments.none { it != null && ofNothing(it.type) }) return expression
+                val parameters = expression.symbol.owner.parameters
+                fun takesNothing(i: Int) = parameters[i].kind != IrParameterKind.DispatchReceiver && elementType(parameters[i].type) != null && expression.arguments[i]?.let { ofNothing(it.type, iterable) } == true
+                if (parameters.indices.none(::takesNothing)) return expression
                 val types = calls.substitution(expression) ?: return expression
-                for ((i, p) in expression.symbol.owner.parameters.withIndex()) {
-                    val a = expression.arguments[i]?.takeIf { ofNothing(it.type) && p.kind != IrParameterKind.DispatchReceiver } ?: continue
+                for ((i, p) in parameters.withIndex()) {
+                    val a = expression.arguments[i]?.takeIf { takesNothing(i) } ?: continue
                     val element = elementType(p.type.substitute(types))?.takeIf { !it.isNothing() } ?: continue
-                    val set = TypeMapper.isSet(a.type)
-                    val type = (if (set) ctx.irBuiltIns.setClass else ctx.irBuiltIns.listClass).typeWith(element).let { if (a.type.isMarkedNullable()) it.makeNullable() else it }
-                    expression.arguments[i] = IrCallImpl(a.startOffset, a.endOffset, type, if (set) setHelper else if (TypeMapper.isArrayDeque(a.type)) dequeHelper else listHelper, 1).also { it.typeArguments[0] = element; it.arguments[0] = a }
+                    val (made, by) = when {
+                        TypeMapper.isSet(a.type) -> ctx.irBuiltIns.setClass to setHelper
+                        TypeMapper.isArrayDeque(a.type) -> ctx.irBuiltIns.listClass to dequeHelper
+                        TypeMapper.isSliceViewOrNullable(a.type) || TypeMapper.isMutableListOrNullable(a.type) -> ctx.irBuiltIns.listClass to listHelper
+                        else -> iterable()!!.symbol to iterableHelper
+                    }
+                    val type = made.typeWith(element).let { if (a.type.isMarkedNullable()) it.makeNullable() else it }
+                    expression.arguments[i] = IrCallImpl(a.startOffset, a.endOffset, type, by, 1).also { it.typeArguments[0] = element; it.arguments[0] = a }
                 }
                 return expression
             }
@@ -62,5 +78,8 @@ class NothingElements : GoktLowering {
     private fun elementType(t: IrType): IrType? =
         IterableSources.elementType(t) ?: ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type.takeIf { t.classFqName?.asString().let { it == "kotlin.collections.SetLike" || it == "kotlin.collections.ArrayDeque" } }
 
-    private fun ofNothing(t: IrType): Boolean = (TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isSet(t) || TypeMapper.isArrayDeque(t)) && elementType(t)?.isNothing() == true
+    private fun ofNothing(t: IrType, iterable: () -> IrClass?): Boolean {
+        if (TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isSet(t) || TypeMapper.isArrayDeque(t)) return elementType(t)?.isNothing() == true
+        return iterable()?.let { supertypeAs(t.makeNotNull(), it) }?.let { ProgramGenerics.argument(it, 0) }?.isNothing() == true
+    }
 }

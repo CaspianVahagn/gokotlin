@@ -1,0 +1,4 @@
+=== RUN   TestStepsTest_countsDown
+--- PASS: TestStepsTest_countsDown
+PASS
+ok  	goldencase

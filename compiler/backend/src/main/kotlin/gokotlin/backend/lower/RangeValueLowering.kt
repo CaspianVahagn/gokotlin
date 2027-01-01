@@ -802,7 +802,8 @@ class RangeBoundTemps : GoktLowering {
                 for (s in list) {
                     if (s !is IrVariable || s !in unread) { out += s; continue }
                     val e = s.initializer!!
-                    if (!kit.isPure(e)) out += IrTypeOperatorCallImpl(e.startOffset, e.endOffset, unit, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, unit, e)
+                    val dequeSize = e is IrCall && e.symbol.owner.name.asString() == "<get-size>" && e.arguments[0].let { it != null && TypeMapper.isArrayDeque(it.type) && kit.isPure(it) } // P-877
+                    if (!dequeSize && !kit.isPure(e)) out += IrTypeOperatorCallImpl(e.startOffset, e.endOffset, unit, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, unit, e)
                 }
                 list.clear()
                 list.addAll(out)

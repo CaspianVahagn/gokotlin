@@ -1,0 +1,186 @@
+[1.0]
+[a]
+[1]
+[1, 2]
+[1]
+[1]
+[1]
+[null]
+[c]
+[1]
+[]
+[]
+[]
+[]
+[]
+[1.0]
+[1.0]
+[a]
+[a]
+[1]
+[1]
+[1]
+[]
+[]
+[1]
+[]
+[1]
+[1]
+a
+[1]
+false
+true
+[]
+[a]
+[1]
+[1]
+[]
+[]
+[]
+[]
+0
+[]
+[]
+[1]
+0
+x
+[1]
+
+0
+{1=2}
+{1=2}
+arg
+walk n
+hasNext
+[1]
+arg
+walk n
+hasNext
+[a]
+left
+arg
+walk left
+hasNext
+[1]
+left
+arg
+walk left
+hasNext
+[1]
+walk n
+hasNext
+walk m
+hasNext
+[]
+arg
+walk n
+hasNext
+[]
+arg
+walk n
+hasNext
+[]
+walk n
+hasNext
+[]
+walk n
+hasNext
+[1]
+walk n
+hasNext
+[1]
+walk n
+hasNext
+[]
+walk n
+hasNext
+[1]
+walk n
+hasNext
+[1]
+arg
+walk n
+hasNext
+[1]
+walk n
+hasNext
+[]
+walk n
+hasNext
+[]
+walk n
+hasNext
+[1]
+walk n
+hasNext
+[]
+walk n
+hasNext
+[1]
+walk n
+hasNext
+walk n
+hasNext
+[1]
+walk n
+hasNext
+
+walk n
+hasNext
+0
+walk n
+hasNext
+2
+walk n
+hasNext
+0
+Never(n)
+made
+walk n
+hasNext
+[1]
+made
+walk n
+hasNext
+[1]
+walk n
+hasNext
+walk n
+hasNext
+walk n
+hasNext
+[1]
+walk n
+hasNext
+[1]
+walk n
+hasNext
+{1=2}
+walk n
+hasNext
+{1=a}
+walk n
+hasNext
+walk n
+hasNext
+{1=2}
+walk n
+hasNext
+same
+walk n
+hasNext
+1
+arg
+no iterator
+no iterator
+arg
+next
+null
+null
+[1]
+walk n
+hasNext
+[1.5]
+[2]
+[1]
+[q]

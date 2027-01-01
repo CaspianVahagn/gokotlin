@@ -22,7 +22,7 @@ fun res(ok: Boolean): Res = if (ok) Res.Ok(log("ok")) else Res.Err("e${log("err"
 abstract class Abs(val n: Int) { abstract fun f(): Int; companion object { init { println("Abs") } } }
 class Impl(n: Int, private val m: Int) : Abs(n * 2) { override fun f() = n + m }
 class Two(a: Int) : Mid(log("two $a")) { constructor() : this(log("two this")) }
-open class Mid(a: Int) : Top1(log("mid $a")) 
+open class Mid(a: Int) : Top1(log("mid $a"))
 open class Top1(val t: Int) { companion object { init { println("Top1") } } }
 class Broken(val n: Int) { companion object { init { boom() } } }
 class Lazy1(val n: Int) { companion object { val z by lazy { log("lazy") }; init { println("Lazy1") } } }

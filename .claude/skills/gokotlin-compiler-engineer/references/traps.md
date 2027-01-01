@@ -263,3 +263,10 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - `rt.HashMap.buckets == nil` means "no key hashed yet", not "empty". A method that writes calls `hashOnly()` first, a copy keeps nil as nil.
 - JVM sequences: `filter` and `sequence { }` compute in `hasNext()`, `map`, `onEach` and `zip` in `next()`. A Go iterator does both at once.
 - Before a ticket reverses a documented behaviour, look at who decided it: the won't-fix list of `CHANGELOG.md` and the ticket it names (P-631).
+- "Does a superclass start" is `startedSuperclass` (`Evaluation.kt`), also for library headers; `isInertObject`, `companionMayInit` and `TextOrder.starts` have to agree with it, or a start gets lost. A header drops private declarations: what a subclass starts there must be kept (`LibraryHeader.Keep.keepStart`).
+- After the inliner the receiver of a stdlib function has the type of the parameter (`Iterable`, `MutableMap<Any?, V>` for an `in K`): follow the temporaries and implicit casts back to the type that was passed (`HashOnceLowering.passed`).
+- `rt.HashMap` and `rt.HashSet` are exactly 64 bytes; one more word moves them to the size class of 80.
+- `groupBy` and `getOrPut` look the key up before the lambda of the value runs; a helper that takes the finished element turns that around.
+- Go's rule for the order of package variables counts names, not what runs (`StartOrder.kt`): what starts a class has to be an edge in `GoReferences` and a start in `StartCode`, also the companion of a superclass (P-880). An enum constructor is no node there: entries are numbers.
+- `IntrinsicLowering.Rewriter` makes temporaries only inside a function; an initialiser that needs them gets one (`hosted`), tried on a copy first, so that the others keep their Go.
+- The JVM starts the class of `Own(f())` before the arguments, but after them when one holds a loop, a `try`, a jump, a `suspend` call or an inlined lambda (`LateStarts`, from probes of Kotlin 2.5.0): check it again at a Kotlin upgrade, and `notInline` there when a stdlib function gets or loses its `inline`.
