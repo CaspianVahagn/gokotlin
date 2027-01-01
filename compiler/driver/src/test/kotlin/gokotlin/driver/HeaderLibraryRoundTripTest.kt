@@ -481,6 +481,37 @@ class HeaderLibraryRoundTripTest {
         assertTrue("var OfQuietYs = " in Files.readString(dir.resolve("b/app/App.go")), "nothing starts with Quiet")
     }
 
+    /** P-886: a read of an entry of a library's enum, and a value of its value class, start the companion, also a private one; an enum whose start nobody can tell asks the library for nothing. */
+    @Test
+    fun `the companion of an enum and of a value class of a library starts at the first use`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", """
+            package lib
+
+            enum class Level { LOW, HIGH; private companion object { init { println("Level") } } }
+            enum class Code(val code: Int) { X(1), Y(2); companion object { private val byCode = entries.associateBy { it.code }; fun of(code: Int) = byCode[code] } }
+            value class Id(val n: Int) { companion object { init { println("Id") } } }
+        """.trimIndent() + "\n")
+        val appSrc = write(dir, "app/App.kt", """
+            package app
+
+            import lib.Code
+            import lib.Id
+            import lib.Level
+
+            fun log(s: String): Int { println(s); return s.length }
+            fun show(a: Int, l: Level, c: Code) = println("${'$'}a ${'$'}l ${'$'}c")
+
+            fun main() {
+                show(log("argument"), Level.HIGH, Code.X)
+                println(Code.of(2))
+                println(Id(log("id")).n)
+            }
+        """.trimIndent() + "\n")
+        val demand = LibraryDemand(companionStarts = TreeSet(listOf("lib.Id", "lib.Level")))
+        // (a value class without @JvmInline starts before the arguments)
+        assertEquals("argument\nLevel\n8 HIGH X\nY\nId\nid\n2\n", runWithLibrary(dir, libSrc, appSrc, demand))
+    }
+
     /** Compiles [libSrc] as a library, [appSrc] against its header, and runs the program. */
     private fun runWithLibrary(dir: Path, libSrc: Path, appSrc: Path, demand: LibraryDemand = LibraryDemand()): String {
         val out = dir.resolve("b")

@@ -255,6 +255,8 @@ func (e E) IsNamed_() {}
 //line enum_by_lazy.kt:3:1
 func EValueOf(name string) E {
 //line enum_by_lazy.kt:3:1
+	eClassInit.Run(initECompanion)
+//line enum_by_lazy.kt:3:1
 	return E(rt.EnumOrdinal(eNames[:], name, "E"))
 }
 
@@ -455,13 +457,27 @@ func init() {
 }
 
 //line enum_by_lazy.kt:24:1
-var T Named = EC
+var T Named
+
+//line enum_by_lazy.kt:24:1
+func init() {
+//line enum_by_lazy.kt:24:1
+	T = func() Named {
+//line enum_by_lazy.kt:24:18
+		eClassInit.Run(initECompanion)
+//line enum_by_lazy.kt:24:18
+		return EC
+//line enum_by_lazy.kt:24:18
+	}()
+}
 
 //line enum_by_lazy.kt:25:1
 func main() {
 //line enum_by_lazy.kt:25:1
 	defer rt.Uncaught()
 	fmt.Println("start")
+//line enum_by_lazy.kt:26:35
+	eClassInit.Run(initECompanion)
 //line enum_by_lazy.kt:26:23
 	for _, e := range EEntries {
 //line enum_by_lazy.kt:26:46

@@ -73,3 +73,13 @@ The JVM initialises the superclass of a class before the class. A companion is t
 - Kotlin's compiler moves the `new` behind the arguments where code in them cannot run above an unfinished object: a `try`, a loop, a jump, a `suspend` call, an inlined lambda. `LateStarts` marks these calls before the inliners run. The rule was found by comparing 134 forms of an argument with the JVM; it is that of the compiler 2.5.0, no part of the language. Seven functions of gokt's stdlib are `inline` and not in Kotlin's (`joinToString`, `chunked`, ...), they are named in the pass.
 - The header of a library keeps the private companion of a final class too when a constructor with parameters is visible, for the Go name of its start.
 - Not taken: a trigger in front of every call. It would be right as well, but a program in which nobody can see the difference keeps its Go.
+
+## Amendment (P-886, 2027-01-01)
+
+The JVM starts an enum class at the first read of an entry and a value class at the first constructor call. An entry is a Go constant and a value class its value, so neither can start anything itself, and a check at each use would be paid by every enum with a lookup table in its companion. So a second question is asked of these companions only: can the program notice when it starts (`NoticedStarts`: it prints, writes something that is not its own, may fail, or reads what may change)? What is not known counts as yes. A "no" keeps the Go of before.
+
+- Enum: the pass `EntryStarts` puts the trigger (the companion as a statement, as for a constructor call, P-884) in front of the first read on each path. A value of the type is proof that the class has started. The pass runs before the inliners, which write an entry where the parameter is read. `valueOf` starts the class itself.
+- Value class: the constructor starts it, which is the order of the JVM for `@JvmInline`; one without the annotation has the trigger in front of the call as well, like `new`.
+- The tables of such an enum may be set in a Go `init()` (`StartOrder`): the start reads them, and a lambda in an entry may lead back to an entry.
+- The header of a library has the role `quiet` for a companion whose start nobody can notice, and keeps the private companion of an enum.
+- Not taken: entries as variables or functions (the Go of every enum would change), a check in `String()` and the members (the value exists already there), and the JVM's class with the tables of all `when`s of a file, which starts enums together that have nothing to do with each other. The last one and an entry argument that starts another enum at program start (Q89) are warnings.

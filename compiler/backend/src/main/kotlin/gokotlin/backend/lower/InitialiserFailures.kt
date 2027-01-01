@@ -87,7 +87,7 @@ internal class InitialiserFailures(private val comp: IrClass? = null) {
         }
     }
 
-    private fun fails(c: IrCall): Boolean {
+    fun fails(c: IrCall): Boolean {
         val f = c.symbol.owner
         if (GoSlices.marker(f) != null) return false
         if (f.name.asString() in LOOP_MARKERS) return false
@@ -195,13 +195,13 @@ internal class InitialiserFailures(private val comp: IrClass? = null) {
     private fun isFloat(t: IrType): Boolean = TypeMapper.fqName(t).let { it == "kotlin.Double" || it == "kotlin.Float" }
 
     /** A constant that is a valid size. */
-    private fun isSize(e: IrExpression?): Boolean = GoConstants.of(e)?.int?.let { it.signum() >= 0 && it.bitLength() < 32 } == true
+    fun isSize(e: IrExpression?): Boolean = GoConstants.of(e)?.int?.let { it.signum() >= 0 && it.bitLength() < 32 } == true
 
     /** A constant pattern that compiles ([RegexLowering] has checked it for what Go does not have). */
     private fun isPattern(e: IrExpression?): Boolean = (e?.let { GoConstants.of(it) }?.value as? String)?.let { runCatching { java.util.regex.Pattern.compile(it) }.isSuccess } == true
 
     /** Making the text of a value of type [t] runs no `toString` of the program. */
-    private fun hasPlainText(t: IrType): Boolean = isPlainValue(t) || t.classOrNull?.owner.let { c -> c != null && c.kind == ClassKind.ENUM_CLASS && MemberEffects.goText(c) == null }
+    fun hasPlainText(t: IrType): Boolean = isPlainValue(t) || t.classOrNull?.owner.let { c -> c != null && c.kind == ClassKind.ENUM_CLASS && MemberEffects.goText(c) == null }
 
     private companion object {
         val ENUM_PROPERTIES = setOf("name", "ordinal")

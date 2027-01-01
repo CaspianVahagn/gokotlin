@@ -279,6 +279,7 @@ internal class Writes(
             super.visitCall(expression)
             if (found == wanted) return
             if (wants(FAILS) && mayFail(expression)) add(FAILS)
+            companionStartedIn(expression.symbol.owner)?.let { add(starts(it)) } // P-886: `E.valueOf("A")`
             add(writes(expression))
         }
 
@@ -435,7 +436,7 @@ internal class Writes(
 private val COPIES = setOf("cloneForSort", "copyOf", "copyOfRange", "sliceArray", "sortedArray", "sorted", "sortedDescending", "sortedBy", "sortedByDescending", "sortedWith")
 
 /** [e] makes an object that nobody else holds; [fresh]: the locals that hold such a one. */
-private fun isNewObject(e: IrExpression?, fresh: Set<IrValueSymbol>, answers: CalleeAnswers): Boolean = when (e) {
+internal fun isNewObject(e: IrExpression?, fresh: Set<IrValueSymbol>, answers: CalleeAnswers): Boolean = when (e) {
     is IrConstructorCall -> true
     is IrGetValue -> e.symbol in fresh
     is IrCall -> isNewCollection(e, answers)

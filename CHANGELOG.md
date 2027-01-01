@@ -6,6 +6,22 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - none
 
+## v0.22.8-alpha
+
+**Before you update:**
+
+- The Go names of the properties of a companion or an `object` change when one of them holds an entry of an enum, or a value of a value class, whose companion runs code: `companion object { val first = E.A }` in `Config` is the function `ConfigFirst()`, no longer the variable `ConfigFirst`. Only Go code that you wrote by hand and that reads it has to change (P-886).
+
+### Fixed
+
+- P-886: **silently wrong before:** the companion of an enum class starts at the first use of the enum, as on the JVM: `enum class E { A, B; companion object { init { println("E") } } }` with `println(E.A)` prints `E`, `A`; the `init` block never ran unless a member of the companion was used. It starts at the first entry that is read, at `entries`, `values()`, `valueOf` and a `==` with an entry, behind what stands in front of the entry (`take(log("a"), E.A)`), also for an enum of another package or library. A companion that throws does so there: `ExceptionInInitializerError`, then `NoClassDefFoundError`.
+- P-886: **silently wrong before:** the companion of a value class starts at the first constructor call, after the arguments for a class with `@JvmInline` and before them for one without, as on the JVM: `println(V(3).n)` ran no `init` block of the companion.
+- P-886: a companion of an enum or value class whose start nobody can notice, such as `private val byCode = entries.associateBy { it.code }`, keeps its Go: entries are plain constants.
+
+### New
+
+- P-886: a warning where a companion starts at another time than on the JVM: an entry argument that reads an entry of another enum (`enum class Size(val unit: Unit) { SMALL(Unit.METRE) }`), and a `when` over an enum with such a companion next to a `when` over another enum. Both only when the companion runs code.
+
 ## v0.22.7-alpha (2027-01-01)
 
 A bugfix release: classes start in the order of the JVM, the superclass first and before the arguments of the constructor; a top-level property that leads back to itself compiles; `lazyOf`, `by lazy` in an enum class, and maps whose keys have their own `hashCode` ask it as often as on the JVM.
@@ -1133,6 +1149,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q214 (rest) | `iterator { yield(x) }`, an iterator that is read by hand, is a diagnostic | 2026-12-28 (owner) | a half-read one would leave a goroutine that nobody stops (ADR-0023); `sequence { }`, or a class with `hasNext()` and `next()` | `docs/dialect.md` (Sequences), ADR-0023 |
 | Q646 (rest) | the live view `asReversed()` of a `MutableList` (P-870: and of an `ArrayDeque`) is a diagnostic | 2026-12-28 (owner) | a list is a Go slice (ADR-0004); `reversed()` for a copy, or walk the indices downwards | the message; `docs/dialect.md` (Collections) |
 | Q77 | `const val X = 1.5.toInt()`, a constant that mixes decimals with an `Int` conversion, is a diagnostic | 2026-12-28 (owner) | Kotlin folds constants with a 32-bit `Int`; leave `const` out | the message; `docs/dialect.md` (Numbers) |
+| P-886 | When the companion of an enum or a value class starts, where it still differs from the JVM: (1) an entry argument or a property of an enum body that reads an entry of another enum starts that one at program start; (2) the JVM starts all enums whose `when`s stand in one class or file at the first of them, gokt each at its own first use; (3) an entry argument that reads an entry of its own enum before it is made, through a function, sees its name and number, not `null`; (4) Go code written by hand that uses the constant `EA` or the conversion `V(3)` starts nothing | 2027-01-01 (P-886) | (1) entries are made at program start (Q89), (2) is a detail of the JVM's code, no rule of the language, (3) and (4) an entry is a Go constant and a value class a Go value. (1) and (2) are warnings with a way out: read the entry in a function or a getter; move the `when` into a member of its enum | the warnings; `docs/dialect.md` (Enums, Value classes), ADR-0017 |
 | P-876 | How often a `hashCode` of the program runs, where the count still differs from the JVM (gokt / JVM, keys with an own `hashCode`): more in `intersect` 5/1 (two sets 9/7), `subtract` 4/1 (5/3), `retainAll(list)` 6/0 (a set 6/4), `removeAll(list)`, `removeAll { }` and `retainAll { }` 1/0, `toSet()` and `toMap()` of one element whose static type is `Iterable` 1/0, `putIfAbsent` of a new key 2/1, `fold` and `reduce` of a `groupingBy` 9/8; less in `eachCount()` 7/8 and `map - key` 3/5. Only an effect in the `hashCode` shows it, no result differs | 2027-01-01 (P-876) | gokt reads the right side into a set, which keeps `retainAll` linear also for a list, and removes by a lookup of the element; the JVM's counts come from its own loops over lists and iterators. To copy them the loops in Go would be slower or harder to read, and a count that is lower costs a hash more to raise. `docs/dialect.md` (Collections) |
 | P-707 | The text of an exception names its class without the outer class (`Deep: d`, on the JVM `Outer$Deep: d`): gokt prints simple class names everywhere, without package and outer class, as `ClassName@hash` and `simpleName` do | 2026-12-27 (documented difference) | `docs/dialect.md` (exceptions) |
 | P-734 | A type test through `Any` (`is`, `as`, `as?`, `when`) does not see the class of an object that was given as an `Iterable`, `Iterator` or `Comparator` of a wider type before (`fun f(v: Iterator<Number>) { val a: Any = v; println(a is MyIntIterator) }`: false, JVM true). A fix would add work to type tests of programs that are right today; test the value before it becomes an `Any` | owner 2026-12-27 | `docs/dialect.md` (views of `Iterable` and `Iterator`) |

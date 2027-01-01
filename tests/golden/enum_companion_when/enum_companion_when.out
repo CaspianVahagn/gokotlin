@@ -1,0 +1,20 @@
+2
+x
+START Null
+2
+START Subject
+b
+null
+START Guard
+guard
+else
+START AnyOf
+3
+START NoSubject
+3
+START InList
+3
+find
+null
+START Result
+B

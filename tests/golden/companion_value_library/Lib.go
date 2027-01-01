@@ -226,6 +226,8 @@ func (l Level) String() string {
 //line ../Lib.kt:41:1
 func LevelValueOf(name string) Level {
 //line ../Lib.kt:41:1
+	levelClassInit.Run(initLevelCompanion)
+//line ../Lib.kt:41:1
 	return Level(rt.EnumOrdinal(levelNames[:], name, "lib.Level"))
 }
 

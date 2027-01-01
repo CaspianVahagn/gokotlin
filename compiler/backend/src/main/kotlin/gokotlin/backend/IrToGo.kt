@@ -5,6 +5,8 @@ import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.UnusedLocals
 import gokotlin.backend.codegen.AnonymousObjects
+import gokotlin.backend.lower.QUIET_START_ROLE
+import gokotlin.backend.lower.startIsNoticed
 import gokotlin.backend.lower.boundsAtCall
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
@@ -294,6 +296,8 @@ class IrToGo(
         val out = ArrayList(names.headerNames(d))
         if (d is IrClass && d in erasedClasses && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "erased=" + it.removePrefix("type=") + TypeMapper.ERASED_SUFFIX }
         if (d is IrClass && d in startedCompanions) names.companionStart(d)?.let { out += "${GoNaming.START}=$it" }
+        // P-886: a companion of an enum class or a value class whose start nobody can tell
+        if (d is IrClass && d.startIsNoticed == false) out.firstOrNull { it.startsWith("clinit=") }?.let { out += "$QUIET_START_ROLE=" + it.removePrefix("clinit=") }
         if (d is org.jetbrains.kotlin.ir.declarations.IrProperty) d.backingField?.let { fixedArrays?.field(it) }?.let { out += "array=${it.size}" }
         if (d is IrClass && goNilReads?.isFilled(d) == true && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "gofilled=" + it.removePrefix("type=") }
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.writtenParameter(d)?.let { out += "${VarargWrites.ROLE}=$it" }

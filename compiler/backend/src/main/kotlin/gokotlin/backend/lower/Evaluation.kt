@@ -494,9 +494,9 @@ internal class CalleeAnswers(
         Writes(unknown = true, members ?: return@getOrPut true, Writes.WRITES or Writes.ASSIGNS).ofStart(comp) and Writes.WRITES != 0
     }
 
-    /** [startedCompanion] of [c] for its constructors; that of a value class is a function, whose arguments come first. */
+    /** [startedCompanion] of [c] for its constructors; P-886: a value class starts only where that can be noticed. */
     fun startedBy(c: IrClass): IrClass? = started.getOrPut(c) {
-        java.util.Optional.ofNullable(if (c.kind == ClassKind.CLASS && !c.isValue) startedCompanion(c) else null)
+        java.util.Optional.ofNullable(if (c.isValue) noticedCompanion(c) else if (c.kind == ClassKind.CLASS) startedCompanion(c) else null)
     }.orElse(null)
 }
 
@@ -514,7 +514,7 @@ internal object CalleeEffects {
         if (call is IrCall && call.superQualifierSymbol != null) return Effects.RUNS
         val own = ofExact(target(callee) ?: return Effects.RUNS, answers)
         // P-884: the first instance starts the class; a `super(..)` runs when that has happened
-        val comp = if (call is IrConstructorCall) (callee.parent as? IrClass)?.let(answers::startedBy) else null
+        val comp = if (call is IrConstructorCall) (callee.parent as? IrClass)?.let(answers::startedBy) else if (call is IrCall) companionStartedIn(callee) else null // P-886: `E.valueOf("A")`
         return if (comp == null || isStarted(comp, inside)) own else own or ofStart(comp, answers)
     }
 
@@ -844,9 +844,14 @@ internal class Effects(private val root: IrElement, private val answers: CalleeA
                 if (expression.arguments.any { !isPlainValue(it.type) }) bits = RUNS else super.visitStringConcatenation(expression)
             }
             override fun visitFunctionExpression(expression: IrFunctionExpression) {} // creating a closure runs nothing
+            // P-886: `{ E; E.A }`, the start of a companion in front of a value
+            override fun visitContainerExpression(expression: IrContainerExpression) { if (expression.statements.any { isStart(it) }) bits = RUNS else super.visitContainerExpression(expression) }
         }, null)
         return bits
     }
+
+    /** The companion of an enum class or a value class on a line of its own: the trigger of [EntryStarts]. */
+    private fun isStart(s: IrStatement): Boolean = s is IrGetObjectValue && s.symbol.owner.let { c -> c.isCompanion && c !in answers.starting && (c.parent as? IrClass)?.let(::noticedCompanion) === c }
 
     /** [runsCode] of the call [c] itself, not of what its arguments run. */
     fun callRuns(c: IrCall): Boolean = callOf(c) and RUNS != 0

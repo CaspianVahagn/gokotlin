@@ -1,0 +1,11 @@
+null 2
+boom E
+entry ExceptionInInitializerError
+entry again Could not initialize class E
+valueOf Could not initialize class E
+entries Could not initialize class E
+name A
+boom V
+value ExceptionInInitializerError
+value again Could not initialize class V
+null still 2

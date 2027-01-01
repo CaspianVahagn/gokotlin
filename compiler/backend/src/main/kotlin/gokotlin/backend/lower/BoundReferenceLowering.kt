@@ -40,6 +40,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstructorCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrFunctionExpressionImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrGetObjectValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrReturnImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrSpreadElementImpl
@@ -50,6 +51,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.util.substitute
@@ -248,7 +250,11 @@ class BoundReferenceLowering : GoktLowering {
         }.also { it.parent = parents.last() }
 
         private fun returning(f: IrSimpleFunction, value: IrExpression) {
-            f.body = b.irFactory.createBlockBody(value.startOffset, value.endOffset).also { it.statements += IrReturnImpl(value.startOffset, value.endOffset, b.nothingType, f.symbol, value) }
+            f.body = b.irFactory.createBlockBody(value.startOffset, value.endOffset).also {
+                // P-886: `E::values`: the call starts the class, as the one that [EntryStarts] sees
+                listedEntries(value)?.let { comp -> it.statements += IrGetObjectValueImpl(value.startOffset, value.endOffset, comp.defaultType, comp.symbol) }
+                it.statements += IrReturnImpl(value.startOffset, value.endOffset, b.nothingType, f.symbol, value)
+            }
         }
 
         private fun lambda(at: IrExpression, f: IrSimpleFunction): IrExpression =

@@ -59,9 +59,11 @@ import gokotlin.backend.lower.CalleeEffects
 import gokotlin.backend.lower.InitialiserFailures
 import gokotlin.backend.lower.MemberEffects
 import gokotlin.backend.lower.companionRunsAtFirstUse
+import gokotlin.backend.lower.companionStartedIn
 import gokotlin.backend.lower.inLibraryPackage
 import gokotlin.backend.lower.isInertObject
 import gokotlin.backend.lower.isUserEquals
+import gokotlin.backend.lower.noticedCompanion
 import gokotlin.backend.lower.startedSuperclass
 
 /**
@@ -137,7 +139,7 @@ internal class StartOrder private constructor(private val groups: List<Group>) {
             return StartOrder(groups)
         }
 
-        /** The package variables of [f] that an `init()` can set, in the order of their declarations: of its properties, and the table of a `by lazy` of an enum (P-882). */
+        /** The package variables of [f] that an `init()` can set, in the order of their declarations: of its properties, and the tables of an enum (a `by lazy`, P-882; any other when the entries start the companion, [isTable]). */
         private fun variables(f: IrFile): List<IrProperty> = f.declarations.flatMap { d ->
             when {
                 d is IrProperty && hasInitialiser(d) -> listOf(d)
@@ -159,11 +161,11 @@ internal class StartOrder private constructor(private val groups: List<Group>) {
             while (left.isNotEmpty()) {
                 fun unset(p: IrProperty) = code.of(p).touched.filter { it in left }
                 val next = left.firstOrNull { p -> unset(p).all { it === p } } ?: left.firstOrNull { p -> unset(p).all { p in code.of(it).touched } } ?: left.first()
-                for (r in unset(next)) if (r.fileOrNull !== next.fileOrNull || !code.startsAsOnJvm(r)) {
+                for (r in unset(next)) if (r.fileOrNull !== next.fileOrNull || isTable(r) || !code.startsAsOnJvm(r)) {
                     val type = TypeMapper.typeText(r.backingField!!.type)
                     val what = if (r === next) "the initialiser of `${next.name}` reads `${next.name}` itself" else "the initialisers of `${next.name}` and `${r.name}` read each other"
                     report(diagnostics, next, "$what${code.through(next, r)}, before it has a value; " +
-                        if (r.fileOrNull === next.fileOrNull && !r.isDelegated) "give `${r.name}` the type `$type?`, which is null until then, or a value that does not need it" else "compute one of them in a function")
+                        if (isTable(r)) "read it when it is needed, in a function or a getter of `${(r.parent as IrClass).name}`" else if (r.fileOrNull === next.fileOrNull && !r.isDelegated) "give `${r.name}` the type `$type?`, which is null until then, or a value that does not need it" else "compute one of them in a function")
                     break
                 }
                 out += next
@@ -189,11 +191,14 @@ internal class StartOrder private constructor(private val groups: List<Group>) {
     }
 }
 
-/** The property of a file, a companion or an enum (one that is `by lazy`) whose package variable [f], a default accessor, reads or writes. */
+/** The property of a file, a companion or an enum (its table) whose package variable [f], a default accessor, reads or writes. */
 private fun variableOf(f: IrFunction): IrProperty? =
     (f as? IrSimpleFunction)?.takeIf { it.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }?.correspondingPropertySymbol?.owner?.takeIf(::isPackageVariable)
 
-private fun isPackageVariable(p: IrProperty): Boolean = !p.isConst && p.parent.let { it is IrFile || it is IrClass && (it.isCompanion || it.kind == ClassKind.ENUM_CLASS && p.isDelegated) }
+private fun isPackageVariable(p: IrProperty): Boolean = !p.isConst && p.parent.let { it is IrFile || it is IrClass && (it.isCompanion || it.kind == ClassKind.ENUM_CLASS && (p.isDelegated || isTable(p))) }
+
+/** P-886: the table of a property of an enum whose entries start the companion. A lambda of an entry may name a function that reads an entry, whose start reads the table: a cycle for Go. */
+private fun isTable(p: IrProperty): Boolean = !p.isDelegated && !p.isFakeOverride && p.backingField != null && (p.parent as? IrClass)?.takeIf { it.kind == ClassKind.ENUM_CLASS }?.let(::noticedCompanion) != null
 
 private fun variableOf(f: IrField): IrProperty? = f.correspondingPropertySymbol?.owner?.takeIf(::isPackageVariable)
 
@@ -209,6 +214,38 @@ private fun startOf(c: IrClass): List<IrElement> =
 /** Everything that the entry [e] of an enum computes. */
 private fun partsOf(e: IrEnumEntry): List<IrElement> = listOfNotNull(e.initializerExpression) + e.correspondingClass?.declarations?.filterIsInstance<IrConstructor>().orEmpty() +
     (e.parent as IrClass).declarations.filterIsInstance<IrConstructor>() + e.correspondingClass?.declarations?.filterIsInstance<IrProperty>()?.mapNotNull { it.backingField?.initializer }.orEmpty()
+
+/** What the table of the property [p] of an enum is made of: what the constructors store, and for a parameter in it the arguments of the entries. */
+private fun tableParts(p: IrProperty): List<IrElement> {
+    val c = p.parent as IrClass
+    val out = ArrayList<IrElement>()
+    val read = LinkedHashSet<IrValueParameter>()
+    for (k in c.declarations) if (k is IrConstructor) k.body?.acceptChildren(object : IrVisitorVoid() {
+        private var stores = false
+        override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+        override fun visitSetField(expression: IrSetField) {
+            if (expression.symbol != p.backingField?.symbol) return
+            out += expression.value
+            stores = true
+            super.visitSetField(expression)
+            stores = false
+        }
+        override fun visitGetValue(expression: IrGetValue) { (expression.symbol.owner as? IrValueParameter)?.takeIf { stores && it.parent == k }?.let { read += it } }
+    }, null)
+    if (read.isEmpty()) return out
+    for (e in c.declarations) if (e is IrEnumEntry) {
+        // the call of that constructor, by the entry or by the class of its body
+        var call: IrFunctionAccessExpression? = null
+        val own = listOfNotNull(e.initializerExpression) + e.correspondingClass?.declarations?.filterIsInstance<IrConstructor>().orEmpty()
+        for (part in own) part.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitFunctionAccess(expression: IrFunctionAccessExpression) { if (expression.symbol.owner == read.first().parent) call = expression else super.visitFunctionAccess(expression) }
+        }, null)
+        val args = call?.arguments?.takeIf { read.all { r -> r.parent == read.first().parent } }
+        if (args != null) read.forEach { r -> args[r.indexInParameters]?.let { out += it } } else out += partsOf(e)
+    }
+    return out
+}
 
 /**
  * What names what, by Go's rule for the order of package variables ("References", Go spec): a function, a package variable, and a method when the static type of its receiver is no interface. What is
@@ -262,44 +299,12 @@ private class GoReferences(files: List<IrFile>, private val closedWorld: ClosedW
             }
             is IrFunction -> {
                 // a member of a companion and a constructor start the companion of the class
-                lazyCompanionOf((d.parent as? IrClass)?.let { if (it.isCompanion) it.parent as? IrClass else if (d is IrConstructor && it.kind != ClassKind.ENUM_CLASS) it else null })?.let { out += it }
+                lazyCompanionOf((d.parent as? IrClass)?.let { if (it.isCompanion) it.parent as? IrClass else if (d is IrConstructor && it.kind != ClassKind.ENUM_CLASS || companionStartedIn(d) != null) it else null })?.let { out += it }
                 d.body?.accept(visitor, null)
             }
             else -> {}
         }
         out.toList()
-    }
-
-    /** What the table of the property [p] of an enum is made of: what the constructors store, and for a parameter in it the arguments of the entries. */
-    private fun tableParts(p: IrProperty): List<IrElement> {
-        val c = p.parent as IrClass
-        val out = ArrayList<IrElement>()
-        val read = LinkedHashSet<IrValueParameter>()
-        for (k in c.declarations) if (k is IrConstructor) k.body?.acceptChildren(object : IrVisitorVoid() {
-            private var stores = false
-            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-            override fun visitSetField(expression: IrSetField) {
-                if (expression.symbol != p.backingField?.symbol) return
-                out += expression.value
-                stores = true
-                super.visitSetField(expression)
-                stores = false
-            }
-            override fun visitGetValue(expression: IrGetValue) { (expression.symbol.owner as? IrValueParameter)?.takeIf { stores && it.parent == k }?.let { read += it } }
-        }, null)
-        if (read.isEmpty()) return out
-        for (e in c.declarations) if (e is IrEnumEntry) {
-            // the call of that constructor, by the entry or by the class of its body
-            var call: IrFunctionAccessExpression? = null
-            val own = listOfNotNull(e.initializerExpression) + e.correspondingClass?.declarations?.filterIsInstance<IrConstructor>().orEmpty()
-            for (part in own) part.accept(object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitFunctionAccess(expression: IrFunctionAccessExpression) { if (expression.symbol.owner == read.first().parent) call = expression else super.visitFunctionAccess(expression) }
-            }, null)
-            val args = call?.arguments?.takeIf { read.all { r -> r.parent == read.first().parent } }
-            if (args != null) read.forEach { r -> args[r.indexInParameters]?.let { out += it } } else out += partsOf(e)
-        }
-        return out
     }
 
     private inner class Visitor(private val out: MutableSet<IrDeclaration>) : IrVisitorVoid() {
@@ -374,7 +379,7 @@ private class StartCode(private val files: List<IrFile>) {
 
     private val known = HashMap<IrDeclaration, Run>()
 
-    fun of(p: IrDeclaration): Run = known.getOrPut(p) { Walk().run(if (p is IrEnumEntry) partsOf(p) else listOfNotNull((p as IrProperty).backingField?.initializer)) }
+    fun of(p: IrDeclaration): Run = known.getOrPut(p) { Walk().run(if (p is IrEnumEntry) partsOf(p) else if ((p.parent as? IrClass)?.kind == ClassKind.ENUM_CLASS) tableParts(p as IrProperty) else listOfNotNull((p as IrProperty).backingField?.initializer)) }
 
     /** The variable of [p] has in Go, before it is set, what the JVM has there, or something that fails where the `null` of the JVM does (a function, a [Lazy]). */
     fun startsAsOnJvm(p: IrProperty): Boolean {
@@ -495,7 +500,7 @@ private class StartCode(private val files: List<IrFile>) {
                 }
                 for ((i, a) in args.withIndex()) if (a != null && holdsFunction(a.type)) g.parameters.getOrNull(i)?.let { bound.getOrPut(it) { LinkedHashSet() } += a }
                 // (an entry of an enum is a number in Go: making one starts no companion)
-                if (g is IrConstructor) lazyCompanionOf((g.parent as? IrClass)?.takeIf { it.kind != ClassKind.ENUM_CLASS })?.let(::starts) else (g.parent as? IrClass)?.takeIf { it.isCompanion }?.let(::starts)
+                if (g is IrConstructor || companionStartedIn(g) != null) lazyCompanionOf((g.parent as? IrClass)?.takeIf { g !is IrConstructor || it.kind != ClassKind.ENUM_CLASS })?.let(::starts) else (g.parent as? IrClass)?.takeIf { it.isCompanion }?.let(::starts)
                 start(g)
             }
         }

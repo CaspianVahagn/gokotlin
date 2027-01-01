@@ -1,0 +1,32 @@
+first
+Arg
+last
+take 5 A 4
+take 0 A 1
+1 A 2
+condition
+false
+condition
+Chosen
+true
+default a
+Default
+optional 9 B
+Member
+argument
+A
+value
+i
+Stored
+A
+Loop
+round 0
+round 1
+try
+Tried
+finally
+B
+n
+Inlined
+twice
+2

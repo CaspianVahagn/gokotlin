@@ -1,0 +1,2 @@
+enum_companion_cycle_unsupported.kt:5:5: error: the enum entry `A` reads `n` at program start, which has no value yet then: its initialiser leads back to itself through the functions that it names. Read it when it is needed, in a function or a getter of `E`
+enum_companion_cycle_unsupported.kt:17:5: error: the enum entry `A` reads `s` at program start, which has no value yet then: its initialiser leads back to itself through the functions that it names. Read it when it is needed, in a function or a getter of `F`

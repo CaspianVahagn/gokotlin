@@ -97,6 +97,8 @@ func (e En) String() string {
 //line companion_init_kinds.kt:5:1
 func EnValueOf(name string) En {
 //line companion_init_kinds.kt:5:1
+	enClassInit.Run(initEnCompanion)
+//line companion_init_kinds.kt:5:1
 	return En(rt.EnumOrdinal(enNames[:], name, "En"))
 }
 

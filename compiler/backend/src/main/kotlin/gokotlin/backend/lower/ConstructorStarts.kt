@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetObjectValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.irAttribute
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.isInlineParameter
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -56,12 +57,15 @@ class LateStarts : GoktLowering {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitConstructorCall(expression: IrConstructorCall) {
                 super.visitConstructorCall(expression)
-                if (expression.arguments.any { it != null && it !is IrConst && it !is IrGetValue && jumps(it, inArguments = true) }) expression.startsAfterArguments = true
+                if (expression.arguments.any { it != null && it !is IrConst && it !is IrGetValue && jumps(it, inArguments = true) } || isInlineClass(expression.symbol.owner.parent as? IrClass)) expression.startsAfterArguments = true
             }
         }, null)
         jumping.clear()
         invoking.clear()
     }
+
+    /** P-886: the value of a `@JvmInline value class` is made by a static function of the class, which gets the arguments; any other value class is an object, as of a class. */
+    private fun isInlineClass(c: IrClass?): Boolean = c != null && c.isValue && c.annotations.any { it.type.classFqName?.asString() == "kotlin.jvm.JvmInline" }
 
     /** [e] holds code that cannot run above an unfinished object. [inArguments]: it is the argument itself, not the body of an inline function called there, whose lambdas were inlined before. */
     private fun jumps(e: IrElement, inArguments: Boolean): Boolean {

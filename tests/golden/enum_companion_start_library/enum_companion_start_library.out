@@ -1,0 +1,23 @@
+start
+first
+lib Level
+last
+5 LOW 4
+HIGH
+1
+measure
+lib Mode
+1
+argument
+FAST
+lib ByName
+A
+X
+Y
+id
+lib Id
+2
+lib Key
+key
+Own
+A

@@ -84,7 +84,7 @@ class ValueClassTemporaries : GoktLowering {
         val make = v.initializer as? IrConstructorCall ?: return false
         val ctor = make.symbol.takeIf { it.isBound }?.owner ?: return false
         val cls = ctor.parent as? IrClass ?: return false
-        if (!cls.isValue || !ctor.isPrimary || cls.typeParameters.isNotEmpty()) return false
+        if (!cls.isValue || !ctor.isPrimary || cls.typeParameters.isNotEmpty() || noticedCompanion(cls) != null) return false // P-886: the first value starts the companion
         val field = cls.declarations.filterIsInstance<IrProperty>().firstNotNullOfOrNull { it.backingField } ?: return false
         val param = ctor.parameters.singleOrNull() ?: return false
         if (!storesOnly(ctor, field, param)) return false

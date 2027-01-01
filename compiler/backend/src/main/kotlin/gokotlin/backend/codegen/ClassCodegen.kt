@@ -5,6 +5,8 @@ import gokotlin.backend.lower.Effects
 import gokotlin.backend.lower.NestedClasses
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.isDefault
+import gokotlin.backend.lower.companionStartedIn
+import gokotlin.backend.lower.noticedCompanion
 import gokotlin.backend.lower.startIsSeen
 import gokotlin.backend.lower.startedSuperclass
 import gokotlin.goast.*
@@ -1228,7 +1230,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val single = fields.size == 1
         val block = host.inFunction(ctor, body) {
             val entry = host.varargEntry(ctor)
-            val out = ArrayList<GoStmt>(entry)
+            val out = ArrayList<GoStmt>()
+            companionStartedIn(ctor)?.let { comp -> classInitTrigger(comp, p)?.let { out += it } } // P-886
+            out += entry
             if (!together) out += VarStmt(recv, self, null, p)
             var made = !together
             for (s in body.statements) {
@@ -1383,7 +1387,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val lookup = Call(Selector(Ident(host.importPkg(Templates.RT)), "EnumOrdinal"),
                 listOf(Slice(Ident(namesVar)), Ident("name"), BasicLit.string(enumName(c), at)), pos = at)
             decls += FuncDecl(null, valueOf, sig = Signature(listOf(Param("name", string)), listOf(Param(null, self))),
-                body = Block(listOf(Return(listOf(Conversion(self, lookup, at)), at)), at), pos = at)
+                body = Block(listOfNotNull(noticedCompanion(c)?.let { classInitTrigger(it, at) }, Return(listOf(Conversion(self, lookup, at)), at)), at), pos = at) // P-886: it starts the class, as an entry does
         }
         // P-430: the companion object of an enum class (`Preset.byId`) is a package-level singleton as for a class: `PresetByID`
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
