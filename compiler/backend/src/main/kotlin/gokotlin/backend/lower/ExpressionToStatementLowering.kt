@@ -5,6 +5,7 @@ import gokotlin.backend.codegen.GuaranteedCasts
 import gokotlin.backend.codegen.InterfaceSites
 import gokotlin.backend.codegen.GoNameRules
 import gokotlin.backend.codegen.GoSlices
+import gokotlin.backend.codegen.HashedCollections
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
@@ -2096,6 +2097,8 @@ private class FunctionLowering(
         // an rt.HashSet's Add / Remove is an expression that already returns the Boolean (HashedCollections): no value form, no `!Has` + `Add` (P-138)
         // P-869: with identity names, a class of the program is no hashed element without them, and its `hashCode` ran twice
         if (key.startsWith("kotlin.collections.MutableSet.") && c.arguments.firstOrNull()?.type?.let { TypeMapper.withIdentityNames { TypeMapper.isHashed(it) } } == true) return null
+        // P-876: the Go form of an rt.HashMap that gives the old value is an expression too
+        if (TypeMapper.withIdentityNames { HashedCollections.oldValue(c) } != null) return null
         return key
     }
 

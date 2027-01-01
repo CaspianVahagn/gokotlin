@@ -723,7 +723,7 @@ loop:
 	fmt.Println(_t7)
 	fmt.Println(strings.Contains(rt.StackTraceToString(Caused()), "inner"))
 	all := []Fail{FailMissing(), FailMissing(), FailClosed()}
-	result := rt.HashSetOf[Fail]()
+	result := rt.ReadOnlyHashSet[Fail]()
 //line object_exception.kt:64:17
 	for _, element := range all {
 //line object_exception.kt:64:17

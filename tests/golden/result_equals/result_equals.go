@@ -360,13 +360,13 @@ func KeysAndGenerics() {
 //line result_equals.kt:68:58
 		key := it
 //line result_equals.kt:68:58
-		groups.Put(key, append(groups.GetRef(key), it))
+		rt.AppendTo(groups, key, it)
 	}
 //line result_equals.kt:68:5
 	fmt.Println(groups.Len())
 	_t2 := []*rt.Result[int]{rt.ResultSuccess[int](1), rt.ResultSuccess[int](1)}
 //line result_equals.kt:69:58
-	result := rt.HashSetOf[*rt.Result[int]]()
+	result := rt.ReadOnlyHashSet[*rt.Result[int]]()
 //line result_equals.kt:69:58
 	for _, element := range _t2 {
 //line result_equals.kt:69:58

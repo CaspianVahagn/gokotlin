@@ -949,7 +949,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-873 | **Silently wrong**, ordinary code: `sequence - list` removes nothing, `list + sequence` adds the sequence as one element (found by P-857; 0.22.5) | P-857 | major |
 | [x] | P-874 | **Silently wrong** text of a `Lazy`; `isInitialized()` and a nullable `Lazy` are missing (found by P-857; 0.22.6) | P-857 | major |
 | [x] | P-875 | A companion whose initialiser throws does so at program start; three internal errors (found by P-857; 0.22.6) | P-857 | major |
-| [ ] | P-876 | What P-869 left: `toSet()` of one element, `put`, `intersect`, `retainAll` call `hashCode` once more than the JVM (only an effect shows it) | P-869 | major |
+| [x] | P-876 | What P-869 left: `toSet()` of one element, `put`, `intersect`, `retainAll` call `hashCode` once more than the JVM (only an effect shows it) | P-869 | major |
 | [x] | P-877 | `ArrayDeque.indices` is missing, internal error for an `Iterable<Nothing>` as an operand, `arrayOf("a").binarySearch(null)` is no exception (found by P-870) | P-870 | major |
 | [x] | P-878 | `lazyOf(x)` is missing (found in the review of P-874) | P-874 | scout |
 | [ ] | P-879 | Top-level initialisers that Go rejects: a constant index out of range, a lambda or `lazy` that reads itself (found by P-874 and P-875) | P-875 | major |

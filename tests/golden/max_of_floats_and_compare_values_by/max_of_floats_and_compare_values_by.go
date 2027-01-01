@@ -144,7 +144,7 @@ func main() {
 	var z float32 = 0.0
 	fmt.Println(rt.FormatFloat(float32(max(1.0, 2.0, 3.0))) + " " + rt.FormatFloat(float32(min(1.0, 2.0, 3.0))) + " " + rt.FormatFloat(max(1.0, nan, 2.0)) + " " + rt.FormatFloat(min(z, 1.0, -z)) + " " + rt.FormatFloat(max(-z, z, -z)) + " " + rt.FormatFloat(min(nan, 1.0, 2.0)))
 	for _, xs := range [][]float32{[]float32{1.0, nan, 2.0}, []float32{z, -z}, []float32{-z, z}, []float32{3.0, 1.0}} {
-		s := rt.HashSetOf[float32]()
+		s := rt.ReadOnlyHashSet[float32]()
 //line max_of_floats_and_compare_values_by.kt:11:32
 		for _, element := range xs {
 //line max_of_floats_and_compare_values_by.kt:11:32

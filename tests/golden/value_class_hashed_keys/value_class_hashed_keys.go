@@ -573,7 +573,7 @@ func main() {
 //line value_class_hashed_keys.kt:26:112
 		key := it
 //line value_class_hashed_keys.kt:26:112
-		groups.Put(key, append(groups.GetRef(key), it))
+		rt.AppendTo(groups, key, it)
 	}
 //line value_class_hashed_keys.kt:26:65
 	fmt.Println(groups.Len())
@@ -593,7 +593,7 @@ func main() {
 //line value_class_hashed_keys.kt:27:5
 	fmt.Println(result_1.Len())
 //line value_class_hashed_keys.kt:27:126
-	result_2 := rt.HashSetOf[L]()
+	result_2 := rt.ReadOnlyHashSet[L]()
 //line value_class_hashed_keys.kt:27:126
 	for _, element := range []L{NewL(nil), NewL([]int{1})} {
 //line value_class_hashed_keys.kt:27:126

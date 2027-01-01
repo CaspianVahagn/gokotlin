@@ -114,7 +114,7 @@ func main() {
 //line set_element_hashed_once.kt:20:32
 	{
 //line set_element_hashed_once.kt:20:32
-		result := rt.HashSetOf[*K]()
+		result := rt.ReadOnlyHashSet[*K]()
 //line set_element_hashed_once.kt:20:32
 		for _, element := range l {
 //line set_element_hashed_once.kt:20:32

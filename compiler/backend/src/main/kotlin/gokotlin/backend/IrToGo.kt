@@ -6265,12 +6265,13 @@ class IrToGo(
         private fun intrinsicCall(c: IrCall, callee: IrFunction, spec: IntrinsicSpec, p: SourcePos?): GoExpr? {
             // P-138: the Go form of an rt.HashSet's add / remove is a method that returns the Boolean (HashedCollections), whatever the template of the Go-map set says
             val hashedValue = c.arguments.firstOrNull()?.type?.takeIf { TypeMapper.isHashed(it) && !TypeMapper.isLinked(it) }?.let { t -> HashedCollections.spec(callee.name.asString(), TypeMapper.isSet(if (t.isMarkedNullable()) t.makeNotNull() else t))?.isStatement == false } == true
-            if (spec.isStatement && !hashedValue) { unsupported(c, "the result of ${callee.name} (it is the Go statement `$spec`, which has no value)"); return null }
+            val old = HashedCollections.oldValue(c)
+            if (spec.isStatement && !hashedValue && old == null) { unsupported(c, "the result of ${callee.name} (it is the Go statement `$spec`, which has no value)"); return null }
             typedCompare(c, callee, p)?.let { return it }
-            val value = expandIntrinsic(c, c.arguments, callee, spec, p)?.value ?: return null
+            val value = expandIntrinsic(c, c.arguments, callee, spec, p, old)?.value ?: return null
             untypedBuiltinConstant(c, value, p)?.let { return it }
             // P-140: `m[k]` of a `Map<K, V>` whose `V?` is an rt.Opt (a type parameter of the declaration) is the box of the template as an Opt, so `m[k] ?: d` reads it like any `T?`
-            if (callee.name.asString() == "get" && TypeMapper.isOpt(c.type) && c.arguments.firstOrNull()?.type?.let { TypeMapper.isMap(it) || TypeMapper.isLinked(it) } == true) {
+            if ((callee.name.asString() == "get" || old != null) && TypeMapper.isOpt(c.type) && c.arguments.firstOrNull()?.type?.let { TypeMapper.isMap(it) || TypeMapper.isLinked(it) } == true) {
                 val call = value as? Call
                 val fn = call?.fn as? Selector
                 if (fn != null && fn.sel == "Lookup" && (fn.x as? Ident)?.name == imports.use(Templates.RT)) return Call(Selector(fn.x, "LookupOpt"), call.args, pos = p)
@@ -6415,14 +6416,14 @@ class IrToGo(
             return Assign(listOf(place), "=", listOf(x.value), p)
         }
 
-        private fun expandIntrinsic(at: IrElement, args0: List<IrExpression?>, callee: IrFunction, spec00: IntrinsicSpec, p: SourcePos?): Expansion? {
+        private fun expandIntrinsic(at: IrElement, args0: List<IrExpression?>, callee: IrFunction, spec00: IntrinsicSpec, p: SourcePos?, value: IntrinsicSpec? = null): Expansion? {
             splicedSuspending(args0, callee)?.let { return it }
             // a `Set` / `Map` that a Go map cannot hold (a List key, a class with its own equals ...) is an rt.HashSet / rt.HashMap: its own table of operations (P-25, ADR-0043)
             val hashedType = args0.firstOrNull()?.type?.takeIf { TypeMapper.isHashed(it) && !TypeMapper.isLinked(it) && callee.parameters.firstOrNull()?.kind.let { k -> k != null && k != IrParameterKind.Regular } }
                 ?: (at as? IrExpression)?.type?.takeIf { TypeMapper.isHashed(it) && HashedCollections.isFactory(callee.name.asString()) && callee.parameters.none { it.kind != IrParameterKind.Regular } }
             // P-506: a new `LinkedHashMap` whose keys Go's == cannot compare is the rt.HashMap of ADR-0043, which has the same methods
             val linkedKey = (at as? IrExpression)?.type?.takeIf { TypeMapper.isLinked(it) && !it.isMarkedNullable() }?.let { typeArgOf(it, 0) }
-            val spec0 = if (hashedType == null) linkedKey?.takeIf { !TypeMapper.isLinkedKey(it) && callee.parameters.none { p -> p.kind != IrParameterKind.Regular } }
+            val spec0 = value ?: if (hashedType == null) linkedKey?.takeIf { !TypeMapper.isLinkedKey(it) && callee.parameters.none { p -> p.kind != IrParameterKind.Regular } }
                 ?.let { HashedCollections.linkedFactory(callee.name.asString()) } ?: spec00 else {
                 val name = callee.name.asString()
                 // P-717: `HashMap(original)`, the one factory that is handed a map and no elements

@@ -475,7 +475,7 @@ func main() {
 //line sorted_of_nothing.kt:26:37
 		_t2 := rt.SortedDescending(d)
 //line sorted_of_nothing.kt:26:60
-		result_16 := rt.HashSetOf[float64]()
+		result_16 := rt.ReadOnlyHashSet[float64]()
 //line sorted_of_nothing.kt:26:60
 		for _, element := range d {
 //line sorted_of_nothing.kt:26:60
@@ -558,7 +558,7 @@ func main() {
 //line sorted_of_nothing.kt:27:36
 		_t2 := rt.SortedDescending(f)
 //line sorted_of_nothing.kt:27:59
-		result_18 := rt.HashSetOf[float32]()
+		result_18 := rt.ReadOnlyHashSet[float32]()
 //line sorted_of_nothing.kt:27:59
 		for _, element := range f {
 //line sorted_of_nothing.kt:27:59

@@ -35,6 +35,9 @@ public fun <T> mutableSetOf(vararg elements: T): MutableSet<T>
 @GoIntrinsic("\$R{\$0: {}}")
 public fun <T> hashSetOf(vararg elements: T): MutableSet<T>
 
+/** The set of [element], or none when it is `null` (P-876). */
+public inline fun <T : Any> setOfNotNull(element: T?): Set<T> = if (element != null) setOf(element!!) else emptySet()
+
 /** The elements that are not `null` (P-497). */
 public inline fun <T : Any> setOfNotNull(vararg elements: T?): Set<T> {
     val result = mutableSetOf<T>()
