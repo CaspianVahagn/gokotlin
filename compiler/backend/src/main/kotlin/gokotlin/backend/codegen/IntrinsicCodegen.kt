@@ -208,7 +208,7 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
         /** P-875: functions of Go and `rt`, besides [TOTAL_FUNCTIONS], that never panic. One that is not in the list makes a companion start at its first use: too careful, never wrong. */
         val HARMLESS_FUNCTIONS: Set<String> = linkedSetOf<String>().apply {
             fun add(pkg: String, names: String) { for (n in names.split(' ')) add("$pkg.$n") }
-            add("rt", "LinkedMapOf LinkedSetOf NewArrayDeque NewLazy NewLazyUnsynchronized NewFlow NewGrouping NewRandom NewMutexLocked NewAutoCloseable Ptr ResultSuccess ResultFailure " +
+            add("rt", "LinkedMapOf LinkedSetOf NewArrayDeque NewLazy NewLazyUnsynchronized LazyOf NewFlow NewGrouping NewRandom NewMutexLocked NewAutoCloseable Ptr ResultSuccess ResultFailure " +
                 "Entries Keys Values EntriesPlus EntriesMinus EntriesIntersect Sorted SortedOrdered SortedDescendingOrdered SortedKeys HasKey Lookup GetOrDefault EncodeToByteArray DecodeToString " +
                 "SeqMap SeqMapIndexed SeqFilter SeqFilterNot SeqFlatMap SeqFlatMapIterable SeqFlatMapSet SeqFlatMapSlice SeqFlatten SeqConcat SeqPlus SeqOfBlock SeqOfIterable SeqOfMap SeqOfSet " +
                 "SeqOnEach SeqWithIndex SeqZip SeqZipWith SeqTakeWhile SeqDropWhile RangeCap RangeLen UntilLen UntilFirst UntilLast UntilFirstChar UntilLastChar ProgressionLast ReversedArray " +

@@ -57,3 +57,11 @@ Point 3 kept a companion eager when its initialisers only call the library. An i
 - An index is harmless when it is always inside an array of a constant size (`BooleanArray(256).also { t -> for (c in 'a'..'z') t[c.code] = true }`): lookup tables stay package variables, which Go reads without a check.
 - `CompanionStarts` decides once, before the first pass that asks, and keeps the answer at the class: later passes change the form of the initialisers (a loop over a range becomes a counting loop).
 - No companion in the existing goldens or in nine projects of the showcase changed.
+
+## Amendment (P-880, 2027-01-01)
+
+The JVM initialises the superclass of a class before the class. A companion is therefore also lazy when that of a superclass is (`startedSuperclass` in `Evaluation.kt`, asked by the one predicate `companionRunsAtFirstUse`) and it has something that Kotlin uses through the class: a property that is no constant, a function, or an interface. `initSubCompanion` begins with the start of the nearest such superclass, which starts those above it, so the order costs nothing after the first use.
+
+- A class whose companion has nothing to use, or that has none, gets no `rt.ClassInit`: the constructor of the superclass starts it. Only where the arguments of that constructor have an effect does the constructor of the subclass start it first. The price is the name in the later `NoClassDefFoundError`, which is that of the superclass.
+- The header of a library keeps the private companion of a class that can have subclasses, without its members, because it records the Go names of the start.
+- Not taken: the `NullPointerException` of the JVM for a superclass that uses the companion of a subclass while that one starts. The JVM gives it only outside of the subclass's own code, so `rt.ClassInit` could not tell.

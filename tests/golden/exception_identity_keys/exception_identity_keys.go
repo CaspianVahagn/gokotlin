@@ -291,7 +291,7 @@ func Same[T any](a T, b T) bool {
 //line exception_identity_keys.kt:18:1
 func Count(xs []rt.Throwable) int {
 //line exception_identity_keys.kt:18:42
-	result := rt.HashSetOf[rt.Throwable]()
+	result := rt.ReadOnlyHashSet[rt.Throwable]()
 //line exception_identity_keys.kt:18:42
 	for _, element := range xs {
 //line exception_identity_keys.kt:18:42
@@ -407,7 +407,7 @@ func main() {
 	ls := rt.HashSetOf[rt.Throwable](a, b, c)
 	fmt.Println(ls.Len())
 	errs := []rt.Throwable{a, b, a}
-	result := rt.HashSetOf[rt.Throwable]()
+	result := rt.ReadOnlyHashSet[rt.Throwable]()
 //line exception_identity_keys.kt:60:21
 	for _, element := range errs {
 //line exception_identity_keys.kt:60:21
@@ -436,7 +436,7 @@ func main() {
 //line exception_identity_keys.kt:60:66
 		key := it
 //line exception_identity_keys.kt:60:66
-		groups.Put(key, append(groups.GetRef(key), it))
+		rt.AppendTo(groups, key, it)
 	}
 //line exception_identity_keys.kt:60:81
 	_t6 := groups.Len()

@@ -527,16 +527,18 @@ func Paths(xs []*Path) *rt.HashMap[*Path, []int] {
 	m := rt.HashMapOf[*Path, *[]int]()
 	for _, x := range xs {
 //line map_of_lists.kt:93:21
-		if !m.Has(x) {
+		value := m.GetRef(x)
 //line map_of_lists.kt:93:21
-			m.Put(x, &[]int{})
+		if value == nil {
+//line map_of_lists.kt:93:21
+			value = &[]int{}
+//line map_of_lists.kt:93:21
+			m.Put(x, value)
 		}
-//line map_of_lists.kt:93:21
-		_t1 := m.GetRef(x)
 //line map_of_lists.kt:93:65
-		_t2 := len(x.Steps)
+		_t1 := len(x.Steps)
 //line map_of_lists.kt:93:53
-		*_t1 = append(*_t1, _t2)
+		*value = append(*value, _t1)
 	}
 //line map_of_lists.kt:94:5
 	return rt.HashMapOfLists(m)

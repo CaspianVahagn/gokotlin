@@ -260,12 +260,16 @@ func main() {
 	hashed := rt.HashMapOf[[]int, *int](rt.Entry[[]int, *int]{Key: []int{1}, Value: nil})
 	_t7 := []int{1}
 //line map_getorput_null.kt:66:20
-	if hashed.GetRef(_t7) == nil {
+	value := hashed.GetRef(_t7)
 //line map_getorput_null.kt:66:20
-		hashed.Put(_t7, rt.Ptr(11))
+	if value == nil {
+//line map_getorput_null.kt:66:20
+		value = rt.Ptr(11)
+//line map_getorput_null.kt:66:20
+		hashed.Put(_t7, value)
 	}
 //line map_getorput_null.kt:66:5
-	fmt.Println(rt.StrInt(hashed.GetRef(_t7)))
+	fmt.Println(rt.StrInt(value))
 	fmt.Println(rt.StrInt(hashed.GetRef([]int{1})))
 	keyed := map[KeyKey]*string{NewKey(1).AsKey(): nil}
 	_t8 := NewKey(1)

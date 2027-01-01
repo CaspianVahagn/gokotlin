@@ -250,7 +250,7 @@ func CountLists(xs *rt.HashSet[[]int]) int {
 //line generic_arguments_way_out.kt:13:1
 func CountTags(xs []*Tag) int {
 //line generic_arguments_way_out.kt:13:40
-	result := rt.HashSetOf[*Tag]()
+	result := rt.ReadOnlyHashSet[*Tag]()
 //line generic_arguments_way_out.kt:13:40
 	for _, element := range xs {
 //line generic_arguments_way_out.kt:13:40
@@ -263,7 +263,7 @@ func CountTags(xs []*Tag) int {
 //line generic_arguments_way_out.kt:14:1
 func CountLines(xs []*Line) int {
 //line generic_arguments_way_out.kt:14:42
-	result := rt.HashSetOf[*Line]()
+	result := rt.ReadOnlyHashSet[*Line]()
 //line generic_arguments_way_out.kt:14:42
 	for _, element := range xs {
 //line generic_arguments_way_out.kt:14:42
@@ -276,7 +276,7 @@ func CountLines(xs []*Line) int {
 //line generic_arguments_way_out.kt:15:1
 func CountDoubles(xs []float64) int {
 //line generic_arguments_way_out.kt:15:46
-	result := rt.HashSetOf[float64]()
+	result := rt.ReadOnlyHashSet[float64]()
 //line generic_arguments_way_out.kt:15:46
 	for _, element := range xs {
 //line generic_arguments_way_out.kt:15:46
@@ -289,7 +289,7 @@ func CountDoubles(xs []float64) int {
 //line generic_arguments_way_out.kt:16:1
 func Uniq(xs []rt.Exception) *rt.HashSet[rt.Exception] {
 //line generic_arguments_way_out.kt:16:52
-	result := rt.HashSetOf[rt.Exception]()
+	result := rt.ReadOnlyHashSet[rt.Exception]()
 //line generic_arguments_way_out.kt:16:52
 	for _, element := range xs {
 //line generic_arguments_way_out.kt:16:52

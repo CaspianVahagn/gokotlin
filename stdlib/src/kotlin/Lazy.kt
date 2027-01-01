@@ -35,6 +35,10 @@ public inline fun <T> lazy(mode: LazyThreadSafetyMode, noinline initializer: () 
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewLazyUnsynchronized(\$0)")
 public fun <T> lazyUnsynchronized(initializer: () -> T): Lazy<T>
 
+/** `lazyOf(value)`: a Lazy that has its value already, so it is initialised from the start and prints the value (P-878). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.LazyOf[\$T0](\$0)")
+public fun <T> lazyOf(value: T): Lazy<T>
+
 /**
  * The delegate operator of `val x by lazy`: `x` reads the Lazy's value. The codegen never calls it: DelegationLowering reads the value directly
  * (the property reference argument `property` has no Go form).

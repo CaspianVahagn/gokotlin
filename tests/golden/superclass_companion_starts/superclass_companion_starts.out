@@ -1,0 +1,63 @@
+-- Sub
+base
+sub
+-- E.e
+3
+A
+D
+E
+1
+1
+-- PropSub
+n
+propBase
+[1, 2]
+2
+7
+-- FunSub
+funBase
+make
+-- VarSub
+varBase
+b
+lz
+5
+q
+-- ArgSub
+argBase
+arg
+after
+-- ArgSub2
+body
+body
+-- ArgLow
+lowarg
+midarg
+-- O
+objBase
+objArg
+objX
+f
+6
+-- P
+1
+objBase2
+P.f
+-- Impl
+abs
+impl
+4
+3
+-- Seal
+seal
+0
+Three(k=3)
+one
+true
+-- Gen
+gen
+genInt
+6
+genMid
+[w]
+3

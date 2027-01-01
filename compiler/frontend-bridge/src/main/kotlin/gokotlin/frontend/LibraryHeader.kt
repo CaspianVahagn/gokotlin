@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.com.intellij.lang.LighterASTNode
 import org.jetbrains.kotlin.com.intellij.psi.TokenType
 import org.jetbrains.kotlin.com.intellij.util.diff.FlyweightCapableTreeStructure
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.descriptors.Visibilities
 import org.jetbrains.kotlin.fir.FirElement
 import org.jetbrains.kotlin.fir.FirSession
@@ -32,9 +33,11 @@ import org.jetbrains.kotlin.fir.declarations.FirTypeAlias
 import org.jetbrains.kotlin.fir.declarations.FirTypeParameter
 import org.jetbrains.kotlin.fir.declarations.FirTypeParameterRef
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
+import org.jetbrains.kotlin.fir.declarations.utils.isCompanion
 import org.jetbrains.kotlin.fir.declarations.utils.isConst
 import org.jetbrains.kotlin.fir.declarations.utils.isInline
 import org.jetbrains.kotlin.fir.declarations.utils.isSealed
+import org.jetbrains.kotlin.fir.declarations.utils.modality
 import org.jetbrains.kotlin.fir.declarations.utils.visibility
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation
 import org.jetbrains.kotlin.fir.expressions.FirAnonymousObjectExpression
@@ -70,6 +73,7 @@ import org.jetbrains.kotlin.fir.types.coneType
 import org.jetbrains.kotlin.fir.types.contextParameterNumberForFunctionType
 import org.jetbrains.kotlin.fir.types.customAnnotations
 import org.jetbrains.kotlin.fir.types.functionTypeKind
+import org.jetbrains.kotlin.fir.types.isAny
 import org.jetbrains.kotlin.fir.types.isExtensionFunctionType
 import org.jetbrains.kotlin.fir.types.isMarkedNullable
 import org.jetbrains.kotlin.fir.unwrapFakeOverrides
@@ -133,7 +137,7 @@ internal class HeaderSlot(val parts: List<Pair<String, IrDeclaration>>)
  *
  * What is kept: every declaration that is not `private` (public, protected, `internal` with its modifier, so that a program still gets ADR-0045 #5's error), in a kept container;
  * every direct subclass of a sealed class of the library; and every `private` declaration that kept text names (a default argument, an `inline` body, a signature, a supertype,
- * an annotation argument), transitively. Bodies are dropped except `inline` ones and the initialisers of `const val`; a member of an interface that had a body keeps
+ * an annotation argument), transitively; and the private companion of a class that can have subclasses, which start it (P-880). Bodies are dropped except `inline` ones and the initialisers of `const val`; a member of an interface that had a body keeps
  * `{ kotlin.TODO() }` (it stays a default method), an accessor that had a body keeps `= kotlin.TODO()` / `{}` (it stays an accessor: the property is read through methods,
  * not as a field). A type that the dropped body or initialiser decided is written out ([TypeText]), with its type-alias abbreviation and type annotations. Imports stay,
  * except one that names only declarations the header drops (a file's own private declaration).
@@ -249,6 +253,8 @@ internal object HeaderWriter {
     private class Keep(val index: Index) {
         val kept: MutableSet<FirDeclaration> = Collections.newSetFromMap(IdentityHashMap())
         private val queue = ArrayDeque<FirDeclaration>()
+        /** P-880: the private companions that are kept only because a subclass starts them, so without their members. */
+        private val startedOnly: MutableSet<FirDeclaration> = Collections.newSetFromMap(IdentityHashMap())
 
         fun run() {
             index.sealedEdges { it.moduleData.session }
@@ -262,11 +268,18 @@ internal object HeaderWriter {
         }
 
         fun keep(d: FirDeclaration) {
-            if (!kept.add(d)) return
+            if (!kept.add(d) && !startedOnly.remove(d)) return
             index.parent[d]?.let(::keep)
             queue += d
-            for (m in index.members[d].orEmpty()) if (byDefault(m)) keep(m)
+            for (m in index.members[d].orEmpty()) if (byDefault(m)) keep(m) else if (d is FirRegularClass && m is FirRegularClass) keepStart(d, m)
             if (d is FirRegularClass) for (s in index.inheritors[d].orEmpty()) keep(s)
+        }
+
+        /** P-880: the first use of a subclass starts the companion [comp] of [c], also a private one: the header has to record its Go names. */
+        private fun keepStart(c: FirRegularClass, comp: FirRegularClass) {
+            if (!comp.isCompanion || c.classKind != ClassKind.CLASS || c.modality == Modality.FINAL) return
+            if (comp.superTypeRefs.any { !it.coneType.isAny }) keep(comp) // what it overrides belongs to it
+            else if (kept.add(comp)) { startedOnly += comp; queue += comp }
         }
 
         /** A member that a kept container keeps without being named: not private (an enum entry and the primary constructor always), with text of its own. */

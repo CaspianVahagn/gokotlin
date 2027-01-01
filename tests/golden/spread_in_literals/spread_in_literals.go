@@ -302,7 +302,7 @@ func main() {
 //line spread_in_literals.kt:30:39
 	fmt.Println(w4.Len())
 //line spread_in_literals.kt:30:57
-	w5 := rt.HashSetOf[Shape](append([]Shape{NewSq(7)}, rt.WidenList[Shape](sqs)...)...)
+	w5 := rt.ReadOnlyHashSet[Shape](append([]Shape{NewSq(7)}, rt.WidenList[Shape](sqs)...)...)
 //line spread_in_literals.kt:30:93
 	fmt.Println(w5.Len())
 	n := []*int{rt.Ptr(1), nil, rt.Ptr(2)}
@@ -378,7 +378,7 @@ func main() {
 	fmt.Println(rt.HashSetOf[*K](ks...))
 	ls := [][]int{[]int{1}, []int{1}, []int{2}}
 //line spread_in_literals.kt:35:56
-	fmt.Println(rt.ToStringNulls(rt.HashSetOf[[]int](ls...), rt.NullsAll&^0b11))
+	fmt.Println(rt.ToStringNulls(rt.ReadOnlyHashSet[[]int](ls...), rt.NullsAll&^0b11))
 //line spread_in_literals.kt:35:77
 	fmt.Println(rt.HashSetOf[[]int](append([][]int{[]int{2}}, ls...)...))
 	result_7 := map[C]struct{}{}

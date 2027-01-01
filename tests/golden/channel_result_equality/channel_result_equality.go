@@ -351,7 +351,7 @@ func ClassesAndKeys() {
 //line channel_result_equality.kt:85:104
 		key := it
 //line channel_result_equality.kt:85:104
-		groups.Put(key, append(groups.GetRef(key), it))
+		rt.AppendTo(groups, key, it)
 	}
 //line channel_result_equality.kt:85:119
 	result_1 := make([]string, 0, groups.Len())

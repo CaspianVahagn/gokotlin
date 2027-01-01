@@ -37,7 +37,8 @@ class RandomDefaultLowering : GoktLowering {
 
             override fun visitGetObjectValue(expression: IrGetObjectValue): IrExpression =
                 if (expression.symbol.owner.kotlinFqName.asString() != DEFAULT) expression
-                else IrCallImpl(expression.startOffset, expression.endOffset, expression.type, value, 0, null, null)
+                // its type is `Random`: a temporary that holds it needs a Go type (`deque.indices.random()`, P-877)
+                else IrCallImpl(expression.startOffset, expression.endOffset, value.owner.returnType, value, 0, null, null)
         }
         for (file in module.files) file.transformChildrenVoid(rewriter)
     }

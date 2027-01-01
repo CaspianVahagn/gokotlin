@@ -43,6 +43,7 @@ import org.jetbrains.kotlin.ir.types.impl.IrSimpleTypeImpl
 import org.jetbrains.kotlin.ir.types.impl.makeTypeProjection
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isNullableNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeWith
@@ -353,7 +354,9 @@ class WiderClassArguments : GoktLowering {
             if (!TypeMapper.isLazy(delegate)) return null
             val value = argument(delegate, 0) ?: return null
             // P-859: `val x: Int by lazy { throw e }` is a `Lazy<Nothing>`, which Go would hold without a value
-            if (!differ(value, property) && !holdsObject(value, property) && !(value.isNothing() && !property.isNothing())) return null
+            // P-878: `val x: String? by lazyOf(null)` is a `Lazy<Nothing?>`, whose Go value is an `any`
+            val none = value.isNothing() && !property.isNothing() || value.isNullableNothing() && !property.isNullableNothing()
+            if (!differ(value, property) && !holdsObject(value, property) && !none) return null
             return delegate.classOrNull?.typeWith(property)
         }
 

@@ -1,0 +1,29 @@
+-- subclass first
+early first
+EarlySub() y=0 count=0 first=11 last=0
+early last
+earlySub
+8
+5
+EarlySub() y=8 count=5 first=11 last=10
+-- superclass first
+base
+sub
+base end 7
+7
+7
+-- registry
+[plugin]
+2
+[plugin, plugin]
+-- root
+root
+root end
+1
+1
+-- object
+shape
+unit
+true
+4
+1

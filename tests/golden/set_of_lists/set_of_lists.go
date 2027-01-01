@@ -70,7 +70,7 @@ func main() {
 //line set_of_lists.kt:35:23
 		key := rt.SortedOrdered(n)
 //line set_of_lists.kt:35:23
-		groups.Put(key, append(groups.GetRef(key), n))
+		rt.AppendTo(groups, key, n)
 	}
 //line set_of_lists.kt:36:5
 	fmt.Println(groups.Len())
@@ -82,7 +82,7 @@ func main() {
 		result_1 = append(result_1, rt.SortedOrdered(n))
 	}
 //line set_of_lists.kt:38:47
-	unique := rt.HashSetOf[[]int]()
+	unique := rt.ReadOnlyHashSet[[]int]()
 //line set_of_lists.kt:38:47
 	for _, element := range result_1 {
 //line set_of_lists.kt:38:47

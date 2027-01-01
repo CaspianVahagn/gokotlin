@@ -12,6 +12,21 @@ public fun <K, V> Map<K, V>.getOrZero(key: K): V
 @GoIntrinsic("\$0.GetRef(\$1)")
 public fun <K, V> LinkedHashMap<K, V>.getOrZero(key: K): V
 
+/** P-876: `groups[key] = listWithAppended(groups.getOrZero(key), element)` of a map that asks a key for its hash; the compiler puts it there (HashOnceLowering). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.AppendTo(\$0, \$1, \$2)", statement = true)
+public fun <K, T> appendTo(groups: MutableMap<K, List<T>>, key: K, element: T)
+
+/** P-876: the list of [key] in [groups], a new empty one when the key has none, for an element whose lambda runs after the key is looked up. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.GroupOf(\$0, \$1)")
+public fun <K, T> groupOf(groups: MutableMap<K, List<T>>, key: K): MutableList<T>
+
+/** P-876: the new set or map that `toSet()` and `toMap()` fill, of keys that are asked for their hash: nobody changes the result (HashOnceLowering). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ReadOnlyHashSet[\$T0]()")
+public fun <T> readOnlyHashSet(): MutableSet<T>
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ReadOnlyHashMap[\$T0, \$T1]()")
+public fun <K, V> readOnlyHashMap(): MutableMap<K, V>
+
 /** For the bodies over a [MapLike] (P-506): the compiler takes the `getOrZero` of the type of the argument. */
 public fun <K, V> MapLike<K, V>.getOrZero(key: K): V
 
@@ -234,3 +249,7 @@ public inline fun <T> emptySetAs(xs: Set<Nothing>): Set<T> = emptySet<T>()
 
 /** P-870: [emptyAs] for a deque [xs] of `Nothing`, which is always empty. */
 public inline fun <T> emptyDequeAs(xs: ArrayDeque<Nothing>): List<T> = emptyList<T>()
+
+/** P-877: [emptyAs] for any other `Iterable` of `Nothing`: a view, since the `iterator()` of a class may have an effect. It runs when the function walks [xs], as often as on the JVM. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WidenIterable[\$T0](\$0)")
+public fun <T> emptyIterableAs(xs: Iterable<Nothing>?): Iterable<T>

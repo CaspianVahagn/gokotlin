@@ -62,6 +62,7 @@ import gokotlin.backend.lower.companionRunsAtFirstUse
 import gokotlin.backend.lower.inLibraryPackage
 import gokotlin.backend.lower.isInertObject
 import gokotlin.backend.lower.isUserEquals
+import gokotlin.backend.lower.startedSuperclass
 
 /**
  * P-879, P-882: the top-level properties whose value a Go `func init()` sets. `val f: (Int) -> Int = { .. again(it - 1) }` with an `again` that calls `f` is an "initialization cycle" for Go, also
@@ -255,7 +256,10 @@ private class GoReferences(files: List<IrFile>, private val closedWorld: ClosedW
         when (d) {
             is IrProperty -> if ((d.parent as? IrClass)?.kind == ClassKind.ENUM_CLASS) tableParts(d).forEach { it.accept(visitor, null) }
                 else d.backingField?.initializer?.accept(visitor, null)
-            is IrClass -> startOf(d).forEach { it.accept(visitor, null) }
+            is IrClass -> {
+                if (d.isCompanion) startedSuperclass(d.parent as? IrClass)?.let { if (it.fileOrNull in program) out += it } // P-880: its start begins with that of the superclass
+                startOf(d).forEach { it.accept(visitor, null) }
+            }
             is IrFunction -> {
                 // a member of a companion and a constructor start the companion of the class
                 lazyCompanionOf((d.parent as? IrClass)?.let { if (it.isCompanion) it.parent as? IrClass else if (d is IrConstructor && it.kind != ClassKind.ENUM_CLASS) it else null })?.let { out += it }
@@ -451,7 +455,9 @@ private class StartCode(private val files: List<IrFile>) {
             if (companion == null) p.backingField?.initializer?.let(::start) else starts(companion)
         }
 
-        private fun starts(c: IrClass) { if (!HeaderDeclarations.inHeader(c) && !inLibraryPackage(c)) { if (!isInertObject(c)) alone = false; startOf(c).forEach(::start) } }
+        private fun starts(c: IrClass) { if (!HeaderDeclarations.inHeader(c) && !inLibraryPackage(c)) { if (!isInertObject(c)) alone = false; if (c.isCompanion) startedSuperclass(c.parent as? IrClass)?.let(::startsOnce); startOf(c).forEach(::start) } }
+
+        private fun startsOnce(c: IrClass) { if (seen.add(c)) starts(c) }
 
         override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
         override fun visitFunctionExpression(expression: IrFunctionExpression) {}
