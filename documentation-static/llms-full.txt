@@ -777,7 +777,7 @@ A final class without fields is a struct of one byte, `type E struct { _ byte }`
 **Class model gaps** ([ADR-0017](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0017-class-model-gaps.md)):
 
 * *Enums with entry bodies* keep `type Op int`, so `switch`, `==` and map keys keep working. A member that an entry overrides is a method that switches on the receiver. Enum constructor logic runs in a Go `func init()` at **program start**, not at first use as in Kotlin: enum entries are Go constants, and lazy initialisation would put a check in front of every use.
-* *Companions and objects that run program code* are lazy, behind `rt.ClassInit`. A failed initialiser throws `ExceptionInInitializerError` once and `NoClassDefFoundError` afterwards, as on the JVM. Initialisers that are constants or library calls stay eager package variables, and so is a companion value that only constructs an object from constants (`val UP = Vec(0.0, 1.0)`).
+* *Companions and objects that run program code or may throw* are lazy, behind `rt.ClassInit`. A failed initialiser throws `ExceptionInInitializerError` once and `NoClassDefFoundError` afterwards, as on the JVM. Initialisers that are constants or library calls that cannot fail stay eager package variables, and so is a companion value that only constructs an object from constants (`val UP = Vec(0.0, 1.0)`).
 * *An enum entry that overrides a `val`* (`override val title = load()`) runs the initialiser once, at program start, into a package variable; a constant stays in the method.
 * *`lateinit`* gets a checked getter that throws `UninitializedPropertyAccessException`. At top level and in a companion object it is an `rt.Lateinit[T]`.
 * *`fun interface` SAM conversion* is a generated func type with a method that calls the func value.
@@ -4610,12 +4610,14 @@ computing summary
 3 sales, 245 total
 ```
 
-`by lazy` works for properties of a class or object and for top-level properties. A local `val x by lazy { }` inside a function is not supported. Use the `Lazy` itself there:
+`by lazy` works for properties of a class, an object or a companion object and for top-level properties. In a companion object it is a package variable with the `Lazy` and a function that reads it: `C.x` is `CX()`. A local `val x by lazy { }` inside a function is not supported. Use the `Lazy` itself there:
 
 ```kotlin
 val config = lazy { loadConfig() }
 if (needed) println(config.value) // loadConfig() runs here, once
 ```
+
+A `Lazy` is a value: `println(config)` prints `Lazy value not initialized yet.` and later its value, without computing it. `config.isInitialized()` tells which. `Lazy<Int>?` works as a type.
 
 `val t = lazy { object : R { .. } }` as a public property is a `Lazy<R>`. A private one keeps the type of the object, so its own members can be read.
 
@@ -6915,7 +6917,9 @@ true
 
 * Builders: `listOf`, `mutableListOf`, `arrayListOf(a, b)` (a `mutableListOf` literal), `mapOf`, `setOf`, `buildList`, `buildMap`, `ArrayList`, `HashMap`, `LinkedHashMap`.
 * `zip` without a transform, `then`, `thenDescending` of a `Comparator` and `compareTo` of a `Comparable` are `infix`, as in Kotlin (`a zip b`).
-* `isSorted`, `isSortedDescending`, `isSortedWith`, `isSortedBy`, `isSortedByDescending`, `allEqual` and `allEqualBy` work on every `Iterable`, `Sequence` and array. As in Kotlin 2.4, `allEqual` and `allEqualBy` need `@OptIn(ExperimentalStdlibApi::class)`, the others do not.
+* `isSorted`, `isSortedDescending`, `isSortedWith`, `isSortedBy`, `isSortedByDescending`, `allEqual`, `allEqualBy`, `allDistinct` and `allDistinctBy` work on every `Iterable`, `Sequence` and array. As in Kotlin, `allEqual`, `allEqualBy`, `allDistinct` and `allDistinctBy` need `@OptIn(ExperimentalStdlibApi::class)`, the others do not.
+* A spread works in every literal: `listOf("a", *xs)`, `setOf(*xs)`, `mapOf(*pairs)`. The array is copied, and a later pair wins.
+* A set of a class with its own `hashCode` asks an element once for each `add`, `remove` and `in`, and `distinct()` asks each element once. The only key of `setOf(x)` or `mapOf(x to 1)` is not asked at all.
 * `xs.map { println(it) }` is a list of `Unit`, `[]struct{}` in Go; use `forEach` when you need only the effect. `Unit?` and a map or set with `Unit` values are diagnostics.
 
 The right side of `+` and `-` is an element, or a list, set, array, sequence or any other `Iterable`, whose elements are added or removed. A map takes pairs with `+` and a key or keys with `-`: `map - listOf(a, b)` removes two keys. To remove a key that is itself a list, write `map.filterKeys { it != key }`.
@@ -8718,7 +8722,7 @@ sync failed: inventory service down
 
 [Section titled “Smaller APIs”](#smaller-apis)
 
-* `joinAll` of a list of `Deferred` is a loop that joins each one: `ds.joinAll()`. `joinAll(a, b)` of several jobs is `rt.JoinAll`. The spread form `joinAll(*array)` is not supported; use `list.joinAll()`.
+* `joinAll` of a list of `Deferred` is a loop that joins each one: `ds.joinAll()`. `joinAll(a, b)` of several jobs is `rt.JoinAll`. `joinAll(*jobs)` and `awaitAll(*deferreds)` of an array work. For an `Array<Deferred<T>>` use `array.toList().joinAll()`.
 
 ```kotlin
 val ds: List<Deferred<Int>> = listOf(async { 1 }, async { 2 }, async { 3 })
@@ -8787,6 +8791,8 @@ A `data class` is a final class whose `toString`, `equals`, `hashCode`, `copy` a
 [Section titled “Equality, copy and destructuring”](#equality-copy-and-destructuring)
 
 The result.go tab shows the generated methods: `Copy`, `String`, `HashCode` and `Equals`. `p == q` is `rt.EqualsRef(p, q)`, which calls the generated `Equals`; `p === q` is pointer equality. `copy(x = ...)` fills the other arguments from the original, so `copy(x = x + dx, y = y + dy)` is `p.Copy(p.X+dx, p.Y+dy)`. `val (x, y) = end` reads the fields (`x := end.X`) and does not call a `component1` method. `( )` reads a data class or a `Pair` by position; `val [a, b] = p` says so explicitly, and `(val second, val first) = p` reads by name. Both forms work in loops: `for ((val value, val key) in map)`.
+
+`@ConsistentCopyVisibility` in front of the class gives `copy` the visibility of the constructor, and `@ExposedCopyVisibility` keeps it public without a warning, as on the JVM. `@SubclassOptInRequired` works too.
 
 source.kt
 
@@ -9669,7 +9675,7 @@ func (s *Stock) Current() int {
 
 [Section titled “Classes”](#classes)
 
-`Throwable`, `Exception`, `Error`, `RuntimeException`, `IllegalArgumentException`, `IllegalStateException`, `NullPointerException`, `IndexOutOfBoundsException`, `ArithmeticException`, `ClassCastException`, `UnsupportedOperationException`, `NoSuchElementException`, `NumberFormatException`, `NoWhenBranchMatchedException`, `AssertionError` and `GoError` exist. Each has the constructors `()`, `(message)`, `(message, cause)` and `(cause)`, and `message`, `cause`, `printStackTrace()` and `stackTraceToString()`. Your own classes may extend them: `class AppError(msg: String, val code: Int) : Exception(msg)`. The superclass call may compute its arguments, the cause included: `class ApiException(val status: Int, val errors: List<String>) : Exception(errors.joinToString("; "))`. As on the JVM they are evaluated first (their statements open the Go constructor, before `rt.InitThrowable`), then the superclass constructor runs, then the property initializers and `init` blocks.
+`Throwable`, `Exception`, `Error`, `RuntimeException`, `IllegalArgumentException`, `IllegalStateException`, `NullPointerException`, `IndexOutOfBoundsException`, `ArithmeticException`, `ClassCastException`, `UnsupportedOperationException`, `NoSuchElementException`, `NumberFormatException`, `NoWhenBranchMatchedException`, `ConcurrentModificationException`, `AssertionError` and `GoError` exist. `ConcurrentModificationException` is there for your own code: gokt never throws it, a loop that changes its list does not fail. Each has the constructors `()`, `(message)`, `(message, cause)` and `(cause)`, and `message`, `cause`, `printStackTrace()` and `stackTraceToString()`. Your own classes may extend them: `class AppError(msg: String, val code: Int) : Exception(msg)`. The superclass call may compute its arguments, the cause included: `class ApiException(val status: Int, val errors: List<String>) : Exception(errors.joinToString("; "))`. As on the JVM they are evaluated first (their statements open the Go constructor, before `rt.InitThrowable`), then the superclass constructor runs, then the property initializers and `init` blocks.
 
 An `override fun toString()` is the exception’s text everywhere: printing, `Failure(...)`, stack traces and Go’s `Error()`. The default is `Kind: message` with the simple class name, also for nested classes. `super.toString()` is that default, so `override fun toString() = "X " + super.toString()` works, and so do `super.message` and `super.cause`.
 
@@ -10870,10 +10876,10 @@ import (
 
 
 func FindSlow(xs []int, wanted int, r *Range) int {
+  if xs == nil {
+    xs = []int{}
+  }
   for {
-    if xs == nil {
-      xs = []int{}
-    }
     if r.Low > r.High {
       return -1
     }
@@ -10916,10 +10922,10 @@ package search
 
 
 func Find(xs []int, wanted int, low int, high int) int {
+  if xs == nil {
+    xs = []int{}
+  }
   for {
-    if xs == nil {
-      xs = []int{}
-    }
     if low > high {
       return -1
     }
@@ -13849,7 +13855,9 @@ func (c *countingRuleObj1) IsPriceRule_() {}
 
 An `object` whose initializers are constants is stored at package initialization. An object with a non-constant initializer is created on first use (`rt.ClassInit`), as in Kotlin, and an exception in the initializer becomes `ExceptionInInitializerError`, then `NoClassDefFoundError` on later uses.
 
-A companion value that only constructs an object from constants (`val UP = Vec(0.0, 1.0)`) is a package variable `VecUp`. A companion with an initialiser that runs code is lazy and read through `VecUp()`.
+A companion value that only constructs an object from constants (`val UP = Vec(0.0, 1.0)`) is a package variable `VecUp`. A companion with an initialiser that runs code is lazy and read through `VecUp()`. So is one whose initialiser may throw, such as `"8080".toInt()` or `error("no")`: the first use throws an `ExceptionInInitializerError` that you can catch, every later use a `NoClassDefFoundError`. Collections, constants and tables that a loop fills within a constant size stay package variables.
+
+A property of the type `Unit`, `val b = println("x")`, runs where it stands.
 
 An object passed to an `inline fun` is initialised at the call, in argument order, also when the body reads it late or returns before reading it. An object whose first use runs nothing costs no extra line.
 
@@ -14908,7 +14916,7 @@ A `List<Segment>` is one `[]Segment` of values, with no object per element. A pr
 
 * A `var` property of such a value that one goroutine writes and another reads can tear, because the write is several words long. Synchronise it.
 
-A value class with a `var` property, with a secondary constructor, a generic one, or a value class over a function type is not supported, and neither is an `abstract` or `sealed` value class.
+A value class with a `var` property, with a secondary constructor, a generic one, or a value class over a function type is not supported (for the last one declare a `class` without `value`, or write `equals` and `hashCode` in it), and neither is an `abstract` or `sealed` value class.
 
 ## Differs from JVM Kotlin
 
@@ -23093,7 +23101,7 @@ Write chains so they fuse:
 * A type test of a type parameter works in an `inline` function: `inline fun <T> kind(a: T) = if (a is Double) a + 1.0 else 0.0`. `maxOf { it.name }` / `minOf { }` take a selector of any `Comparable`, `maxOf("a", "b", "c")` and `compareValuesBy(a, b, { it.last }, { it.first })` work. In an `inline` function, `is` between stdlib types answers as on the JVM (`x is List<*>` of an `ArrayDeque` is `true`); using the tested value as that supertype is not supported.
 * `Result.success(x)` takes the type of the place its value goes to: `take(Result.success(null))` works with `fun take(r: Result<Int?>)`.
 * An existing `Result<Int>` is accepted as `Result<Int?>` / `Result<Any?>`, also in a `Pair` or a list (`rt.WidenResult`). A `Result` of a tuple, collection or function with other element types is reported: use `r.map<Wider, Narrower> { it }`.
-* Iterators: `for (x in iterator)`, `iterator.asSequence()`, `iterator.withIndex()`, `(1..9).iterator()` kept as a value (`Iterator<T>`, no `IntIterator`), `arr.iterator()` / `arr.withIndex()` as values. `sortWith` / `sortBy` sort an `Array<T>` in place; every array, `Iterable` and `Sequence` has `isSorted*` and `allEqual*` (the latter need `@OptIn(ExperimentalStdlibApi::class)`). `a zip b`, `then`, `compareTo` are `infix`. `iterator()` of your own `Iterable<E>` may return your own iterator class or a `ListIterator` / `MutableIterator` / `MutableListIterator` (`bag::iterator` of it is a diagnostic, write `{ bag.iterator() }`).
+* Iterators: `for (x in iterator)`, `iterator.asSequence()`, `iterator.withIndex()`, `(1..9).iterator()` kept as a value (`Iterator<T>`, no `IntIterator`), `arr.iterator()` / `arr.withIndex()` as values. `sortWith` / `sortBy` sort an `Array<T>` in place; every array, `Iterable` and `Sequence` has `isSorted*`, `allEqual*` and `allDistinct*` (the last two need `@OptIn(ExperimentalStdlibApi::class)`). `a zip b`, `then`, `compareTo` are `infix`. `iterator()` of your own `Iterable<E>` may return your own iterator class or a `ListIterator` / `MutableIterator` / `MutableListIterator` (`bag::iterator` of it is a diagnostic, write `{ bag.iterator() }`).
 * Objects and companions start where the JVM starts them: an object passed to an `inline fun` at the call, a companion used as a value (`take(Config)`) at that point, also of a library. A read of an unset `lateinit` (also top level, companion) throws even when its value is not used.
 * Context parameters: `context(l: Log) fun work(n: Int)` is `func Work(l *Log, n int)`; call it inside `context(log) { work(1) }` or `with(log) { }`. Contexts come first in Go, after `ctx` of a `suspend` function. No `::work`, write `{ n -> work(n) }`. To add or reorder a context of a public function changes its Go API.
 * Trailing lambdas, default and named arguments, `vararg` and spread `*arr` (also on `inline` functions), local functions, closures by reference. A default that names a private declaration of another package is passed as that package’s exported `<Fun>Default<Param>()` helper. An `internal inline` function may use private functions and properties (an exported accessor `<Name>ForInline`), but no private types.
@@ -23316,6 +23324,7 @@ Porting code from the JVM: [Porting from JVM Kotlin](/gokotlin/guide/porting-fro
 | `import go.net.http.get` then `http.get(...)`                                                                                                                                                                                                        | `import go.net.http` (the package is a qualifier), or `import go.net.http.get` and `get(...)`                                                                            |
 | two `fun main` in one project, a `programs:` key                                                                                                                                                                                                     | one project per program, or one `main` with subcommands ([Several programs](/gokotlin/start/multi-program/))                                                             |
 | companion that extends a class, `delegated property` other than `lazy`                                                                                                                                                                               | an interface companion, an explicit property                                                                                                                             |
+| `val m = mutableListOf(object : R { .. }).apply { .. }` as a property                                                                                                                                                                                | `mutableListOf<R>(...)`                                                                                                                                                  |
 | a local `val x by lazy { }`                                                                                                                                                                                                                          | `val x = lazy { }` and `x.value`                                                                                                                                         |
 | `Channel.UNLIMITED`, `CONFLATED`                                                                                                                                                                                                                     | `Channel<E>(n)` with a size                                                                                                                                              |
 | Kotlin `sealed` hierarchy across packages                                                                                                                                                                                                            | one package                                                                                                                                                              |
@@ -23325,7 +23334,7 @@ Porting code from the JVM: [Porting from JVM Kotlin](/gokotlin/guide/porting-fro
 
 [Section titled “Export and API stability”](#export-and-api-stability)
 
-A library is a project without `fun main`. A companion value that only constructs an object from constants (`val UP = Vec(0.0, 1.0)`) is the Go variable `VecUp`, not a function `VecUp()` (since 0.21.0, breaking for Go callers); one initialiser in the companion that runs code makes the companion lazy, and its values are functions (`VecUp()`). Add `@Throws(E::class)` for `(T, error)` results, `@GoOverloads` for trailing-default variants, `@GoName("X")` to break overload and number clashes. A plain `gokt build` of a library warns at an exported overload with mangled Go names; `--export-check` makes it an error. Use `gokt build --export-check`, `gokt api-dump` (commit `api.txt`), `gokt api-check`, `gokt export --out dir`.
+A library is a project without `fun main`. A companion value that only constructs an object from constants (`val UP = Vec(0.0, 1.0)`) is the Go variable `VecUp`, not a function `VecUp()` (since 0.21.0, breaking for Go callers); one initialiser in the companion that runs code or may throw (`"8080".toInt()`, since 0.22.6, breaking for Go callers) makes the companion lazy, and its values are functions (`VecUp()`). Add `@Throws(E::class)` for `(T, error)` results, `@GoOverloads` for trailing-default variants, `@GoName("X")` to break overload and number clashes. A plain `gokt build` of a library warns at an exported overload with mangled Go names; `--export-check` makes it an error. Use `gokt build --export-check`, `gokt api-dump` (commit `api.txt`), `gokt api-check`, `gokt export --out dir`.
 
 ## Depending on another gokt project
 
@@ -23395,7 +23404,6 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 * JVM APIs: `java.*`, `javax.*` and the JVM-only parts of the Kotlin standard library. `kotlin.jvm.*` is a default import as on the JVM: `@JvmInline`, `@JvmStatic`, `@JvmField`, `@JvmOverloads` and `@JvmName` resolve without an import and have no effect; the compiler warns at each use.
 * `kotlinx.*` libraries other than `kotlinx.coroutines`.
 * The syntax that Kotlin 2.5 has only behind a compiler argument; gokt has no compiler arguments. The error names what to write: `listOf(1, 2)` for a collection literal `[1, 2]`, a `companion object` for a `companion { }` block, `context(log) { work(1) }` for `work(1, l = log)`, `(val a = x) = p` for `val (a = x) = p`, a type alias at the top level or in a class for one inside a function, a nullable type, a sealed interface or an exception for `error class`.
-* `@ConsistentCopyVisibility` and `@ExposedCopyVisibility`. A `data class` whose primary constructor is not public has a public `copy()`, as in Kotlin, with a warning. `@Suppress("DATA_CLASS_COPY_VISIBILITY_WILL_BE_CHANGED_WARNING")` in front of the class accepts it.
 * Generic members that are not final members of a final class: Go methods and Go interface methods cannot have type parameters. A bound must be an interface or an open class of the program, an interface of a Go package, or one of the stdlib interfaces and exceptions such as `AutoCloseable`, `Iterator` or `Comparable`.
 * A type parameter as the key of a `Set` or `Map` instantiated with a type that Go does not compare as `equals` does: a data class, `Pair`, collection, array or function, `Double`, a nullable type, an interface, a class with its own `equals`, `Any`, `Comparable<*>`, `Number`, a standard exception type with an exception class below it that has its own `equals` ([Generics](/gokotlin/guide/generics/#type-parameters-as-map-keys)).
 * A list or map of `() -> Unit` that exists already, given as `List<() -> T>`: write `listOf({ ... })` as the argument.
@@ -23490,7 +23498,7 @@ These rare cases compile and answer differently from Kotlin/JVM. They will not b
 * Context parameters: no callable reference (`::work`) to a declaration that has one, write `{ work() }`; no `x[i] += v` where `get` or `set` has one, write `x[i] = x[i] + v`; none on a `@Test` function, a test hook or `main`.
 * Strings: no display width, no Unicode normalisation and no language-specific rules for graphemes; no lookaround or back references in a `Regex`, no `find(input, startIndex)` / `matchAt`, no `format` with a run-time format or `%g %t %S`, no `toByteArray(charset)`.
 * Sequences: no `iterator { }`, `seq.iterator()`, `ifEmpty` or `asIterable()` (use `sequence { yield(x) }` with `for`, `zip` or `toList()`), no custom `Sequence` classes.
-* `java.util` members: no `removeIf`, `replaceAll`, `merge`, `compute`, `computeIfAbsent`, `computeIfPresent` (the error names what to write instead); no `asReversed()` of a `MutableList`, `removeAll { }` of `m.keys` / `values` / `entries`, `entry.setValue` or iterator `remove()` of a set or map. An `ArrayDeque` is no `List`: give `toList()`.
+* `java.util` members: no `removeIf`, `replaceAll`, `merge`, `compute`, `computeIfAbsent`, `computeIfPresent` (the error names what to write instead); no `asReversed()` of a `MutableList` or an `ArrayDeque`, `removeAll { }` of `m.keys` / `values` / `entries`, `entry.setValue` or iterator `remove()` of a set or map. An `ArrayDeque` is no `List`: give `toList()`.
 * Classes: no `inner class`, no local class that captures something, no delegated properties other than `by lazy`, no local `by lazy` (use `val x = lazy { }` and `x.value`), no companion object that extends a class, no covariant override results, no `value class` with a `var` property, a secondary constructor or a generic one, and no `value class` over a function type; no context parameters.
 * Coroutines: no `GlobalScope`, `CoroutineScope(...)`, `SharedFlow`, `StateFlow`, `Semaphore`, virtual time or `runTest`; `Channel.UNLIMITED` and `Channel.CONFLATED`; callable references to suspend functions; a `suspend operator fun`; `delay(Duration)` (milliseconds only); `joinAll(*array)` (spread; `list.joinAll()` is supported); `Mutex.lock()` is not cancellable (won’t fix).
 * Testing: no parameterized tests, mocking, coverage or `go test -bench`. Benchmarks and fuzz tests are not supported: a `@Test` with a `B` or `F` parameter is a diagnostic, and so is a `t` parameter of another type (see [Testing with Go’s t](/gokotlin/interop/dsl/testing/)).
