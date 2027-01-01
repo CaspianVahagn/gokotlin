@@ -1058,6 +1058,7 @@ class IrToGo(
             splitLookups = splitLookupsOf(f.body!!)
             goFuncLocals = goFuncLocals + goCalls.goFuncLocalsOf(f.body!!)
             tryCopies = tryCopiesOf(f, f.body!!)
+            if (TypeMapper.isUnit(f.returnType)) unitResults += f // P-875: `val b = println("x")`
             return funcLit(f)?.let { Call(it, emptyList(), pos = pos(b)) }
         }
 
@@ -6166,7 +6167,7 @@ class IrToGo(
             // `xs.toString()`, `xs.hashCode()`, `xs.equals(ys)` of a collection: a fake override of the member of `Any`, structural at run time (P-10, Q169);
             // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195); `Color.entries.toString()` is a list's (P-256, Q608);
             // `n.toString()` / `hashCode()` / `equals(m)` of a `Number` (an `any`, P-352) those of the value it holds
-            if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.enums.EnumEntries" || it == "kotlin.Number" } == true &&
+            if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.Lazy" || it == "kotlin.enums.EnumEntries" || it == "kotlin.Number" } == true &&
                 StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // P-719: `sb.equals(x)` and `sb.hashCode()` of a StringBuilder, ByteBuilder, Regex or Random are the identity of its pointer, what rt.Equals and rt.HashCode give
             if (callee.isFakeOverride && callee.name.asString() != "toString" && c.arguments.getOrNull(0)?.type?.let { TypeMapper.isIdentityStdlib(it.makeNotNull()) } == true &&
@@ -7172,6 +7173,11 @@ class IrToGo(
             else if (expected != null && setWidens(e.type, expected)) { setWidenProblem(e, e.type, expected); null }
             // P-480: a `MutableList<Int>` where a `MutableList<out Int?>` is expected (what Kotlin infers for the `T` of `same(ints, nullableInts)`): two Go types
             else if (expected != null && mutableListWidens(e.type, expected) && TypeMapper.hasUnitResult(e.type)) { unitHolderProblem(e, e.type, expected); null }
+            // P-875: the class of an `object : R { .. }` has no name to write down
+            else if (expected != null && mutableListWidens(e.type, expected) && gokotlin.backend.lower.WiderClassArguments.holdsObject(e.type, expected)) {
+                val element = typeArgOf(expected, 0)?.let { typeText(it) }
+                unsupported(e, "a MutableList of an anonymous object as ${typeText(expected)}; name the type of its elements where it is made: `mutableListOf<$element>(...)`"); null
+            }
             else if (expected != null && mutableListWidens(e.type, expected)) { unsupported(e, noResults(expected) ?: "${article(typeText(e.type))} as ${typeText(expected)} (the Go element types differ; pass a read-only copy, `toList()`)"); null }
             // a list where an `Iterable<T>` value is expected: the slice wrapped in `rt.SliceIterable` (Q124, ADR-0021)
             else if (expected != null && TypeMapper.isIterable(expected) && (TypeMapper.isSliceViewOrNullable(e.type) || TypeMapper.isMutableListOrNullable(e.type))) iterableOf(e, expected)
@@ -7836,7 +7842,7 @@ class IrToGo(
         }
 
         /**
-         * P-859: the `Lazy` that [value] makes, of the Kotlin type [fromType], as a [toType]: `rt.NewLazy(func() Shape { return l.Get() })`. The value is computed once, by [value] itself,
+         * P-859: the `Lazy` that [value] makes, of the Kotlin type [fromType], as a [toType]: `rt.NewLazyView(l, func() Shape { return l.Get() })`, whose state and text are those of `l` (P-874). The value is computed once, by [value] itself,
          * at the first read of either. A [simple] source is named in it, any other is the argument of the function that returns the new one; null stays null ([sequenceAdapter]).
          */
         private fun lazyAdapter(fromType: IrType, toType: IrType, at: IrElement, simple: Boolean, value: () -> GoExpr?): GoExpr? {
@@ -7850,7 +7856,7 @@ class IrToGo(
             val l: GoExpr = if (simple) x else Ident("l", p)
             val get = Call(Selector(l, "Get", p), emptyList(), pos = p)
             val body = if (TypeMapper.isNothing(a)) listOf(ExprStmt(get, p), unreachable(p)) else listOf(Return(listOf(convertGo(get, a, b, at)), p))
-            val made = Call(Selector(Ident(imports.use(Templates.RT)), "NewLazy"), listOf(FuncLit(Signature(emptyList(), listOf(Param(null, to))), Block(body, p), p)), pos = p)
+            val made = Call(Selector(Ident(imports.use(Templates.RT)), "NewLazyView"), listOf(l, FuncLit(Signature(emptyList(), listOf(Param(null, to))), Block(body, p), p)), pos = p)
             if (simple) return made
             val check = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", l, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p)) else emptyList()
             return Call(FuncLit(Signature(listOf(Param("l", src)), listOf(Param(null, dst))), Block(check + Return(listOf(made), p), p), p), listOf(x), pos = p)
@@ -8480,6 +8486,8 @@ class IrToGo(
             // P-419: the field of a ByteArray property of a class with struct tags is Go's `[]byte`
             if (d is org.jetbrains.kotlin.ir.declarations.IrField && classes.taggedBytes.isField(d)) return TaggedBytes.GO_BYTES
             val t = declaredType(d) ?: return null
+            // P-875: a property holds `Unit` as a `T` of `Unit` does (D9)
+            if (TypeMapper.isUnit(t) && (d is org.jetbrains.kotlin.ir.declarations.IrField || d is IrValueParameter)) return GoType.Struct()
             // P-487: the `rt.Opt[int]` of the `T?` that the member overrides
             optOverride(d)?.let { u -> return TypeMapper.optOf(u)?.also { imports.use(Templates.RT) } ?: goType(e, t) }
             if (optDecl(d)) return TypeMapper.optType(t)?.also { imports.use(Templates.RT) } ?: goType(e, t)
@@ -9171,7 +9179,7 @@ class IrToGo(
                 return true
             }
             // an exception prints `Kind: message` (S4-01): the run-time function (a null one is "null")
-            if (TypeMapper.isException(e.type) || TypeMapper.isGoErrorValue(e.type) || TypeMapper.isTuple(e.type) || TypeMapper.isUnit(e.type) || TypeMapper.isIndexedValue(e.type) || TypeMapper.isEntry(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            if (TypeMapper.isException(e.type) || TypeMapper.isGoErrorValue(e.type) || TypeMapper.isTuple(e.type) || TypeMapper.isLazy(e.type) || TypeMapper.isUnit(e.type) || TypeMapper.isIndexedValue(e.type) || TypeMapper.isEntry(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             // P-416 (Q1020): a nil slice or map in it is null (`rt.ToStringNull`), as its equality reads it (P-405)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(textOf(e, expr(e) ?: return false)); return true }
@@ -9333,7 +9341,8 @@ class IrToGo(
             // P-750: the Error() of a GoError is the Go text (P-413), so a type that may hold one asks rt.ToString for Kotlin's
             if (TypeMapper.isException(a.type) && (a.type.isMarkedNullable() || a !is IrConstructorCall && TypeMapper.fqName(a.type) in GO_ERROR_STATIC_TYPES)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a Pair or Triple prints `(1, 2)`, a null one `null` (S2-08); P-868: a GoErrorValue may hold a GoError
-            if (TypeMapper.isTuple(a.type) || TypeMapper.isGoErrorValue(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
+            // P-874: a Lazy prints its value or that it has none yet, which may throw (fmt would print the panic of a String())
+            if (TypeMapper.isTuple(a.type) || TypeMapper.isGoErrorValue(a.type) || TypeMapper.isLazy(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // P-648: an element of a list of `Unit` (`struct{}`, which fmt prints as `{}`)
             if (TypeMapper.isUnit(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // an `Any` / `Any?` value prints what Kotlin prints: `null` for null, the text of a Double, the String() of a Stringer (rt.ToString)

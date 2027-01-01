@@ -49,12 +49,10 @@ import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
-import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.symbols.IrSymbol
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
-import org.jetbrains.kotlin.ir.util.kotlinFqName
 import gokotlin.goast.GoExpr
 import gokotlin.goast.GoNames as GoSyntax
 import gokotlin.goast.GoType
@@ -925,7 +923,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * for `const val ORIGIN_NAME` (the enum rule [pascal]). Their case follows the class and the member (exported when both are public); overloads are mangled like functions.
      */
     private fun companionEntries(comp: IrClass, base: String, exported: Boolean, out: MutableList<Entry>) {
-        val lazy = isLazyCompanion(comp)
+        val lazy = gokotlin.backend.lower.companionRunsAtFirstUse(comp)
         // a companion that implements an interface is a value of it: the struct `pCompanionType` and the variable `PCompanion` (P-21, Q193)
         if (comp.superTypes.any { it.classFqName?.asString() != "kotlin.Any" }) {
             out += Entry(ObjectPart(comp, "wtype"), false, base + "CompanionType", GoNameRules.withCase(base + "CompanionType", false), emptyList())
@@ -957,33 +955,6 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             }
             else -> {}
         }
-    }
-
-    /**
-     * True when a property initialiser of the companion [comp] runs user code (a call of a function or constructor of the program or of a library header, `println`): its effects
-     * are observable, so the initialisers must run when Kotlin runs them, on the first use of the class. Initialisers of constants, literals and
-     * library calls (`mutableListOf()`) have no effect and stay eager package variables.
-     */
-    private fun isLazyCompanion(comp: IrClass): Boolean {
-        var impure = false
-        val visitor = object : IrVisitorVoid() {
-            override fun visitElement(element: IrElement) { if (!impure) element.acceptChildren(this, null) }
-            override fun visitCall(expression: IrCall) {
-                val f = expression.symbol.owner
-                if (f.fileOrNull in projectFileSet || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) impure = true
-                super.visitCall(expression)
-            }
-            override fun visitConstructorCall(expression: IrConstructorCall) {
-                // P-645 (GG-004): `val UP = Vec(0.0, 1.0)` is an eager package variable
-                if (gokotlin.backend.lower.isInertConstruction(expression, comp)) return
-                if (expression.symbol.owner.fileOrNull in projectFileSet) impure = true
-                super.visitConstructorCall(expression)
-            }
-        }
-        for (d in comp.declarations) if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.acceptChildren(visitor, null)
-        // an `init { }` block is code that runs with the class (P-21, Q192)
-        if (comp.declarations.any { it is IrSimpleFunction && it.origin == GoktOrigins.INIT_BLOCK }) impure = true
-        return impure
     }
 
     /** Table key of the `colorNames` variable of an enum class. */

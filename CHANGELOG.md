@@ -4,7 +4,22 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+**Before you update:**
+
+- The Go names of a companion property change when its initialiser may throw: `val limit = "8080".toInt()` is the function `ConfigLimit()`, no longer the variable `ConfigLimit`. Only Go code that you wrote by hand and that reads it has to change (P-875).
+- Generated code needs `rt` of the same version.
+
+### New
+
+- P-874: `Lazy.isInitialized()`, and `Lazy<Int>?` as a type: `val n: Lazy<Int>? = null`, a parameter, a result, in a list.
+- P-875: properties of the type `Unit` compile: `object O { val b = println("x") }`, in a class, a companion and at top level. It was "type `Unit` has no Go type".
+
+### Fixed
+
+- P-874: **silently wrong before:** a `Lazy` prints as in Kotlin, `Lazy value not initialized yet.` and later its value, in `println`, templates, `toString()`, lists and `Any`. It printed the Go struct or `Lazy@...`. Reading a `lazy` property that has its value is about ten times as fast (about 1.5 ns instead of 15 ns in a benchmark).
+- P-875: **silently wrong before:** a companion object whose initialiser throws does so at the first use of its class, as on the JVM: `companion object { val z: Int = error("no") }` gives an `ExceptionInInitializerError` that a `catch` sees, then `NoClassDefFoundError`s. It ended the program before `main`. Companions whose initialisers cannot throw keep their Go.
+- P-875: `val z: Int = stop()` and `fun f(): Int = stop()` with `fun stop(): Nothing` compile (internal errors before).
+- P-875: `class C { val m = mutableListOf(object : R { .. }) }` compiles, also with a map, a set, an array, a nested list and in `by lazy { }` (was refused).
 
 ## v0.22.5-alpha (2026-12-31)
 

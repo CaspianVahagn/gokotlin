@@ -229,7 +229,7 @@ func main() {
 		return NewSq(4)
 	})
 //line lazy_nothing_value.kt:16:29
-	fmt.Println(Use(rt.NewLazy(func() Shape {
+	fmt.Println(Use(rt.NewLazyView(s, func() Shape {
 //line lazy_nothing_value.kt:16:41
 		return s.Get()
 	}), rt.NewLazy(func() Shape {
@@ -246,7 +246,7 @@ func main() {
 //line lazy_nothing_value.kt:17:31
 	w := func(l *rt.Lazy[*Sq]) *rt.Lazy[Shape] {
 //line lazy_nothing_value.kt:17:55
-		return rt.NewLazy(func() Shape {
+		return rt.NewLazyView(l, func() Shape {
 //line lazy_nothing_value.kt:17:55
 			return l.Get()
 		})
@@ -290,7 +290,7 @@ func main() {
 		return sq
 	})
 //line lazy_nothing_value.kt:20:107
-	kw := rt.NewLazy(func() Shape {
+	kw := rt.NewLazyView(k, func() Shape {
 //line lazy_nothing_value.kt:20:130
 		return rt.IfaceOrNil[Shape](k.Get())
 	})
@@ -314,7 +314,7 @@ func main() {
 		return []*Sq{NewSq(1)}
 	})
 //line lazy_nothing_value.kt:22:38
-	lw := rt.NewLazy(func() []Shape {
+	lw := rt.NewLazyView(li, func() []Shape {
 //line lazy_nothing_value.kt:22:66
 		return rt.WidenList[Shape](li.Get())
 	})

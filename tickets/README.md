@@ -946,8 +946,10 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-871 | Refusals with a wrong reason or without a way out (found by P-864, P-865 and P-860; 0.22.6) | — | major |
 | [ ] | P-872 | Missing in the stdlib: `allDistinct`, `ConcurrentModificationException`, three annotations (found by P-860 and earlier batches; 0.22.6) | — | major |
 | [x] | P-873 | **Silently wrong**, ordinary code: `sequence - list` removes nothing, `list + sequence` adds the sequence as one element (found by P-857; 0.22.5) | P-857 | major |
-| [ ] | P-874 | **Silently wrong** text of a `Lazy`; `isInitialized()` and a nullable `Lazy` are missing (found by P-857; 0.22.6) | P-857 | major |
-| [ ] | P-875 | A companion whose initialiser throws does so at program start; three internal errors (found by P-857; 0.22.6) | P-857 | major |
+| [x] | P-874 | **Silently wrong** text of a `Lazy`; `isInitialized()` and a nullable `Lazy` are missing (found by P-857; 0.22.6) | P-857 | major |
+| [x] | P-875 | A companion whose initialiser throws does so at program start; three internal errors (found by P-857; 0.22.6) | P-857 | major |
+| [ ] | P-879 | Top-level initialisers that Go rejects: a constant index out of range, a lambda or `lazy` that reads itself (found by P-874 and P-875) | P-875 | major |
+| [ ] | P-880 | **Silently wrong order**: the companion of a subclass starts before that of its superclass (found by P-875) | P-875 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

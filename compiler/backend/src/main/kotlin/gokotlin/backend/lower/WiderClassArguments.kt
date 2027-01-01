@@ -3,6 +3,7 @@ package gokotlin.backend.lower
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktDiagnostic
+import gokotlin.backend.GoktOrigins
 import gokotlin.backend.ProgramGenerics
 import gokotlin.backend.ProgramGenerics.argument
 import gokotlin.backend.ProgramGenerics.differ
@@ -103,6 +104,19 @@ class WiderClassArguments : GoktLowering {
         /** Makes [e], a value that is new in the program after this pass, as the [type] of its place. */
         fun make(e: IrExpression, type: IrType, ctx: GoktContext) = TypeMapper.withIdentityNames { Places(Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))).make(e, type) }
 
+        /**
+         * P-875: `val m = mutableListOf(object : R { .. })` of a class: the call is a `MutableList<$object>`, a type that no other declaration can name, so the public property is a
+         * `MutableList<out R>`. Nobody else holds the list yet: it is made as a list of `R`.
+         */
+        internal fun holdsObject(from: IrType, to: IrType): Boolean {
+            if (from !is IrSimpleType || to !is IrSimpleType || from.classifier != to.classifier) return false
+            return from.arguments.indices.any { i ->
+                val (a, b) = (argument(from, i) ?: return@any false) to (argument(to, i) ?: return@any false)
+                val c = a.classOrNull?.takeIf { it.isBound }?.owner
+                c != null && (c.name.isSpecial || c.origin == GoktOrigins.ANONYMOUS_OBJECT) && b.classOrNull != c.symbol || holdsObject(a, b)
+            }
+        }
+
         /** The diagnostic of the smart cast of a [from] to the narrower [to] that an assignment gives a variable. */
         fun smartCastProblem(from: IrType, to: IrType): String {
             val (wide, narrow) = TypeMapper.typeText(from) to TypeMapper.typeText(to)
@@ -168,7 +182,7 @@ class WiderClassArguments : GoktLowering {
             if (!unify(declared, wide, parameters.map { it.symbol }.toSet(), found)) return null
             // a call that cannot be null stays one: `T = Box<Shape>` where a `Box<Shape>?` is expected
             (declared.classifierOrNull as? IrTypeParameterSymbol)?.let { p -> found[p]?.let { if (all[p]?.isMarkedNullable() == false) found[p] = it.makeNotNull() } }
-            found.entries.removeAll { (p, t) -> !ProgramGenerics.argumentsDiffer(all.getValue(p), t) }
+            found.entries.removeAll { (p, t) -> !ProgramGenerics.argumentsDiffer(all.getValue(p), t) && !holdsObject(all.getValue(p), t) }
             return found.takeIf { it.isNotEmpty() && admits(call, all, it) }
         }
 
@@ -339,7 +353,7 @@ class WiderClassArguments : GoktLowering {
             if (!TypeMapper.isLazy(delegate)) return null
             val value = argument(delegate, 0) ?: return null
             // P-859: `val x: Int by lazy { throw e }` is a `Lazy<Nothing>`, which Go would hold without a value
-            if (!differ(value, property) && !(value.isNothing() && !property.isNothing())) return null
+            if (!differ(value, property) && !holdsObject(value, property) && !(value.isNothing() && !property.isNothing())) return null
             return delegate.classOrNull?.typeWith(property)
         }
 
@@ -396,7 +410,9 @@ class WiderClassArguments : GoktLowering {
 
         /** P-859: the lambda [a] of a `lazy<R> { object : R { .. } }` gives the [type] that the `Lazy` holds: Go infers the type of the `rt.Lazy` from it. */
         private fun lazyInitializer(a: IrExpression?, type: IrType) {
-            if (a is IrFunctionExpression && FuncTypes.isFunctionType(type) && ProgramGenerics.argumentsDiffer(a.function.returnType, argument(type, 0) ?: return)) lambda(a, type, always = true)
+            if (a !is IrFunctionExpression || !FuncTypes.isFunctionType(type)) return
+            val value = argument(type, 0) ?: return
+            if (ProgramGenerics.argumentsDiffer(a.function.returnType, value) || holdsObject(a.function.returnType, value)) lambda(a, type, always = true)
         }
 
         /**
@@ -433,7 +449,7 @@ class WiderClassArguments : GoktLowering {
 
         /** [e] goes where a value of [type] is expected. */
         private fun expect(e: IrExpression, type: IrType) {
-            if ((type as? IrSimpleType)?.arguments.isNullOrEmpty() || !differ(e.type, type)) return
+            if ((type as? IrSimpleType)?.arguments.isNullOrEmpty() || !differ(e.type, type) && !holdsObject(e.type, type)) return
             when (e) {
                 is IrFunctionAccessExpression -> calls.plan(e, type)?.let { calls.apply(e, it) }
                 // the branches and the last expression are visited next, with the type set here
