@@ -241,7 +241,9 @@ public inline fun <T> ArraySource<T>.binarySearch(fromIndex: Int = 0, toIndex: I
 public inline fun <T : Comparable<T>> ArraySource<T>.binarySearch(element: T, fromIndex: Int = 0, toIndex: Int = asList().size): Int = asList().binarySearch(element, fromIndex, toIndex)
 public inline fun ArraySource<Double>.binarySearch(element: Double, fromIndex: Int = 0, toIndex: Int = asList().size): Int = asList().binarySearch(element, fromIndex, toIndex)
 public inline fun ArraySource<Float>.binarySearch(element: Float, fromIndex: Int = 0, toIndex: Int = asList().size): Int = asList().binarySearch(element, fromIndex, toIndex)
-public inline fun <T : Comparable<T>> ArraySource<T?>.binarySearch(element: T?, fromIndex: Int = 0, toIndex: Int = asList().size): Int = asList().binarySearch(element, fromIndex, toIndex)
+/** P-877: unlike the one of a list, it compares with `compareTo`, as Java's `Arrays.binarySearch` does: a null that it meets throws. */
+public inline fun <T : Comparable<T>> ArraySource<T?>.binarySearch(element: T?, fromIndex: Int = 0, toIndex: Int = asList().size): Int =
+    asList().binarySearch(fromIndex, toIndex) { if (it == null || element == null) throw NullPointerException("binarySearch of an array compares with null") else compareValues(it, element) }
 public inline fun <T> ArraySource<T>.binarySearch(element: T, comparator: Comparator<in T>, fromIndex: Int = 0, toIndex: Int = asList().size): Int = asList().binarySearch(element, comparator, fromIndex, toIndex)
 public inline fun <T> ArraySource<T>.takeLast(n: Int): List<T> = asList().takeLast(n)
 public inline fun <T> ArraySource<T>.dropLast(n: Int): List<T> = asList().dropLast(n)

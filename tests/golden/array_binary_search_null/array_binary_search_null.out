@@ -1,0 +1,29 @@
+string NPE
+int NPE
+class NPE
+enum NPE
+empty -1
+filtered -1
+no range -1
+variable NPE
+untyped NPE
+call NPE
+not null 1
+absent -3
+first -1
+null element NPE
+only null NPE
+not met 1
+met NPE
+nullable elements 2
+classes 1
+nan 1
+zero 1
+generic 1
+as a list 0
+list -1
+comparator 0
+plain 1
+range bounds
+-1
+-3

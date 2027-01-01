@@ -91,7 +91,7 @@ func Lists(xs []*[]int) int {
 		result = append(result, append([]int{}, *it...))
 	}
 //line generic_key_collection_way_out.kt:15:69
-	result_1 := rt.HashSetOf[[]int]()
+	result_1 := rt.ReadOnlyHashSet[[]int]()
 //line generic_key_collection_way_out.kt:15:69
 	for _, element := range result {
 //line generic_key_collection_way_out.kt:15:69
@@ -111,7 +111,7 @@ func Contents(xs [][]int) int {
 		result = append(result, append([]int{}, it...))
 	}
 //line generic_key_collection_way_out.kt:16:64
-	result_1 := rt.HashSetOf[[]int]()
+	result_1 := rt.ReadOnlyHashSet[[]int]()
 //line generic_key_collection_way_out.kt:16:64
 	for _, element := range result {
 //line generic_key_collection_way_out.kt:16:64

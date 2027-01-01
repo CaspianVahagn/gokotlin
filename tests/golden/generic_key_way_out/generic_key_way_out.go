@@ -134,7 +134,7 @@ func InList[T any](xs []T) int {
 //line generic_key_way_out.kt:26:1
 func Count(xs []rt.Exception) int {
 //line generic_key_way_out.kt:26:42
-	result := rt.HashSetOf[rt.Exception]()
+	result := rt.ReadOnlyHashSet[rt.Exception]()
 //line generic_key_way_out.kt:26:42
 	for _, element := range xs {
 //line generic_key_way_out.kt:26:42

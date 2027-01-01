@@ -889,7 +889,7 @@ loop6:
 //line equals_operand_order.kt:32:5
 	fmt.Println(rt.ToString(result_11))
 //line equals_operand_order.kt:32:55
-	others := rt.HashSetOf[P]()
+	others := rt.ReadOnlyHashSet[P]()
 //line equals_operand_order.kt:32:55
 	for _, element := range []P{a} {
 //line equals_operand_order.kt:32:55

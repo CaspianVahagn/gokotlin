@@ -13,10 +13,12 @@ import (
 // own map therefore ends (Kotlin throws ConcurrentModificationException there).
 type orderedEntries[K, V any] struct {
 	entries []orderedEntry[K, V]
-	head    int // every entry before it is dead: the first one is found at once, also when the front is removed again and again
-	n       int // the number of live entries
-	last    int // the number of the entry added last
-	moves   int // how often the entries moved
+	head    int    // every entry before it is dead: the first one is found at once, also when the front is removed again and again
+	n       int    // the number of live entries
+	last    int    // the number of the entry added last
+	moves   uint32 // how often the entries moved
+	// readOnly is of a HashMap only: the first key is asked for its hash when there is a second one, not before (ReadOnlyHashMap). Here it needs no more memory.
+	readOnly bool
 }
 
 type orderedEntry[K, V any] struct {
@@ -109,7 +111,10 @@ func (o *orderedEntries[K, V]) reset() {
 }
 
 // orderedWalk is the place of a walk: the index of the next entry, the number of the last one it gave, the number at which it ends.
-type orderedWalk struct{ i, seq, end, moves int }
+type orderedWalk struct {
+	i, seq, end int
+	moves       uint32
+}
 
 func (o *orderedEntries[K, V]) walk() orderedWalk {
 	return orderedWalk{i: o.head, end: o.last, moves: o.moves}

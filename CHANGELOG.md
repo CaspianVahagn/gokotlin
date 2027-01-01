@@ -8,9 +8,17 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - The Go names of the properties of a companion change when a superclass has a companion that runs code: in `class Sub : Base() { companion object { val xs = listOf(1) } }` with an `init` block in the companion of `Base`, `xs` is the function `SubXs()`, no longer the variable `SubXs`. Only Go code that you wrote by hand and that reads it has to change (P-880).
 
+### New
+
+- P-878: `lazyOf(x)`, a `Lazy` that has its value already, also as `by lazyOf(x)` and where a `Lazy` of a wider type is expected.
+- P-877: `indices` and `lastIndex` of an `ArrayDeque`.
+
 ### Fixed
 
 - P-880: **silently wrong before:** the first use of a class starts the companions of its superclasses before its own, as on the JVM, over several levels and also from another package or library. `Sub()` started the companion of `Sub` first, and a read of a companion property of `Sub` alone did not start `Base` at all. A class whose superclasses have no companion that runs code keeps its Go.
+- P-877: **silently wrong before:** `arrayOf("a").binarySearch(null)`, and the search in an array that meets a `null`, throws a `NullPointerException` as on the JVM; it gave `-1` or another index. `binarySearch` of a `List` still takes `null` for the smallest value, as in Kotlin.
+- P-877: an `Iterable<Nothing>` as an operand or argument compiles (`val none: Iterable<Nothing> = listOf(1).mapNotNull { null }; none + 1.0`, `listOf(1) + none`, `none.zip(xs)`); internal error before. A class of the program that is one is walked as often and at the same moment as on the JVM.
+- P-876: **silently wrong before, only where a `hashCode` of the program has an effect:** `put` and `remove` whose result is used, `getOrPut`, `groupBy`, `groupByTo`, and `toSet()`, `toMap()`, `setOf(*xs)` and `setOfNotNull(x)` of one element ask the keys as often as on the JVM. Each saves a lookup, so they are faster for keys with an own `hashCode` (measured: `getOrPut` and `groupBy` 1.2 to 2 times, `put` with its result about 1.5 times). `m.put(k, v)` with its result is one line of Go, `m.Swap(k, v)`. What stays different is in the won't-fix list.
 
 ## v0.22.6-alpha (2027-01-01)
 
@@ -1106,6 +1114,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q214 (rest) | `iterator { yield(x) }`, an iterator that is read by hand, is a diagnostic | 2026-12-28 (owner) | a half-read one would leave a goroutine that nobody stops (ADR-0023); `sequence { }`, or a class with `hasNext()` and `next()` | `docs/dialect.md` (Sequences), ADR-0023 |
 | Q646 (rest) | the live view `asReversed()` of a `MutableList` (P-870: and of an `ArrayDeque`) is a diagnostic | 2026-12-28 (owner) | a list is a Go slice (ADR-0004); `reversed()` for a copy, or walk the indices downwards | the message; `docs/dialect.md` (Collections) |
 | Q77 | `const val X = 1.5.toInt()`, a constant that mixes decimals with an `Int` conversion, is a diagnostic | 2026-12-28 (owner) | Kotlin folds constants with a 32-bit `Int`; leave `const` out | the message; `docs/dialect.md` (Numbers) |
+| P-876 | How often a `hashCode` of the program runs, where the count still differs from the JVM (gokt / JVM, keys with an own `hashCode`): more in `intersect` 5/1 (two sets 9/7), `subtract` 4/1 (5/3), `retainAll(list)` 6/0 (a set 6/4), `removeAll(list)`, `removeAll { }` and `retainAll { }` 1/0, `toSet()` and `toMap()` of one element whose static type is `Iterable` 1/0, `putIfAbsent` of a new key 2/1, `fold` and `reduce` of a `groupingBy` 9/8; less in `eachCount()` 7/8 and `map - key` 3/5. Only an effect in the `hashCode` shows it, no result differs | 2027-01-01 (P-876) | gokt reads the right side into a set, which keeps `retainAll` linear also for a list, and removes by a lookup of the element; the JVM's counts come from its own loops over lists and iterators. To copy them the loops in Go would be slower or harder to read, and a count that is lower costs a hash more to raise. `docs/dialect.md` (Collections) |
 | P-707 | The text of an exception names its class without the outer class (`Deep: d`, on the JVM `Outer$Deep: d`): gokt prints simple class names everywhere, without package and outer class, as `ClassName@hash` and `simpleName` do | 2026-12-27 (documented difference) | `docs/dialect.md` (exceptions) |
 | P-734 | A type test through `Any` (`is`, `as`, `as?`, `when`) does not see the class of an object that was given as an `Iterable`, `Iterator` or `Comparator` of a wider type before (`fun f(v: Iterator<Number>) { val a: Any = v; println(a is MyIntIterator) }`: false, JVM true). A fix would add work to type tests of programs that are right today; test the value before it becomes an `Any` | owner 2026-12-27 | `docs/dialect.md` (views of `Iterable` and `Iterator`) |
 | P-740 | Two instances of a generic class whose only fields hold `Unit` may be one object (`class Box<T>(val t: T)`: `setOf(Box(Unit), Box(Unit)).size` is 1, JVM 2): Go gives values of size zero one address. A fix would make every other `Box<T>` larger | owner 2026-12-27 | `docs/dialect.md` (a class without fields) |

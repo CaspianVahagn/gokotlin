@@ -121,7 +121,7 @@ func SetsIn(xs []map[*Sq]struct{}) []*rt.HashSet[Shape] {
 			result = append(result, it_1)
 		}
 //line widening_copies.kt:10:106
-		result_1 := rt.HashSetOf[Shape]()
+		result_1 := rt.ReadOnlyHashSet[Shape]()
 //line widening_copies.kt:10:106
 		for _, element := range result {
 //line widening_copies.kt:10:106
@@ -407,7 +407,7 @@ func Sets(p *rt.Pair[map[*Sq]struct{}, int]) (*rt.HashSet[Shape], int) {
 		result = append(result, it)
 	}
 //line widening_copies.kt:30:93
-	result_1 := rt.HashSetOf[Shape]()
+	result_1 := rt.ReadOnlyHashSet[Shape]()
 //line widening_copies.kt:30:93
 	for _, element := range result {
 //line widening_copies.kt:30:93

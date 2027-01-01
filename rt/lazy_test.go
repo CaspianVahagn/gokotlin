@@ -241,3 +241,20 @@ func BenchmarkLazyGet(b *testing.B) {
 	}
 	_ = sum
 }
+
+// LazyOf has its value from the start, also a nil one; its state is in the two fields that the debugger view reads (P-878).
+func TestLazyOf(t *testing.T) {
+	l := LazyOf(3)
+	if !l.IsInitialized() || l.Get() != 3 || l.String() != "3" {
+		t.Errorf("LazyOf(3): initialized %v, value %d, text %q", l.IsInitialized(), l.Get(), l.String())
+	}
+	if l.done != 1 || l.value != 3 {
+		t.Errorf("fields: done %d, value %d", l.done, l.value)
+	}
+	if n := LazyOf[*string](nil); !n.IsInitialized() || n.Get() != nil || n.String() != "null" {
+		t.Errorf("LazyOf(nil): initialized %v, text %q", n.IsInitialized(), n.String())
+	}
+	if w := NewLazyView(l, func() any { return l.Get() }); !w.IsInitialized() || w.Get() != 3 || w.String() != "3" {
+		t.Errorf("a view: initialized %v, text %q", w.IsInitialized(), w.String())
+	}
+}

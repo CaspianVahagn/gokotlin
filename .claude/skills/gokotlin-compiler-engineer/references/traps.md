@@ -263,3 +263,7 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - `rt.HashMap.buckets == nil` means "no key hashed yet", not "empty". A method that writes calls `hashOnly()` first, a copy keeps nil as nil.
 - JVM sequences: `filter` and `sequence { }` compute in `hasNext()`, `map`, `onEach` and `zip` in `next()`. A Go iterator does both at once.
 - Before a ticket reverses a documented behaviour, look at who decided it: the won't-fix list of `CHANGELOG.md` and the ticket it names (P-631).
+- "Does a superclass start" is `startedSuperclass` (`Evaluation.kt`), also for library headers; `isInertObject`, `companionMayInit` and `TextOrder.starts` have to agree with it, or a start gets lost. A header drops private declarations: what a subclass starts there must be kept (`LibraryHeader.Keep.keepStart`).
+- After the inliner the receiver of a stdlib function has the type of the parameter (`Iterable`, `MutableMap<Any?, V>` for an `in K`): follow the temporaries and implicit casts back to the type that was passed (`HashOnceLowering.passed`).
+- `rt.HashMap` and `rt.HashSet` are exactly 64 bytes; one more word moves them to the size class of 80.
+- `groupBy` and `getOrPut` look the key up before the lambda of the value runs; a helper that takes the finished element turns that around.

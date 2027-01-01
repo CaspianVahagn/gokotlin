@@ -96,12 +96,16 @@ func main() {
 			return int64(n)
 		}
 //line hashed_collections_usage.kt:41:21
-		if !memo.Has(key) {
+		value := memo.Lookup(key)
 //line hashed_collections_usage.kt:41:21
-			memo.Put(key, fib([]int{n - 1})+fib([]int{n - 2}))
+		if value == nil {
+//line hashed_collections_usage.kt:41:21
+			value = rt.Ptr(fib([]int{n - 1}) + fib([]int{n - 2}))
+//line hashed_collections_usage.kt:41:21
+			memo.Put(key, *value)
 		}
 //line hashed_collections_usage.kt:41:9
-		return memo.GetRef(key)
+		return *value
 	}
 	fmt.Println(fib([]int{40}))
 	fmt.Println(memo.Len())
@@ -156,11 +160,7 @@ func main() {
 	}
 //line hashed_collections_usage.kt:59:5
 	fmt.Println(_t4)
-	_t5 := []int{5}
-//line hashed_collections_usage.kt:60:5
-	removed := cache.Lookup(_t5)
-//line hashed_collections_usage.kt:60:25
-	cache.Remove(_t5)
+	removed := cache.Take([]int{5})
 	fmt.Println(rt.StrInt(removed))
 	fmt.Println(cache.Len() == 0)
 	for k := range idx.Rows.All() {

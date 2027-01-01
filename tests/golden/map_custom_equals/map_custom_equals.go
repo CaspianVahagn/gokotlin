@@ -243,12 +243,12 @@ func main() {
 //line map_custom_equals.kt:51:44
 		key := NewTag(it)
 //line map_custom_equals.kt:51:44
-		byTag.Put(key, append(byTag.GetRef(key), it))
+		rt.AppendTo(byTag, key, it)
 	}
 //line map_custom_equals.kt:52:5
 	fmt.Println(byTag.Len())
 	fmt.Println(rt.ToStringNull(byTag.GetRef(NewTag("b"))))
-	unique := rt.HashSetOf[*Tag]()
+	unique := rt.ReadOnlyHashSet[*Tag]()
 //line map_custom_equals.kt:54:55
 	for _, element := range []*Tag{NewTag("x"), NewTag("X"), NewTag("y")} {
 //line map_custom_equals.kt:54:55

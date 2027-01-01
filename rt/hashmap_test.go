@@ -235,3 +235,100 @@ func TestHashMapRemoveHashesOnce(t *testing.T) {
 		}
 	}
 }
+
+// TestHashMapOldValue: Swap, Take and their forms for a reference give the old value and ask the key for its hash once (P-876).
+func TestHashMapOldValue(t *testing.T) {
+	n := 0
+	m, model := HashMapOf[*numberKey, int](), map[int]int{}
+	refs := HashMapOf[*numberKey, []int]()
+	for step := range 600 {
+		i := step * 37 % 41
+		key := &numberKey{i, &n}
+		old, had := model[i]
+		var got *int
+		var ref []int
+		n = 0
+		if step%3 == 2 {
+			got, ref = m.Take(key), refs.TakeRef(key)
+			delete(model, i)
+		} else {
+			got, ref = m.Swap(key, step), refs.SwapRef(key, []int{step})
+			model[i] = step
+		}
+		if n != 2 {
+			t.Fatalf("step %d: %d hashes of two calls", step, n)
+		}
+		if (got != nil) != had || had && *got != old || (ref != nil) != had || had && ref[0] != old {
+			t.Fatalf("step %d: old value of %d = %v and %v, want %d, %v", step, i, got, ref, old, had)
+		}
+		if got != nil {
+			*got = -1 // a box of its own, not the place in the map
+		}
+		if m.Len() != len(model) || refs.Len() != len(model) {
+			t.Fatalf("step %d: Len = %d and %d, want %d", step, m.Len(), refs.Len(), len(model))
+		}
+		for k, w := range model {
+			if v := m.GetRef(&numberKey{k, &n}); v != w {
+				t.Fatalf("step %d: Get(%d) = %d, want %d", step, k, v, w)
+			}
+		}
+	}
+}
+
+// TestReadOnlyHash: the first key of the result of `toSet()` and `toMap()` is not asked for its hash, all are with a second one (P-876).
+func TestReadOnlyHash(t *testing.T) {
+	n := 0
+	key := func(i int) *numberKey { return &numberKey{i, &n} }
+	tests := []struct {
+		name         string
+		keys         []int
+		size, hashes int
+	}{
+		{"none", nil, 0, 0},
+		{"one", []int{1}, 1, 0},
+		{"twice", []int{1, 1}, 1, 2},
+		{"two", []int{1, 8}, 2, 2},
+		{"more", []int{1, 8, 2, 8}, 3, 4},
+	}
+	for _, tt := range tests {
+		n = 0
+		var keys []*numberKey
+		for _, k := range tt.keys {
+			keys = append(keys, key(k))
+		}
+		s := ReadOnlyHashSet(keys...)
+		if s.Len() != tt.size || n != tt.hashes {
+			t.Errorf("%s: a set of %d with %d hashes, want %d with %d", tt.name, s.Len(), n, tt.size, tt.hashes)
+		}
+		n = 0
+		m := ReadOnlyHashMap[*numberKey, int]()
+		for i, k := range keys {
+			m.Put(k, i)
+		}
+		if m.Len() != tt.size || n != tt.hashes {
+			t.Errorf("%s: a map of %d with %d hashes, want %d with %d", tt.name, m.Len(), n, tt.size, tt.hashes)
+		}
+		for i, k := range tt.keys {
+			if !s.Has(key(k)) || !m.Has(key(k)) || m.GetRef(key(k)) < i {
+				t.Errorf("%s: %d is not found", tt.name, k)
+			}
+		}
+		if s.Has(key(15)) || m.Has(key(15)) {
+			t.Errorf("%s: 15 is found", tt.name)
+		}
+	}
+}
+
+func TestAppendTo(t *testing.T) {
+	n := 0
+	groups := HashMapOf[*numberKey, []int]()
+	for i := range 9 {
+		AppendTo(groups, &numberKey{i % 3, &n}, i)
+	}
+	if got := ToString(groups.Values()); got != "[[0, 3, 6], [1, 4, 7], [2, 5, 8]]" {
+		t.Errorf("groups %s", got)
+	}
+	if n != 11 { // 9 keys, and a second time the 2 new ones after the first
+		t.Errorf("%d hashes", n)
+	}
+}
