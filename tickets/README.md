@@ -18,7 +18,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.4-alpha and later** (rare cases, messages, docs, cleanup) | P-861, P-854, P-855, P-856, P-853, P-825, P-835, P-836, P-818, P-800, P-805, P-798, P-791, P-838, P-851, P-843, P-844, P-849 |
 | **0.22.5-alpha** (proposed 2026-12-30: one rare silently wrong result, internal errors, messages) | P-864, P-867, P-857, P-858, P-859, P-860, P-862, P-865, P-868, P-873 |
 | **0.22.6-alpha** (proposed 2026-12-31: findings of 0.22.5, rare silently wrong results, internal errors, messages) | P-869, P-870, P-871, P-872, P-874, P-875 |
-| **0.22.7-alpha** (proposed 2027-01-01: findings of 0.22.6) | P-880, P-882, P-879, P-877, P-878, P-876 |
+| **0.22.7-alpha** (proposed 2027-01-01: findings of 0.22.6) | P-880, P-884, P-882, P-879, P-877, P-878, P-876 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-866, P-883, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
@@ -956,6 +956,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-880 | **Silently wrong order**: the companion of a subclass starts before that of its superclass (found by P-875) | P-875 | major |
 | [ ] | P-882 | Internal errors: a top-level `by lazy` that reads itself through a function, `map += pairs` with a wider map (found by P-871; 0.22.x) | P-871 | major |
 | [ ] | P-883 | `mapOf(p)` with a `Pair` value (found by P-871; 0.23.0) | P-871 | scout |
+| [ ] | P-884 | **Silently wrong order**: the arguments of a constructor call run before the companion of its class starts, and a value read before the call is read after it (found by P-880) | P-880 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
