@@ -518,7 +518,7 @@ func main() {
 	defer rt.Uncaught()
 	fmt.Println(rt.HashSetOf[Nul](NewNul(nil), NewNul(rt.Ptr(1)), NewNul(rt.Ptr(1)), NewNul(rt.Ptr(2))).Len())
 //line value_class_hashed_keys.kt:17:61
-	fmt.Println(rt.HashSetOf[Nul](NewNul(nil)).Has(NewNul(nil)))
+	fmt.Println(rt.HashSetOfOne[Nul](NewNul(nil)).Has(NewNul(nil)))
 	fmt.Println(rt.HashSetOf[S](NewS(map[int]struct{}{1: {}}), NewS(map[int]struct{}{1: {}}), NewS(map[int]struct{}{})).Len())
 //line value_class_hashed_keys.kt:18:64
 	fmt.Println(rt.HashSetOf[M](NewM(nil), NewM(map[string]int{}), NewM(map[string]int{"a": 1}), NewM(map[string]int{"a": 1})).Len())
@@ -559,9 +559,7 @@ func main() {
 //line value_class_hashed_keys.kt:26:52
 	for _, element := range []L{NewL(nil), NewL(nil), NewL([]int{2})} {
 //line value_class_hashed_keys.kt:26:52
-		if !seen.Has(element) {
-//line value_class_hashed_keys.kt:26:52
-			seen.Add(element)
+		if seen.Add(element) {
 //line value_class_hashed_keys.kt:26:52
 			result = append(result, element)
 		}
@@ -626,22 +624,10 @@ func main() {
 //line value_class_hashed_keys.kt:29:72
 	fmt.Println(rt.HashMapOf[L, string](rt.Entry[L, string]{Key: NewL(nil), Value: "n"}, rt.Entry[L, string]{Key: NewL([]int{1}), Value: "o"}))
 	s := rt.HashSetOf[L]()
-//line value_class_hashed_keys.kt:30:46
-	_t4 := NewL(nil)
-//line value_class_hashed_keys.kt:30:42
-	_t5 := !s.Has(_t4)
-//line value_class_hashed_keys.kt:30:42
-	s.Add(_t4)
 //line value_class_hashed_keys.kt:30:32
-	fmt.Println(_t5)
-//line value_class_hashed_keys.kt:30:71
-	_t6 := NewL(nil)
-//line value_class_hashed_keys.kt:30:67
-	_t7 := !s.Has(_t6)
-//line value_class_hashed_keys.kt:30:67
-	s.Add(_t6)
+	fmt.Println(s.Add(NewL(nil)))
 //line value_class_hashed_keys.kt:30:57
-	fmt.Println(_t7)
+	fmt.Println(s.Add(NewL(nil)))
 //line value_class_hashed_keys.kt:30:82
 	s.Add(NewL([]int{9}))
 //line value_class_hashed_keys.kt:30:101
@@ -653,12 +639,12 @@ func main() {
 	}
 //line value_class_hashed_keys.kt:30:151
 	fmt.Println()
-	fmt.Println(rt.EqualsRef(rt.HashSetOf[L](NewL(nil)), rt.HashSetOf[L](NewL(nil))))
+	fmt.Println(rt.EqualsRef(rt.HashSetOfOne[L](NewL(nil)), rt.HashSetOfOne[L](NewL(nil))))
 //line value_class_hashed_keys.kt:31:48
-	fmt.Println(rt.HashCode(rt.HashSetOf[L](NewL(nil))) == rt.HashCode(rt.HashSetOf[L](NewL(nil))))
+	fmt.Println(rt.HashCode(rt.HashSetOfOne[L](NewL(nil))) == rt.HashCode(rt.HashSetOfOne[L](NewL(nil))))
 	result_4 := rt.HashSetOf[L]()
 //line value_class_hashed_keys.kt:32:14
-	for x_1 := range rt.HashSetOf[L](NewL(nil)).All() {
+	for x_1 := range rt.HashSetOfOne[L](NewL(nil)).All() {
 //line value_class_hashed_keys.kt:32:14
 		result_4.Add(x_1)
 	}
@@ -667,13 +653,13 @@ func main() {
 //line value_class_hashed_keys.kt:32:5
 	fmt.Println(result_4.Len())
 //line value_class_hashed_keys.kt:32:56
-	_t8 := NewL(nil)
+	_t4 := NewL(nil)
 //line value_class_hashed_keys.kt:32:56
 	result_5 := rt.HashSetOf[L]()
 //line value_class_hashed_keys.kt:32:56
-	for x_2 := range rt.HashSetOf[L](NewL(nil)).All() {
+	for x_2 := range rt.HashSetOfOne[L](NewL(nil)).All() {
 //line value_class_hashed_keys.kt:32:56
-		if !x_2.Equals(_t8) {
+		if !x_2.Equals(_t4) {
 //line value_class_hashed_keys.kt:32:56
 			result_5.Add(x_2)
 		}

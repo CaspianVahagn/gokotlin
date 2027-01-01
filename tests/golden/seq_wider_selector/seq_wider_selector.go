@@ -298,7 +298,7 @@ func main() {
 		return f(p0)
 	}
 //line seq_wider_selector.kt:29:15
-	count := 0
+	found := false
 //line seq_wider_selector.kt:29:15
 	var best int
 //line seq_wider_selector.kt:29:15
@@ -306,32 +306,21 @@ func main() {
 //line seq_wider_selector.kt:29:15
 	for element := range s {
 //line seq_wider_selector.kt:29:15
-		if count == 0 {
+		key := selector_3(element)
+//line seq_wider_selector.kt:29:15
+		if !found || key > bestKey {
 //line seq_wider_selector.kt:29:15
 			best = element
-		} else {
 //line seq_wider_selector.kt:29:15
-			if count == 1 {
+			bestKey = key
 //line seq_wider_selector.kt:29:15
-				bestKey = selector_3(best)
-			}
-//line seq_wider_selector.kt:29:15
-			key := selector_3(element)
-//line seq_wider_selector.kt:29:15
-			if key > bestKey {
-//line seq_wider_selector.kt:29:15
-				best = element
-//line seq_wider_selector.kt:29:15
-				bestKey = key
-			}
+			found = true
 		}
-//line seq_wider_selector.kt:29:15
-		count++
 	}
 //line seq_wider_selector.kt:29:15
 	var _t1 *int
 //line seq_wider_selector.kt:29:15
-	if count > 0 {
+	if found {
 //line seq_wider_selector.kt:29:15
 		_t1 = rt.Ptr(best)
 	}
@@ -427,13 +416,13 @@ loop:
 //line seq_wider_selector.kt:34:15
 	index_1 := 0
 //line seq_wider_selector.kt:34:15
-	found := -1
+	found_1 := -1
 //line seq_wider_selector.kt:34:15
 	for element := range s {
 //line seq_wider_selector.kt:34:15
 		if predicate_2(element) {
 //line seq_wider_selector.kt:34:15
-			found = index_1
+			found_1 = index_1
 //line seq_wider_selector.kt:34:15
 			break
 		}
@@ -441,7 +430,7 @@ loop:
 		index_1++
 	}
 //line seq_wider_selector.kt:34:5
-	fmt.Println(found)
+	fmt.Println(found_1)
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line seq_wider_selector.kt:35:13
 		current := rt.Ptr(1)
@@ -708,7 +697,7 @@ loop:
 //line seq_wider_selector.kt:39:124
 	high := toIndex_1 - 1
 //line seq_wider_selector.kt:39:124
-	found_1 := -1
+	found_2 := -1
 //line seq_wider_selector.kt:39:124
 	for low <= high {
 //line seq_wider_selector.kt:39:124
@@ -724,7 +713,7 @@ loop:
 			high = mid - 1
 		} else {
 //line seq_wider_selector.kt:39:124
-			found_1 = mid
+			found_2 = mid
 //line seq_wider_selector.kt:39:124
 			break
 		}
@@ -732,9 +721,9 @@ loop:
 //line seq_wider_selector.kt:39:124
 	var _t5 int
 //line seq_wider_selector.kt:39:124
-	if found_1 >= 0 {
+	if found_2 >= 0 {
 //line seq_wider_selector.kt:39:124
-		_t5 = found_1
+		_t5 = found_2
 	} else {
 //line seq_wider_selector.kt:39:124
 		_t5 = -(low + 1)

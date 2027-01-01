@@ -225,6 +225,8 @@ func main() {
 	fmt.Println("main")
 //line companion_by_lazy_reads_itself.kt:13:63
 	fmt.Println(AParse("n5"))
+//line companion_by_lazy_reads_itself.kt:13:99
+	aClassInit.Run(initACompanion)
 //line companion_by_lazy_reads_itself.kt:13:87
 	fmt.Println(Use(ACompanion))
 //line companion_by_lazy_reads_itself.kt:13:104

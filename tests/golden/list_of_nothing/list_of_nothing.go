@@ -138,14 +138,12 @@ func OrElse() string {
 //line list_of_nothing.kt:20:1
 func OrNull() *string {
 //line list_of_nothing.kt:20:29
-	var _t1 any
-//line list_of_nothing.kt:20:29
 	if len(Top) != 0 {
 //line list_of_nothing.kt:20:29
 		_ = Top[0]
 	}
 //line list_of_nothing.kt:20:42
-	return rt.Widen[*string](_t1)
+	return nil
 }
 
 //line list_of_nothing.kt:21:1
