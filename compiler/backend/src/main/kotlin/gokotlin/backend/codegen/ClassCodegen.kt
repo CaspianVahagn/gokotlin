@@ -327,7 +327,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (d in c.declarations) when (d) {
             is IrProperty -> {
                 if (!d.isFakeOverride) {
-                    if (d.isDelegated && d.backingField?.let { TypeMapper.isLazy(it.type) } != true) { host.unsupported(d, "delegated property ${d.name} by something other than lazy (only `by lazy`; observable, map and getValue/setValue delegates are not supported)"); failed = true; continue }
+                    if (d.isDelegated && d.backingField?.let { TypeMapper.isLazy(it.type) } != true) { host.unsupported(d, otherDelegate(d)); failed = true; continue }
                     if (names.isEmbedded(d)) {
                         embeddedField(c, d)?.let { fields += it } ?: run { failed = true }
                         continue
@@ -729,7 +729,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (d in comp.declarations) when (d) {
             is IrSimpleFunction -> if (d.origin == GoktOrigins.INIT_BLOCK) companionInitBlock(comp, d, inits)
                 else if (!d.isFakeOverride && !inlineOnly(comp, d)) companionFunction(d, decls, if (lazy) classInitTrigger(comp, host.pos(d)) else null)
-            is IrProperty -> if (!d.isFakeOverride) { if (lazy && !d.isConst) lazyCompanionProperty(comp, d, values, inits, accessors) else companionProperty(d, decls) }
+            is IrProperty -> if (!d.isFakeOverride) { if (lazy && !d.isConst) lazyCompanionProperty(comp, d, values, inits, accessors) else companionProperty(d, decls)
+                // P-871: the getter of `val x by lazy { }` reads the Lazy
+                if (d.isDelegated && isLazyDelegate(d)) d.getter?.let { companionFunction(it, if (lazy) accessors else decls, if (lazy) classInitTrigger(comp, host.pos(d)) else null) } }
             is IrClass -> host.unsupported(d, "nested class in the companion object of ${c.name}")
             else -> {}
         }
@@ -780,7 +782,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 if (d.isFakeOverride) { for (a in listOfNotNull(getter, d.setter)) forwarder(comp, a, recv, self)?.let { methods += it }; continue }
                 if (d.backingField == null || !companionPropertySupported(d)) continue
                 if (getter != null) overridden(getter)?.let { name ->
-                    val read = lazyCompanionRead(d, d) ?: QualifiedName.expr(names.property(d) ?: return@let, at)
+                    val read = if (d.isDelegated) Call(QualifiedName.expr(names.top(getter) ?: return@let, at), emptyList(), pos = at) else lazyCompanionRead(d, d) ?: QualifiedName.expr(names.property(d) ?: return@let, at)
                     forward(getter, name, host.optOverrideOf(getter, read))
                 }
                 val setter = d.setter
@@ -841,8 +843,16 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         host.packageProperty(p, decls)
     }
 
+    private fun otherDelegate(p: IrProperty): String =
+        "delegated property ${p.name} by something other than lazy (only `by lazy`; observable, map and getValue/setValue delegates are not supported)"
+
+    private fun isLazyDelegate(p: IrProperty): Boolean = p.backingField?.let { TypeMapper.isLazy(it.type) } == true
+
     private fun companionPropertySupported(p: IrProperty): Boolean {
-        if (p.isDelegated) { host.unsupported(p, "delegated property ${p.name}"); return false }
+        if (p.isDelegated) {
+            if (isLazyDelegate(p)) return true
+            host.unsupported(p, otherDelegate(p)); return false
+        }
         if (listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }) {
             host.unsupported(p, "custom accessor of companion property ${p.name}"); return false
         }
@@ -864,7 +874,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (!companionPropertySupported(p)) return
         val field = p.backingField ?: return
         val at = host.pos(p)
-        val raw = names.companionValue(p) ?: run { host.unsupported(p, "companion property ${p.name} has no Go variable"); return }
+        val raw = (if (p.isDelegated) names.property(p) else names.companionValue(p)) ?: run { host.unsupported(p, "companion property ${p.name} has no Go variable"); return }
         val type: GoType
         // a property without an initialiser is set by an `init { }` block (P-21): the variable only, no statement of its own
         if (field.initializer == null && !p.isLateinit) {
@@ -890,6 +900,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 !isDefault(field, init) -> inits += Assign(listOf(Ident(raw)), "=", listOf(decl.init ?: return), at)
             }
         }
+        if (p.isDelegated) return // its getter is a function of its own ([declareCompanion])
         val getName = names.property(p) ?: return
         val trigger = classInitTrigger(comp, at)!!
         val value = if (p.isLateinit) Call(Selector(Ident(raw), "Get", at), listOf(BasicLit.string(p.name.asString(), at)), pos = at) else Ident(raw)
@@ -926,7 +937,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return ExprStmt(Call(QualifiedName.expr(names.companionSetter(p) ?: return null, pos), listOf(value), pos = pos), pos)
     }
 
-    private fun isLazyCompanionProperty(p: IrProperty): Boolean = (p.parent as? IrClass)?.let { it.isCompanion && names.lazyCompanion(it) } == true && !p.isConst
+    private fun isLazyCompanionProperty(p: IrProperty): Boolean = (p.parent as? IrClass)?.let { it.isCompanion && names.lazyCompanion(it) } == true && !p.isConst && !p.isDelegated
 
     // ------------------------------------------------------------ interfaces (S3-05)
 
@@ -2299,19 +2310,22 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     }
 
     /**
-     * P-770: true, after a report at the property, for the generated `equals` / `hashCode` [f] of a data class with a property that Kotlin compares by identity and that has
+     * P-770, P-871: true, after a report at the property, for the generated `equals` / `hashCode` [f] of a data class, or of a value class over a function, with a property that Kotlin compares by identity and that has
      * no `equals` / `hashCode` in Go: a function, a `Comparator`, an `AutoCloseable` / `Closeable`.
      */
     private fun comparesByIdentity(c: IrClass, f: IrSimpleFunction): Boolean {
-        if (!c.isData || f.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || f.name.asString().let { it != "equals" && it != "hashCode" }) return false
+        if (!isGeneratedMember(f, "equals") && !isGeneratedMember(f, "hashCode")) return false
         val parameters = c.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.isPrimary }?.parameters.orEmpty().associateBy { it.name }
         var found = false
         for (p in c.declarations.filterIsInstance<IrProperty>()) {
             val type = parameters[p.name]?.type ?: continue
-            if (!FuncTypes.isFunctionType(type) && !TypeMapper.isComparator(type) && TypeMapper.fqName(type.makeNotNull()) !in IDENTITY_INTERFACES) continue
+            if (!FuncTypes.isFunctionType(type) && (c.isValue || !TypeMapper.isComparator(type) && TypeMapper.fqName(type.makeNotNull()) !in IDENTITY_INTERFACES)) continue
             found = true
-            if (reportedIdentity.add(p)) host.unsupported(p, "property `${p.name}` of the data class ${c.name} has the type `${TypeMapper.typeText(type)}`, whose values Kotlin compares by identity, " +
-                "which the `equals` and `hashCode` of a data class cannot do in Go. Write both in ${c.name} for the other properties, or declare ${c.name} without `data`")
+            val kind = if (c.isValue) "value" else "data"
+            // P-871: a value class has one property as a rule, so the way out that Kotlin has too is a class
+            val wayOut = if (c.isValue) "Declare ${c.name} without `value`, or write both in ${c.name}" else "Write both in ${c.name} for the other properties, or declare ${c.name} without `data`"
+            if (reportedIdentity.add(p)) host.unsupported(p, "property `${p.name}` of the $kind class ${c.name} has the type `${TypeMapper.typeText(type)}`, whose values Kotlin compares by identity, " +
+                "which the `equals` and `hashCode` of a $kind class cannot do in Go. $wayOut")
         }
         return found
     }

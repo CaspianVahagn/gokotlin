@@ -1,5 +1,7 @@
 package gokotlin.backend.lower
 
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
@@ -195,7 +197,7 @@ internal fun isLazyCompanionRead(p: IrProperty): Boolean {
 
 /**
  * Kotlin runs the initialisers of a companion at the first use of its class, Go those of package variables before `main`. True when the program can tell: an initialiser of [comp] calls
- * code of the program, prints, or may throw (P-875, [InitialiserFailures]), or there is an `init` block. The companion is then lazy (`GoNames`, `rt.ClassInit`); any other is made of
+ * code of the program, prints, or may throw (P-875, [InitialiserFailures]), a `by lazy` reads itself (P-871, [readsItself]), or there is an `init` block. The companion is then lazy (`GoNames`, `rt.ClassInit`); any other is made of
  * package variables, which are read without a check.
  */
 internal fun companionRunsAtFirstUse(comp: IrClass): Boolean = comp.startsAtFirstUse ?: runsAtFirstUse(comp)
@@ -205,9 +207,11 @@ internal var IrClass.startsAtFirstUse: Boolean? by irAttribute(copyByDefault = t
 
 internal fun runsAtFirstUse(comp: IrClass): Boolean {
     var runs = false
+    var delegated = false
     val calls = object : IrVisitorVoid() {
         override fun visitElement(element: IrElement) { if (!runs) element.acceptChildren(this, null) }
         override fun visitCall(expression: IrCall) {
+            if (delegated && visitLazyDelegate(expression, this)) return
             val f = expression.symbol.owner
             if (isProgramCode(f) || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) runs = true else super.visitCall(expression)
         }
@@ -219,7 +223,11 @@ internal fun runsAtFirstUse(comp: IrClass): Boolean {
     }
     val failures = InitialiserFailures(comp)
     return comp.declarations.any { d ->
-        if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.let { it.acceptChildren(calls, null); runs = runs || failures.mayFail(it) }
+        if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.let {
+            delegated = d.isDelegated
+            it.acceptChildren(calls, null)
+            runs = runs || failures.mayFail(it) || delegated && readsItself(d)
+        }
         // an `init { }` block is code that runs with the class (P-21, Q192)
         runs || (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
     }
@@ -228,6 +236,40 @@ internal fun runsAtFirstUse(comp: IrClass): Boolean {
 /** [f] is a function or constructor of the program or of a Kotlin library that it uses: not of the stdlib, of `kotlinx` or of a Go package. */
 private fun isProgramCode(f: IrFunction): Boolean = !inLibraryPackage(f) && (f.fileOrNull ?: return false).let { file ->
     file.packageFqName.asString().let { !it.startsWith("kotlinx.") && !it.startsWith("go.") }
+}
+
+/**
+ * P-871: the `lazy { .. }` of [p] names a function of the program that reads [p], `val table by lazy { mapOf("x" to ::parse) }` with a `parse` that looks into `table`. As the initialiser
+ * of a package variable that is an "initialization cycle" for Go, also when the function never runs there; in the function that initialises a lazy companion it is none.
+ */
+private fun readsItself(p: IrProperty): Boolean {
+    val getter = p.getter ?: return false
+    val seen = HashSet<IrElement>() // lookups only
+    var found = false
+    val walk = object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+        override fun visitFunctionAccess(expression: IrFunctionAccessExpression) { named(expression.symbol.owner); super.visitFunctionAccess(expression) }
+        override fun visitFunctionReference(expression: IrFunctionReference) { named(expression.symbol.owner); super.visitFunctionReference(expression) }
+        private fun named(f: IrFunction) {
+            if (f === getter) found = true
+            if (found || !isProgramCode(f) || !seen.add(f)) return
+            f.body?.accept(this, null)
+            // a package variable that is read: Go sees what its initialiser names
+            (f as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.let { if (seen.add(it)) it.backingField?.initializer?.accept(this, null) }
+        }
+    }
+    p.backingField?.initializer?.accept(walk, null)
+    return found
+}
+
+/**
+ * P-871: true for the `lazy { .. }` [c] of a delegated property `val x by lazy { .. }`, after [v] has visited its arguments without the function that computes the value: that one runs with the
+ * first read of the property and not when the Lazy is made.
+ */
+internal fun visitLazyDelegate(c: IrFunctionAccessExpression, v: IrVisitorVoid): Boolean {
+    if (!TypeMapper.isLazy(c.type) || c.arguments.none { it is IrFunctionExpression } || !inLibraryPackage(c.symbol.owner)) return false
+    for (a in c.arguments) if (a != null && a !is IrFunctionExpression) a.accept(v, null)
+    return true
 }
 
 /** P-671, P-675: a read of a companion in front of which its first use has already run: no trigger stands at it. */

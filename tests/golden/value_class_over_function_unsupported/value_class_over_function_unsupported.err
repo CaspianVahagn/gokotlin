@@ -1,0 +1,1 @@
+value_class_over_function_unsupported.kt:2:21: error: unsupported: property `run` of the value class Handler has the type `(Int) -> Int`, whose values Kotlin compares by identity, which the `equals` and `hashCode` of a value class cannot do in Go. Declare Handler without `value`, or write both in Handler

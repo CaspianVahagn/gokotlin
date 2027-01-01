@@ -13,6 +13,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-874: `Lazy.isInitialized()`, and `Lazy<Int>?` as a type: `val n: Lazy<Int>? = null`, a parameter, a result, in a list.
 - P-875: properties of the type `Unit` compile: `object O { val b = println("x") }`, in a class, a companion and at top level. It was "type `Unit` has no Go type".
+- P-872: new, as in Kotlin 2.5: `allDistinct()` and `allDistinctBy { }` (experimental) of an `Iterable`, a sequence and every array; `ConcurrentModificationException`, which gokt itself throws nowhere; `@ConsistentCopyVisibility`, `@ExposedCopyVisibility` and `@SubclassOptInRequired`, which do what they do on the JVM. The warning about the public `copy()` of a data class with a private constructor names the two annotations.
 
 ### Fixed
 
@@ -23,6 +24,11 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-869: **silently wrong before, only where a `hashCode` of the program has an effect:** it runs as often as on the JVM. `setOf(x)` and `mapOf(x to 1)` do not ask the only key, `remove` asks once instead of about twice, and `distinct()` and `distinctBy { }` once for each element. `rt.HashSet` and `rt.HashMap` are as fast as before, `keys` of such a map is about 2.5 times faster.
 - P-870: internal errors that compile now: a function with a wider parameter in the functions of a sequence (`sequenceOf(3, 1).sortedBy(f)` with `f: (Any?) -> String`, also `map`, `filter`, `zip` and the others), `binarySearch(null)` in the result of a `filter` or `map`, an `ArrayDeque<Nothing>` as the operand of `+` and `-`, and a `val b = null` as the operand of `+`, `-`, `+=`, `-=`, `==` or the argument of `add`, `put`, `contains` and `indexOf`.
 - P-870: `error class E` is one error, not three, and a map with the key type `Nothing` is refused once for each line. `asReversed()` of an `ArrayDeque` was an unresolved reference; the error now names the ways out (`reversed()`, or a loop over the indices), as for a `MutableList`.
+- P-871: **a spread in the literal of a collection compiles**: `listOf("a", *xs)`, `setOf(*xs)`, `mapOf(*pairs)`, `mutableListOf`, `sequenceOf`, `linkedMapOf` and the others, also `awaitAll(*jobs)`. It was refused. An array whose elements have another Go type and no conversion (`listOf<List<Any>>(*lists)`, `f(*pairs)`) is reported with the copy to write; for a `vararg` of the program that was an internal error.
+- P-871: **`val x by lazy { }` in a companion object compiles** for every type (it was "delegated property x"), also when the lambda uses functions that read `x` again.
+- P-871: a value class over a nullable list, a set, a map, a class or an array is an element of a set and the key of a map. It was refused with a wrong reason ("declares its own equals / hashCode").
+- P-871: `m.putAll(listOf("a" to 1))` with an `m: MutableMap<String, Int?>`, or any map whose value type is wider, compiles (was an internal error).
+- P-871: messages: a value class over a function type gets one message with the reason and two ways out (it was one or more about a `hashCode` that the program does not call); the ambiguity of `sortedBy { TODO() }` says to write `sortedBy<T, Int> { .. }`.
 
 ## v0.22.5-alpha (2026-12-31)
 

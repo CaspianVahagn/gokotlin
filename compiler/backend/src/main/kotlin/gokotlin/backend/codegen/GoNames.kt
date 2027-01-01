@@ -946,6 +946,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             is IrProperty -> if (d.backingField != null && !d.isFakeOverride) {
                 val explicit = explicitName(d, exported && exported(d))
                 val n = explicit ?: (base + pascal(d.name.asString()))
+                // P-871: `val x by lazy { }`: the Lazy is in an unexported variable behind the getter `ConfigX()`, which has the name that the accessor of a lazy companion has
+                val delegated = d.getter?.takeIf { _ -> d.isDelegated }
+                if (delegated != null) {
+                    out += Entry(delegated, true, n, GoNameRules.withCase(n, exported && exported(d)), emptyList()).also { it.setExplicit(explicit) }
+                    out += Entry(d, false, n + "Value", GoNameRules.withCase(n + "Value", false), emptyList())
+                    continue
+                }
                 out += Entry(d, false, n, GoNameRules.withCase(n, exported && exported(d)), emptyList()).also { it.setExplicit(explicit) }
                 // a lazy companion keeps the value in an unexported variable behind the accessors `ConfigDefault()` / `SetConfigCount(v)`
                 if (lazy && !d.isConst) {

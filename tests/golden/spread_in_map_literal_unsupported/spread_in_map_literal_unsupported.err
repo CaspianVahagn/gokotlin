@@ -1,0 +1,2 @@
+spread_in_map_literal_unsupported.kt:4:44: error: unsupported: a spread of an Array<Pair<String, Int>> next to other entries of a Map<String, Any> (the Go types of the pairs differ); add them to the map on their own: `m.putAll(xs)` of a MutableMap `m`
+spread_in_map_literal_unsupported.kt:5:53: error: unsupported: a spread of an Array<Pair<String, Int>> next to other entries of a MutableMap<String, Any?> (the Go types of the pairs differ); add them to the map on their own: `m.putAll(xs)` of a MutableMap `m`

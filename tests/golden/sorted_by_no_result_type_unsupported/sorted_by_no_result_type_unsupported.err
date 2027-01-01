@@ -1,0 +1,10 @@
+sorted_by_no_result_type_unsupported.kt:3:26: error: Overload resolution ambiguity between candidates:
+fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K): List<T>  (kotlin.collections.sortedBy)
+fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K?): List<T>  (kotlin.collections.sortedBy)
+fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Double): List<T>  (kotlin.collections.sortedBy)
+fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Float): List<T>  (kotlin.collections.sortedBy)
+fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: (T) -> K): List<T>  (kotlin.collections.sortedBy)
+fun <T> List<T>.sortedBy(crossinline selector: (T) -> Double): List<T>  (kotlin.collections.sortedBy)
+fun <T> List<T>.sortedBy(crossinline selector: (T) -> Float): List<T>  (kotlin.collections.sortedBy)
+fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: (T) -> K?): List<T>  (kotlin.collections.sortedBy)
+The lambda has no result type that chooses one of them. Write the type arguments, `sortedBy<T, Int> { .. }` with the types of this call.

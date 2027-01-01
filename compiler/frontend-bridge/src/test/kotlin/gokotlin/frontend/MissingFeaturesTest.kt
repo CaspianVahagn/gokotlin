@@ -75,5 +75,6 @@ class MissingFeaturesTest {
         assertEquals(Severity.WARNING to "DATA_CLASS_COPY_VISIBILITY_WILL_BE_CHANGED_WARNING", warning.severity to warning.id)
         assertEquals(null, argument.find(warning.message)?.value)
         assertEquals(emptyList<Diagnostic>(), analyse("@Suppress(\"DATA_CLASS_COPY_VISIBILITY_WILL_BE_CHANGED_WARNING\")\n$data"))
+        for (annotation in listOf("@ConsistentCopyVisibility", "@ExposedCopyVisibility")) assertEquals(emptyList<Diagnostic>(), analyse("$annotation\n$data")) // P-872
     }
 }

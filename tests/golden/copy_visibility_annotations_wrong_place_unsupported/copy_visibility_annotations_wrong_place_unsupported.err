@@ -1,0 +1,4 @@
+copy_visibility_annotations_wrong_place_unsupported.kt:2:1: error: '@ConsistentCopyVisibility' and '@ExposedCopyVisibility' can only be applied to data classes.
+copy_visibility_annotations_wrong_place_unsupported.kt:3:1: warning: Annotation 'kotlin.ConsistentCopyVisibility' is redundant.
+copy_visibility_annotations_wrong_place_unsupported.kt:4:1: error: '@ConsistentCopyVisibility' and '@ExposedCopyVisibility' are incompatible.
+copy_visibility_annotations_wrong_place_unsupported.kt:4:27: error: '@ConsistentCopyVisibility' and '@ExposedCopyVisibility' are incompatible.

@@ -143,6 +143,23 @@ public inline fun <T, K> ArraySource<T>.allEqualBy(selector: (T) -> K): Boolean 
     return true
 }
 
+/** True when no two elements are equal (P-872). */
+@ExperimentalStdlibApi
+public inline fun <T> ArraySource<T>.allDistinct(): Boolean = allDistinctBy { it }
+
+/** As [allDistinct] for the keys of [selector], which is not called after the first key that was there before. */
+@ExperimentalStdlibApi
+public inline fun <T, K> ArraySource<T>.allDistinctBy(selector: (T) -> K): Boolean {
+    val list = asList()
+    if (list.size < 2) return true
+    val seen = mutableSetOf<K>()
+    for (i in list.indices) {
+        seen.add(selector(list[i]))
+        if (seen.size == i) return false // the set did not grow
+    }
+    return true
+}
+
 /** The hash code of the list of the elements, as `java.util.Arrays.hashCode`. */
 public inline fun <T> ArraySource<T>.contentHashCode(): Int = asList().hashCode()
 

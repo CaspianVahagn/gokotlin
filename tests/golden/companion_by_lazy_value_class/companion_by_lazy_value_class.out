@@ -1,0 +1,17 @@
+start
+id
+Id(n=1)
+1
+pt
+Pt(x=1, y=a)
+1
+true
+null
+null
+Pt(x=2, y=b)
+b
+Pt(x=3, y=a)
+init
+pt
+d
+Pt(x=4, y=d)

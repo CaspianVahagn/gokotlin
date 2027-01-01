@@ -1,4 +1,4 @@
-// P-805: Kotlin's warning recommends a flag and two annotations that gokt does not have; ours names what works here.
+// P-805, P-872: Kotlin's warning recommends a flag that gokt does not have; ours names the two annotations. The @Suppress of older programs still works.
 data class Even private constructor(val n: Int) {
     companion object { fun of(n: Int) = Even(n - n % 2) }
 }
