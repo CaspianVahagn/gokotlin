@@ -4,7 +4,15 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+### New
+
+- P-882: **`val m by lazy { }` in an enum class**: each entry computes its value at the first read. It was "delegated property m". `lazy` with a mode and a `by lazy` in the body of an entry are refused with a way out.
+
+### Fixed
+
+- P-879, P-882: **a top-level property that leads back to itself compiles**: a lambda that calls itself through a function (`val f: (Int) -> Int = { .. again(it - 1) }`), a `lazy` or `by lazy` that reads itself, a table of functions, also over several properties and files. It was an internal error ("initialization cycle"). The value is set in a Go `init()`, and what reads it at program start is set after it. Where the JVM reads a `null` that the type does not allow, the error names a way out.
+- P-879: `val x = "abc".substring(5)` and other constant operations that always fail compile in an initialiser of a property, a companion, an object or an enum entry, and fail when they run. It was an internal error ("index out of bounds").
+- P-882: `m += listOf("a" to 1)` with a `MutableMap<String, Int?>` compiles, also an array, a sequence and the `+` of a map (internal errors).
 
 ## v0.22.6-alpha (2027-01-01)
 

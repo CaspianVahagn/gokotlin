@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.StartOrder
 import gokotlin.backend.codegen.StdlibBounds
 import gokotlin.backend.codegen.UnitMembers
 import gokotlin.backend.codegen.UnusedLocals
@@ -344,7 +345,8 @@ class IrToGo(
         for (c in demanded?.startedCompanions.orEmpty()) startedCompanions += c
         for (c in classesNamed(otherSelections?.companionStarts.orEmpty())) c.declarations.firstOrNull { it is IrClass && it.isCompanion }?.let { startedCompanions += it as IrClass }
         val layers = SourceLayers(userFiles.filter { isTestFile(it) }.toSet(), userFiles.filter { !isTestFile(it) && it.fileEntry.name in fixtureFiles }.toSet())
-        val names = GoNaming(userFiles, packages, ::goQualifiers, keyLayers(keyClasses, layers, userFiles), layers, exportCheck, libraryMode = library != null, header = header, defaultHelpers = defaultHelpers)
+        starts = StartOrder.of(userFiles, layers, onePackage = packages == null, closedWorld, diagnostics)
+        val names = GoNaming(userFiles, packages, ::goQualifiers, keyLayers(keyClasses, layers, userFiles), layers, exportCheck, libraryMode = library != null, header = header, defaultHelpers = defaultHelpers, startFunctions = starts.named)
         if (library != null) {
             library.verify(names, diagnostics)
             if (diagnostics.hasErrors) return emptyList()
@@ -402,6 +404,9 @@ class IrToGo(
             companionStarts(userFiles, closedWorldAliases(userFiles, files, names), names)
         }
     }
+
+    /** P-879: the top-level properties that a Go `init()` sets; known before the names. */
+    private var starts: StartOrder = StartOrder.EMPTY
 
     /** P-654: the lazy companions of the files that another Go package starts (`StartLCompanion`): known when all files are generated, lookups only. */
     private val startedCompanions = HashSet<IrClass>()
@@ -924,6 +929,7 @@ class IrToGo(
                 exprInto(initExpr, field)
             }
             if (folded == null) return
+            if (starts.setsInInit(p)) { setInInit(p, name, type, folded, decls); return }
             // P-247: a `const val` as written (`1 << 10`), when Go gives that the value of the constant
             val source = if (p.isConst && initExpr is IrConst) constSource(p, initExpr) else null
             val init = source ?: folded
@@ -936,6 +942,21 @@ class IrToGo(
             // P-479: -0.0, an Infinity and a NaN are calls in Go, so the `const val` of one is a variable
             decls += if (p.isConst && initExpr is IrConst && (initExpr.value !is Number || GoConstants.of(initExpr) != null)) ConstDecl(name, init, type = goType, pos = pos(p), doc = doc(p))
             else VarDecl(name, goType, init, pos(p), doc = doc(p))
+        }
+
+        override fun setsInInit(p: IrProperty): Boolean = starts.setsInInit(p)
+
+        /**
+         * P-879: `var F func(int) int` and `func init() { F = .. }`, for a property whose initialiser Go does not take in the declaration ([StartOrder]). Where the order of the file is not the one in
+         * which the variables get their values, `func initF()` instead, and behind the last of them the `init()` that calls all of these.
+         */
+        override fun setInInit(p: IrProperty, name: String, type: GoType, value: GoExpr, decls: MutableList<GoDecl>) {
+            val at = pos(p)
+            fun function(called: String, body: List<GoStmt>) = FuncDecl(null, called, body = Block(body, at), pos = at)
+            decls += VarDecl(name, type, pos = at, doc = doc(p))
+            val set = Assign(listOf(Ident(name, at)), "=", listOf(value), at)
+            decls += function(if (starts.isOrdered(p)) names.startFunction(p) ?: return else "init", listOf(set))
+            starts.callsBehind(p)?.let { all -> decls += function("init", all.map { ExprStmt(Call(Ident(names.startFunction(it) ?: return, at), emptyList(), pos = at), at) }) }
         }
 
         /**
@@ -2809,7 +2830,7 @@ class IrToGo(
          * not: [backingVariable] writes the type of a variable that this says false for.
          */
         private fun ownTypeProperty(p: IrProperty, seen: MutableSet<IrProperty> = HashSet()): Boolean {
-            if (!seen.add(p)) return false
+            if (!seen.add(p) || starts.setsInInit(p)) return false
             val type = p.backingField?.type ?: p.getter?.returnType ?: return false
             if (TypeMapper.isTypeParam(type)) return false
             if (TypeMapper.isSequence(type)) return true

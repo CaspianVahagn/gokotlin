@@ -241,7 +241,9 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, goQualifiers: (List<IrFile>) -> Set<String> = { emptySet() }, private val keyClasses: Map<IrClass, SourceLayer> = emptyMap(), private val layers: SourceLayers = SourceLayers(), private val exportCheck: Boolean = false, private val libraryMode: Boolean = false, private val header: HeaderDeclarations? = null, defaultHelpers: Map<IrValueParameter, IrSimpleFunction> = emptyMap()) {
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, goQualifiers: (List<IrFile>) -> Set<String> = { emptySet() }, private val keyClasses: Map<IrClass, SourceLayer> = emptyMap(), private val layers: SourceLayers = SourceLayers(), private val exportCheck: Boolean = false, private val libraryMode: Boolean = false, private val header: HeaderDeclarations? = null, defaultHelpers: Map<IrValueParameter, IrSimpleFunction> = emptyMap(),
+    /** P-879: the properties with a function that sets them ([StartOrder.named]). */
+    private val startFunctions: Set<IrProperty> = emptySet()) {
     /**
      * P-198c: the program's files and the library headers it is compiled against: what the source compile (ADR-0045 A) counts as the files of the project, for the
      * package count, `main` and the package qualifiers. The header's declarations are named from the header only ([seedHeader]).
@@ -410,6 +412,10 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 waiting += later
                 resolve(own, scope, earlier = named.toList(), layer = layer)
                 named += own
+                // P-879: `initHandlers`, which takes a name that no declaration wants
+                for (p in startFunctions) if (p.fileOrNull.let { it in g && layers.of(it) == layer }) {
+                    propParts[PropPart(p, "start")] = scope.numbered("init" + pascal(p.name.asString()))
+                }
                 taken.getValue(layer) += scope.taken
             }
             entries += named
@@ -553,6 +559,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** The setter function of the `var` [p] of a lazy companion. */
     fun companionSetter(p: IrProperty): String? = q(p, propParts[PropPart(p, "setter")])
+
+    /** P-879: the function that gives the package variable of [p] its value (`initHandlers`), called by the `init()` of its package; null for a property without one. */
+    fun startFunction(p: IrProperty): String? = propParts[PropPart(p, "start")]
 
     /** The struct type that makes the companion [comp] a value of the interfaces it implements (`pCompanionType`); null for a companion without supertypes (P-21, Q193). */
     fun companionType(comp: IrClass): String? = q(comp, objectParts[ObjectPart(comp, "wtype")])

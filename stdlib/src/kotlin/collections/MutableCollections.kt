@@ -148,18 +148,18 @@ public interface MutableMap<K, V> : Map<K, V>, MutableMapLike<K, V> {
 public operator fun <K, V> MutableMap<K, V>.set(key: K, value: V)
 
 /** `m.putAll(other)` (P-497): the entries of [from] win on a shared key. */
-public inline fun <K, V> MutableMapLike<K, V>.putAll(from: MapLike<out K, V>) {
+public inline fun <K, V> MutableMapLike<in K, in V>.putAll(from: MapLike<out K, V>) {
     for ((key, value) in from) {
         this[key] = value
     }
 }
 
-/** `m += k to v` on a `val` (P-497): `m[k] = v`. A `var` of a read-only map keeps `plus`. */
-public inline operator fun <K, V> MutableMapLike<K, V>.plusAssign(pair: Pair<K, V>) {
+/** `m += k to v` on a `val` (P-497): `m[k] = v`. A `var` of a read-only map keeps `plus`. `in K, in V` as in Kotlin: [K] and [V] are the types of the pair, which the map may widen (P-882). */
+public inline operator fun <K, V> MutableMapLike<in K, in V>.plusAssign(pair: Pair<K, V>) {
     this[pair.first] = pair.second
 }
 
-public inline operator fun <K, V> MutableMapLike<K, V>.plusAssign(map: MapLike<K, V>) {
+public inline operator fun <K, V> MutableMapLike<in K, in V>.plusAssign(map: MapLike<K, V>) {
     putAll(map)
 }
 
@@ -620,15 +620,15 @@ public inline operator fun <K, V> MutableMapLike<K, V>.minusAssign(keys: Sequenc
     }
 }
 
-public inline operator fun <K, V> MutableMapLike<K, V>.plusAssign(pairs: Iterable<Pair<K, V>>) {
+public inline operator fun <K, V> MutableMapLike<in K, in V>.plusAssign(pairs: Iterable<Pair<K, V>>) {
     putAll(pairs)
 }
 
-public inline operator fun <K, V> MutableMapLike<K, V>.plusAssign(pairs: Array<out Pair<K, V>>) {
+public inline operator fun <K, V> MutableMapLike<in K, in V>.plusAssign(pairs: Array<out Pair<K, V>>) {
     putAll(pairs)
 }
 
-public inline operator fun <K, V> MutableMapLike<K, V>.plusAssign(pairs: Sequence<Pair<K, V>>) {
+public inline operator fun <K, V> MutableMapLike<in K, in V>.plusAssign(pairs: Sequence<Pair<K, V>>) {
     putAll(pairs)
 }
 

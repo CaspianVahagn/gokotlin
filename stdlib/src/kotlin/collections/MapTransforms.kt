@@ -286,20 +286,23 @@ public inline operator fun <K, V> MapLike<out K, V>.minus(keys: Sequence<K>): Ma
     return result
 }
 
-/** `m + pairs` (P-873): a new map with the pairs added in their order: the last one of a key wins. */
-public inline operator fun <K, V> MapLike<K, V>.plus(pairs: Iterable<Pair<K, V>>): Map<K, V> {
+/**
+ * `m + pairs` (P-873): a new map with the pairs added in their order: the last one of a key wins. P-882: the pairs have types of their own ([L], [W]), since a `Map<String, Int?>` takes the
+ * pairs of a `List<Pair<String, Int>>`.
+ */
+public inline operator fun <K, V, L : K, W : V> MapLike<K, V>.plus(pairs: Iterable<Pair<L, W>>): Map<K, V> {
     val result = toMutableMap()
     result.putAll(pairs)
     return result
 }
 
-public inline operator fun <K, V> MapLike<K, V>.plus(pairs: Array<out Pair<K, V>>): Map<K, V> {
+public inline operator fun <K, V, L : K, W : V> MapLike<K, V>.plus(pairs: Array<out Pair<L, W>>): Map<K, V> {
     val result = toMutableMap()
     result.putAll(pairs)
     return result
 }
 
-public inline operator fun <K, V> MapLike<K, V>.plus(pairs: Sequence<Pair<K, V>>): Map<K, V> {
+public inline operator fun <K, V, L : K, W : V> MapLike<K, V>.plus(pairs: Sequence<Pair<L, W>>): Map<K, V> {
     val result = toMutableMap()
     result.putAll(pairs)
     return result

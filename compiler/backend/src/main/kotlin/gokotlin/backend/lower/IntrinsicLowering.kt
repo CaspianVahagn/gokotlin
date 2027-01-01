@@ -11,23 +11,32 @@ import gokotlin.goast.GoType
 import gokotlin.backend.codegen.GoSlices
 import gokotlin.backend.codegen.GoStub
 import java.math.BigInteger
+import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
+import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
+import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
+import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrReturn
+import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrVararg
@@ -35,6 +44,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 
 
@@ -53,10 +63,10 @@ class IntrinsicLowering : GoktLowering {
         val checks = module.files.filter { it.packageFqName.asString() == "gokotlin.internal" }.flatMap { it.declarations }
             .filterIsInstance<IrSimpleFunction>().filter { it.name.asString().startsWith("check") }.associateBy { it.name.asString() }
         val answers = CalleeAnswers()
-        for (file in module.files) file.transformChildrenVoid(Rewriter(kit, checks, answers))
+        for (file in module.files) file.transformChildrenVoid(Rewriter(ctx, file, kit, checks, answers))
     }
 
-    private class Rewriter(private val kit: IrKit, private val checks: Map<String, IrSimpleFunction>, private val answers: CalleeAnswers) : IrElementTransformerVoid() {
+    private class Rewriter(private val ctx: GoktContext, private val file: IrFile, private val kit: IrKit, private val checks: Map<String, IrSimpleFunction>, private val answers: CalleeAnswers) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
 
         /** Of the outermost function around the call, so that what a lambda beside it changes is known; made when the first call asks. */
@@ -68,6 +78,42 @@ class IntrinsicLowering : GoktLowering {
             fn = declaration
             if (saved == null) effects = lazy { Effects(declaration, answers) }
             try { return super.visitFunction(declaration) } finally { fn = saved; effects = outer }
+        }
+
+        // P-879: the initializer of a top-level or companion property and the arguments of an enum entry, where the temporaries need a function around the expression
+        override fun visitField(declaration: IrField): IrStatement = declaration.also { f -> f.initializer?.let { hosted(it, GoktOrigins.INIT_FUNC) } }
+
+        override fun visitEnumEntry(declaration: IrEnumEntry): IrStatement {
+            declaration.correspondingClass?.transform(this, null)
+            declaration.initializerExpression?.let { hosted(it, GoktOrigins.ENTRY_ARGS) }
+            return declaration
+        }
+
+        private fun hosted(body: IrExpressionBody, origin: IrStatementOrigin) {
+            val init = body.expression
+            if (fn != null || init is IrConst || init is IrBlock && init.origin == origin) { body.transformChildrenVoid(this); return }
+            // tried on a copy first: an initializer that needs no temporaries stays what it was
+            val needed = needsStatements(inFunction(init.deepCopyWithSymbols(file)).second)
+            if (!needed) { body.transformChildrenVoid(this); return }
+            val (host, _) = inFunction(init)
+            body.expression = IrBlockImpl(init.startOffset, init.endOffset, init.type, origin).apply { statements += host }
+        }
+
+        /** A function that returns [init], rewritten as its body, and what it returns now. */
+        private fun inFunction(init: IrExpression): Pair<IrFunction, IrExpression> {
+            val host = initialiserFunction(init, ctx, file)
+            visitFunction(host)
+            return host to ((host.body as IrBlockBody).statements.single() as IrReturn).value
+        }
+
+        private fun needsStatements(e: IrExpression): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitFunction(declaration: IrFunction) {}
+                override fun visitContainerExpression(expression: IrContainerExpression) { if (expression.origin == GoktOrigins.INTRINSIC_ARGS && expression.statements.size > 1) found = true else super.visitContainerExpression(expression) }
+            }, null)
+            return found
         }
 
         override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {

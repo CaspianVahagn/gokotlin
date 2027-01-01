@@ -115,9 +115,9 @@ func Put2[T, S any](m *rt.LinkedMap[string, T], b rt.Opt[S]) {
 //line type_parameter_bounded_value.kt:7:96
 		m.Put("j", rt.Widen[T](b.Value()))
 //line type_parameter_bounded_value.kt:7:109
-		_t1 := &rt.Pair[string, T]{First: "p", Second: rt.Widen[T](b.Value())}
+		_t1 := &rt.Pair[string, S]{First: "p", Second: b.Value()}
 //line type_parameter_bounded_value.kt:7:109
-		m.Put(_t1.First, _t1.Second)
+		m.Put(_t1.First, rt.Widen[T](_t1.Second))
 	}
 }
 
@@ -502,9 +502,9 @@ func SetPut[T comparable, S any](m map[T]int, k S) *int {
 //line type_parameter_bounded_value.kt:39:66
 	m[rt.Widen[T](k)] = 1
 //line type_parameter_bounded_value.kt:39:76
-	_t1 := &rt.Pair[T, int]{First: rt.Widen[T](k), Second: 2}
+	_t1 := &rt.Pair[S, int]{First: k, Second: 2}
 //line type_parameter_bounded_value.kt:39:76
-	m[_t1.First] = _t1.Second
+	m[rt.Widen[T](_t1.First)] = _t1.Second
 //line type_parameter_bounded_value.kt:39:89
 	return rt.Lookup(m, rt.Widen[T](k))
 }
@@ -521,29 +521,23 @@ func Pairs[T, S any](m map[string]T, b []*rt.Pair[string, S]) {
 		m[k] = rt.Widen[T](v)
 	}
 //line type_parameter_bounded_value.kt:40:110
-	for _, _t2 := range b {
+	for _, pair := range b {
 //line type_parameter_bounded_value.kt:40:110
-		pair := rt.WidenPair[string, T](_t2)
-//line type_parameter_bounded_value.kt:40:110
-		m[pair.First] = pair.Second
+		m[pair.First] = rt.Widen[T](pair.Second)
 	}
 }
 
 //line type_parameter_bounded_value.kt:41:1
 func Maps[T, S any](m map[string]T, b map[string]S) {
 //line type_parameter_bounded_value.kt:41:76
-	for key, _t1 := range b {
+	for key, value := range b {
 //line type_parameter_bounded_value.kt:41:76
-		value := rt.Widen[T](_t1)
-//line type_parameter_bounded_value.kt:41:76
-		m[key] = value
+		m[key] = rt.Widen[T](value)
 	}
 //line type_parameter_bounded_value.kt:41:87
-	for key, _t2 := range b {
+	for key, value := range b {
 //line type_parameter_bounded_value.kt:41:87
-		value := rt.Widen[T](_t2)
-//line type_parameter_bounded_value.kt:41:87
-		m[key] = value
+		m[key] = rt.Widen[T](value)
 	}
 }
 

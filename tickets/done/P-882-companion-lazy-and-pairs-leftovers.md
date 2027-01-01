@@ -16,9 +16,19 @@ Programs next to those of P-871 compile, or get one message with the reason and 
 - in: `enum class E { A; val m by lazy { 1 } }`: refused with "delegated property m", without a reason or a way out
 
 ## Acceptance criteria
-- [ ] Each program in a golden, compared with JVM Kotlin, normal and `--prod`
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Each program in a golden, compared with JVM Kotlin, normal and `--prod`
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - Found by P-871 (2027-01-01), older than that work (checked with the compiler of 0.22.5-alpha: the first two).
 - The top-level `by lazy` that reads itself is the cause of the second line of P-879 too: do both together.
+
+## Completion note
+
+- Date: 2027-01-01
+- A top-level `by lazy` or `lazy { }` that reads itself: solved with P-879 (`StartOrder`).
+- `plusAssign` and `putAll` of a map have `MutableMapLike<in K, in V>` as in Kotlin; `+` of a map with a list, an array or a sequence of pairs has types of its own for the pairs. Only the list forms failed before.
+- `by lazy` in an enum class: a table with one `Lazy` for each entry. A lambda that reads the same property of another entry is a cycle for Go, the table is set in an `init()` then. Refused with a way out: `lazy` with a mode, a `by lazy` in the body of an entry.
+- Goldens `map_plus_pairs_wider_value`, `enum_by_lazy`, `enum_by_lazy_unsupported`, `enum_by_lazy_way_out`; `top_level_reads_itself` for the first point.
+- Changed on purpose: the field behind a getter of an enum (`val x = ordinal + 5; get() = field * 2`) reads the table of the entry.
+- Verification: with P-879, see there.

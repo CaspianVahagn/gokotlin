@@ -92,17 +92,8 @@ class ReturnableBlocks : GoktLowering {
      */
     private fun hosted(body: IrExpressionBody, origin: IrStatementOrigin, ctx: GoktContext, file: IrFile) {
         val init = body.expression
-        val fn = ctx.irBuiltIns.irFactory.buildFun {
-            name = Name.identifier("<init>")
-            this.origin = GoktOrigins.INITIALIZER
-            returnType = init.type
-            startOffset = init.startOffset
-            endOffset = init.endOffset
-        }
-        fn.parent = file
-        val block = ctx.irBuiltIns.irFactory.createBlockBody(init.startOffset, init.endOffset)
-        block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
-        fn.body = block
+        val fn = initialiserFunction(init, ctx, file)
+        val block = fn.body as IrBlockBody
         if (!containsInlined(fn)) return
         FunctionPass(fn, ctx, file).run()
         val only = (block.statements.singleOrNull() as? IrReturn)?.takeIf { returnsOf(fn) == 1 }
@@ -147,6 +138,22 @@ class ReturnableBlocks : GoktLowering {
         }, null)
         return found
     }
+}
+
+/** A function that returns [init], the initializer of a top-level property or the call of an enum entry: the code that needs statements in front of [init] puts them into its body. */
+internal fun initialiserFunction(init: IrExpression, ctx: GoktContext, file: IrFile): IrSimpleFunction {
+    val fn = ctx.irBuiltIns.irFactory.buildFun {
+        name = Name.identifier("<init>")
+        origin = GoktOrigins.INITIALIZER
+        returnType = init.type
+        startOffset = init.startOffset
+        endOffset = init.endOffset
+    }
+    fn.parent = file
+    fn.body = ctx.irBuiltIns.irFactory.createBlockBody(init.startOffset, init.endOffset).apply {
+        statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
+    }
+    return fn
 }
 
 private val TEMP = Name.identifier("_t")
