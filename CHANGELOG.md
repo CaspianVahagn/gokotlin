@@ -13,9 +13,12 @@ A bugfix release: a companion object whose initialiser throws does so at the fir
 **Before you update:**
 
 - The Go names of a companion property change when its initialiser may throw: `val limit = "8080".toInt()` is the function `ConfigLimit()`, no longer the variable `ConfigLimit`. Only Go code that you wrote by hand and that reads it has to change (P-875).
+- Update the IntelliJ plugin too: an older one shows every `lazy` value of a program built with this release as `not initialized` in the debugger (P-874).
 - Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
 
 **Known limits of this release** (older): the companion of a subclass starts before that of its superclass, which shows only when both have an effect (P-880); a top-level `lazy` or lambda that reads itself stops the build with an internal error (P-879, P-882).
+
+**Compared with JVM Kotlin:** 990 generated programs: 976 the same, 6 refused as documented, 8 different (2 known causes, the same as for 0.22.5-alpha). In the 15 sample projects the generated Go is the same as with 0.22.5-alpha.
 
 ### New
 

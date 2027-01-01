@@ -246,10 +246,13 @@ class GoktLogicTest {
 
     @Test
     fun `a lazy is its value or not initialized`() {
-        fun lazy(done: String) = v("label_", "*${GoktExceptions.RT_PACKAGE}.Lazy[string]", "9", v("", "${GoktExceptions.RT_PACKAGE}.Lazy[string]", "",
-            v("mu", "sync.Mutex"), v("unsynchronized", "bool", "false"), v("init", "func() string"), v("value", "string", if (done == "true") "counter" else ""), v("done", "bool", done)))
-        assertEquals("\"counter\"", GoktValues.render(lazy("true")).text)
-        assertEquals("not initialized", GoktValues.render(lazy("false")).text)
+        fun lazy(done: String, type: String) = v("label_", "*${GoktExceptions.RT_PACKAGE}.Lazy[string]", "9", v("", "${GoktExceptions.RT_PACKAGE}.Lazy[string]", "",
+            v("mu", "sync.Mutex"), v("unsynchronized", "bool", "false"), v("init", "func() string"), v("value", "string", if (done == "true" || done == "1") "counter" else ""), v("done", type, done)))
+        assertEquals("\"counter\"", GoktValues.render(lazy("1", "uint32")).text)
+        assertEquals("not initialized", GoktValues.render(lazy("0", "uint32")).text)
+        // rt before 0.22.6
+        assertEquals("\"counter\"", GoktValues.render(lazy("true", "bool")).text)
+        assertEquals("not initialized", GoktValues.render(lazy("false", "bool")).text)
     }
 
     @Test

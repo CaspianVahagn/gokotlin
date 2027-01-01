@@ -252,6 +252,7 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - A new function in `rt` that never panics belongs in `HARMLESS_FUNCTIONS` of `IntrinsicCodegen.kt`. Without it a companion that uses it becomes lazy: correct, but its Go names change.
 - `GoConstants.Const.value` is a `BigInteger` for integers and `Char`; use `.int`.
 - A call of type `Nothing` may have a Go result (an override, `Lazy<Nothing>.Get()`): ask the callee's `returnType`.
+- The debugger view of the IntelliJ plugin reads fields of `rt` types by name and type (`Lazy.done`, `Result.err`, `GoktValues.kt`), and it loads four levels. A change of such a struct needs the plugin and `:test` in `intellij-plugin`; the release rehearsal found this one.
 - fmt swallows a panic in `String()`: a type whose text may throw goes through `rt.ToString`.
 - `in` projections on stdlib receivers matter (`MutableMapLike<in K, in V>`): without them `V` is the map's wider type while the Go pair holds the narrower one.
 - In a test of intrinsic templates write a package as its quoted path, not as `rt.`.

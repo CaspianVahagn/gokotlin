@@ -130,7 +130,7 @@ object GoktValues {
     private fun field(v: DelveVariable, name: String) = v.children.firstOrNull { it.name == name }
 
     private fun lazy(v: DelveVariable): Rendered {
-        val done = field(v, "done")?.value == "true"
+        val done = field(v, "done")?.value.let { it == "1" || it == "true" } // `true`: rt before 0.22.6
         val value = field(v, "value")
         return if (done && value != null) render(value) else Rendered("not initialized")
     }

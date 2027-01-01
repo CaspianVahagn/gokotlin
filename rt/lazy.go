@@ -13,11 +13,12 @@ import (
 // The lock is the default of Kotlin's `lazy(initializer)` (LazyThreadSafetyMode.SYNCHRONIZED); a Lazy made by NewLazyUnsynchronized has none
 // (LazyThreadSafetyMode.NONE, S3-24). PUBLICATION is the locked one too: a stronger guarantee than Kotlin's.
 //
-// done is set after value and never cleared, so whoever sees it reads the value without the lock; asking for the state or the text never waits for
-// an initialiser that runs, and never starts one (P-874).
+// done is 1 once value is set and never goes back (only sync/atomic touches it), so whoever sees it reads the value without the lock; asking for the state or the text never waits for
+// an initialiser that runs, and never starts one (P-874). The debugger view of the IntelliJ plugin reads done and value by name (GoktValues.kt): done is a plain number
+// and no atomic.Bool, whose own field would be one level deeper than the debugger loads.
 type Lazy[T any] struct {
 	mu             sync.Mutex
-	done           atomic.Bool
+	done           uint32
 	unsynchronized bool // no lock (NONE); the zero value is the locked Lazy
 	init           func() T
 	value          T
@@ -62,11 +63,13 @@ func NewLazyView[T any](source lazySource, init func() T) *Lazy[T] {
 
 // Get is the value of the Lazy: computed by the initialiser on the first call, then the same value.
 func (l *Lazy[T]) Get() T {
-	if l.done.Load() {
+	if l.isDone() {
 		return l.value
 	}
 	return l.compute()
 }
+
+func (l *Lazy[T]) isDone() bool { return atomic.LoadUint32(&l.done) == 1 }
 
 // compute is the Get of a Lazy that had no value yet.
 func (l *Lazy[T]) compute() T {
@@ -74,17 +77,17 @@ func (l *Lazy[T]) compute() T {
 		l.mu.Lock()
 		defer l.mu.Unlock()
 	}
-	if !l.done.Load() {
+	if !l.isDone() {
 		l.value = l.init()
 		l.init = nil // the initialiser and what it captured are not kept after the value exists
-		l.done.Store(true)
+		atomic.StoreUint32(&l.done, 1)
 	}
 	return l.value
 }
 
 // IsInitialized is Kotlin's `isInitialized()`: whether the value is computed.
 func (l *Lazy[T]) IsInitialized() bool {
-	return l.done.Load() || l.source != nil && l.source.IsInitialized()
+	return l.isDone() || l.source != nil && l.source.IsInitialized()
 }
 
 // String is Kotlin's `toString`: the text of the value once it is computed.
@@ -92,7 +95,7 @@ func (l *Lazy[T]) String() string {
 	switch {
 	case l.source != nil:
 		return l.source.String()
-	case l.done.Load():
+	case l.isDone():
 		return ToString(component(l.value))
 	}
 	return "Lazy value not initialized yet."
