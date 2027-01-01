@@ -11,6 +11,10 @@ import gokotlin.internal.GoIntrinsic
 public interface Lazy<out T> {
     @get:GoIntrinsic("\$0.Get()")
     val value: T
+
+    /** True once the value is computed (P-874). Asking, and the text of a Lazy, never run the initialiser. */
+    @GoIntrinsic("\$0.IsInitialized()")
+    fun isInitialized(): Boolean
 }
 
 /**

@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -184,7 +185,7 @@ private fun storesOnly(ctor: IrConstructor, c: IrClass): Boolean {
 
 /**
  * P-473: the read of [p] is a call of the getter of a lazy companion (`ConfigMade()`): an initialiser of the companion runs code of the program or prints, or it has an `init` block
- * (the rule of `GoNames.isLazyCompanion`; the companion of a library header counts as one). Narrower than [companionMayInit], for which `mutableListOf()` is enough.
+ * ([companionRunsAtFirstUse]; the companion of a library header counts as one). Narrower than [companionMayInit], for which `mutableListOf()` is enough.
  */
 internal fun isLazyCompanionRead(p: IrProperty): Boolean {
     val comp = (p.parent as? IrClass)?.takeIf { it.isCompanion } ?: return false
@@ -192,21 +193,41 @@ internal fun isLazyCompanionRead(p: IrProperty): Boolean {
     return gokotlin.backend.HeaderDeclarations.inHeader(comp) || companionRunsAtFirstUse(comp)
 }
 
-/** An initialiser of the companion [comp] runs code of the program or prints, or it has an `init` block: at least what makes `GoNames` hold the companion lazy. */
-internal fun companionRunsAtFirstUse(comp: IrClass): Boolean {
+/**
+ * Kotlin runs the initialisers of a companion at the first use of its class, Go those of package variables before `main`. True when the program can tell: an initialiser of [comp] calls
+ * code of the program, prints, or may throw (P-875, [InitialiserFailures]), or there is an `init` block. The companion is then lazy (`GoNames`, `rt.ClassInit`); any other is made of
+ * package variables, which are read without a check.
+ */
+internal fun companionRunsAtFirstUse(comp: IrClass): Boolean = comp.startsAtFirstUse ?: runsAtFirstUse(comp)
+
+/** P-875: the answer of [companionRunsAtFirstUse], found by [CompanionStarts] once for all later passes and the names, which see other forms of the initialisers (a counting loop). */
+internal var IrClass.startsAtFirstUse: Boolean? by irAttribute(copyByDefault = true)
+
+internal fun runsAtFirstUse(comp: IrClass): Boolean {
     var runs = false
     val calls = object : IrVisitorVoid() {
         override fun visitElement(element: IrElement) { if (!runs) element.acceptChildren(this, null) }
-        override fun visitFunctionAccess(expression: IrFunctionAccessExpression) {
-            if (isInertConstruction(expression, comp)) return
+        override fun visitCall(expression: IrCall) {
             val f = expression.symbol.owner
-            if (!inLibraryPackage(f) || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) runs = true else super.visitFunctionAccess(expression)
+            if (isProgramCode(f) || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) runs = true else super.visitCall(expression)
+        }
+        override fun visitConstructorCall(expression: IrConstructorCall) {
+            // P-645 (GG-004): `val UP = Vec(0.0, 1.0)` is an eager package variable
+            if (isInertConstruction(expression, comp)) return
+            if (isProgramCode(expression.symbol.owner)) runs = true else super.visitConstructorCall(expression)
         }
     }
+    val failures = InitialiserFailures(comp)
     return comp.declarations.any { d ->
-        if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.acceptChildren(calls, null)
+        if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.let { it.acceptChildren(calls, null); runs = runs || failures.mayFail(it) }
+        // an `init { }` block is code that runs with the class (P-21, Q192)
         runs || (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
     }
+}
+
+/** [f] is a function or constructor of the program or of a Kotlin library that it uses: not of the stdlib, of `kotlinx` or of a Go package. */
+private fun isProgramCode(f: IrFunction): Boolean = !inLibraryPackage(f) && (f.fileOrNull ?: return false).let { file ->
+    file.packageFqName.asString().let { !it.startsWith("kotlinx.") && !it.startsWith("go.") }
 }
 
 /** P-671, P-675: a read of a companion in front of which its first use has already run: no trigger stands at it. */

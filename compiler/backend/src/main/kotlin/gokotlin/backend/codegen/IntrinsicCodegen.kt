@@ -125,6 +125,42 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
         }
     }
 
+    /** P-875: no Go form of this intrinsic can throw, whatever its arguments are: more than [isTotal], also what makes, changes or reads a collection or an object of `rt`. */
+    val neverFails: Boolean by lazy { harmless(emptySet()) }
+
+    /** P-875: [neverFails] when its `Int` arguments are not negative: `make([]int, n)`, a check of a size. */
+    val neverFailsOfSize: Boolean by lazy { harmless(SIZED_FUNCTIONS) }
+
+    /** P-875: [neverFails] when what is indexed is a Go map, a map or a set: `$0[$1] = $2`. */
+    val neverFailsOnMap: Boolean by lazy { harmless(emptySet(), ofMap = true) }
+
+    private fun harmless(sized: Set<String>, ofMap: Boolean = false): Boolean = listOfNotNull(target, into, refTarget, unorderedTarget, unitTarget, equalsTarget, scalarTarget).all { form ->
+        val toks = runCatching { IntrinsicLexer.lex(if (form != "ctx" && FUNCTION_NAME.matches(form)) "$form(\$*)" else form) }.getOrNull() ?: return@all false
+        fun op(i: Int, text: String) = (toks.getOrNull(i) as? Tok.Op)?.text == text
+        /** The `]` of the `[` at [i]. */
+        fun end(i: Int): Int { var depth = 0; for (k in i until toks.size) { if (op(k, "[")) depth++ else if (op(k, "]") && --depth == 0) return k }; return toks.size }
+        toks.withIndex().all { (i, t) ->
+            val before = toks.getOrNull(i - 1)
+            when {
+                t is Tok.Ident && op(i - 1, ".") -> {
+                    val of = toks.getOrNull(i - 2)
+                    val called = op(i + 1, "(") || op(i + 1, "[") && op(end(i + 1) + 1, "(")
+                    val name = when (of) { is Tok.Path -> of.path.substringAfterLast('/'); is Tok.Ident -> of.text; else -> null }?.let { "$it.${t.text}" }
+                    if (name == null) !called || t.text in HARMLESS_METHODS else !called || name in TOTAL_FUNCTIONS || name in HARMLESS_FUNCTIONS || name in sized || EXCEPTION.matches(name)
+                }
+                // the field of a literal `Pair{First: $0}`; `make([]int, 0, n)` of lengths, `make(map[K]V)`
+                t is Tok.Ident -> op(i + 1, ".") || op(i + 1, ":") || t.text in TOTAL_NAMES || t.text == "new" || t.text == "clear" || t.text == "delete" || t.text == "struct" || t.text == "map" ||
+                    t.text == "make" && (sized.isNotEmpty() || !op(i + 3, ",") || (toks.getOrNull(i + 4) as? Tok.Num)?.text == "0")
+                t !is Tok.Op -> true
+                t.text == "(" -> before == null || before is Tok.Op && before.text != ")" || before is Tok.Ident
+                // `[]T{...}` is a literal, `rt.LinkedSetOf[T]()` an instance, `$0[$1]` an index
+                t.text == "[" -> op(i + 1, "]") || before is Tok.Ident || ofMap
+                t.text == "*" -> before != null && before !is Tok.Op || (toks.getOrNull(i + 1) as? Tok.Ident)?.text == "new"
+                else -> t.text !in PARTIAL_OPS
+            }
+        }
+    }
+
     /**
      * P-644 (GG-003): the package and the name of the Go function that this intrinsic is, when a call of it with [argCount] arguments is `math.Sqrt($0)`: one function of
      * [PLAIN_PACKAGES], with every argument once and in order. Null for any other form (a conversion, an operator, another target for some types).
@@ -168,6 +204,38 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
                 "EqualsOrNil LastIndex AtoiOrNil ParseInt64OrNil ParseUint64OrNil ParseFloatOrNil ParseFloat32OrNil ParseBoolStrictOrNil TrimIndent PrependIndent UTF16Length")
             add("rt", "FormatDouble FormatFloat HashInt HashString HashDouble")
         }
+
+        /** P-875: functions of Go and `rt`, besides [TOTAL_FUNCTIONS], that never panic. One that is not in the list makes a companion start at its first use: too careful, never wrong. */
+        val HARMLESS_FUNCTIONS: Set<String> = linkedSetOf<String>().apply {
+            fun add(pkg: String, names: String) { for (n in names.split(' ')) add("$pkg.$n") }
+            add("rt", "LinkedMapOf LinkedSetOf NewArrayDeque NewLazy NewLazyUnsynchronized NewFlow NewGrouping NewRandom NewMutexLocked NewAutoCloseable Ptr ResultSuccess ResultFailure " +
+                "Entries Keys Values EntriesPlus EntriesMinus EntriesIntersect Sorted SortedOrdered SortedDescendingOrdered SortedKeys HasKey Lookup GetOrDefault EncodeToByteArray DecodeToString " +
+                "SeqMap SeqMapIndexed SeqFilter SeqFilterNot SeqFlatMap SeqFlatMapIterable SeqFlatMapSet SeqFlatMapSlice SeqFlatten SeqConcat SeqPlus SeqOfBlock SeqOfIterable SeqOfMap SeqOfSet " +
+                "SeqOnEach SeqWithIndex SeqZip SeqZipWith SeqTakeWhile SeqDropWhile RangeCap RangeLen UntilLen UntilFirst UntilLast UntilFirstChar UntilLastChar ProgressionLast ReversedArray " +
+                "CountOneBits CountLeadingZeroBits CountTrailingZeroBits TakeHighestOneBit TakeLowestOneBit WidenList Bytes UnsafeString UnsafeBytes")
+            add("strutil", "NewBuilder Bytes Strings Reverse Replace SplitAny SplitAnyRunes IndexFrom LastIndexFrom IndexIgnoreCaseFrom CommonPrefix CommonSuffix DigitToIntOrNil ReplaceIndent ParseInt8OrNil ParseInt16OrNil ParseUint8OrNil ParseUint16OrNil ParseUintOrNil")
+            add("regex", "Escape EscapeReplacement")
+            // the size that it is given is one of a collection: `ensureCapacity`
+            add("slices", "Grow Clone Contains Index Equal Reverse Sort Values SortStableFunc DeleteFunc")
+            add("maps", "Clone Keys")
+            add("math", "Cbrt Trunc Expm1 Log1p Copysign")
+            add("strconv", "FormatInt")
+        }
+
+        /** P-875: functions that fail for a negative size or count only. */
+        val SIZED_FUNCTIONS: Set<String> = setOf(
+            "rt.CheckElementCount", "rt.CheckInitialCapacity", "rt.CheckCapacity", "rt.CheckRepeatCount", "rt.CheckCharCount", "rt.NewByteBuilder", "rt.NewArrayDequeWithCapacity", "rt.Resize",
+            "strutil.NewBuilderCapacity", "strutil.PadStart", "strutil.PadEnd", "strutil.Take", "strutil.TakeLast", "strutil.Drop", "strutil.DropLast", "strings.Repeat", "rt.SeqTake", "rt.SeqDrop",
+        )
+
+        /** P-875: methods of the objects of `rt` and of a `strings.Builder` that never panic. */
+        val HARMLESS_METHODS: Set<String> = setOf(
+            "Len", "Copy", "Has", "Set", "Put", "Add", "AddFirst", "AddLast", "Clear", "String", "WriteString", "WriteRune", "AppendByte", "AppendBytes", "AppendString", "Bytes", "Pattern", "Options",
+            "KeyView", "ValueView", "EntryView", "IndexOf", "Lookup", "GetOrDefault", "IsInitialized", "IsFailure", "Exception", "Message", "Cause", "Int", "Long", "Double", "Bool", "Float",
+        )
+
+        /** Making an exception of the stdlib is no failure. */
+        val EXCEPTION = Regex("rt\\.New\\w*(Exception|Error|Throwable)(Cause|Default)?")
 
         /** `fmt.Println`, `` `math/rand`.Intn ``: a function name alone means a call with all the arguments. */
         val FUNCTION_NAME = Regex("[`\\w/]+(\\.\\w+)*")

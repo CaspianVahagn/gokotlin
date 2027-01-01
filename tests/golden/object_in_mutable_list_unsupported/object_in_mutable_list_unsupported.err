@@ -1,0 +1,1 @@
+object_in_mutable_list_unsupported.kt:4:67: error: unsupported: a MutableList of an anonymous object as MutableList<R>; name the type of its elements where it is made: `mutableListOf<R>(...)`

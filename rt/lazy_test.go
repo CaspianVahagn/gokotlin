@@ -197,3 +197,47 @@ func TestLazyThreadSafetyModeOrdinals(t *testing.T) {
 		})
 	}
 }
+
+// The state and the text of a Lazy (P-874): neither runs the initialiser, and a view has those of its source.
+func TestLazyText(t *testing.T) {
+	const unset = "Lazy value not initialized yet."
+	l := NewLazy(func() *Pair[int, float64] { return &Pair[int, float64]{First: 1, Second: 2.0} })
+	v := NewLazyView(l, func() any { return l.Get() })
+	check := func(initialized bool, want string) {
+		t.Helper()
+		if l.IsInitialized() != initialized || v.IsInitialized() != initialized {
+			t.Fatalf("IsInitialized = %v, %v, want %v", l.IsInitialized(), v.IsInitialized(), initialized)
+		}
+		if l.String() != want || ToString(v) != want {
+			t.Fatalf("text = %q, %q, want %q", l.String(), ToString(v), want)
+		}
+	}
+	check(false, unset)
+	if v.Get() != any(l.Get()) {
+		t.Fatal("the view has another value")
+	}
+	check(true, "(1, 2.0)")
+	null := NewLazy(func() []int { return nil })
+	null.Get()
+	if got := null.String(); got != "null" {
+		t.Fatalf("text of a null list = %q", got)
+	}
+}
+
+// The text may be asked for while the initialiser runs, also by the initialiser itself.
+func TestLazyTextWhileRunning(t *testing.T) {
+	var l *Lazy[string]
+	l = NewLazy(func() string { return l.String() })
+	if got := l.Get(); got != "Lazy value not initialized yet." {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func BenchmarkLazyGet(b *testing.B) {
+	l := NewLazy(func() int { return 1 })
+	sum := 0
+	for b.Loop() {
+		sum += l.Get()
+	}
+	_ = sum
+}

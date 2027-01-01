@@ -48,3 +48,12 @@ Consequences: the generated `sync` import of lazy objects is gone (goldens of la
 ## Amendment (P-645, 2026-12-26)
 
 A companion property that constructs an object from constants (`val UP = Vec(0.0, 1.0)`) no longer makes its companion lazy, when nobody can see the constructor run: a class of the program with no `init` block and no superclass whose constructors only store parameters and constants, with constants or such constructions as arguments, and whose own companion (if it has one) is eager by the same rule. The property is the package variable `var VecUp = NewVec(0.0, 1.0)`, not the accessor `VecUp()`. Everything else of point 3 is unchanged: any other constructor or function of the program, `println` or an `init` block keeps the whole companion lazy.
+
+## Amendment (P-875, 2027-01-01)
+
+Point 3 kept a companion eager when its initialisers only call the library. An initialiser that throws (`val z: Int = error("no")`, `"x".toInt()`, `xs[3]`) then ended the program before `main`, and a `catch` at the first use never saw it. The rule is now: a companion is lazy when an initialiser runs code of the program, prints, **or may throw**, or when there is an `init` block. What is not known to be harmless counts as what may throw.
+
+- There is one predicate, `companionRunsAtFirstUse`; the question whether an initialiser may throw is `InitialiserFailures`. It walks the initialiser after the inliners, so the body of an inlined stdlib function is looked at. For an intrinsic it reads the Go template (`IntrinsicSpec.neverFails`): functions of `rt` and Go that never panic are in a list, and a function missing there makes a companion lazy, never wrong.
+- An index is harmless when it is always inside an array of a constant size (`BooleanArray(256).also { t -> for (c in 'a'..'z') t[c.code] = true }`): lookup tables stay package variables, which Go reads without a check.
+- `CompanionStarts` decides once, before the first pass that asks, and keeps the answer at the class: later passes change the form of the initialisers (a loop over a range becomes a counting loop).
+- No companion in the existing goldens or in nine projects of the showcase changed.

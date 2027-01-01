@@ -133,7 +133,8 @@ class ExpressionToStatementLowering : GoktLowering {
         val block = fn.body as IrBlockBody
         FunctionLowering(fn, ctx, Effects(fn, ctx.memberEffects.answers), DeclaredNames.of(fn)).run()
         val single = block.statements.singleOrNull() as? IrReturn
-        if (single != null) { body.expression = single.value; return }
+        // P-875: `= stop()` of a function that never returns and `= throw e` are no values of Go, but the body of a function may end so; `= println()` is a statement too
+        if (single != null && !cannotComplete(single.value) && (!field.type.isUnit() || single.value is IrGetObjectValue)) { body.expression = single.value; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
         wrapper.statements += fn
         body.expression = wrapper
@@ -678,6 +679,14 @@ private class FunctionLowering(
                 else super.visitCall(expression)
             }
 
+            override fun visitSetField(expression: IrSetField) { if (isUnitStore(expression)) found = true else super.visitSetField(expression) }
+
+            // P-875: `fun f(): Int = stop()`, the initialiser `= stop()`: the call is a statement, Go has no value to return. A `T` of `Nothing` (`Lazy<Nothing>.value`) is one
+            override fun visitReturn(expression: IrReturn) {
+                if (expression.value.let { it is IrCall && it.symbol.owner.returnType.isNothing() || it is IrThrow } && !TypeMapper.isNoResult(expression.returnTargetSymbol.owner.let { (it as? IrFunction)?.returnType } ?: expression.type)) found = true
+                else super.visitReturn(expression)
+            }
+
             override fun visitWhen(expression: IrWhen) {
                 if (inLogical > 0 && isLogicalOrigin(expression)) super.visitWhen(expression)
                 else if (isLogical(expression)) { inLogical++; super.visitWhen(expression); inLogical-- }
@@ -993,7 +1002,8 @@ private class FunctionLowering(
             is IrSetValue -> if (s.symbol.owner is IrVariable && pushable(s.value, forReturn = false) && tailWhen(s.value)?.let { jumpingElse(it) } == null) {
                 into(s.value, Store(s.symbol.owner as IrVariable, fresh = false), out)
             } else { s.value = value(s.value, out); out += s }
-            is IrSetField -> { s.value = value(s.value, out); out += s }
+            // P-875: a field of the type `Unit` has the one value it can have: what gives it is a statement
+            is IrSetField -> if (isUnitStore(s)) { if (s.value !is IrGetObjectValue) statement(s.value, out) } else { s.value = value(s.value, out); out += s }
             // a return of a `Nothing` value (`fun f(): Int = TODO()`) is unreachable: the value is a statement, the return is dropped
             is IrReturn -> if (neverCompletes(s.value)) statement(s.value, out)
             // P-337 (MK-31): `return a ?: B().also { a = it }` is `_t1 := a; if _t1 == nil { _t1 = B(); a = _t1 }; return _t1` (no second temporary for `it`)
@@ -1563,6 +1573,9 @@ private class FunctionLowering(
      */
     private fun unitOperand(e: IrExpression): Boolean = e.type.isUnit() && !statementOnly(e) &&
         (e is IrCall || (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT))
+
+    /** P-875: [s] stores `Unit` in a property of the type `Unit` of an object that stands there already. */
+    private fun isUnitStore(s: IrSetField): Boolean = s.symbol.owner.type.isUnit() && s.receiver.let { it == null || it is IrGetValue }
 
     /** P-662: a [unitOperand] that is a call of a function without a Go result, for which a string or a vararg literal has no place; an element of a list of `Unit` is a value. */
     private fun hasNoValue(e: IrExpression): Boolean = unitOperand(e) && (e !is IrCall || e.symbol.owner.returnType.isUnit())

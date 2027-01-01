@@ -806,6 +806,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun companionInitBlock(comp: IrClass, block: IrSimpleFunction, inits: MutableList<GoStmt>) {
         val body = block.body as? IrBlockBody ?: return
+        if (TryShapes.terminating(inits.lastOrNull())) return // P-875: what is before it always throws
         host.inFunction(block, body) {
             val statements = ArrayList<GoStmt>()
             for (s in body.statements) host.statement(s, statements)
@@ -880,8 +881,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val decl = tmp.singleOrNull() as? VarDecl ?: return // after a diagnostic
             type = decl.type ?: host.declType(p, field) ?: return // `rt.Opt[X]` of a nullable value class with several properties (P-865)
             values += VarDecl(raw, type, pos = at)
-            // P-703: as in a class, the JVM stores no default value: what an `init` block before it stored through a function stays
-            if (field.initializer?.expression?.let { isDefault(field, it) } != true) inits += Assign(listOf(Ident(raw)), "=", listOf(decl.init ?: return), at)
+            val init = field.initializer!!.expression
+            when {
+                // P-875: an initialiser that always throws: its statements end `initConfigCompanion`, as in a constructor ([statements])
+                TryShapes.terminating(inits.lastOrNull()) -> {}
+                neverReturns(init) -> inits += ((decl.init as? Call)?.fn as? FuncLit)?.body?.stmts ?: return
+                // P-703: as in a class, the JVM stores no default value: what an `init` block before it stored through a function stays
+                !isDefault(field, init) -> inits += Assign(listOf(Ident(raw)), "=", listOf(decl.init ?: return), at)
+            }
         }
         val getName = names.property(p) ?: return
         val trigger = classInitTrigger(comp, at)!!
@@ -893,6 +900,17 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val set = if (p.isLateinit) ExprStmt(Call(Selector(Ident(raw), "Set", at), listOf(Ident(v)), pos = at), at) else Assign(listOf(Ident(raw)), "=", listOf(Ident(v)), at)
             accessors += FuncDecl(null, setName, sig = Signature(listOf(Param(v, type))), body = Block(listOf(trigger, set), at), pos = at)
         }
+    }
+
+    /** P-875: the initialiser [init] is a function ([GoktOrigins.INIT_FUNC]) that gives no value: it always throws. */
+    private fun neverReturns(init: IrExpression): Boolean {
+        val fn = (init as? org.jetbrains.kotlin.ir.expressions.IrBlock)?.takeIf { it.origin == GoktOrigins.INIT_FUNC }?.statements?.singleOrNull() as? IrSimpleFunction ?: return false
+        var returns = false
+        fn.body?.acceptChildren(object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!returns) element.acceptChildren(this, null) }
+            override fun visitReturn(expression: org.jetbrains.kotlin.ir.expressions.IrReturn) { if (expression.returnTargetSymbol == fn.symbol && !cannotComplete(expression.value)) returns = true else super.visitReturn(expression) }
+        }, null)
+        return !returns
     }
 
     /** The read of the property [p] of a lazy companion, `ConfigDefault()`; null (no diagnostic) when [p] is another property. */

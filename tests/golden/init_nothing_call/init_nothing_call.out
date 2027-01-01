@@ -1,0 +1,21 @@
+start
+A 1 EIIE
+A 2 NCDF
+A 1 NCDF
+A 2 NCDF
+D 1 EIIE
+D 2 NCDF
+D 1 NCDF
+D 2 NCDF
+B 1 EIIE
+B 2 NCDF
+f 1 other stop
+f 2 other stop
+g 1 other stop
+g 2 other stop
+h 1 other s
+h 2 other s
+E1 1 other stop
+E1 2 other stop
+Ob 1 EIIE
+Ob 2 NCDF

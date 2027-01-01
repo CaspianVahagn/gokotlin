@@ -1227,7 +1227,7 @@ object TypeMapper {
         return GoType.Pointer(GoType.Named("rt", "Deferred", listOf(typeArgument(arg) ?: return null)))
     }
 
-    /** `Lazy<T>` (S3-16) is the Go pointer to `rt.Lazy[T]`, the box of rt/lazy.go; the reads of its value are `Get()` (stdlib/src/kotlin/Lazy.kt). */
+    /** `Lazy<T>` (S3-16) is the Go pointer to `rt.Lazy[T]`, the box of rt/lazy.go; the reads of its value are `Get()` (stdlib/src/kotlin/Lazy.kt). `nil` is a null one (P-874). */
     private fun lazyType(type: IrType): GoType? {
         if (!isLazy(type) || type !is IrSimpleType) return null
         val arg = (type.arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
@@ -1466,7 +1466,7 @@ object TypeMapper {
     }
 
     /** True for `kotlin.Lazy`, nullable or not (the Go `rt.Lazy` of S3-16). */
-    fun isLazy(type: IrType): Boolean = fqName(type) == "kotlin.Lazy"
+    fun isLazy(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Lazy"
 
     /** True when [type] is a stdlib exception class (`Throwable`, `Exception`, ...). */
     fun isException(type: IrType): Boolean = exceptionClass(type) != null
@@ -1488,7 +1488,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isGoErrorValue(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isArrayDeque(type) || isLinked(type) || isLinkedView(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNull(type) || isNullableCollection(type) || isNullableArray(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isGoErrorValue(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isArrayDeque(type) || isLinked(type) || isLinkedView(type) || isSequence(type) || isResult(type) || isLazy(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNull(type) || isNullableCollection(type) || isNullableArray(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || isGoErrorValue(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true

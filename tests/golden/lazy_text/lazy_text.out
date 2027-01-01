@@ -1,0 +1,85 @@
+Lazy value not initialized yet.
+Lazy value not initialized yet.
+Lazy value not initialized yet.
+aLazy value not initialized yet.
+any Lazy value not initialized yet.
+gen Lazy value not initialized yet.
+[Lazy value not initialized yet.]
+false
+5
+true
+5
+5
+5
+any 5
+gen 5
+[5]
+{1=5}
+(5, 1)
+D(l=Lazy value not initialized yet.)
+Lazy value not initialized yet.
+init 3
+6
+6
+null
+n=null
+null
+true
+null
+any null
+null
+5
+5
+false
+5
+any 5
+true
+Lazy value not initialized yet.
+P2
+Lazy value not initialized yet.
+null
+null
+null
+Lazy value not initialized yet.
+4
+4
+Lazy value not initialized yet.
+[a, b]
+[a, b]
+Lazy value not initialized yet.
+unit
+kotlin.Unit
+false
+Lazy value not initialized yet.
+Sq4
+Sq4
+true
+Sq4
+true
+Sq5
+Sq5
+Sq5
+true
+Lazy value not initialized yet.
+1.5
+2.0
+c
+3
+1.5
+Lazy value not initialized yet.
+Lazy value not initialized yet.
+3
+Lazy value not initialized yet.
+5
+5
+no
+Lazy value not initialized yet.
+false
+55
+true
+false
+true
+true
+[5, null]
+5
+true

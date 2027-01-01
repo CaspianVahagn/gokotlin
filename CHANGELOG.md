@@ -4,8 +4,22 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+**Before you update:**
+
+- The Go names of a companion property change when its initialiser may throw: `val limit = "8080".toInt()` is the function `ConfigLimit()`, no longer the variable `ConfigLimit`. Only Go code that you wrote by hand and that reads it has to change (P-875).
+- Generated code needs `rt` of the same version.
+
+### New
+
+- P-874: `Lazy.isInitialized()`, and `Lazy<Int>?` as a type: `val n: Lazy<Int>? = null`, a parameter, a result, in a list.
+- P-875: properties of the type `Unit` compile: `object O { val b = println("x") }`, in a class, a companion and at top level. It was "type `Unit` has no Go type".
+
 ### Fixed
 
+- P-874: **silently wrong before:** a `Lazy` prints as in Kotlin, `Lazy value not initialized yet.` and later its value, in `println`, templates, `toString()`, lists and `Any`. It printed the Go struct or `Lazy@...`. Reading a `lazy` property that has its value is about ten times as fast (about 1.5 ns instead of 15 ns in a benchmark).
+- P-875: **silently wrong before:** a companion object whose initialiser throws does so at the first use of its class, as on the JVM: `companion object { val z: Int = error("no") }` gives an `ExceptionInInitializerError` that a `catch` sees, then `NoClassDefFoundError`s. It ended the program before `main`. Companions whose initialisers cannot throw keep their Go.
+- P-875: `val z: Int = stop()` and `fun f(): Int = stop()` with `fun stop(): Nothing` compile (internal errors before).
+- P-875: `class C { val m = mutableListOf(object : R { .. }) }` compiles, also with a map, a set, an array, a nested list and in `by lazy { }` (was refused).
 - P-869: **silently wrong before, only where a `hashCode` of the program has an effect:** it runs as often as on the JVM. `setOf(x)` and `mapOf(x to 1)` do not ask the only key, `remove` asks once instead of about twice, and `distinct()` and `distinctBy { }` once for each element. `rt.HashSet` and `rt.HashMap` are as fast as before, `keys` of such a map is about 2.5 times faster.
 - P-870: internal errors that compile now: a function with a wider parameter in the functions of a sequence (`sequenceOf(3, 1).sortedBy(f)` with `f: (Any?) -> String`, also `map`, `filter`, `zip` and the others), `binarySearch(null)` in the result of a `filter` or `map`, an `ArrayDeque<Nothing>` as the operand of `+` and `-`, and a `val b = null` as the operand of `+`, `-`, `+=`, `-=`, `==` or the argument of `add`, `put`, `contains` and `indexOf`.
 - P-870: `error class E` is one error, not three, and a map with the key type `Nothing` is refused once for each line. `asReversed()` of an `ArrayDeque` was an unresolved reference; the error now names the ways out (`reversed()`, or a loop over the indices), as for a `MutableList`.
