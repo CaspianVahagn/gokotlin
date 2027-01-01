@@ -1,0 +1,3 @@
+random_object_cast_unsupported.kt:3:21: error: unsupported: a cast to `Random.Default`, the type of one object; test for it instead, `if (x is Random.Default)`, and use `x` there
+random_object_cast_unsupported.kt:5:22: error: unsupported: a cast to `Random.Default`, the type of one object; test for it instead, `if (x is Random.Default)`, and use `x` there
+random_object_cast_unsupported.kt:7:23: error: unsupported: `is Random.Default?`, the type of one object or null; write `x == null || x is Random.Default`

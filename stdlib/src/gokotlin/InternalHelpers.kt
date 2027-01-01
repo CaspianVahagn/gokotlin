@@ -253,3 +253,7 @@ public inline fun <T> emptyDequeAs(xs: ArrayDeque<Nothing>): List<T> = emptyList
 /** P-877: [emptyAs] for any other `Iterable` of `Nothing`: a view, since the `iterator()` of a class may have an effect. It runs when the function walks [xs], as often as on the JVM. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WidenIterable[\$T0](\$0)")
 public fun <T> emptyIterableAs(xs: Iterable<Nothing>?): Iterable<T>
+
+/** P-885: [emptyAs] for a sequence of `Nothing`: a lazy one, since what makes its elements may have an effect (`seq.map { error("no") }`). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqNever[\$T0](\$0)")
+public fun <T> emptySequenceAs(xs: Sequence<Nothing>): Sequence<T>

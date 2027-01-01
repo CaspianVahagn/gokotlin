@@ -61,6 +61,17 @@ func TestSeqOperators(t *testing.T) {
 	}
 }
 
+func TestSeqNever(t *testing.T) {
+	walks := 0
+	s := SeqNever[string](func(func(struct{}) bool) { walks++ })
+	if walks != 0 {
+		t.Fatal("the sequence was walked before anyone asked for it")
+	}
+	if got := SeqToList(s); len(got) != 0 || walks != 1 {
+		t.Errorf("got %v after %d walks, want none after 1", got, walks)
+	}
+}
+
 func TestSeqLaziness(t *testing.T) {
 	var log []string
 	asked := 0

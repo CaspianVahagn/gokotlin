@@ -185,6 +185,9 @@ public inline fun <T : Any> ArraySource<T?>.requireNoNulls(): List<T> = asList()
 public inline fun <T, K, V> ArraySource<T>.groupBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, List<V>> = asList().groupBy(keySelector, valueTransform)
 public inline fun <T, K, V> ArraySource<T>.associateBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, V> = asList().associateBy(keySelector, valueTransform)
 public inline fun <T, K, M : MutableMap<in K, MutableList<T>>> ArraySource<T>.groupByTo(destination: M, keySelector: (T) -> K): M = asList().groupByTo(destination, keySelector)
+
+public inline fun <T, K, V, M : MutableMapLike<in K, MutableList<V>>> ArraySource<T>.groupByTo(destination: M, keySelector: (T) -> K, valueTransform: (T) -> V): M =
+    asList().groupByTo(destination, keySelector, valueTransform)
 public inline fun <T, K, V, M : MutableMap<in K, in V>> ArraySource<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M = asList().associateTo(destination, transform)
 public inline fun <T, K, M : MutableMap<in K, in T>> ArraySource<T>.associateByTo(destination: M, keySelector: (T) -> K): M = asList().associateByTo(destination, keySelector)
 public inline fun <K, V> ArraySource<Pair<K, V>>.toMap(): Map<K, V> = asList().toMap()

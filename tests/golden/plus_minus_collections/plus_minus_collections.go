@@ -1565,19 +1565,7 @@ func main() {
 //line plus_minus_collections.kt:29:85
 	_t110 := []int{1}
 //line plus_minus_collections.kt:29:85
-	_t111 := func(s iter.Seq[struct{}]) iter.Seq[int] {
-//line plus_minus_collections.kt:29:100
-		return func(yield func(int) bool) {
-//line plus_minus_collections.kt:29:100
-			s(func(x struct{}) bool {
-//line plus_minus_collections.kt:29:100
-				panic(rt.Unreachable())
-			})
-		}
-//line plus_minus_collections.kt:29:100
-	}(slices.Values(nn))
-//line plus_minus_collections.kt:29:85
-	other_12 := rt.SeqToList(_t111)
+	other_12 := rt.SeqToList(rt.SeqNever[int](slices.Values(nn)))
 //line plus_minus_collections.kt:29:85
 	result_64 := make([]int, 0, len(_t110))
 //line plus_minus_collections.kt:29:85
@@ -1591,34 +1579,22 @@ func main() {
 //line plus_minus_collections.kt:29:77
 	fmt.Println(rt.ToString(result_64))
 //line plus_minus_collections.kt:29:124
-	_t112 := slices.Values([]int{1})
+	_t111 := slices.Values([]int{1})
 //line plus_minus_collections.kt:29:124
-	_t113 := rt.WidenList[int](nn)
+	_t112 := rt.WidenList[int](nn)
 //line plus_minus_collections.kt:29:115
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line plus_minus_collections.kt:29:124
-		for x := range _t112 {
+		for x := range _t111 {
 //line plus_minus_collections.kt:29:124
-			if !slices.Contains(_t113, x) && !yield(x) {
+			if !slices.Contains(_t112, x) && !yield(x) {
 //line plus_minus_collections.kt:29:124
 				return
 			}
 		}
 	})))
 //line plus_minus_collections.kt:29:163
-	_t114 := func(s iter.Seq[struct{}]) iter.Seq[int] {
-//line plus_minus_collections.kt:29:177
-		return func(yield func(int) bool) {
-//line plus_minus_collections.kt:29:177
-			s(func(x struct{}) bool {
-//line plus_minus_collections.kt:29:177
-				panic(rt.Unreachable())
-			})
-		}
-//line plus_minus_collections.kt:29:177
-	}(slices.Values(nn))
-//line plus_minus_collections.kt:29:163
-	other_13 := rt.SeqToList(_t114)
+	other_13 := rt.SeqToList(rt.SeqNever[int](slices.Values(nn)))
 //line plus_minus_collections.kt:29:163
 	result_65 := map[int]struct{}{}
 //line plus_minus_collections.kt:29:163

@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.name.Name
  * P-849: a `Set<Nothing>` (`map[struct{}]struct{}`) becomes `emptySetAs<String>(e)` in the same place; P-870: an `ArrayDeque<Nothing>` the list `emptyDequeAs<String>(e)`.
  *
  * P-877: any other `Iterable<Nothing>`, also an object of a class of the program, becomes the view `emptyIterableAs<String>(e)`: its `iterator()` may have an effect, so only the callee walks it.
+ * P-885: so does a `Sequence<Nothing>` that an inline function takes, `emptySequenceAs<String>(e)`.
  */
 class NothingElements : GoktLowering {
     @OptIn(InternalSymbolFinderAPI::class)
@@ -48,19 +49,25 @@ class NothingElements : GoktLowering {
         val setHelper by helper("emptySetAs")
         val dequeHelper by helper("emptyDequeAs")
         val iterableHelper by helper("emptyIterableAs")
+        val sequenceHelper by helper("emptySequenceAs")
         val iterable = { iterableHelper.owner.returnType.classOrNull?.owner }
         val calls = WiderClassArguments.Calls(IrTypeSystemContextImpl(ctx.irBuiltIns))
         for (file in module.files) file.transformChildrenVoid(object : IrElementTransformerVoid() {
             override fun visitFunctionAccess(expression: IrFunctionAccessExpression): IrExpression {
                 expression.transformChildrenVoid(this)
                 val parameters = expression.symbol.owner.parameters
-                fun takesNothing(i: Int) = parameters[i].kind != IrParameterKind.DispatchReceiver && elementType(parameters[i].type) != null && expression.arguments[i]?.let { ofNothing(it.type, iterable) } == true
+                fun takesNothing(i: Int): Boolean {
+                    val given = expression.arguments[i]?.type?.takeIf { parameters[i].kind != IrParameterKind.DispatchReceiver } ?: return false
+                    if (TypeMapper.isSequence(parameters[i].type)) return expression.symbol.owner.isInline && isSequenceOfNothing(given)
+                    return elementType(parameters[i].type) != null && ofNothing(given, iterable)
+                }
                 if (parameters.indices.none(::takesNothing)) return expression
                 val types = calls.substitution(expression) ?: return expression
                 for ((i, p) in parameters.withIndex()) {
                     val a = expression.arguments[i]?.takeIf { takesNothing(i) } ?: continue
                     val element = elementType(p.type.substitute(types))?.takeIf { !it.isNothing() } ?: continue
                     val (made, by) = when {
+                        TypeMapper.isSequence(a.type) -> sequenceHelper.owner.returnType.classOrNull!! to sequenceHelper
                         TypeMapper.isSet(a.type) -> ctx.irBuiltIns.setClass to setHelper
                         TypeMapper.isArrayDeque(a.type) -> ctx.irBuiltIns.listClass to dequeHelper
                         TypeMapper.isSliceViewOrNullable(a.type) || TypeMapper.isMutableListOrNullable(a.type) -> ctx.irBuiltIns.listClass to listHelper
@@ -74,9 +81,12 @@ class NothingElements : GoktLowering {
         })
     }
 
+    /** P-885: only for a parameter of an inline function, which its argument replaces; where the function is a Go call the sequence is converted at the argument. */
+    private fun isSequenceOfNothing(t: IrType): Boolean = TypeMapper.isSequence(t) && elementType(t)?.isNothing() == true
+
     /** The element type of a parameter; a `SetLike<T>` is the receiver of the functions of sets (`s + "a"`). */
     private fun elementType(t: IrType): IrType? =
-        IterableSources.elementType(t) ?: ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type.takeIf { t.classFqName?.asString().let { it == "kotlin.collections.SetLike" || it == "kotlin.collections.ArrayDeque" } }
+        IterableSources.elementType(t) ?: ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type.takeIf { t.classFqName?.asString().let { it == "kotlin.collections.SetLike" || it == "kotlin.sequences.Sequence" || it == "kotlin.collections.ArrayDeque" } }
 
     private fun ofNothing(t: IrType, iterable: () -> IrClass?): Boolean {
         if (TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isSet(t) || TypeMapper.isArrayDeque(t)) return elementType(t)?.isNothing() == true

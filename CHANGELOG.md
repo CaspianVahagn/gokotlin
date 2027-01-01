@@ -6,6 +6,20 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - none
 
+## v0.22.8-alpha
+
+### New
+
+- P-885: `groupByTo(destination, keySelector, valueTransform)` of a collection, an array, a sequence and a `String`.
+- P-885: the object `Random` is a value of its own type: `val p = Random`, `listOf(Random)`, a parameter `r: Random.Default = Random`, `Random::nextInt`, `x is Random.Default`. It was "type `Random.Default` has no Go type".
+
+### Fixed
+
+- P-885: **silently wrong before:** an `Iterable` of a nullable class plus an element of a wider type: in `val xs: Iterable<Square?> = listOf(null); val ys = xs + shape` the test `ys[0] == null` was `false`.
+- P-885: an `Iterable<Int>` plus `null`, an `Iterable<Nothing?>` plus an element or a list, and every other stdlib or own `inline` function whose `T` is wider than the elements of an `Iterable` (`xs.map<Int?, String> { }`) compile; internal error before.
+- P-885: lookups in a collection or sequence of `Nothing` compile: `listOf(1).mapNotNull { null }.contains(1)` is `false`, `indexOf` is `-1`. They were refused with "`is Nothing` of a value of type `Int`".
+- P-885: a companion object as a value of its own type (`val a = A`, `listOf(A)`) stays refused, and the message names the ways out.
+
 ## v0.22.7-alpha (2027-01-01)
 
 A bugfix release: classes start in the order of the JVM, the superclass first and before the arguments of the constructor; a top-level property that leads back to itself compiles; `lazyOf`, `by lazy` in an enum class, and maps whose keys have their own `hashCode` ask it as often as on the JVM.

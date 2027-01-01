@@ -1,0 +1,5 @@
+companion_object_value_unsupported.kt:18:5: error: unsupported: the companion object of `Square` as a value of its own type; give it the type of its interface: `val x: Shape = Square`, `listOf<Shape>(Square)`
+companion_object_value_unsupported.kt:19:5: error: unsupported: the companion object of `Plain` as a value of its own type; call its members by name, or make it an `object` beside the class, which is a value
+companion_object_value_unsupported.kt:20:13: error: unsupported: in a call of `listOf`: the companion object of `Plain` as a value of its own type; call its members by name, or make it an `object` beside the class, which is a value
+companion_object_value_unsupported.kt:21:13: error: unsupported: in a call of `listOf`: the companion object of `Square` as a value of its own type; give it the type of its interface: `val x: Shape = Square`, `listOf<Shape>(Square)`
+companion_object_value_unsupported.kt:22:5: error: unsupported: the companion object of `Int` as a value; call its members by name
