@@ -270,3 +270,14 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - Go's rule for the order of package variables counts names, not what runs (`StartOrder.kt`): what starts a class has to be an edge in `GoReferences` and a start in `StartCode`, also the companion of a superclass (P-880). An enum constructor is no node there: entries are numbers.
 - `IntrinsicLowering.Rewriter` makes temporaries only inside a function; an initialiser that needs them gets one (`hosted`), tried on a copy first, so that the others keep their Go.
 - The JVM starts the class of `Own(f())` before the arguments, but after them when one holds a loop, a `try`, a jump, a `suspend` call or an inlined lambda (`LateStarts`, from probes of Kotlin 2.5.0): check it again at a Kotlin upgrade, and `notInline` there when a stdlib function gets or loses its `inline`.
+
+## From 0.22.8 (P-885, P-886)
+
+- A loop over an `rt.Iterable` leaves `ForLoopsLowering.lowerFor` early and misses what `rangeLoop` does with element types: `elementOfSource` gives it the element type of the source, also for the walk of `indexedLoop`.
+- `TypeMapper.fqName` maps `Random.Default` to `Random`, `IrType.classFqName` does not. A type test for the object goes through `RandomDefaultLowering`, else a seeded `Random` passes it.
+- `WiderElementLowering` leaves a function alone that it does not replace when the element is `Nothing`: the walk may have an effect, and `NothingElements` converts the receiver.
+- An entry or value of an enum or value class may start its companion (`noticedCompanion`): `EntryStarts` puts the trigger in front of the read, before every pass that moves an expression. A value of type `E` proves that `E` has started. New ways to get an entry from nothing (as `E::values`) need the trigger too.
+- A block with the origin `FOR_LOOP_INNER_WHILE` is known by its form: a pass may add statements only inside its last part, else a nested `for (e in E.entries)` ends as "`EnumEntries.iterator()` has no Go mapping".
+- The JVM keeps the `when` tables of a class or file in one `WhenMappings` class, which starts all its enums together: give each `when` its own object when you compare start orders.
+- `compare-jvm.sh` cannot compile a value class without `@JvmInline`: the JVM compiler needs `-XXLanguage:+FullValueClasses`.
+- A golden case must not end in `_test`: its Go file becomes a test file.

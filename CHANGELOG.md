@@ -13,6 +13,7 @@ A bugfix release: the companion of an enum class or a value class that runs code
 **Before you update:**
 
 - The Go names of the properties of a companion or an `object` change when one of them holds an entry of an enum, or a value of a value class, whose companion runs code: `companion object { val first = E.A }` in `Config` is the function `ConfigFirst()`, no longer the variable `ConfigFirst`. Only Go code that you wrote by hand and that reads it has to change (P-886).
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler.
 
 ### New
 
