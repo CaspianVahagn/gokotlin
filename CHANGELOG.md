@@ -8,19 +8,27 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## v0.22.8-alpha
 
+A bugfix release: the companion of an enum class or a value class that runs code starts at the first use of the class, as on the JVM; an `Iterable` plus `null`, lookups in an empty `List<Nothing>`, `groupByTo` with a value lambda and `Random` as a value compile.
+
 **Before you update:**
 
 - The Go names of the properties of a companion or an `object` change when one of them holds an entry of an enum, or a value of a value class, whose companion runs code: `companion object { val first = E.A }` in `Config` is the function `ConfigFirst()`, no longer the variable `ConfigFirst`. Only Go code that you wrote by hand and that reads it has to change (P-886).
+
+### New
+
+- P-885: `groupByTo(destination, keySelector, valueTransform)` of a collection, an array, a sequence and a `String`.
+- P-885: the object `Random` is a value of its own type: `val p = Random`, `listOf(Random)`, a parameter `r: Random.Default = Random`, `Random::nextInt`, `x is Random.Default`. It was "type `Random.Default` has no Go type".
+- P-886: a warning where a companion starts at another time than on the JVM: an entry argument that reads an entry of another enum (`enum class Size(val unit: Unit) { SMALL(Unit.METRE) }`), and a `when` over an enum with such a companion next to a `when` over another enum. Both only when the companion runs code.
 
 ### Fixed
 
 - P-886: **silently wrong before:** the companion of an enum class starts at the first use of the enum, as on the JVM: `enum class E { A, B; companion object { init { println("E") } } }` with `println(E.A)` prints `E`, `A`; the `init` block never ran unless a member of the companion was used. It starts at the first entry that is read, at `entries`, `values()`, `valueOf` and a `==` with an entry, behind what stands in front of the entry (`take(log("a"), E.A)`), also for an enum of another package or library. A companion that throws does so there: `ExceptionInInitializerError`, then `NoClassDefFoundError`.
 - P-886: **silently wrong before:** the companion of a value class starts at the first constructor call, after the arguments for a class with `@JvmInline` and before them for one without, as on the JVM: `println(V(3).n)` ran no `init` block of the companion.
 - P-886: a companion of an enum or value class whose start nobody can notice, such as `private val byCode = entries.associateBy { it.code }`, keeps its Go: entries are plain constants.
-
-### New
-
-- P-886: a warning where a companion starts at another time than on the JVM: an entry argument that reads an entry of another enum (`enum class Size(val unit: Unit) { SMALL(Unit.METRE) }`), and a `when` over an enum with such a companion next to a `when` over another enum. Both only when the companion runs code.
+- P-885: **silently wrong before:** an `Iterable` of a nullable class plus an element of a wider type: in `val xs: Iterable<Square?> = listOf(null); val ys = xs + shape` the test `ys[0] == null` was `false`.
+- P-885: an `Iterable<Int>` plus `null`, an `Iterable<Nothing?>` plus an element or a list, and every other stdlib or own `inline` function whose `T` is wider than the elements of an `Iterable` (`xs.map<Int?, String> { }`) compile; internal error before.
+- P-885: lookups in a collection or sequence of `Nothing` compile: `listOf(1).mapNotNull { null }.contains(1)` is `false`, `indexOf` is `-1`. They were refused with "`is Nothing` of a value of type `Int`".
+- P-885: a companion object as a value of its own type (`val a = A`, `listOf(A)`) stays refused, and the message names the ways out.
 
 ## v0.22.7-alpha (2027-01-01)
 

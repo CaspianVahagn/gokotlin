@@ -6,9 +6,11 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.ProgramGenerics
 import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.StdlibBounds
+import gokotlin.backend.codegen.receiverAs
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
@@ -210,12 +212,36 @@ class ForLoopsLowering : GoktLowering {
                 return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, IrStatementOrigin.FOR_LOOP, before + loop)
             }
             if (lowered != null) return lowered
+            elementOfSource(expression)
             // a `for` that stays a Go `for` over the methods of an iterator (S3-11, S3-19): its element is an ordinary variable of the body, not a
             // header variable of a Go `range` (IrToGo declares only the header ones)
             ((expression.statements.getOrNull(1) as? IrWhileLoop)?.body as? IrContainerExpression)?.statements?.firstOrNull()?.let { first ->
                 if (first is IrVariable && first.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) first.origin = IrDeclarationOrigin.DEFINED
             }
             return expression
+        }
+
+        /**
+         * P-885: the loop [block] over the iterator of an `Iterable<Int>` in an inlined function whose `T` is wider (`ints + null`, `T` = `Int?`): the iterator and `next()` have the element type
+         * of the source, as their Go types do, and the variable of the loop is converted from it (`x := rt.Ptr(_t1.Next())`) or holds the element as it is ([narrowed]), as in a `range`.
+         */
+        private fun elementOfSource(block: IrBlock) {
+            val iterator = block.statements.getOrNull(0) as? IrVariable ?: return
+            val loop = block.statements.getOrNull(1) as? IrWhileLoop ?: return
+            val iterCall = iterator.initializer as? IrCall ?: return
+            val body = (loop.body as? IrContainerExpression)?.statements ?: return
+            val v = body.firstOrNull() as? IrVariable ?: return
+            val next = v.initializer as? IrCall ?: return
+            val declaring = iterCall.symbol.owner.parent as? IrClass ?: return
+            val source = iterCall.arguments.getOrNull(0)?.type ?: return
+            val element = ProgramGenerics.argument(receiverAs(source, declaring)?.takeIf { declaring.kotlinFqName.asString().startsWith("kotlin.collections.") } ?: return, 0) ?: return
+            if (TypeMapper.withIdentityNames { TypeMapper.map(element) == TypeMapper.map(next.type) }) return
+            iterCall.type = iterCall.type.classOrNull!!.typeWith(element)
+            iterator.type = iterCall.type
+            next.type = element
+            for (r in listOf(next.arguments[0], (loop.condition as? IrCall)?.arguments?.getOrNull(0))) (r as? IrGetValue)?.type = iterator.type
+            val user = body.drop(1)
+            if (!convertsElement(element, v, user)) narrowed(v, element, user)
         }
 
         /**
@@ -836,7 +862,7 @@ class ForLoopsLowering : GoktLowering {
             }
             loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, body.origin, listOf(x) + head + p.body)
             val walk = IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, listOf(iterVar, loop))
-            val lowered = lowerFor(walk) ?: walk.also { if (x.name.asString() == "_") x.name = Name.identifier("_t"); x.origin = if (x.name.asString() == "_t") IrDeclarationOrigin.IR_TEMPORARY_VARIABLE else IrDeclarationOrigin.DEFINED }
+            val lowered = lowerFor(walk) ?: walk.also { elementOfSource(it); if (x.name.asString() == "_") x.name = Name.identifier("_t"); x.origin = if (x.name.asString() == "_t") IrDeclarationOrigin.IR_TEMPORARY_VARIABLE else IrDeclarationOrigin.DEFINED }
             if (stmts.isEmpty()) return lowered
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, null, stmts + lowered)
         }

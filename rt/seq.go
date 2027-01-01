@@ -410,6 +410,14 @@ func SeqPlus[T any](s iter.Seq[T], x T) iter.Seq[T] {
 	}
 }
 
+// SeqNever is s, a sequence of Kotlin's Nothing, as one of T: it walks s, which never gives an element (P-885).
+func SeqNever[T, N any](s iter.Seq[N]) iter.Seq[T] {
+	return func(func(T) bool) {
+		for range s {
+		}
+	}
+}
+
 // SeqConcat is `seq + elements`: the elements of s, then those of t.
 func SeqConcat[T any](s, t iter.Seq[T]) iter.Seq[T] {
 	return func(yield func(T) bool) {

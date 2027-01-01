@@ -84,7 +84,15 @@ object TypeMapper {
     /** Go types that an untyped constant of the same Kotlin type defaults to (so `x := 0` keeps the Kotlin type). */
     val CONST_DEFAULTS: Set<String> = linkedSetOf("kotlin.Int", "kotlin.Double", "kotlin.Boolean", "kotlin.String", "kotlin.Char")
 
-    fun fqName(type: IrType): String? = if (type is IrSimpleType && !type.isMarkedNullable()) type.classFqName?.asString() else null
+    fun fqName(type: IrType): String? = if (type is IrSimpleType && !type.isMarkedNullable()) type.classFqName?.asString()?.let { if (it == RANDOM_DEFAULT) RANDOM else it } else null
+
+    private const val RANDOM = "kotlin.random.Random"
+
+    /**
+     * P-885: the type of the object `Random`, also in `listOf(Random)`. The object is an `rt.Random` as any other, so its type is that of `Random` for Go; a type test for it is the
+     * comparison with the object ([gokotlin.backend.lower.RandomDefaultLowering]).
+     */
+    const val RANDOM_DEFAULT = "$RANDOM.Default"
 
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
@@ -640,6 +648,16 @@ object TypeMapper {
         return ownEqualsExceptions.get()?.value?.firstOrNull { above in it.above }?.name
     }
 
+    /** P-885: the members of a companion object are package-level in Go, so the object itself is a value only as one of its interfaces (P-21). `Random` has its Go type ([fqName]). */
+    private fun companionProblem(type: IrType): String? {
+        val c = (type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner?.takeIf { it.isCompanion && fqName(type.makeNotNull()) != RANDOM } ?: return null
+        val name = (c.parent as? IrClass)?.let { typeText(it.symbol.typeWith()) } ?: return null
+        if (c.kotlinFqName.asString().let { it.startsWith("kotlin.") || it.startsWith("kotlinx.") }) return "the companion object of `$name` as a value; call its members by name"
+        val shape = c.superTypes.firstOrNull { it.classOrNull?.owner?.kind == ClassKind.INTERFACE }?.let(::typeText)
+        return "the companion object of `$name` as a value of its own type; " +
+            if (shape != null) "give it the type of its interface: `val x: $shape = $name`, `listOf<$shape>($name)`" else "call its members by name, or make it an `object` beside the class, which is a value"
+    }
+
     /** Why a use of a generic class, or a type with one as an argument, has no Go type, or null (the reason of [keyProblem] is tried by the caller first). */
     fun genericProblem(type: IrType): String? {
         for (a in (type as? IrSimpleType)?.arguments.orEmpty()) (a as? IrTypeProjection)?.type?.let { t -> genericProblem(t)?.let { return it } }
@@ -650,6 +668,7 @@ object TypeMapper {
             if (isUnit(t) && isSet(type)) return "a set of `Unit`"
             if (isUnit(t.makeNotNull())) return "a collection of `Unit?` (`Unit?` has no Go type; use `forEach` for a lambda without a value)"
         }
+        companionProblem(type)?.let { return it }
         val c = userClass(type) ?: return null
         if (c.typeParameters.isEmpty() || isErased(type)) return null
         val args = (type as IrSimpleType).arguments
@@ -1552,7 +1571,7 @@ object TypeMapper {
 
     private fun regexQualifier(): String = goPackage("github.com/CaspianVahagn/gokotlin/rt/regex")
 
-    private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder" + "kotlin.text.StringBuilder" + "kotlin.random.Random"
+    private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder" + "kotlin.text.StringBuilder" + RANDOM
 
     /** True for a nullable [NIL_POINTER_STDLIB] class, whose Go type is nil-able ([isNilable]). */
     fun isNilablePointerStdlib(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && fqName(type.makeNotNull()) in NIL_POINTER_STDLIB
@@ -1561,7 +1580,7 @@ object TypeMapper {
      * P-719: the classes of the stdlib that have no `equals` in Kotlin and are one Go pointer: `equals`, `hashCode`, a set element or map key and a type test
      * of them go by identity, as for a plain class of the program.
      */
-    private val IDENTITY_STDLIB: Set<String> = linkedSetOf("kotlin.text.StringBuilder", "kotlin.text.ByteBuilder", "kotlin.text.Regex", "kotlin.random.Random")
+    private val IDENTITY_STDLIB: Set<String> = linkedSetOf("kotlin.text.StringBuilder", "kotlin.text.ByteBuilder", "kotlin.text.Regex", RANDOM)
 
     /** True for a non-null [IDENTITY_STDLIB] class. */
     fun isIdentityStdlib(type: IrType): Boolean = !type.isMarkedNullable() && fqName(type) in IDENTITY_STDLIB
@@ -1903,7 +1922,7 @@ object TypeMapper {
         // P-333: the byte buffer is the Go `*rt.ByteBuilder` (rt/bytebuilder.go)
         fq == "kotlin.text.ByteBuilder" -> GoType.Pointer(GoType.Named("rt", "ByteBuilder"))
         // P-503: `Random` is the Go `*rt.Random` (rt/random.go)
-        fq == "kotlin.random.Random" -> GoType.Pointer(GoType.Named("rt", "Random"))
+        fq == RANDOM -> GoType.Pointer(GoType.Named("rt", "Random"))
         // P-515 (ADR-0062): `Regex` and what it gives are types of rt/regex; the groups and `destructured` of a match are the match
         fq in REGEX_TYPES -> GoType.Pointer(GoType.Named(regexQualifier(), REGEX_TYPES.getValue(fq)))
         // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup`

@@ -2045,6 +2045,15 @@ public inline fun <T, K, M : MutableMapLike<in K, MutableList<T>>> Iterable<T>.g
     return destination
 }
 
+/** P-885: the key is looked up before [valueTransform] runs, as in Kotlin. */
+public inline fun <T, K, V, M : MutableMapLike<in K, MutableList<V>>> Iterable<T>.groupByTo(destination: M, keySelector: (T) -> K, valueTransform: (T) -> V): M {
+    for (element in this) {
+        val key = keySelector(element)
+        destination.getOrPut(key) { mutableListOf<V>() }.add(valueTransform(element))
+    }
+    return destination
+}
+
 public inline fun <T, K, V, M : MutableMapLike<in K, in V>> Iterable<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M {
     for (element in this) {
         val pair = transform(element)

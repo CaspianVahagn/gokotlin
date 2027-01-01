@@ -211,7 +211,7 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
             add("rt", "LinkedMapOf LinkedSetOf NewArrayDeque NewLazy NewLazyUnsynchronized LazyOf NewFlow NewGrouping NewRandom NewMutexLocked NewAutoCloseable Ptr ResultSuccess ResultFailure " +
                 "Entries Keys Values EntriesPlus EntriesMinus EntriesIntersect Sorted SortedOrdered SortedDescendingOrdered SortedKeys HasKey Lookup GetOrDefault EncodeToByteArray DecodeToString " +
                 "SeqMap SeqMapIndexed SeqFilter SeqFilterNot SeqFlatMap SeqFlatMapIterable SeqFlatMapSet SeqFlatMapSlice SeqFlatten SeqConcat SeqPlus SeqOfBlock SeqOfIterable SeqOfMap SeqOfSet " +
-                "SeqOnEach SeqWithIndex SeqZip SeqZipWith SeqTakeWhile SeqDropWhile RangeCap RangeLen UntilLen UntilFirst UntilLast UntilFirstChar UntilLastChar ProgressionLast ReversedArray " +
+                "SeqOnEach SeqNever SeqWithIndex SeqZip SeqZipWith SeqTakeWhile SeqDropWhile RangeCap RangeLen UntilLen UntilFirst UntilLast UntilFirstChar UntilLastChar ProgressionLast ReversedArray " +
                 "CountOneBits CountLeadingZeroBits CountTrailingZeroBits TakeHighestOneBit TakeLowestOneBit WidenList Bytes UnsafeString UnsafeBytes")
             add("strutil", "NewBuilder Bytes Strings Reverse Replace SplitAny SplitAnyRunes IndexFrom LastIndexFrom IndexIgnoreCaseFrom CommonPrefix CommonSuffix DigitToIntOrNil ReplaceIndent ParseInt8OrNil ParseInt16OrNil ParseUint8OrNil ParseUint16OrNil ParseUintOrNil")
             add("regex", "Escape EscapeReplacement")

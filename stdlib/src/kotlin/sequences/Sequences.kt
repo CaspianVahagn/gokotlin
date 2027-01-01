@@ -1016,6 +1016,9 @@ public inline fun <T, V> Sequence<T>.associateWith(valueSelector: (T) -> V): Map
 
 public inline fun <T, K, M : MutableMapLike<in K, MutableList<T>>> Sequence<T>.groupByTo(destination: M, keySelector: (T) -> K): M = walk().groupByTo(destination, keySelector)
 
+public inline fun <T, K, V, M : MutableMapLike<in K, MutableList<V>>> Sequence<T>.groupByTo(destination: M, keySelector: (T) -> K, valueTransform: (T) -> V): M =
+    walk().groupByTo(destination, keySelector, valueTransform)
+
 public inline fun <T, K, V, M : MutableMapLike<in K, in V>> Sequence<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M = walk().associateTo(destination, transform)
 
 public inline fun <T, K, M : MutableMapLike<in K, in T>> Sequence<T>.associateByTo(destination: M, keySelector: (T) -> K): M = walk().associateByTo(destination, keySelector)

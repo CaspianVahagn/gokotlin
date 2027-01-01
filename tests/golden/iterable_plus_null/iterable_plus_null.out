@@ -1,0 +1,43 @@
+a [1, null]
+b [null, a]
+c [1, null]
+d [null, 1]
+e [null, Sq1]
+f [null, P(a=1)]
+g [null, null]
+h [null, null]
+i [3, 4, null]
+j [5, null]
+iterator
+k [7, 8, null]
+ints
+l [1, 2, null]
+next 1
+next 2
+m [null, null, x]
+next 1
+next 2
+n [y, null, null]
+o [Sq1, null, Sq2]true
+p [q, null]true
+q [P(a=3), null]
+r [1, z]
+s [1, null, 2]
+t [null, 1]
+u [1]
+v [null]
+w []
+x [1, null][null, 1]
+y true00
+aa [null, 1]
+ab -1-100
+ac 1false
+ad nulltrue
+ae 1
+af [v1]
+ag [1][null]
+ah [null, 1][2, null]
+ai [1, null]
+aj [(1, null)]2
+ak [1.5, null]
+al 1

@@ -22,6 +22,8 @@ import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isNullableNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.hasAnnotation
@@ -107,7 +109,8 @@ class WiderElementLowering : GoktLowering {
                 return null
             }
             val fits = argument.type.isSubtypeOf(element, typeSystem)
-            if (!marked && fits) return null
+            // P-885: the walk of an `Iterable<Nothing>` may have an effect, and [NothingElements] makes it one of the type of the call
+            if (!marked && (fits || element.isNothing())) return null
 
             val r = receiver.transform(this, null)
             val a = argument.transform(this, null)
@@ -121,7 +124,10 @@ class WiderElementLowering : GoktLowering {
             // a mutable list is read in place: a temporary would share it
             val stableReceiver = if (r is IrGetValue && kit.isStable(a)) r else once(r)
             // P-712: an element whose `equals` may do something for null is asked for every element of a list, an array, a sequence or the values of a map, whatever their type
-            val asked = !fits && name in WALKS && !isHashed(receiver.type, name) && NullEqualsLowering.mayBeCalled(argument.type, ctx.nullEquals)
+            // P-885: no value is a `Nothing`, and a collection of it is empty: nothing is found and no `equals` runs. That of `Nothing?` can hold null only
+            val none = element.isNothing()
+            val onlyNull = element.isNullableNothing()
+            val asked = !fits && !none && name in WALKS && !isHashed(receiver.type, name) && NullEqualsLowering.mayBeCalled(argument.type, ctx.nullEquals)
             val x = if (fits) a else once(a)
 
             val target = if (marked) target(stableReceiver.type, name, call) ?: return null else call.symbol
@@ -129,18 +135,20 @@ class WiderElementLowering : GoktLowering {
                 target.owner.typeParameters.size, call.origin, null)
             if (target.owner.typeParameters.isNotEmpty()) for (i in replaced.typeArguments.indices) replaced.typeArguments[i] = if (i == index || !marked && i == typeArgumentOf(callee, typeParameter)) { if (asked) argument.type else element } else call.typeArguments[i]
             replaced.arguments[0] = stableReceiver
-            val never = x is IrConst && x.value == null && !element.isMarkedNullable()
+            val never = none || onlyNull && !asked && !argument.type.isMarkedNullable() && !fits || x is IrConst && x.value == null && !element.isMarkedNullable()
             val plain = element.makeNotNull()
             // the element of a collection of nullables may be null itself: `a == null || a is String`, and `a as? String` is the element
             val orNull = !fits && element.isMarkedNullable() && argument.type.isMarkedNullable()
             val test: IrExpression? = when {
                 fits || never || asked -> null
+                onlyNull -> isNull(x, call, IrStatementOrigin.EQEQ)
                 !element.isMarkedNullable() && argument.type.isMarkedNullable() && argument.type.makeNotNull().isSubtypeOf(element, typeSystem) -> notNull(x, call)
                 orNull -> kit.or(isNull(x, call, IrStatementOrigin.EQEQ), instanceOf(x, plain, call), call)
                 else -> instanceOf(x, plain, call)
             }
             replaced.arguments[1] = when {
                 fits || asked -> x
+                onlyNull -> IrConstImpl.constNull(call.startOffset, call.endOffset, element)
                 orNull -> IrTypeOperatorCallImpl(call.startOffset, call.endOffset, element, IrTypeOperator.SAFE_CAST, plain, copy(x))
                 else -> {
                     val target2 = if (element.isMarkedNullable()) plain else element
