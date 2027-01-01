@@ -446,10 +446,45 @@ class HeaderLibraryRoundTripTest {
         assertEquals("start\nname\nplain\nplain\nPoint(x=0, y=plain)\n42\ninit\n2\ntable\n1\n4\nHIGH\n[1, 2]\n2\n{a=2}\n2\ntrue\n", runWithLibrary(dir, libSrc, appSrc))
     }
 
+    /** P-880: a class of the program starts the companion of its superclass in a library first, also a private one and one behind a class without a companion; the library makes the functions for it. */
+    @Test
+    fun `the companion of a superclass in a library starts before that of the subclass`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", """
+            package lib
+
+            interface Named { val name: String }
+            open class Base { companion object { init { println("Base") } } }
+            abstract class Middle : Base()
+            open class Hidden<T>(val v: T) { private companion object : Named { override val name = print("Hidden"); val helper = object : Named { val more = 1; override val name = "helper" }; private fun print(s: String): String { println(s); return s } }; fun name() = name }
+            open class Quiet { private companion object { val xs = listOf(1); private val point = object { val x = 1 } }; fun xs() = xs.map { it * point.x } }
+        """.trimIndent() + "\n")
+        val appSrc = write(dir, "app/App.kt", """
+            package app
+
+            import lib.Hidden
+            import lib.Middle
+            import lib.Quiet
+
+            fun log(s: String): String { println(s); return s }
+            class Sub : Middle() { companion object { val xs = listOf("xs") } }
+            class OfHidden : Hidden<String>(log("argument"))
+            class OfQuiet : Quiet() { companion object { val ys = listOf(2) } }
+
+            fun main() {
+                println(Sub.xs)
+                println(OfHidden().name())
+                println(OfQuiet.ys + OfQuiet().xs())
+            }
+        """.trimIndent() + "\n")
+        val demand = LibraryDemand(companionStarts = TreeSet(listOf("lib.Base", "lib.Hidden")))
+        assertEquals("Base\n[xs]\nHidden\nargument\nHidden\n[2, 1]\n", runWithLibrary(dir, libSrc, appSrc, demand))
+        assertTrue("var OfQuietYs = " in Files.readString(dir.resolve("b/app/App.go")), "nothing starts with Quiet")
+    }
+
     /** Compiles [libSrc] as a library, [appSrc] against its header, and runs the program. */
-    private fun runWithLibrary(dir: Path, libSrc: Path, appSrc: Path): String {
+    private fun runWithLibrary(dir: Path, libSrc: Path, appSrc: Path, demand: LibraryDemand = LibraryDemand()): String {
         val out = dir.resolve("b")
-        val library = Driver.compileLibrary(listOf(libSrc), out, dir, headerDir = dir.resolve("header"), linePaths = LinePaths.NONE)
+        val library = Driver.compileLibrary(listOf(libSrc), out, dir, demand, headerDir = dir.resolve("header"), linePaths = LinePaths.NONE)
         assertEquals(0, library.exitCode, library.diagnostics.joinToString("\n"))
         fun target(k: String) = if (k == "app") PackageTarget("$prefix/app", "main", out.resolve("app")) else PackageTarget("$prefix/$k", k, out.resolve(k))
         val b = Driver.compile(listOf(appSrc), out, dir, linePaths = LinePaths.NONE, packages = ::target, libraryHeaders = mapOf(dir.resolve("header/lib/Lib.kt") to "lib"))

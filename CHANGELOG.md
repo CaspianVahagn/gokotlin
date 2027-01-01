@@ -4,7 +4,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- none
+**Before you update:**
+
+- The Go names of the properties of a companion change when a superclass has a companion that runs code: in `class Sub : Base() { companion object { val xs = listOf(1) } }` with an `init` block in the companion of `Base`, `xs` is the function `SubXs()`, no longer the variable `SubXs`. Only Go code that you wrote by hand and that reads it has to change (P-880).
+
+### Fixed
+
+- P-880: **silently wrong before:** the first use of a class starts the companions of its superclasses before its own, as on the JVM, over several levels and also from another package or library. `Sub()` started the companion of `Sub` first, and a read of a companion property of `Sub` alone did not start `Base` at all. A class whose superclasses have no companion that runs code keeps its Go.
 
 ## v0.22.6-alpha (2027-01-01)
 

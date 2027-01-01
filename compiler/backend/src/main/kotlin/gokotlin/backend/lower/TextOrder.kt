@@ -143,7 +143,7 @@ internal class Writes(
     private fun starts(c: IrClass): Int {
         if (HeaderDeclarations.inHeader(c)) return if (unknown) wanted else 0
         if (!starting.add(c)) return 0
-        var found = 0
+        var found = (if (c.isCompanion) startedSuperclass(c.parent as? IrClass) else null)?.let(::starts) ?: 0 // P-880
         for (d in c.declarations) found = found or when (d) {
             is IrConstructor -> inFunction(d)
             is IrProperty -> d.backingField?.initializer?.let { init -> Walk(null).also { init.accept(it, null) }.found } ?: 0

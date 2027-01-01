@@ -953,7 +953,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-877 | `ArrayDeque.indices` is missing, internal error for an `Iterable<Nothing>` as an operand, `arrayOf("a").binarySearch(null)` is no exception (found by P-870) | P-870 | major |
 | [ ] | P-878 | `lazyOf(x)` is missing (found in the review of P-874) | P-874 | scout |
 | [ ] | P-879 | Top-level initialisers that Go rejects: a constant index out of range, a lambda or `lazy` that reads itself (found by P-874 and P-875) | P-875 | major |
-| [ ] | P-880 | **Silently wrong order**: the companion of a subclass starts before that of its superclass (found by P-875) | P-875 | major |
+| [x] | P-880 | **Silently wrong order**: the companion of a subclass starts before that of its superclass (found by P-875) | P-875 | major |
 | [ ] | P-882 | Internal errors: a top-level `by lazy` that reads itself through a function, `map += pairs` with a wider map (found by P-871; 0.22.x) | P-871 | major |
 | [ ] | P-883 | `mapOf(p)` with a `Pair` value (found by P-871; 0.23.0) | P-871 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

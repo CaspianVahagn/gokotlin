@@ -1554,8 +1554,7 @@ class IrToGo(
         private var tempNumber = 0
         private fun freshTemp(): String = "_t${++tempNumber}"
 
-        override fun companionStart(e: IrGetObjectValue): String? {
-            val comp = e.symbol.owner
+        override fun companionStart(comp: IrClass, at: IrElement): String? {
             if (!HeaderDeclarations.inHeader(comp)) {
                 startedCompanions += comp
                 (comp.parent as? IrClass)?.let { needed.companionStarts += VariantDemand.name(it) }
@@ -1563,7 +1562,7 @@ class IrToGo(
             }
             val first = headerStarts.add(comp)
             names.companionStart(comp)?.let { return it }
-            if (first) problem(e, "the library header records no function that starts the companion object of `${(comp.parent as? IrClass)?.name}` (role `${GoNaming.START}`), which the program uses as a value: the library's compile must generate the program's demand")
+            if (first) problem(at, "the library header records no function that starts the companion object of `${(comp.parent as? IrClass)?.name}` (role `${GoNaming.START}`), which the program needs: the library's compile must generate the program's demand")
             return null
         }
 

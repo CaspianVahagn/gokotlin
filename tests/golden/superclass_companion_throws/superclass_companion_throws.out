@@ -1,0 +1,25 @@
+S1 ExceptionInInitializerError null / b1
+S1 NoClassDefFoundError Could not initialize class S1
+S1.y NoClassDefFoundError Could not initialize class S1
+B1 NoClassDefFoundError Could not initialize class B1
+B1.x NoClassDefFoundError Could not initialize class B1
+b2
+S2.xs ExceptionInInitializerError null / b2
+S2.xs NoClassDefFoundError Could not initialize class S2
+S2b.f NoClassDefFoundError Could not initialize class B2
+S2b.f NoClassDefFoundError Could not initialize class S2b
+B2 NoClassDefFoundError Could not initialize class B2
+B3 ExceptionInInitializerError null / b3
+S3 NoClassDefFoundError Could not initialize class B3
+O4 ExceptionInInitializerError null / b4
+O4 NoClassDefFoundError Could not initialize class O4
+B4 NoClassDefFoundError Could not initialize class B4
+S5 An operation is not implemented: b5
+S5 NoClassDefFoundError Could not initialize class S5
+B5 NoClassDefFoundError Could not initialize class B5
+b6
+S6 ExceptionInInitializerError null / m6
+S6 NoClassDefFoundError Could not initialize class S6
+M6 NoClassDefFoundError Could not initialize class M6
+2
+B6 ok

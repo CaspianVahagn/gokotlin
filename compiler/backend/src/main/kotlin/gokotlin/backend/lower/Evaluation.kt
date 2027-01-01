@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isAny
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.util.fileOrNull
@@ -136,7 +137,7 @@ private fun isInertValue(e: IrExpression): Boolean = e is IrConst ||
 /** P-680: a read of the object [c] runs nothing: `Unit`, an object of the library, one whose constructor stores constants, a companion that is made of constants. */
 internal fun isInertObject(c: IrClass): Boolean = inLibraryPackage(c) ||
     // P-654: the header of a library names the `rt.ClassInit` of a companion that runs code (role `clinit`)
-    if (c.isCompanion) { if (gokotlin.backend.HeaderDeclarations.inHeader(c)) gokotlin.backend.HeaderDeclarations.recordedName(c, "clinit") == null else isInertCompanion(c, hashSetOf(c)) } else gokotlin.backend.codegen.objectHasConstInit(c) || storesConstants(c)
+    if (c.isCompanion) { if (gokotlin.backend.HeaderDeclarations.inHeader(c)) gokotlin.backend.HeaderDeclarations.recordedName(c, "clinit") == null else isInertCompanion(c, hashSetOf(c)) && startedSuperclass(c.parent as? IrClass) == null } else gokotlin.backend.codegen.objectHasConstInit(c) || storesConstants(c)
 
 /** P-671: [objectHasConstInit] through the superclasses of the program: `object Dot : Shape()` of a `Shape` that does nothing when constructed. */
 private fun storesConstants(c: IrClass): Boolean {
@@ -197,7 +198,8 @@ internal fun isLazyCompanionRead(p: IrProperty): Boolean {
 
 /**
  * Kotlin runs the initialisers of a companion at the first use of its class, Go those of package variables before `main`. True when the program can tell: an initialiser of [comp] calls
- * code of the program, prints, or may throw (P-875, [InitialiserFailures]), a `by lazy` reads itself (P-871, [readsItself]), or there is an `init` block. The companion is then lazy (`GoNames`, `rt.ClassInit`); any other is made of
+ * code of the program, prints, or may throw (P-875, [InitialiserFailures]), a `by lazy` reads itself (P-871, [readsItself]), there is an `init` block, or the use of [comp]
+ * starts a superclass (P-880, [startedSuperclass]). The companion is then lazy (`GoNames`, `rt.ClassInit`); any other is made of
  * package variables, which are read without a check.
  */
 internal fun companionRunsAtFirstUse(comp: IrClass): Boolean = comp.startsAtFirstUse ?: runsAtFirstUse(comp)
@@ -205,7 +207,35 @@ internal fun companionRunsAtFirstUse(comp: IrClass): Boolean = comp.startsAtFirs
 /** P-875: the answer of [companionRunsAtFirstUse], found by [CompanionStarts] once for all later passes and the names, which see other forms of the initialisers (a counting loop). */
 internal var IrClass.startsAtFirstUse: Boolean? by irAttribute(copyByDefault = true)
 
+/**
+ * P-880: the companion of the nearest superclass of [c] that starts at the first use of its class: the JVM initialises the superclass before [c], so what starts [c] starts this one first. Those
+ * further up are started by it in turn ([gokotlin.backend.codegen.ClassCodegen]). Null when no superclass has one: nothing can be seen then.
+ */
+internal fun startedSuperclass(c: IrClass?): IrClass? {
+    val base = c?.superTypes?.firstNotNullOfOrNull { t -> t.classOrNull?.owner?.takeIf { it.kind == org.jetbrains.kotlin.descriptors.ClassKind.CLASS } } ?: return null
+    if (inLibraryPackage(base) || GoStub.isStubClass(base)) return null
+    val comp = base.declarations.firstOrNull { it is IrClass && it.isCompanion } as IrClass?
+    val starts = comp != null && if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) gokotlin.backend.HeaderDeclarations.recordedName(comp, "clinit") != null else companionRunsAtFirstUse(comp)
+    return if (starts) comp else startedSuperclass(base)
+}
+
+/** P-880: a use of [comp] that Kotlin compiles to one: a property that is no constant, a function, or the companion as a value of its interface. */
+private fun isUsable(comp: IrClass): Boolean = comp.superTypes.any { !it.isAny() } || comp.declarations.any { d -> d is IrProperty && !d.isFakeOverride && !d.isConst || d is IrSimpleFunction && !d.isFakeOverride }
+
+/** P-880: [runsAtFirstUse] is asking about this companion: an initialiser of a superclass may use a subclass, whose start is the superclass's again. */
+private var IrClass.asksForStart: Boolean? by irAttribute(copyByDefault = false)
+
 internal fun runsAtFirstUse(comp: IrClass): Boolean {
+    if (comp.asksForStart == true) return true // not known to be harmless
+    comp.asksForStart = true
+    try {
+        return initialisersRun(comp) || isUsable(comp) && startedSuperclass(comp.parent as? IrClass) != null
+    } finally {
+        comp.asksForStart = null
+    }
+}
+
+private fun initialisersRun(comp: IrClass): Boolean {
     var runs = false
     var delegated = false
     val calls = object : IrVisitorVoid() {
@@ -285,7 +315,7 @@ internal fun companionMayInit(p: IrProperty): Boolean {
     if (p.isConst) return false
     // P-198c: a companion of a library header has no initialisers left to look at: any non-const property may run its initialiser (conservative)
     if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) return true
-    return comp.declarations.any { d ->
+    return startedSuperclass(comp.parent as? IrClass) != null || comp.declarations.any { d ->
         (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer ||
             (d is IrProperty && !d.isConst && d.backingField?.initializer?.expression.let { it != null && it !is IrConst && !isInertConstruction(it, comp) })
     }

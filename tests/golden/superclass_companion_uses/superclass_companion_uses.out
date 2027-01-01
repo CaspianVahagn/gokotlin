@@ -1,0 +1,37 @@
+-- value
+base
+take 4
+-- default
+base2
+10
+-- inline
+base3
+1
+2
+-- statement
+base4
+end
+-- ref
+base5
+made
+2
+-- order
+x
+base6
+yy
+1 1 2
+3
+-- arguments
+argBase
+0
+3
+nfe
+-- exception
+appError
+[404]
+no k
+-- quiet
+[3, 1]
+-- local
+base7
+o true
