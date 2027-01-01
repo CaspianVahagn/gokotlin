@@ -113,6 +113,11 @@
 <td>compute the value in a top-level <code dir="auto">val</code> and pass that, or pass the property’s inputs</td>
 </tr>
 <tr>
+<td>an enum entry that reads, at program start, a top-level property whose initialiser leads back to itself</td>
+<td><code dir="auto">the enum entry `A` reads `f` at program start, which has no value yet then ...</code></td>
+<td>read it in a function or a getter of the enum</td>
+</tr>
+<tr>
 <td>a property initialiser of an enum body that needs statements (an <code dir="auto">if</code> / <code dir="auto">when</code> / <code dir="auto">try</code> as a value, an inlined <code dir="auto">map</code> / <code dir="auto">sum</code>)</td>
 <td><code dir="auto">its value needs statements of the constructor ...</code></td>
 <td>compute the value in a function and read it in the initialiser</td>
