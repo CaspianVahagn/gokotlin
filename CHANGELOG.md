@@ -4,9 +4,20 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+- none
+
+## v0.22.7-alpha (2027-01-01)
+
+A bugfix release: classes start in the order of the JVM, the superclass first and before the arguments of the constructor; a top-level property that leads back to itself compiles; `lazyOf`, `by lazy` in an enum class, and maps whose keys have their own `hashCode` ask it as often as on the JVM.
+
 **Before you update:**
 
 - The Go names of the properties of a companion change when a superclass has a companion that runs code: in `class Sub : Base() { companion object { val xs = listOf(1) } }` with an `init` block in the companion of `Base`, `xs` is the function `SubXs()`, no longer the variable `SubXs`. Only Go code that you wrote by hand and that reads it has to change (P-880).
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+
+**Known limits of this release** (older): the companion of an enum class or a value class does not start at the first use of the class, so an `init` block there runs only when a member of the companion is used (P-886); a few rare collection calls are refused or stop the build, such as an `Iterable` plus `null` (P-885).
+
+**Sample projects:** the generated Go of 14 of the 15 is the same as with 0.22.6-alpha; in `gokt-physics` one `getOrPut` looks its key up once (P-876).
 
 ### New
 
