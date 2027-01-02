@@ -2,7 +2,117 @@
 
 # Write Kotlin, ship Go.
 
-> gokt is a compiler and Gradle plugin that turns Kotlin® source code into readable Go and native binaries. It supports a large part of Kotlin, with some documented differences to fit Go.
+> gokt is a compiler and Gradle plugin that turns Kotlin® source code into readable Go and native binaries. No new syntax, no new keywords: it is regular Kotlin with Go as the compile target.
+
+The language
+
+## It is regular Kotlin
+
+gokt is not a new language. It embeds the normal Kotlin compiler, which parses and type-checks your code, and writes Go at the end. There are **no new keywords and no new syntax**, and your editor needs no special highlighting. The Go parts, such as `go { }`, `select { }` and channels, are library functions and classes: a DSL made of lambdas, extension functions and annotations.
+
+source.kt
+
+```kotlin
+package shop
+
+
+import go.strings.toUpper
+import gokotlin.concurrent.*
+
+
+data class Order(val id: Int, val item: String)
+
+
+fun pack(orders: List<Order>): List<String> {
+    val packed = Chan<String>(orders.size)
+    group {
+        for (order in orders) {
+            go { packed.send("${order.id}: ${toUpper(order.item)}") }
+        }
+    }
+    packed.close()
+    return buildList { for (line in packed) add(line) }.sorted()
+}
+
+
+fun nextItem(orders: Chan<Order>): String = select {
+    onReceive(orders) { it.item }
+    onAfter(1.seconds) { "no order" }
+}
+
+
+fun main() {
+    pack(listOf(Order(1, "tea"), Order(2, "milk"))).forEach { println(it) }
+
+
+    val orders = Chan<Order>(1)
+    orders.send(Order(3, "bread"))
+    println(nextItem(orders))
+}
+```
+
+result.go (excerpt)
+
+```go
+package main
+
+
+import (
+  "context"
+  "fmt"
+  "strconv"
+  "strings"
+  "time"
+
+
+  "github.com/CaspianVahagn/gokotlin/rt"
+)
+
+
+func Pack(orders []*Order) []string {
+  packed := make(chan string, len(orders))
+  {
+    g := rt.NewGroup(context.Background())
+    func() {
+      defer func() {
+        g.Release()
+      }()
+      for _, order := range orders {
+        g.Go(func() {
+          packed <- strconv.Itoa(order.Id) + ": " + strings.ToUpper(order.Item)
+        })
+      }
+      g.Wait()
+    }()
+  }
+  close(packed)
+  list := []string{}
+  for line := range packed {
+    list = append(list, line)
+  }
+  return rt.SortedOrdered(list)
+}
+
+
+func NextItem(orders chan *Order) string {
+  select {
+  case it := <-orders:
+    return it.Item
+  case <-time.After(time.Second * 1):
+    return "no order"
+  }
+}
+```
+
+Output
+
+```text
+1: TEA
+2: MILK
+bread
+```
+
+What differs from Kotlin on the JVM is how some things behave, above all data types: `Int` has 64 bits, and a `String` is UTF-8. [More about what is the same and what is not](/gokotlin/start/plain-kotlin/).
 
 The pipeline
 
@@ -12,7 +122,7 @@ The pipeline
 
 ### Kotlin frontend
 
-The Kotlin frontend type-checks your sources against the stubs of the Go packages you import, then produces IR.
+The normal Kotlin compiler frontend parses and type-checks your sources against the stubs of the Go packages you import, then produces IR.
 
 02
 
@@ -217,6 +327,8 @@ gokt is in alpha, so expect breaking changes before 1.0. It is not affiliated wi
 
 [Getting started](/gokotlin/start/)Install gokt, create a project and run it.
 
+[It is regular Kotlin](/gokotlin/start/plain-kotlin/)No new syntax or keywords: what the Go parts are, and what behaves differently.
+
 [Language guide](/gokotlin/guide/)gokt with verified examples.
 
 [Porting from JVM Kotlin](/gokotlin/guide/porting-from-jvm/)What behaves differently when you bring existing code.
@@ -235,7 +347,7 @@ gokt is in alpha, so expect breaking changes before 1.0. It is not affiliated wi
 
 > Why gokt looks the way it does. One page per theme, with the rule, the reasons, the alternatives and the cost.
 
-gokt accepts Kotlin syntax and compiles it to Go source. The design principle is **idiomatic, readable Go first**: the generated Go should look like Go that a person could have written, and the Kotlin syntax stays as it is. Where Kotlin and Go semantics differ, the Go semantics win and the difference is listed as a rule of gokt. These differences are deliberate. Each one is a language rule (D1 to D22), a decision record (an ADR), or the answer to an open question.
+gokt compiles [regular Kotlin](/gokotlin/start/plain-kotlin/) to Go source and adds no syntax of its own. The design principle is **idiomatic, readable Go first**: the generated Go should look like Go that a person could have written, and the Kotlin syntax stays as it is. Where Kotlin and Go semantics differ, the Go semantics win and the difference is listed as a rule of gokt. These differences are deliberate. Each one is a language rule (D1 to D22), a decision record (an ADR), or the answer to an open question.
 
 These pages explain **why**. The rules themselves are in the [language reference](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md). A reader who has never seen the repository should be able to tell from here why `Int` is 64 bit, why `String.length` counts bytes, or why a `MutableList` is a pointer to a slice, and what each choice costs.
 
@@ -3305,7 +3417,7 @@ Each page shows what Kotlin works in gokt, a runnable example with its real outp
 
 [Section titled “The rule of thumb”](#the-rule-of-thumb)
 
-Kotlin syntax, Go semantics. Where the two disagree, Go wins:
+The language is [regular Kotlin](/gokotlin/start/plain-kotlin/), without new syntax or keywords. What can differ is how a program behaves: where Kotlin and Go disagree, Go wins.
 
 * `Int` is 64-bit (`int`), `String` is a UTF-8 Go `string` whose `length` counts bytes.
 * A class is a Go struct used through a pointer.
@@ -6963,7 +7075,7 @@ gokt has two ways to run things concurrently. This page is the first one: Go’s
 
 Recommended
 
-Write new concurrent code with `go { }`, `Chan<T>`, `select` and an explicit `context.Context`, and `group(ctx) { }` from `import gokotlin.concurrent.*`. It is Go’s own model with Kotlin syntax, so it composes directly with every Go library. Reach for coroutines when you port `kotlinx.coroutines` code or need a `Flow`.
+Write new concurrent code with `go { }`, `Chan<T>`, `select` and an explicit `context.Context`, and `group(ctx) { }` from `import gokotlin.concurrent.*`. It is Go’s own model as a Kotlin library, so it composes directly with every Go library. Reach for coroutines when you port `kotlinx.coroutines` code or need a `Flow`.
 
 The primitives need no import: `go { }`, `defer { }`, `Chan<T>`, `select { }`. `import gokotlin.concurrent.*` adds a small layer on top (durations, context constructors, `group`, the `select` cases `onDone` / `onAfter` / `onTick`, locks with a block). It is a compiler-shipped extension: every declaration is `inline`, so a program without the import is unchanged and the layer emits no Go of its own, with one exception, the 30-line `rt.Group` behind `group`.
 
@@ -22915,7 +23027,7 @@ The authoritative language reference with the generated Go for every construct i
 
 > A dense cheat sheet of gokt for coding agents.
 
-gokt is Kotlin syntax with Go semantics, compiled to Go source. This page is the short version for a coding agent that writes gokt. Examples are on the [guide pages](/gokotlin/guide/).
+gokt is regular Kotlin with Go semantics, compiled to Go source. It has no keywords or syntax of its own: write normal Kotlin 2.5, parsed and type-checked by the Kotlin compiler. `go { }`, `select { }`, `defer { }`, `Chan<T>` and `@GoTag` are library functions, classes and annotations, and `import go.<path>.<name>` is a normal import. This page is the short version for a coding agent that writes gokt. Examples are on the [guide pages](/gokotlin/guide/).
 
 ## Project
 
@@ -23532,7 +23644,9 @@ These rare cases compile and answer differently from Kotlin/JVM. They will not b
 
 > What gokt is, how a build works, and where to begin.
 
-gokt accepts Kotlin syntax and compiles it to readable Go source. `go build` then makes a single native binary. The compiler runs on the JVM at build time only; the program you ship has no JVM.
+gokt compiles regular Kotlin to readable Go source. `go build` then makes a single native binary. The compiler runs on the JVM at build time only; the program you ship has no JVM.
+
+**It is the Kotlin language, with another compile target.** gokt uses the Kotlin compiler to parse and check your code. It adds no keywords and no syntax, and editors need no special highlighting; the Go parts are library functions, classes and annotations. See [It is regular Kotlin](/gokotlin/start/plain-kotlin/).
 
 Where Kotlin and Go semantics differ, the Go semantics win, and every difference is listed on the guide pages (“Differs from JVM Kotlin”) and in the [language rules](/gokotlin/reference/dialect-rules/).
 
@@ -23991,7 +24105,7 @@ gokt run -- first second
 
 > IntelliJ IDEA with the Gradle plugin and the gokt IntelliJ plugin.
 
-The compiler is a command-line tool, so any editor works. IntelliJ IDEA gives you the full experience: highlighting, completion and navigation for Kotlin and for the Go packages you import, run icons on `fun main`, and breakpoints in `.kt` files.
+gokt code is [regular Kotlin](/gokotlin/start/plain-kotlin/), so every editor that knows Kotlin highlights it correctly, without a plugin for gokt. The compiler is a command-line tool, so any editor works. IntelliJ IDEA gives you the full experience: highlighting, completion and navigation for Kotlin and for the Go packages you import, run icons on `fun main`, and breakpoints in `.kt` files.
 
 ## The Gradle plugin
 
@@ -24977,6 +25091,157 @@ Open the workspace root in IntelliJ: each project is a Gradle module with its ow
 * [Libraries](/gokotlin/start/libraries/)
 * [Commands](/gokotlin/start/commands/): `gokt init --workspace`, `gokt add`
 * [Project layout](/gokotlin/start/project-layout/)
+
+# It is regular Kotlin
+
+> gokt adds no keywords and no syntax to Kotlin. It uses the Kotlin compiler and has Go as its compile target.
+
+gokt is not a new language and not a variant of Kotlin. You write Kotlin; only the compile target is another one: Go source, where Kotlin/JVM writes bytecode and Kotlin/Native machine code.
+
+* **No new keywords, no new syntax.** Every gokt source file is a normal `.kt` file that the Kotlin parser accepts.
+* **The Kotlin compiler itself.** gokt embeds the Kotlin 2.5 compiler, unmodified. It parses the code, resolves the names, checks the types and reports the errors. gokt takes over after that and writes Go.
+* **No special highlighting.** Every editor and website that knows Kotlin shows gokt code correctly. In IntelliJ IDEA the normal Kotlin support does the work. The gokt IntelliJ plugin adds running and debugging, no language.
+
+## Where the Go parts come from
+
+[Section titled “Where the Go parts come from”](#where-the-go-parts-come-from)
+
+Goroutines, channels, `select`, `defer` and struct tags look as if they were built into the language. They are not: they are library functions, classes and annotations, written with features that every Kotlin developer knows from `buildList { }` or `apply { }`.
+
+source.kt
+
+```kotlin
+package shop
+
+
+import go.strings.toUpper
+import gokotlin.concurrent.*
+
+
+data class Order(val id: Int, val item: String)
+
+
+fun pack(orders: List<Order>): List<String> {
+    val packed = Chan<String>(orders.size)
+    group {
+        for (order in orders) {
+            go { packed.send("${order.id}: ${toUpper(order.item)}") }
+        }
+    }
+    packed.close()
+    return buildList { for (line in packed) add(line) }.sorted()
+}
+
+
+fun nextItem(orders: Chan<Order>): String = select {
+    onReceive(orders) { it.item }
+    onAfter(1.seconds) { "no order" }
+}
+
+
+fun main() {
+    pack(listOf(Order(1, "tea"), Order(2, "milk"))).forEach { println(it) }
+
+
+    val orders = Chan<Order>(1)
+    orders.send(Order(3, "bread"))
+    println(nextItem(orders))
+}
+```
+
+result.go (excerpt)
+
+```go
+package main
+
+
+import (
+  "context"
+  "fmt"
+  "strconv"
+  "strings"
+  "time"
+
+
+  "github.com/CaspianVahagn/gokotlin/rt"
+)
+
+
+func Pack(orders []*Order) []string {
+  packed := make(chan string, len(orders))
+  {
+    g := rt.NewGroup(context.Background())
+    func() {
+      defer func() {
+        g.Release()
+      }()
+      for _, order := range orders {
+        g.Go(func() {
+          packed <- strconv.Itoa(order.Id) + ": " + strings.ToUpper(order.Item)
+        })
+      }
+      g.Wait()
+    }()
+  }
+  close(packed)
+  list := []string{}
+  for line := range packed {
+    list = append(list, line)
+  }
+  return rt.SortedOrdered(list)
+}
+
+
+func NextItem(orders chan *Order) string {
+  select {
+  case it := <-orders:
+    return it.Item
+  case <-time.After(time.Second * 1):
+    return "no order"
+  }
+}
+```
+
+Output
+
+```text
+1: TEA
+2: MILK
+bread
+```
+
+| In the code                                 | What it is in Kotlin                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `import go.strings.toUpper`                 | a normal import. gokt reads the Go package and writes Kotlin declarations for it, so its functions are checked and completed like any other |
+| `go { }`, `defer { }`                       | functions whose last parameter is a lambda                                                                                                  |
+| `group { }`, `select { onReceive(ch) { } }` | functions that take a lambda with receiver, the usual way to build a DSL in Kotlin                                                          |
+| `Chan<Order>`                               | a generic class; `for (line in packed)` is its `iterator` operator                                                                          |
+| `1.seconds`                                 | an extension property                                                                                                                       |
+| `@GoTag.Json`, `@GoName("ID")`              | annotations                                                                                                                                 |
+| a Go `error`                                | an exception, with the normal `try` / `catch`                                                                                               |
+| several results of a Go function            | a value that you take apart: `val (ctx, cancel) = ...`                                                                                      |
+
+You can write such DSLs of your own in the same way: see [Builders](/gokotlin/guide/builders/) and the [example with a Go library](/gokotlin/guide/large-go-library-huh/).
+
+## What is different
+
+[Section titled “What is different”](#what-is-different)
+
+The language is the same. What a program does can differ where Go works in another way than the JVM, mostly in the data types:
+
+| Kotlin code                  | On the JVM                | With gokt                                                         |
+| ---------------------------- | ------------------------- | ----------------------------------------------------------------- |
+| `Int`                        | 32 bits                   | 64 bits, the Go `int`                                             |
+| `String.length`              | UTF-16 units              | bytes, a Go `string` is UTF-8                                     |
+| `mapOf`, `setOf`             | keep the insertion order  | Go maps without an order; `linkedMapOf` and `linkedSetOf` keep it |
+| `launch`, `async`, `Channel` | `kotlinx.coroutines`      | goroutines and Go channels                                        |
+| libraries                    | `java.*`, Maven artifacts | Go packages, and libraries written with gokt                      |
+
+Each page of the [language guide](/gokotlin/guide/) ends with its differences, the [language rules](/gokotlin/reference/dialect-rules/) list them all, and [Porting from JVM Kotlin](/gokotlin/guide/porting-from-jvm/) says what to look for in existing code.
+
+gokt does not support all of Kotlin: reflection and JVM APIs are missing, and some rare constructs have no good form in Go. The compiler reports these with file and line, see [Not supported](/gokotlin/reference/not-supported/).
+
+One thing goes the other way: a `value class` may have several properties, a feature that Kotlin 2.5 has but does not switch on by default. It is Kotlin syntax too, and the Gradle plugin tells the IDE about it.
 
 # Project layout
 
