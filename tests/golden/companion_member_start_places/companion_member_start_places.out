@@ -1,0 +1,72 @@
+Top
+top
+-- top
+3
+-- field
+InField
+field
+init
+5
+-- super
+InSuper
+super argument
+14
+-- default
+InDefault
+default
+7
+-- lambda
+made
+InLambda
+lambda
+6
+m1
+m2
+[2, 2]
+-- loops
+InWhile
+w0
+w1
+w2
+d1
+d0
+0
+-- when
+InWhen
+sub
+two
+x
+-- and
+InAnd
+yes
+true
+-- branch
+Yes
+yes
+3
+No
+no
+2
+-- inline
+use
+lam
+InInline
+in inline
+15
+-- discarded
+Discarded
+a
+-- subclass
+Base
+in sub
+6
+-- member
+Member
+self
+4
+own
+lambda
+9
+object
+local
+11

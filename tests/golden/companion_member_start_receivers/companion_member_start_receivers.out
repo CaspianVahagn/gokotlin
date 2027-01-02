@@ -1,0 +1,80 @@
+G1
+with
+4
+G2
+run
+run g
+5
+G3
+let
+3
+G4
+apply
+G5
+f
+2
+G6
+m
+1
+G7
+g7
+2
+G8
+own super
+9
+G9
+in entry
+8
+in object
+9
+back
+J2 4
+cycle
+J1 5
+j1
+2
+K1
+lam made
+1
+K2
+h
+K3
+idx
+val
+[3, 2, 3]
+K4
+key
+K5
+mv
+{k3=2}
+K6
+x
+1
+K7
+on
+c1
+c22
+less
+K8
+for
+3
+4
+K9
+pair
+4 4
+L1
+dd
+D(a=1, b=2)
+dd
+D(a=2, b=2)
+made
+L2
+lazy
+4
+[1, 2]
+arr0
+arr1
+2
+rc
+2
+[1, 2, 3]

@@ -6,6 +6,22 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - none
 
+## v0.22.9-alpha (not released yet)
+
+**Before you update:**
+
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler.
+
+### New
+
+- P-887: named arguments in another order than the parameters in a call of a companion function (`E.g(b = f(), a = h())`, also `E.g(c = 1, a = 2)` with a default for `b`) compile. They were refused with "the companion object of `E` as a value of its own type".
+
+### Fixed
+
+- P-887: **silently wrong before:** a call of a companion function starts the class before its arguments are evaluated, as on the JVM: `class E { companion object { init { println("START E") }; fun g(n: Int) = n } }` with `println(E.g(log("a")))` prints `START E`, `a`. The same for `E.v = log("a")`, for operators (`E[log("i")]`, `E + log("a")`), defaults, the companion of an interface, a class of another package or library, and an argument that is an entry of an enum whose companion runs code (`K.g(E.A)` starts `K`, then `E`).
+- P-887: **silently wrong before:** a variable that is read before a call of a companion function has the value from before the class started: `show(counter, E.g(1))` with an `init { counter++ }` in the companion.
+- P-887: the check at each use of a class whose companion runs code is inlined by Go: a loop that calls a companion function is faster.
+
 ## v0.22.8-alpha (2027-01-02)
 
 A bugfix release: the companion of an enum class or a value class that runs code starts at the first use of the class, as on the JVM; an `Iterable` plus `null`, lookups in an empty `List<Nothing>`, `groupByTo` with a value lambda and `Random` as a value compile.

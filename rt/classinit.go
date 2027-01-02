@@ -34,12 +34,17 @@ const (
 	initFailed
 )
 
-// Run runs f unless the class is initialised, or this goroutine is the one that is initialising it.
+// Run runs f unless the class is initialised, or this goroutine is the one that is initialising it. It is small enough for Go to inline (P-887): a loop that calls a
+// companion function may have two of them in each round, one in front of the arguments and one in the function.
 func (c *ClassInit) Run(f func()) {
-	switch c.state.Load() {
-	case initDone:
-		return
-	case initFailed:
+	if c.state.Load() != initDone {
+		c.start(f)
+	}
+}
+
+// start is Run for a class that is not initialised, as far as the caller has seen.
+func (c *ClassInit) start(f func()) {
+	if c.state.Load() == initFailed {
 		c.noClassDef()
 	}
 	id := goroutineID()

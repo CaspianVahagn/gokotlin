@@ -12,10 +12,12 @@ import gokotlin.backend.codegen.GoSlices
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.IntrinsicSpec
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -23,6 +25,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 
@@ -32,10 +35,13 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
  * strings and the objects of `rt` that are only made ([IntrinsicSpec.neverFails]). Making a function value runs nothing; a function that is given to a call is taken to run in it.
  *
  * Asked after the inliners: the body of `error("no")` or `xs.map { .. }` stands in the initialiser.
+ *
+ * [program] (P-887): the functions of the program are looked into, for the arguments of a call behind the start of [comp] ([ConstructorStarts]); one that is not known may fail. Without it the caller has asked
+ * before whether any is called.
  */
-internal class InitialiserFailures(private val comp: IrClass? = null) {
+internal class InitialiserFailures(private val comp: IrClass? = null, private val program: Boolean = false) {
     private var found = false
-    /** Library functions with a body that are being looked at: a recursion adds nothing. Lookups only. */
+    /** Library functions with a body that are being looked at, and all of the program that were: a recursion adds nothing. Lookups only. */
     private val visiting = HashSet<IrFunction>()
 
     fun mayFail(initialiser: IrElement): Boolean {
@@ -55,25 +61,59 @@ internal class InitialiserFailures(private val comp: IrClass? = null) {
         }
 
         override fun visitStringConcatenation(expression: IrStringConcatenation) {
-            if (expression.arguments.all { hasPlainText(it.type) }) super.visitStringConcatenation(expression) else found = true
+            for (a in expression.arguments) if (!hasPlainText(a.type)) { if (program) text(a.type) else found = true }
+            if (!found) super.visitStringConcatenation(expression)
         }
 
-        override fun visitGetObjectValue(expression: IrGetObjectValue) { if (!isInertObject(expression.symbol.owner)) found = true }
+        override fun visitGetObjectValue(expression: IrGetObjectValue) { if (!isInertObject(expression.symbol.owner) && !(program && expression.symbol.owner === comp)) found = true }
 
         override fun visitConstructorCall(expression: IrConstructorCall) {
             val c = expression.symbol.owner.parent as? IrClass
             if (comp != null && isInertConstruction(expression, comp)) return
             val sized = c != null && Builtins.isArrayClass(c.kotlinFqName.asString()) // `IntArray(n)`, `Array(n) { .. }`
-            if (sized && !isSize(expression.arguments.firstOrNull())) { found = true; return }
+            if (sized && !isKnownSize(expression.arguments.firstOrNull())) { found = true; return }
             functions(expression)
             super.visitConstructorCall(expression)
+            if (program && c != null && !inLibraryPackage(c)) body(expression)
+        }
+
+        override fun visitDelegatingConstructorCall(expression: IrDelegatingConstructorCall) {
+            super.visitDelegatingConstructorCall(expression)
+            if (program && !inLibraryPackage(expression.symbol.owner)) body(expression)
         }
 
         override fun visitCall(expression: IrCall) {
             if (GoConstants.of(expression) != null) return
+            val f = expression.symbol.owner
+            if (program && !inLibraryPackage(f) && GoStub.ofFunction(f) == null && Builtins.intrinsic(f) == null) {
+                if (isFieldRead(f)) { if ((if (f.isFakeOverride) f.resolveFakeOverride() else f)?.correspondingPropertySymbol?.owner?.isLateinit != false) found = true }
+                else if (expression.superQualifierSymbol != null) found = true
+                else body(expression)
+                super.visitCall(expression)
+                return
+            }
             if (fails(expression)) { found = true; return }
             functions(expression)
             super.visitCall(expression)
+        }
+
+        /** The function of the program that [e] runs, with the defaults of what it is not given. */
+        private fun body(e: IrFunctionAccessExpression) {
+            val f = CalleeEffects.target(e.symbol.owner)
+            val body = f?.body
+            if (body == null || f is IrSimpleFunction && f.isSuspend) { found = true; return }
+            e.arguments.forEachIndexed { i, a -> if (a == null) e.symbol.owner.parameters.getOrNull(i)?.defaultValue?.accept(this, null) }
+            if (!found && visiting.add(f)) body.accept(this, null)
+        }
+
+        /** The text of a value of a class of the program: its `toString`, when that is certain. */
+        private fun text(t: IrType) {
+            val c = t.classOrNull?.owner
+            if (c == null || inLibraryPackage(c) || c.modality != Modality.FINAL || GoStub.isStubClass(c)) { found = true; return }
+            val f = c.declarations.firstNotNullOfOrNull { d -> (d as? IrSimpleFunction)?.takeIf { it.name.asString() == "toString" && it.parameters.size == 1 } }
+            val own = (if (f?.isFakeOverride == true) f.resolveFakeOverride() else f)?.takeIf { (it.parent as? IrClass)?.kotlinFqName?.asString() != "kotlin.Any" } ?: return
+            val body = own.body
+            if (body == null) found = true else if (visiting.add(own)) body.accept(this, null)
         }
 
         /** The functions that [e] is given may run in it: a literal is looked at, any other is not known. */
@@ -110,7 +150,7 @@ internal class InitialiserFailures(private val comp: IrClass? = null) {
                 when {
                     stub != null -> stub.error
                     !inLibraryPackage(f) -> false // of the program: [companionRunsAtFirstUse] asks
-                    f.body != null -> visiting.add(f) && InitialiserFailures(comp).also { it.visiting += visiting }.mayFail(f.body!!)
+                    f.body != null -> visiting.add(f) && InitialiserFailures(comp, program).also { it.visiting += visiting }.mayFail(f.body!!)
                     else -> f.correspondingPropertySymbol?.owner?.name?.asString() !in ENUM_PROPERTIES
                 }
             }
@@ -145,10 +185,10 @@ internal class InitialiserFailures(private val comp: IrClass? = null) {
     private fun arraySize(e: IrExpression?): Long? = when (e) {
         is IrGetValue -> fixed(e)?.let { arraySize(it) }
         is IrContainerExpression -> arraySize(e.statements.lastOrNull() as? IrExpression)
-        is IrConstructorCall -> if (isSize(e.arguments.firstOrNull())) values(e.arguments.first())?.first else null
+        is IrConstructorCall -> if (isKnownSize(e.arguments.firstOrNull())) values(e.arguments.first())?.first else null
         is IrCall -> when {
             Builtins.classify(e.symbol.owner, e.arguments.size) == CalleeKind.ArrayFactory -> (e.arguments.singleOrNull() as? IrVararg)?.elements?.takeIf { v -> v.none { it is IrSpreadElement } }?.size?.toLong()
-            e.symbol.owner.kotlinFqName.asString() in MADE_ARRAYS && isSize(e.arguments.firstOrNull()) -> values(e.arguments.first())?.first
+            e.symbol.owner.kotlinFqName.asString() in MADE_ARRAYS && isKnownSize(e.arguments.firstOrNull()) -> values(e.arguments.first())?.first
             else -> null
         }
         else -> null
@@ -196,6 +236,9 @@ internal class InitialiserFailures(private val comp: IrClass? = null) {
 
     /** A constant that is a valid size. */
     fun isSize(e: IrExpression?): Boolean = GoConstants.of(e)?.int?.let { it.signum() >= 0 && it.bitLength() < 32 } == true
+
+    /** [isSize], with [program] also through the temporary of an inlined `IntArray(256) { .. }`. */
+    private fun isKnownSize(e: IrExpression?): Boolean = isSize(e) || program && values(e)?.let { it.first == it.last && it.first >= 0 } == true
 
     /** A constant pattern that compiles ([RegexLowering] has checked it for what Go does not have). */
     private fun isPattern(e: IrExpression?): Boolean = (e?.let { GoConstants.of(it) }?.value as? String)?.let { runCatching { java.util.regex.Pattern.compile(it) }.isSuccess } == true

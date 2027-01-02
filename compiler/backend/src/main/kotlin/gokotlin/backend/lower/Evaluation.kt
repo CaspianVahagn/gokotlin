@@ -225,8 +225,9 @@ internal fun startedCompanion(c: IrClass): IrClass? {
     return if (starts) comp else startedSuperclass(c)
 }
 
-/** P-884: code of the class [inside] runs only after the start of [comp]: it is of that class, of its companion or of a subclass. */
+/** P-884: code of the class [inside] runs only after the start of [comp]: it is of that class, of its companion or of a subclass. An object of a class does not start the interfaces of the class. */
 internal fun isStarted(comp: IrClass, inside: IrClass?): Boolean {
+    if ((comp.parent as? IrClass)?.kind == ClassKind.INTERFACE) return inside === comp
     val c = (if (inside?.isCompanion == true) inside.parent as? IrClass else inside) ?: return false
     return c === comp.parent || c.getAllSuperclasses().any { it === comp.parent }
 }
@@ -498,6 +499,44 @@ internal class CalleeAnswers(
     fun startedBy(c: IrClass): IrClass? = started.getOrPut(c) {
         java.util.Optional.ofNullable(if (c.isValue) noticedCompanion(c) else if (c.kind == ClassKind.CLASS) startedCompanion(c) else null)
     }.orElse(null)
+
+    /**
+     * P-887: the companion that a call of its own member [f] starts: a function, or the accessor of a property, whose Go function runs the initialisers first. Null when nothing runs at the first use of
+     * the class, and for a companion of an enum class or a value class whose start nobody can tell (P-886).
+     */
+    fun startedByMember(f: IrFunction): IrClass? {
+        val comp = (f.parent as? IrClass)?.takeIf { it.isCompanion } ?: return null
+        if (f is IrConstructor || f is IrSimpleFunction && f.isFakeOverride) return null
+        return lazily(comp)
+    }
+
+    /** P-887: [comp] when its initialisers run at the first use of its class and the program can tell. */
+    fun lazily(comp: IrClass): IrClass? = atFirstUse.getOrPut(comp) {
+        val c = comp.parent as? IrClass
+        java.util.Optional.ofNullable((if (c == null) null else if (c.kind == ClassKind.ENUM_CLASS || c.isValue) noticedCompanion(c) else startedCompanion(c))?.takeIf { it === comp })
+    }.orElse(null)
+    private val atFirstUse = HashMap<IrClass, java.util.Optional<IrClass>>()
+
+    /** P-887: [startWrites] that knows the loops of inlined library functions. */
+    fun startAssigns(comp: IrClass): Boolean = assigning.getOrPut(comp) {
+        Writes(unknown = true, members ?: return@getOrPut true, Writes.WRITES or Writes.ASSIGNS, inlined = true).ofStart(comp) and Writes.WRITES != 0
+    }
+    private val assigning = HashMap<IrClass, Boolean>()
+
+    /** P-887: the start of [comp] writes, prints or may fail, so an argument that fails before it is another program; one that fills a table (`val table = IntArray(256) { .. }`) does nothing of it. */
+    fun startShows(comp: IrClass): Boolean = showing.getOrPut(comp) {
+        Writes(unknown = true, members ?: return@getOrPut true, prints = true, inlined = true).ofStart(comp) != 0 ||
+            generateSequence(comp) { startedSuperclass(it.parent as? IrClass) }.any { c -> c.declarations.any { d -> startCode(d).any { InitialiserFailures(c, program = true).mayFail(it) } } }
+    }
+    private val showing = HashMap<IrClass, Boolean>()
+}
+
+/** What the declaration [d] of a companion runs when the class starts. */
+private fun startCode(d: IrDeclaration): List<IrStatement> = when {
+    d is IrProperty && !d.isConst -> listOfNotNull(d.backingField?.initializer?.expression)
+    d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer -> d.body.statements
+    d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK -> (d.body as? IrBlockBody)?.statements.orEmpty()
+    else -> emptyList()
 }
 
 /**
@@ -529,12 +568,7 @@ internal object CalleeEffects {
         val own = answers.within(comp)
         var bits = startedSuperclass(comp.parent as? IrClass)?.let { ofStart(it, own) } ?: 0
         for (d in comp.declarations) {
-            val code: List<IrStatement> = when {
-                d is IrProperty && !d.isConst -> listOfNotNull(d.backingField?.initializer?.expression)
-                d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer -> d.body.statements
-                d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK -> (d.body as? IrBlockBody)?.statements.orEmpty()
-                else -> continue
-            }
+            val code = startCode(d).ifEmpty { continue }
             val effects = Effects(d, own, body = true)
             for (s in code) {
                 if (bits and Effects.RUNS != 0) break
@@ -741,7 +775,9 @@ internal class Effects(private val root: IrElement, private val answers: CalleeA
     private fun called(e: IrFunctionAccessExpression): Int {
         // a default that is still to be filled in; an empty `vararg` is nothing
         if (e.arguments.indices.any { i -> e.arguments[i] == null && e.symbol.owner.parameters.getOrNull(i)?.varargElementType == null }) return RUNS
-        val bits = CalleeEffects.of(e, answers, home)
+        // P-887: `E.g()` starts the class
+        val start = if (e is IrCall) answers.startedByMember(e.symbol.owner)?.takeIf { !isStarted(it, home) }?.let { CalleeEffects.ofStart(it, answers) } ?: 0 else 0
+        val bits = CalleeEffects.of(e, answers, home) or start
         return if (bits == 0 && e is IrCall && constructing) SHARED else bits
     }
 
@@ -850,8 +886,8 @@ internal class Effects(private val root: IrElement, private val answers: CalleeA
         return bits
     }
 
-    /** The companion of an enum class or a value class on a line of its own: the trigger of [EntryStarts]. */
-    private fun isStart(s: IrStatement): Boolean = s is IrGetObjectValue && s.symbol.owner.let { c -> c.isCompanion && c !in answers.starting && (c.parent as? IrClass)?.let(::noticedCompanion) === c }
+    /** A companion on a line of its own: the trigger of [EntryStarts] and of [ConstructorStarts]. */
+    private fun isStart(s: IrStatement): Boolean = s is IrGetObjectValue && s.symbol.owner.let { c -> c.isCompanion && c !in answers.starting && answers.lazily(c) != null }
 
     /** [runsCode] of the call [c] itself, not of what its arguments run. */
     fun callRuns(c: IrCall): Boolean = callOf(c) and RUNS != 0

@@ -3,6 +3,7 @@ package gokotlin.backend.lower
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.codegen.AnonymousObjects
+import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
@@ -21,6 +22,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrLoop
 import org.jetbrains.kotlin.ir.expressions.IrTry
@@ -139,6 +141,10 @@ class LateStarts : GoktLowering {
  * ([startIsSeen]), the call `Own(f())` becomes the block `{ Own; Own(f()) }`: the trigger that a companion has as a statement (`ownClassInit.Run(initOwnCompanion)`), then the call.
  * [ExpressionToStatementLowering] orders the operands around it, as for [CompanionValueLowering]. `this(f())` and `super(f())` have theirs in the constructor ([gokotlin.backend.codegen.ClassCodegen]).
  *
+ * P-887: so does a call of a member of a companion, `E.g(f())` and `E.v = f()`: the JVM reads the companion, which starts the class, and then evaluates the arguments; in Go the function of the member
+ * starts it. Whatever the arguments hold, they come after the start there, also with `@JvmStatic` and `@JvmField`. No trigger when the first thing that the arguments run starts the class itself
+ * (`E.v += f()`), and none for what the inliners have replaced: their temporary of the receiver is the start. Enum classes and value classes have theirs from [EntryStarts], but for the defaults.
+ *
  * Runs after the inliners, whose temporaries are evaluated before the call as on the JVM (also those of named arguments in another order), and before [DefaultArgsLowering]: a default is
  * evaluated after the start, and the passes behind it move temporaries into the call.
  */
@@ -192,6 +198,43 @@ class ConstructorStarts : GoktLowering {
             return IrBlockImpl(s, e, expression.type, null, statements + expression)
         }
 
+        override fun visitCall(expression: IrCall): IrExpression {
+            val comp = startedFor(expression)
+            expression.transformChildren(this, null)
+            if (comp == null) return expression
+            val s = expression.startOffset; val e = expression.endOffset
+            return IrBlockImpl(s, e, expression.type, null, listOf(IrGetObjectValueImpl(s, e, comp.defaultType, comp.symbol), expression))
+        }
+
+        /** P-887: the companion that has to start in front of the call [call] of its member. */
+        private fun startedFor(call: IrCall): IrClass? {
+            val f = call.symbol.owner
+            val comp = answers.startedByMember(f) ?: return null
+            val receiver = call.arguments.firstOrNull() as? IrGetObjectValue ?: return null
+            if (receiver.symbol.owner !== comp || receiver.startedBefore == true || isStarted(comp, inside)) return null
+            val given = call.arguments.drop(1).filterNotNull()
+            val effects = effects?.value ?: Effects(call, answers)
+            if (startsFirst(given, comp, effects) == true) return null
+            val defaults = call.arguments.indices.mapNotNull { i -> if (call.arguments[i] == null) f.parameters.getOrNull(i)?.defaultValue?.expression else null }
+            if (defaults.isNotEmpty() && memberStartIsSeen(comp, defaults, Effects(f, answers), answers)) return comp
+            if ((comp.parent as IrClass).let { it.kind == ClassKind.ENUM_CLASS || it.isValue }) return null
+            return comp.takeIf { memberStartIsSeen(it, given, effects, answers) }
+        }
+
+        /** The first thing that the evaluation of [args] runs starts [comp] (true), or does something else (false); null when they run nothing. */
+        private fun startsFirst(args: List<IrStatement>, comp: IrClass, effects: Effects): Boolean? = args.firstNotNullOfOrNull { a ->
+            if (effects.of(a) == 0) return@firstNotNullOfOrNull null
+            when (a) {
+                is IrTypeOperatorCall -> startsFirst(listOf(a.argument), comp, effects) ?: false
+                is IrCall ->
+                    if ((a.arguments.firstOrNull() as? IrGetObjectValue)?.symbol?.owner === comp && answers.startedByMember(a.symbol.owner) === comp) true
+                    else startsFirst(a.arguments.filterNotNull(), comp, effects) ?: false
+                // `E.last = E()`
+                is IrConstructorCall -> startsFirst(a.arguments.filterNotNull(), comp, effects) ?: ((a.symbol.owner.parent as? IrClass)?.let(answers::startedBy) === comp && a.arguments.all { it != null })
+                else -> false
+            }
+        }
+
         /** The companion that has to start in front of [call], or of its defaults. */
         private fun start(call: IrConstructorCall): IrClass? {
             val ctor = call.symbol.owner
@@ -222,4 +265,18 @@ internal fun startIsSeen(comp: IrClass, args: List<IrStatement>, effects: Effect
     if (bits and (Effects.RUNS or Effects.SHARED) != 0 && answers.startWrites(comp)) return true
     val fails = does and Writes.FAILS != 0 || bits and (Effects.RUNS or Effects.FAILS) != 0 && args.any { InitialiserFailures().mayFail(it) }
     return fails && start and (Effects.RUNS or Effects.FAILS) != 0
+}
+
+/**
+ * P-887: [startIsSeen] for the call of a member of a companion, which looks closer, since such calls stand in hot loops: into the functions of the program for what may fail, and into the loops of inlined
+ * library functions, which only make their own list. (For constructor calls that is P-894.)
+ */
+private fun memberStartIsSeen(comp: IrClass, args: List<IrStatement>, effects: Effects, answers: CalleeAnswers): Boolean {
+    val bits = args.fold(0) { b, a -> b or effects.of(a) } and (Effects.RUNS or Effects.FAILS or Effects.SHARED)
+    if (bits == 0 || CalleeEffects.ofStart(comp, answers) == 0) return false
+    val does = Writes(unknown = true, answers.members ?: MemberEffects.NONE, Writes.WRITES or Writes.FAILS, prints = true, inlined = true).bitsOf(args)
+    if (does and Writes.WRITES != 0) return true
+    if (bits and (Effects.RUNS or Effects.SHARED) != 0 && answers.startAssigns(comp)) return true
+    val fails = does and Writes.FAILS != 0 || bits and (Effects.RUNS or Effects.FAILS) != 0 && args.any { InitialiserFailures(comp, program = true).mayFail(it) }
+    return fails && answers.startShows(comp)
 }

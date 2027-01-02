@@ -1,0 +1,8 @@
+library companionStart lib.Color
+library companionStart lib.Derived
+library companionStart lib.Entry
+library companionStart lib.Face
+library companionStart lib.Fun
+library companionStart lib.Inl
+library companionStart lib.Prop
+library companionStart lib.Reordered

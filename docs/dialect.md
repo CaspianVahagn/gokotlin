@@ -1525,6 +1525,15 @@ func PointOrigin() *Point { return NewPoint(0, 0) }
   (`Own(xs.map { f(it) })`, `Own(x.let { f(it) })`), and for the arguments of an object expression's superclass and for named arguments in another order than the parameters; gokt does the
   same. `::Own` starts the class when the reference is called. Goldens `constructor_start_arguments`, `constructor_start_places`, `constructor_start_inlined`, `constructor_start_reads`,
   `constructor_start_suspend`, `constructor_start_library`.
+- **The class starts before the arguments of a companion function (P-887).** As on the JVM, `E.g(f())` and the write `E.v = f()` start the class `E`, then evaluate the arguments, then the
+  defaults: where the program can tell, `eClassInit.Run(initECompanion)` stands in front of the call (`lib.StartECompanion()` from another package or library), much as for the constructor call
+  above. It does not matter what the arguments hold (`try`, a `suspend` call, an inlined lambda), and `@JvmStatic` and `@JvmField` change nothing. Everything else keeps its Go: a call whose
+  arguments do nothing that can be seen (`E.g(a + b)`, `E.g(xs.map { it + 1 })`), a class that starts nothing, code of `E` itself and of its subclasses, and a call whose arguments begin with a use
+  of `E` (`E.v += f()`, `E.g(E.v)`). An argument that may fail counts as seen (`E.g(xs[i])`) when the companion prints, writes or may fail itself, because the class has started when the exception
+  comes. What is read before the call is read before the start: `show(counter, E.g(1))`. The companion of an interface starts the same way. Named arguments in another order than the parameters
+  (`E.g(b = f(), a = h())`) compile. Two differences are left: the JVM starts an interface that has a default method with the first object of a class that implements it (P-892), and it evaluates
+  the arguments of a `@JvmStatic` function of an `object` before the object starts (P-893). Goldens `companion_member_start_arguments`, `_named`, `_writes`, `_places`, `_receivers`, `_throws`,
+  `_failing_arguments`, `_suspend`, `_library`, and `companion_member_start_harmless` for what keeps its Go.
 - **Enum classes and value classes (P-886)** start at the first use too: see [Enums](#enums-s3-04) and [Value classes](#value-classes-s3-14). A companion or an `object` that holds an entry of an enum
   with a companion that runs code (`companion object { val first = E.A }`) runs code itself then, so it is lazy and its properties are accessors (`ConfigFirst()`).
 - Not yet, each reported at its `.kt` position: a companion that extends a class or implements a supertype that is not an interface of the program an extension function on a

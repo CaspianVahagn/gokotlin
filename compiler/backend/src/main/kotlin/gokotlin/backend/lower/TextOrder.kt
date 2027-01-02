@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.irAttribute
+import org.jetbrains.kotlin.ir.symbols.IrReturnTargetSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
@@ -104,9 +105,12 @@ private var IrFunction.mayWrite: Boolean? by irAttribute(copyByDefault = false)
  *
  * P-693: [wanted] may ask for more: [WRITES] with [prints] also for output, [FAILS] for what may throw, or leave the statements (`return`), [LOCALS] for what a `toString` reads of the variables of
  * the function around its object, [ASSIGNS] for statements that assign one. [callees] knows the bodies behind an open member and a function value; without it they are unknown.
+ *
+ * P-887: [inlined] knows what the inliners leave until [ReturnableBlocks] and [ForLoopsLowering]: the `return` of an inlined function, and a `for` over a library value (`xs.map { it + 1 }`).
  */
 internal class Writes(
     private val unknown: Boolean, private val members: MemberEffects, private val wanted: Int = WRITES, private val prints: Boolean = false, private val callees: MemberEffects.Callees? = null,
+    private val inlined: Boolean = false,
 ) {
     private val visiting = HashSet<Pair<IrFunction, Set<Int>>>()
     private val starting = HashSet<IrClass>()
@@ -186,6 +190,8 @@ internal class Writes(
         private val fresh = if (kept) HashSet() else made
         /** The loops of these statements: a `break` of another one leaves them ([FAILS]). Lookups only. */
         private val loops = HashSet<IrLoop>()
+        /** The inlined functions among these statements, whose `return` stays in them ([inlined]). Lookups only. */
+        private val blocks = HashSet<IrReturnTargetSymbol>()
         /** More than 0 in a function, whose `return` stays in it. */
         private var inside = if (fn == null) 0 else 1
 
@@ -229,7 +235,8 @@ internal class Writes(
         }
 
         override fun visitThrow(expression: IrThrow) { super.visitThrow(expression); add(FAILS) }
-        override fun visitReturn(expression: IrReturn) { super.visitReturn(expression); if (inside == 0) add(FAILS) }
+        override fun visitReturn(expression: IrReturn) { super.visitReturn(expression); if (inside == 0 && expression.returnTargetSymbol !in blocks) add(FAILS) }
+        override fun visitReturnableBlock(expression: IrReturnableBlock) { if (inlined) blocks += expression.symbol; super.visitReturnableBlock(expression) }
         override fun visitLoop(loop: IrLoop) { loops += loop; super.visitLoop(loop) }
         override fun visitBreakContinue(jump: IrBreakContinue) { if (inside == 0 && jump.loop !in loops) add(FAILS) }
         override fun visitTry(aTry: IrTry) {
@@ -275,9 +282,25 @@ internal class Writes(
             add(if (inLibraryPackage(f)) lambdas(e) or membersOf(e) else inFunction(f, given(e)))
         }
 
+        /** P-887: [c] is part of a `for` over a list, a set, a map, an array, a text or a range, which runs no code of the program ([inlined]). */
+        private fun isPlainStep(c: IrCall): Boolean = inlined && when (c.origin) {
+            IrStatementOrigin.FOR_LOOP_ITERATOR -> isWalked(c.arguments.firstOrNull())
+            IrStatementOrigin.FOR_LOOP_HAS_NEXT, IrStatementOrigin.FOR_LOOP_NEXT ->
+                (((c.arguments.firstOrNull() as? IrGetValue)?.symbol?.owner as? IrVariable)?.initializer as? IrCall)?.let { it.origin == IrStatementOrigin.FOR_LOOP_ITERATOR && isWalked(it.arguments.firstOrNull()) } == true
+            else -> false
+        }
+
+        /** The value behind the temporaries of an inlined function: its parameter may have a wider type, such as `Iterable`, that a class of the program implements too. */
+        private fun isWalked(e: IrExpression?): Boolean = when (e) {
+            null -> false
+            is IrTypeOperatorCall if e.operator == IrTypeOperator.IMPLICIT_CAST -> isWalked(e.argument)
+            is IrGetValue if e.symbol.owner.let { it is IrVariable && !it.isVar && it.initializer != null } -> isWalked((e.symbol.owner as IrVariable).initializer)
+            else -> e.type.fq().let { it != null && (it in WALKED || it.startsWith("kotlin.ranges.") || Builtins.isArrayClass(it)) }
+        }
+
         override fun visitCall(expression: IrCall) {
             super.visitCall(expression)
-            if (found == wanted) return
+            if (found == wanted || isPlainStep(expression)) return
             if (wants(FAILS) && mayFail(expression)) add(FAILS)
             companionStartedIn(expression.symbol.owner)?.let { add(starts(it)) } // P-886: `E.valueOf("A")`
             add(writes(expression))
@@ -424,6 +447,7 @@ internal class Writes(
         const val ASSIGNS = 8
 
         private val LOCKS = setOf("Lock", "Unlock", "RLock", "RUnlock", "TryLock", "TryRLock")
+        private val WALKED = setOf("kotlin.String", "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.collections.Set", "kotlin.collections.MutableSet", "kotlin.collections.Map", "kotlin.collections.MutableMap")
         private val READ_ONLY = setOf(
             "kotlin.collections.List", "kotlin.collections.Set", "kotlin.collections.Map", "kotlin.collections.Collection", "kotlin.collections.Iterable", "kotlin.collections.Map.Entry", "kotlin.collections.EntrySet",
             "kotlin.Comparable", "kotlin.Comparator", "kotlin.Pair", "kotlin.Triple", "kotlin.collections.IndexedValue", "kotlin.Throwable", "kotlin.Number", "kotlin.enums.EnumEntries",

@@ -20,7 +20,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.6-alpha** (proposed 2026-12-31: findings of 0.22.5, rare silently wrong results, internal errors, messages) | P-869, P-870, P-871, P-872, P-874, P-875 |
 | **0.22.7-alpha** (proposed 2027-01-01: findings of 0.22.6) | P-880, P-884, P-882, P-879, P-877, P-878, P-876 |
 | **0.22.8-alpha** (proposed 2027-01-01) | P-886, P-885 |
-| **0.22.9-alpha** (proposed 2027-01-02: findings of 0.22.8) | P-887, P-891 |
+| **0.22.9-alpha** (proposed 2027-01-02: findings of 0.22.8) | P-887, P-891, P-892, P-893, P-894 |
 | **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-866, P-883, P-890, P-839 (measure first) |
 | before a beta (breaking) | P-796 |
 
@@ -961,9 +961,12 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-884 | **Silently wrong order**: the arguments of a constructor call run before the companion of its class starts, and a value read before the call is read after it (found by P-880) | P-880 | major |
 | [x] | P-885 | Internal error for an `Iterable` plus `null`; `contains` of an empty `List<Nothing>`, `groupByTo` with two lambdas and `Random` as a value are refused (found by P-876 and P-877) | P-877 | major |
 | [x] | P-886 | **Silently wrong**: the companion of an enum class and of a value class does not start at the first use of the class (found by P-884) | P-884 | major |
-| [ ] | P-887 | **Silently wrong order**: the arguments of a companion function run before the class starts (found by P-886) | P-884, P-886 | major |
+| [x] | P-887 | **Silently wrong order**: the arguments of a companion function run before the class starts (found by P-886) | P-884, P-886 | major |
 | [ ] | P-890 | A companion object (and `Dispatchers`) as a value of its own type, refused today with a way out (found by P-885; 0.23.0) | P-885 | major |
 | [ ] | P-891 | `linkedMapOf` as the destination of `groupByTo`, `associateTo`, `toMap` of an array or a `String` is refused (found by P-885) | P-885 | drone |
+| [ ] | P-892 | **Silently wrong order**: an interface with a default method starts its companion with the first object of a class that implements it on the JVM, here at the first use of the companion (found by P-887) | P-880, P-887 | major |
+| [ ] | P-893 | `@JvmStatic` in an `object`: the JVM evaluates the arguments before the object starts; decide, proposal won't fix (found by P-887) | P-887 | scout |
+| [ ] | P-894 | **Silently wrong order**: a constructor call whose argument fails in a function of the program has not started its class (found by P-887) | P-887 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

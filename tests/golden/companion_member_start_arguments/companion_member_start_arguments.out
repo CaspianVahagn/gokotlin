@@ -1,0 +1,144 @@
+-- call
+Call
+nested
+7
+-- default
+Default
+default a
+default bb
+100
+Default2
+given
+default bb
+60
+-- vararg
+Vararg
+x
+y
+3
+-- lambda
+Lambda
+a
+in lambda
+10
+-- static
+Static
+a
+1
+-- generic
+Generic
+a
+1
+-- tailrec
+Tail
+a
+rec
+3
+-- named
+Named
+a
+1
+-- operators
+Get
+i
+1
+Set
+i
+jj
+set 1 2
+Invoke
+inv
+3
+Plus
+plus
+4
+Contains
+in
+false
+Infix
+foo
+3
+-- inline
+Inlined
+b
+lam
+body
+8
+-- reference
+Ref
+made
+a
+1
+one
+Ref2
+[3]
+-- jump
+Jump
+early
+late
+-- try
+Caught
+caught
+6
+-- inlined lambda
+Mapped
+m1
+m2
+m3
+6
+-- safe
+Chain
+make
+then
+4
+
+null
+let
+true
+-- factory
+Maker
+inner
+5
+-- reads
+120
+16
+16 1
+26 36 36
+-- interface
+Face
+a
+1
+-- implements
+Sq
+area
+4
+Sq2
+twice
+10
+-- enum
+En
+en default
+10
+-- entry argument
+TakesEntry
+Ent
+Ent2
+2
+-- superclass
+Base
+Sub
+a
+1
+-- before and after
+first
+Late
+a
+b
+last
+10
+-- template
+first
+Late2
+second
+third
+a5b6c5

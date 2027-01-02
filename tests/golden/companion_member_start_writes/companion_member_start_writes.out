@@ -1,0 +1,65 @@
+-- write
+Write
+a
+1
+-- static
+Static
+a
+-- field
+Field
+a
+-- lateinit
+LateInit
+a
+x1
+-- compound
+Plus
+aa
+s
+3 x1
+-- increment
+Inc
+0
+2
+-- elements
+Items
+a
+bb
+i
+v
+k
+vv
+[1, 2, 3, 4, 5] 1 {1=2}
+-- array
+Arr
+i
+v
+size
+4
+-- nullable
+Null
+n
+Elvis
+a
+1 x1
+-- own
+Self
+self
+sum
+4 6
+-- reads
+15 15
+-- nested
+Nested
+nested set
+10
+Nested2
+nested call
+11
+-- interface
+Face
+v
+-- superclass
+Base
+ww
+2
