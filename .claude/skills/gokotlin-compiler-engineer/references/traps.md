@@ -281,3 +281,11 @@ Do not chase these in a probe: `Int` has 64 bits; order of sets and maps; except
 - The JVM keeps the `when` tables of a class or file in one `WhenMappings` class, which starts all its enums together: give each `when` its own object when you compare start orders.
 - `compare-jvm.sh` cannot compile a value class without `@JvmInline`: the JVM compiler needs `-XXLanguage:+FullValueClasses`.
 - A golden case must not end in `_test`: its Go file becomes a test file.
+
+## From 0.22.9 (P-887, P-891)
+
+- A companion has no Go type, so no pass may keep one in a temporary. A pass that moves operands uses `moved` or asks `companionOperand` (`LowerUtil.kt`); a plain `kit.temp` of a companion is refused later, far from the cause. fir2ir makes such temporaries too (`CompanionReceivers`).
+- A pass that puts a companion's start in front of an expression sets `startedBefore` on the companion read behind it. Otherwise the start appears twice, or temporaries stay.
+- Probe a start rule with nested calls (`E.g(E.g(f(), 1))` with an omitted default that runs code): a start inside an argument changes what later passes can merge.
+- Check that nothing the last release accepts is refused: generate forms of call times kinds of argument and compile them with both compilers.
+- A JVM member call starts the class before the arguments, whatever they hold; only `new` moves the start behind some of them. `@JvmStatic` in an `object` is the exception (P-893).

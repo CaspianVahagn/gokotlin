@@ -6,9 +6,11 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - none
 
-## v0.22.9-alpha (not released yet)
+## v0.22.9-alpha (2027-01-02)
 
-A bugfix release: a call of a companion function starts its class before the arguments are evaluated, as on the JVM; a `linkedMapOf` (or any other map or destination that `MutableMapLike` covers) is accepted where a list, set or sequence already was, as the destination of `groupByTo`, `associateTo`, `associateByTo`, `associateWithTo` and `toMap(destination)` of an array and a `String`.
+A bugfix release: a call of a companion function starts its class before the arguments are evaluated, as on the JVM; more forms of such calls compile (named arguments in another order, `E?.g()`, `E[i] += x`); a `linkedMapOf` can be the destination of `groupByTo`, `associateTo` and `toMap` of an array or a `String`.
+
+**Compared with JVM Kotlin:** 990 generated programs: 976 the same, 6 refused as documented, 8 different (2 known causes, the same as for 0.22.8-alpha). In the sample projects the generated Go is the same as with 0.22.8-alpha.
 
 **Before you update:**
 

@@ -21,7 +21,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.7-alpha** (proposed 2027-01-01: findings of 0.22.6) | P-880, P-884, P-882, P-879, P-877, P-878, P-876 |
 | **0.22.8-alpha** (proposed 2027-01-01) | P-886, P-885 |
 | **0.22.9-alpha** (proposed 2027-01-02: findings of 0.22.8) | P-887, P-891 |
-| **0.22.10-alpha** (proposed 2027-01-02: findings of 0.22.9) | P-894, P-892, P-893, P-895 |
+| **0.22.10-alpha** (proposed 2027-01-02: findings of 0.22.9) | P-895, P-894, P-892, P-893 |
 | alongside 0.23.0-alpha, starts after the release of 0.22.9 (owner, 2027-01-02) | P-852 (spike: gokt as a native image); blocks no release |
 | **0.23.0-alpha** (features, in this order) | P-802, P-804, P-803, P-890, P-883, P-863, P-866, P-793, P-795, P-839 (measure first) |
 | **0.24.0-alpha** (native compiler, last planned breaking change) | gokt as a native binary, if P-852 recommends it (ticket after the spike); P-796 (owner decides) |
