@@ -1,5 +1,4 @@
 import genki.dsl.*
-import go.regexp.mustCompile
 import gokotlin.concurrent.*
 import gokotlin.http.client
 import gokotlin.http.get
@@ -27,7 +26,6 @@ fun PipelineBuilder.publish(name: String, body: StageScope.() -> Unit) = stage(n
 
 fun StageScope.checkVersion() {
     if (publishing() && !testing()) error("skipTests is only for a dry run: a release runs the gate")
-    if (!mustCompile("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$").matchString(version())) error("version '${version()}' is not X.Y.Z[-pre]")
 }
 
 // A release needs its section in CHANGELOG.md. A dry run without one gets a placeholder.

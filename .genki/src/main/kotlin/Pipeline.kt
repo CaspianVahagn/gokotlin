@@ -6,12 +6,17 @@ import go.os.getuid
 // It also runs the gate of step 1 on the release commit, except the sample projects, which are repositories of their own.
 // Run it on master when CHANGELOG.md has the section of the version (step 3a). A gate without a release is a run with dryRun=true.
 // Everything up to `approve` stays in the run's workspace; the stages after it publish. Pushed tags are never moved or reused.
-// Containers.kt has the containers, Release.kt the checks and edits. A step is a command with its arguments, not a shell script.
+// Containers.kt has the containers, Release.kt the checks and edits, Versions.kt the order of versions and the next one. A step is a command with its arguments, not a shell script.
 
 fun main() = pipeline("gokotlin-release") {
-    param("version")
-    param("dryRun", default = "false", choices = listOf("false", "true"))
-    param("skipTests", default = "false", choices = listOf("false", "true"))
+    requiredParam("version", description = "Version to release, X.Y.Z or X.Y.Z-pre", pattern = VERSION_PATTERN) {
+        suggest { nextRelease(latestRelease(gitTags()), workspace.readText("CHANGELOG.md")) }
+        validate { v -> versionProblem(v, latestRelease(gitTags())) }
+    }
+    optionalParam("dryRun", default = "false", description = "Only the gate and the release files, nothing is published", choices = listOf("false", "true"))
+    optionalParam("skipTests", default = "false", description = "Skip the gate, only with dryRun=true", choices = listOf("false", "true"))
+    // An admin may start a run with a one-time token that answers `approve`.
+    allowApproveTokens()
 
     stage("preflight") {
         checkVersion()
