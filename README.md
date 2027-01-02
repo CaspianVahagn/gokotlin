@@ -4,6 +4,46 @@ gokt is a compiler and Gradle plugin that turns Kotlin® source code into readab
 
 Documentation: [caspianvahagn.github.io/gokotlin](https://caspianvahagn.github.io/gokotlin/)
 
+## It is regular Kotlin
+
+gokt is not a new language. It is Kotlin with a different compile target, as Kotlin/JVM and Kotlin/Native are.
+
+- **No new keywords, no new syntax.** Sources are normal `.kt` files.
+- **The Kotlin compiler itself** parses and type-checks them. gokt embeds the unmodified Kotlin 2.5 compiler and takes over after that, to write Go.
+- **No special highlighting.** Every editor that knows Kotlin shows gokt code correctly.
+
+What belongs to Go is a library: a DSL made of normal Kotlin features, such as lambdas with receiver, extension functions and annotations. This `select` is a function call, and it becomes a Go `select`:
+
+```kotlin
+import gokotlin.concurrent.*
+
+fun nextItem(orders: Chan<Order>): String = select {
+    onReceive(orders) { it.item }
+    onAfter(1.seconds) { "no order" }
+}
+```
+
+```go
+func NextItem(orders chan *Order) string {
+	select {
+	case it := <-orders:
+		return it.Item
+	case <-time.After(time.Second * 1):
+		return "no order"
+	}
+}
+```
+
+| In the code | What it is in Kotlin |
+|---|---|
+| `import go.net.http.*` | a normal import; gokt writes Kotlin declarations for the Go package |
+| `go { }`, `defer { }` | functions with a lambda |
+| `select { }`, `group { }` | functions that take a lambda with receiver |
+| `Chan<T>` | a generic class |
+| `@GoTag.Json` | an annotation |
+
+What differs from Kotlin on the JVM is how some things behave, above all data types: `Int` has 64 bits, and a `String` is UTF-8. See [gokt at a glance](#gokt-at-a-glance).
+
 ## Why Go?
 
 Kotlin has long been more than a JVM language. Kotlin/Native compiles it to native binaries and works with the Objective-C and Swift ecosystem on Apple platforms. If that works for Swift, why not for Go?
@@ -17,7 +57,7 @@ Beyond that, each side brings what the other lacks. Go contributes fast builds, 
 - **Go at run time.** A static binary with no JVM: the example below builds to 2.9 MB (1.9 MB stripped) and runs in a few milliseconds. Goroutines, the Go garbage collector, cross-compilation and `go test` work as usual.
 - **Fast builds.** The compiler only runs when a Kotlin source changed, and the Gradle plugin keeps it warm between builds. Go compiles the rest.
 - **The Go ecosystem.** Any Go package can be imported (`import go.strings.toUpper`, `import go.github.com.google.uuid.newString`). Go `error` results become exceptions and multiple results become tuples. A Kotlin library can also be exported as a plain Go module for Go users.
-- **Kotlin syntax.** Data classes, null safety, extension functions, lambdas, `when`, collection operations and string templates.
+- **The Kotlin you know.** Data classes, null safety, extension functions, lambdas, `when`, collection operations and string templates.
 - **Kotlin tooling.** Projects are Gradle projects, so IntelliJ IDEA highlights, completes and navigates the Kotlin code, including the Go packages it uses. `//line` directives make panics and the Delve debugger point at the `.kt` lines.
 
 ```mermaid
@@ -140,7 +180,7 @@ Known tradeoffs: a class is a pointer in Go, so values in maps and lists can cos
 
 ## gokt at a glance
 
-Kotlin syntax, Go semantics where the two differ. The most visible rules:
+The language is Kotlin; where Kotlin and Go behave differently, Go wins. The most visible rules:
 
 | Kotlin | Go | Note |
 |---|---|---|
