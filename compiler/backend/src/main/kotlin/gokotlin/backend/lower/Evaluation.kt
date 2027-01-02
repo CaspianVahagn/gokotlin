@@ -737,7 +737,7 @@ internal class Effects(private val root: IrElement, private val answers: CalleeA
         is IrGetValue -> value(e)
         is IrGetObjectValue -> e.symbol.owner.let { c ->
             // P-884: a companion with nothing but an `init` block, or in a library header, which has none of its initialisers, has no constructor that tells
-            if (TypeMapper.isUnit(e.type) || c in answers.starting || gokotlin.backend.codegen.objectHasConstInit(c) && (!c.isCompanion || isInertObject(c))) 0 else RUNS
+            if (TypeMapper.isUnit(e.type) || c in answers.starting || c.isCompanion && e.startedBefore == true /* what its first use runs stands in front */ || gokotlin.backend.codegen.objectHasConstInit(c) && (!c.isCompanion || isInertObject(c))) 0 else RUNS
         }
         is IrFunctionExpression -> CLOSURE
         is IrFunctionReference -> CLOSURE or all(e.arguments)

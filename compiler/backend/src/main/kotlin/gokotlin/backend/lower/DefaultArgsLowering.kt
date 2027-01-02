@@ -245,11 +245,17 @@ class DefaultArgsLowering : GoktLowering {
             fun valueOf(i: Int, at: IrElement): IrExpression? {
                 temps[i]?.let { return IrGetValueImpl(at.startOffset, at.endOffset, it.type, it.symbol, null) }
                 val e = resolved[i] ?: return null
-                return if (i in referenced && stable(e)) e.deepCopyWithSymbols(parent) else e
+                return if (i in referenced && (stable(e) || companionRead(e) != null)) e.deepCopyWithSymbols(parent) else e
             }
             for (i in params.indices) {
                 val arg = call.arguments[i] ?: continue
-                if (i in spill) spillOf(i, arg)
+                if (i !in spill) continue
+                // the start of a companion whose own member is called stands in front of the call already, where the program can tell ([ConstructorStarts])
+                val own = i == 0 && callee.let { it.parent === companionRead(arg)?.symbol?.owner && (it as? IrSimpleFunction)?.isFakeOverride != true }
+                val companion = companionOperand(arg, started = own)
+                if (companion == null) { spillOf(i, arg); continue }
+                decls += companion.first
+                resolved[i] = companion.second
             }
             for (i in missing) {
                 val substituted = substitute(copies.getValue(i), index) { j -> valueOf(j, call) }

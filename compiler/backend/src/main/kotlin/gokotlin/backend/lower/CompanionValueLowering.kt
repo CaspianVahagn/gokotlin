@@ -55,6 +55,7 @@ class CompanionValueLowering : GoktLowering {
             if (expression.startedBefore == true || c in inside || !starts(c)) return expression
             val s = expression.startOffset; val e = expression.endOffset
             val first = org.jetbrains.kotlin.ir.expressions.impl.IrGetObjectValueImpl(s, e, expression.type, expression.symbol)
+            expression.startedBefore = true
             return IrBlockImpl(s, e, expression.type, null, listOf(first, expression))
         }
 

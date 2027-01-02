@@ -109,3 +109,54 @@ class Quiet {
         fun g(n: Int) = xs[0] + n
     }
 }
+
+// defaults that the program fills in: an effect, a default that reads the parameter before it, a name that Go does not export
+class Filled {
+    companion object {
+        init {
+            println("lib Filled")
+        }
+
+        private val base = log("base")
+
+        private fun hidden() = log("hidden default")
+
+        fun g(n: Int, m: Int = log("effect")) = n * 10 + m
+
+        fun two(a: Int, b: Int = log("b") + a, c: Int = b * 2) = "$a $b $c"
+
+        fun own(n: Int, m: Int = base + hidden()) = n + m
+
+        operator fun get(i: Int) = base + i
+
+        operator fun set(i: Int, x: Int) = println("set $i $x")
+    }
+}
+
+enum class Filling(val n: Int) {
+    A(1);
+
+    companion object {
+        init {
+            println("lib Filling")
+        }
+
+        fun g(n: Int, m: Int = log("filling")) = n + m
+    }
+}
+
+interface Measured {
+    fun measure(): Int
+}
+
+class Ruler {
+    companion object : Measured {
+        init {
+            println("lib Ruler")
+        }
+
+        override fun measure() = 3
+    }
+}
+
+fun total(s: Measured, n: Int, m: Int = log("total")) = s.measure() + n + m

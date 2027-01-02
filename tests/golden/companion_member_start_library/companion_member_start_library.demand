@@ -1,8 +1,12 @@
+library defaultHelper lib.FilledOwn.m
 library companionStart lib.Color
 library companionStart lib.Derived
 library companionStart lib.Entry
 library companionStart lib.Face
+library companionStart lib.Filled
+library companionStart lib.Filling
 library companionStart lib.Fun
 library companionStart lib.Inl
 library companionStart lib.Prop
 library companionStart lib.Reordered
+library companionStart lib.Ruler

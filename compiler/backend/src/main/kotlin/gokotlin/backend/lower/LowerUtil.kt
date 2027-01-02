@@ -7,6 +7,7 @@ import gokotlin.backend.GoktOrigins
 import gokotlin.backend.codegen.GoNameRules
 import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -57,6 +58,35 @@ internal fun radixLiteral(c: IrCall): String? {
     if (java.math.BigInteger(digits, radix).bitLength() > 31) return null
     val significant = digits.trimStart('0')
     return if (significant.isEmpty()) "0" else prefix + significant
+}
+
+/**
+ * P-887: [e] is a companion object. It has no Go type of its own (its members are functions of the package), so no pass may keep it in a temporary: the companion is named again where the temporary would
+ * be read, and what its first use runs stands in the place of the temporary, as a statement. `Random.Default` is a value (P-885).
+ */
+internal fun companionRead(e: IrExpression?): IrGetObjectValue? = when (e) {
+    is IrGetObjectValue -> e.takeIf { it.symbol.owner.let { c -> c.isCompanion && c.kotlinFqName.asString() != "kotlin.random.Random.Default" } }
+    is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.IMPLICIT_CAST) companionRead(e.argument) else null
+    else -> null
+}
+
+/**
+ * P-887: the operand [e] is a companion, or `{ E; E }`, one behind its start ([EntryStarts]): what stands where a temporary of the operand would be (the start, when it has not run), and the operand that
+ * names the companion behind it. Null for every other operand. [started]: what the first use runs is in front of the operand already, or nobody can tell.
+ */
+internal fun companionOperand(e: IrExpression?, started: Boolean = false): Pair<List<IrStatement>, IrExpression>? {
+    if (e is IrBlock && e !is IrReturnableBlock && e.statements.size > 1) {
+        val value = e.statements.last() as? IrExpression
+        val read = companionRead(value) ?: return null
+        if (!e.statements.dropLast(1).all { companionRead(it as? IrExpression) != null }) return null
+        read.startedBefore = true
+        return e.statements.dropLast(1) to value!!
+    }
+    val read = companionRead(e) ?: return null
+    if (started || read.startedBefore == true) return emptyList<IrStatement>() to e!!
+    val start = IrGetObjectValueImpl(read.startOffset, read.endOffset, read.type, read.symbol)
+    read.startedBefore = true
+    return listOf(start) to e!!
 }
 
 /** The comparison operators of the Kotlin IR intrinsics (`kotlin.internal.ir.less`, ...) that IrToGo prints as Go operators. */
@@ -142,6 +172,12 @@ internal class IrKit(private val ctx: GoktContext) {
         val v = buildVariable(parent, e.startOffset, e.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), e.type, isVar = false)
         v.initializer = e
         return v
+    }
+
+    /** Evaluates [e] in a statement of [out] and gives the read of the temporary; a companion is named again behind its start ([companionOperand]). */
+    fun moved(parent: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent, e: IrExpression, out: MutableList<IrStatement>): IrExpression {
+        companionOperand(e)?.let { (start, named) -> out += start; return named }
+        return temp(parent, e).let { out += it; read(it, e) }
     }
 
     /** A function that stands for the one that the initializer [init] of [name] becomes later (ExpressionToStatementLowering): the owner of its temporaries. */

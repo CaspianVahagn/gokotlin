@@ -27,16 +27,14 @@ func main() {
 	lib.StartReorderedCompanion()
 //line App.kt:10:29
 	_t1 := lib.Log("b")
-//line App.kt:10:43
-	_t2 := lib.Log("aa")
 //line App.kt:10:5
-	fmt.Println(lib.ReorderedG(_t2, _t1))
+	fmt.Println(lib.ReorderedG(lib.Log("aa"), _t1))
 	lib.StartPropCompanion()
 //line App.kt:11:10
 	lib.SetPropV(lib.Log("prop"))
-	_t3 := lib.PropV()
+	_t2 := lib.PropV()
 //line App.kt:12:10
-	lib.SetPropV(_t3 + lib.Log("prop more"))
+	lib.SetPropV(_t2 + lib.Log("prop more"))
 	fmt.Println(lib.PropV())
 	lib.StartDerivedCompanion()
 //line App.kt:14:5
@@ -44,18 +42,90 @@ func main() {
 	lib.StartFaceCompanion()
 //line App.kt:15:5
 	fmt.Println(lib.FaceG(lib.Log("face")))
-	_t4 := lib.Log("inl")
+	_t3 := lib.Log("inl")
 //line App.kt:16:13
 	lib.StartInlCompanion()
 //line App.kt:16:5
-	fmt.Println(_t4 + lib.InlG(lib.Log("in the body")))
+	fmt.Println(_t3 + lib.InlG(lib.Log("in the body")))
 	lib.StartEntryCompanion()
 //line App.kt:17:27
 	lib.StartColorCompanion()
 //line App.kt:17:5
 	fmt.Println(lib.EntryG(lib.ColorGreen))
-	_t5 := lib.Counter
+	_t4 := lib.Counter
 //line App.kt:18:5
-	Show(_t5, lib.CountedG(1))
+	Show(_t4, lib.CountedG(1))
 	fmt.Println(lib.QuietG(lib.Log("quiet")))
+	lib.StartFilledCompanion()
+//line App.kt:20:29
+	_t5 := lib.FilledG(lib.Log("nested"), 1)
+//line App.kt:20:5
+	fmt.Println(lib.FilledG(_t5, lib.Log("effect")))
+	lib.StartFilledCompanion()
+//line App.kt:21:22
+	var _t6 int
+//line App.kt:21:22
+	func() {
+//line App.kt:21:22
+		defer func() {
+//line App.kt:21:22
+			if _t7 := recover(); _t7 != nil {
+//line App.kt:21:22
+				switch rt.ToThrowable(_t7).(type) {
+				case rt.IllegalStateException:
+//line App.kt:21:76
+					_t6 = 0
+				default:
+//line App.kt:21:22
+					panic(_t7)
+				}
+			}
+//line App.kt:21:22
+		}()
+//line App.kt:21:28
+		_t6 = lib.Log("try")
+//line App.kt:21:22
+	}()
+//line App.kt:21:5
+	fmt.Println(lib.FilledG(_t6, lib.Log("effect")))
+	lib.StartFilledCompanion()
+//line App.kt:22:35
+	_t8 := lib.Log("two") + 1
+//line App.kt:22:20
+	_t9 := lib.Log("b") + _t8
+//line App.kt:22:5
+	fmt.Println(lib.FilledTwo(_t8, _t9, _t9*2))
+	lib.StartFilledCompanion()
+//line App.kt:23:24
+	var _t10 int
+//line App.kt:23:28
+	if lib.Counter > 0 {
+//line App.kt:23:41
+		_t10 = lib.Log("own")
+	} else {
+//line App.kt:23:57
+		_t10 = 0
+	}
+//line App.kt:23:5
+	fmt.Println(lib.FilledOwn(_t10, lib.FilledCompanion_ownDefaultM()))
+	lib.StartFilledCompanion()
+//line App.kt:24:5
+	fmt.Println(lib.FilledG(lib.Log("safe"), lib.Log("effect")))
+	{
+//line App.kt:25:5
+		lib.StartFilledCompanion()
+//line App.kt:25:12
+		_t11 := lib.Log("i")
+//line App.kt:25:5
+		lib.FilledSet(_t11, lib.FilledGet(_t11)+2)
+	}
+//line App.kt:26:13
+	lib.StartFillingCompanion()
+//line App.kt:26:21
+	lib.StartFillingCompanion()
+//line App.kt:26:5
+	fmt.Println(lib.FillingG(lib.Log("enum")+1, lib.Log("filling")))
+	lib.StartRulerCompanion()
+//line App.kt:27:5
+	fmt.Println(lib.Total(lib.RulerCompanion, lib.Log("measured")+1, lib.Log("total")))
 }

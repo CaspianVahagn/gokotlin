@@ -126,9 +126,7 @@ class IntrinsicLowering : GoktLowering {
             for (i in 0 until expression.arguments.size) {
                 val a = expression.arguments[i] ?: continue
                 if (i !in bounds && rereadable0(a)) continue
-                val t = kit.temp(owner, a)
-                pre += t
-                expression.arguments[i] = kit.read(t, a)
+                expression.arguments[i] = kit.moved(owner, a, pre)
             }
             return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, pre + expression)
         }
@@ -220,9 +218,7 @@ class IntrinsicLowering : GoktLowering {
                 if (rereadable(a) && i !in bounds && !overtaken(i)) continue
                 // P-484: with a check, what the call keeps is evaluated after it: an argument the check does not read may stay when it can do nothing and read nothing that changes
                 if (check != null && i !in check.second && i !in bounds && uses[i] == 1 && bits(i) and (Effects.RUNS or Effects.FAILS or Effects.SHARED or Effects.VARIABLE) == 0) continue
-                val t = kit.temp(owner, a)
-                pre += t
-                args[i] = kit.read(t, a)
+                args[i] = kit.moved(owner, a, pre)
             }
             check?.let { (test, reads) ->
                 reads.forEachIndexed { k, i -> test.arguments[k] = args[i]!!.deepCopyWithSymbols(owner) }

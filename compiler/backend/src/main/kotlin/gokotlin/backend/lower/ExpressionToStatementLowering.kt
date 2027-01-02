@@ -556,10 +556,7 @@ private class FunctionLowering(
             for ((call, i) in earlier) {
                 val a = call.arguments[i] ?: continue
                 if (isPure(a, later)) continue
-                val t = temp(a.type, a)
-                t.initializer = a
-                pre += t
-                call.arguments[i] = read(t, a)
+                call.arguments[i] = moved(a, pre)
             }
         }
         val cases = ArrayList<IrStatement>()
@@ -1467,13 +1464,7 @@ private class FunctionLowering(
         for ((i, part) in parts.withIndex()) {
             pre += part.first
             var r = part.second
-            if (r != null && spill[i]) {
-                if (text[i]) r = textOf(r)
-                val t = temp(r.type, r)
-                t.initializer = r
-                pre += t
-                r = read(t, r)
-            }
+            if (r != null && spill[i]) r = moved(if (text[i]) textOf(r) else r, pre)
             args[i] = r
         }
     }
@@ -1533,10 +1524,7 @@ private class FunctionLowering(
             // P-586: also what only reads (`xs[xs.size - 1] = g()`, whose index is the one before `g` appends): the call behind it leaves the statement
             val overtaken = i < last && effects.of(a) and (Effects.SHARED or Effects.FAILS) != 0
             if (a is IrConst || !(effects.runsCode(a) || overtaken || effects.readsBeforeCall(a) != 0)) continue
-            val t = temp(a.type, a)
-            t.initializer = a
-            out += t
-            c.arguments[i] = read(t, a)
+            c.arguments[i] = moved(a, out)
         }
     }
 
@@ -2118,10 +2106,7 @@ private class FunctionLowering(
             // an argument that runs code may change the list: Go leaves open whether `append(xs, g())` reads `xs` before the call (a `StringBuilder` is a pointer)
             if (i !in read && (valueForms[key] == "receiver" || !effects.runsCode(a))) continue
             if (a is IrConst || a is IrGetValue || isStableField(a)) continue
-            val t = temp(a.type, a)
-            t.initializer = a
-            pre += t
-            c.arguments[i] = read(t, a)
+            c.arguments[i] = moved(a, pre)
         }
         fun again(i: Int): IrExpression = c.arguments[i]!!.deepCopyWithSymbols(fn)
         fun call(cls: IrClass, name: String, vararg args: Int): IrExpression {
@@ -2166,6 +2151,15 @@ private class FunctionLowering(
     }
 
     // ------------------------------------------------------------ builders
+
+    /** Evaluates [e] in a statement of [out] and gives the read of the temporary; a companion is named again behind its start ([companionOperand]). */
+    private fun moved(e: IrExpression, out: MutableList<IrStatement>): IrExpression {
+        companionOperand(e)?.let { (start, named) -> out += start; return named }
+        val t = temp(e.type, e)
+        t.initializer = e
+        out += t
+        return read(t, e)
+    }
 
     private fun temp(type: IrType, origin: IrElement): IrVariable =
         buildVariable(fn, origin.startOffset, origin.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, type, isVar = true)

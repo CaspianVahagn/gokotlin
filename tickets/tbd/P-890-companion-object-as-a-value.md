@@ -30,3 +30,4 @@ fun main() { val a = A; println(a.f()) } // JVM: 1
 
 ## Notes
 - Found by P-885 (2027-01-01). Rare: the message names two ways out, so this is a feature and no bug.
+- P-887 (2027-01-02): a companion that an anonymous object captures as the parameter of an inlined scope function (`A.run { object : Job { override fun x() = g(1) } }`, `A.let { a -> object : Job { .. a.g(1) } }`) is refused for the same reason.

@@ -44,6 +44,18 @@ fun <T> first(xs: List<T>, skip: Int = 0): T = xs[skip]
 @GoOverloads
 suspend fun fetch(n: Int = 1): Int = n
 
+class Started {
+    companion object {
+        init {
+            println("start")
+        }
+
+        // P-887
+        @GoOverloads
+        fun take(n: Int, m: Int = plain(1)): Int = n + m
+    }
+}
+
 fun main() {
     println(hidden() + shared() + plain(1))
 }

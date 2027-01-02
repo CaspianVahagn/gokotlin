@@ -1187,6 +1187,17 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         if (!taken) p.name = Name.identifier(name)
     }
 
+    /** P-887: the temporary [v] of a companion is read in the place of the copies that nested inlined calls have of it (`E.run { g(f().let { it + 1 }) }`: the temporary of `run`, and its parameter). */
+    private inner class CompanionCopies(private val v: IrVariable) : IrElementTransformerVoid() {
+        private val copies = HashSet<IrValueSymbol>().also { it += v.symbol } // lookups only
+
+        private fun isCopy(s: IrStatement): Boolean = s is IrVariable && !s.isVar && s.type == v.type && (inlinedParam(s) || goTemporary(s)) && (s.initializer as? IrGetValue)?.symbol in copies && copies.add(s.symbol)
+
+        override fun visitContainerExpression(expression: IrContainerExpression): IrExpression { expression.statements.removeAll(::isCopy); return super.visitContainerExpression(expression) }
+        override fun visitBlockBody(body: IrBlockBody): org.jetbrains.kotlin.ir.expressions.IrBody { body.statements.removeAll(::isCopy); return super.visitBlockBody(body) }
+        override fun visitGetValue(expression: IrGetValue): IrExpression { if (expression.symbol in copies) expression.symbol = v.symbol; return expression }
+    }
+
     /** Replaces argument variables of [stmts] by their trivial argument, drops unread ones; see the class comment, point 3. */
     private fun collapse(stmts: MutableList<IrStatement>, eligible: (IrVariable) -> Boolean = { inlinedParam(it) }) {
         var i = 0
@@ -1223,7 +1234,15 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             while (companion is IrTypeOperatorCall && companion.operator == IrTypeOperator.IMPLICIT_CAST) companion = companion.argument
             if (companion is IrGetObjectValue && companion.symbol.owner.isCompanion && !isInertObject(companion.symbol.owner)) {
                 if (companion.startedBefore == true) stmts.removeAt(i) else stmts[i++] = companion
-                for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init, started = true), null) as IrStatement
+                val copies = CompanionCopies(v)
+                for (j in i until stmts.size) stmts[j] = (stmts[j].transform(copies, null) as IrStatement).transform(Replace(v.symbol, init, started = true), null) as IrStatement
+                continue
+            }
+            // P-887: in the companion itself it is `this`, which its members have no Go variable for
+            if (companion is IrGetValue && companion.symbol.owner.let { it is IrValueParameter && it.kind == IrParameterKind.DispatchReceiver && (it.type.classOrNull?.owner?.isCompanion == true) }) {
+                stmts.removeAt(i)
+                val copies = CompanionCopies(v)
+                for (j in i until stmts.size) stmts[j] = (stmts[j].transform(copies, null) as IrStatement).transform(Replace(v.symbol, init), null) as IrStatement
                 continue
             }
             val trivial = init is IrConst || init is IrGetObjectValue && isInertObject(init.symbol.owner) || goConstant(init) || isDefaultRandom(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||

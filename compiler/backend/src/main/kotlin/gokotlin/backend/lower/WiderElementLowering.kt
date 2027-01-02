@@ -115,12 +115,7 @@ class WiderElementLowering : GoktLowering {
             val r = receiver.transform(this, null)
             val a = argument.transform(this, null)
             val temps = ArrayList<IrStatement>()
-            fun once(e: IrExpression): IrExpression {
-                if (kit.isStable(e)) return e
-                val t = kit.temp(owner, e)
-                temps += t
-                return kit.read(t, e)
-            }
+            fun once(e: IrExpression): IrExpression = if (kit.isStable(e)) e else kit.moved(owner, e, temps)
             // a mutable list is read in place: a temporary would share it
             val stableReceiver = if (r is IrGetValue && kit.isStable(a)) r else once(r)
             // P-712: an element whose `equals` may do something for null is asked for every element of a list, an array, a sequence or the values of a map, whatever their type

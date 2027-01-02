@@ -208,9 +208,7 @@ func main() {
 		reorderedClassInit.Run(initReorderedCompanion)
 //line companion_member_start_suspend.kt:20:29
 		_t1 := Slow(ctx, "b")
-//line companion_member_start_suspend.kt:20:44
-		_t2 := Slow(ctx, "aa")
 //line companion_member_start_suspend.kt:20:5
-		fmt.Println(ReorderedG(ctx, _t2, _t1))
+		fmt.Println(ReorderedG(ctx, Slow(ctx, "aa"), _t1))
 	})
 }

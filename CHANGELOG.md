@@ -17,6 +17,7 @@ A bugfix release: a call of a companion function starts its class before the arg
 ### New
 
 - P-887: named arguments in another order than the parameters in a call of a companion function (`E.g(b = f(), a = h())`, also `E.g(c = 1, a = 2)` with a default for `b`) compile. They were refused with "the companion object of `E` as a value of its own type".
+- P-887: the other calls that were refused with the same message because the receiver of a call was kept in a variable: an omitted argument whose default calls a function (`E.g(if (x) f() else 2)` with `fun g(n: Int, m: Int = h())`, also with `try` and `?: return`), `E?.g()`, `E[i] += x`, `E[i]++`, `val (a, b) = E`, a companion with an interface as the value in `m.put(k, E)` or `xs.set(i, E)` whose result is used, and a scope function whose body has one of its own (`E.run { g(f().let { it + 1 }) }`).
 
 ### Fixed
 

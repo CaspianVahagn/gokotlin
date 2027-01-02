@@ -4,6 +4,7 @@ package lib
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -463,4 +464,230 @@ var QuietXs = []int{1}
 func QuietG(n int) int {
 //line ../Lib.kt:109:34
 	return QuietXs[0] + n
+}
+
+//line ../Lib.kt:114:1
+type Filled struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
+
+//line ../Lib.kt:114:1
+func NewFilled() *Filled {
+//line ../Lib.kt:114:1
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:114:1
+	return &Filled{}
+}
+
+//line ../Lib.kt:122:17
+func filledHidden() int {
+//line ../Lib.kt:122:17
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:122:53
+	return Log("hidden default")
+}
+
+//line ../Lib.kt:124:9
+func FilledG(n int, m int) int {
+//line ../Lib.kt:124:9
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:124:59
+	return n*10 + m
+}
+
+//line ../Lib.kt:126:9
+func FilledTwo(a int, b int, c int) string {
+//line ../Lib.kt:126:9
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:126:76
+	return strconv.Itoa(a) + " " + strconv.Itoa(b) + " " + strconv.Itoa(c)
+}
+
+//line ../Lib.kt:128:9
+func FilledOwn(n int, m int) int {
+//line ../Lib.kt:128:9
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:128:58
+	return n + m
+}
+
+//line ../Lib.kt:130:18
+func FilledGet(i int) int {
+//line ../Lib.kt:130:18
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:130:44
+	return filledBase() + i
+}
+
+//line ../Lib.kt:132:18
+func FilledSet(i int, x int) {
+//line ../Lib.kt:132:18
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:132:44
+	fmt.Println("set " + strconv.Itoa(i) + " " + strconv.Itoa(x))
+}
+
+//line ../Lib.kt:120:17
+var filledBaseValue int
+
+//line ../Lib.kt:115:5
+var filledClassInit = rt.ClassInit{Name: "Filled"}
+
+//line ../Lib.kt:115:5
+func initFilledCompanion() {
+//line ../Lib.kt:117:13
+	fmt.Println("lib Filled")
+//line ../Lib.kt:120:17
+	filledBaseValue = Log("base")
+}
+
+//line ../Lib.kt:113:1
+
+// StartFilledCompanion initialises the companion object of Filled on its first use from another package.
+func StartFilledCompanion() {
+//line ../Lib.kt:115:5
+	filledClassInit.Run(initFilledCompanion)
+}
+
+//line ../Lib.kt:120:17
+func filledBase() int {
+//line ../Lib.kt:120:17
+	filledClassInit.Run(initFilledCompanion)
+//line ../Lib.kt:120:17
+	return filledBaseValue
+}
+
+//line ../Lib.kt:128:34
+func FilledCompanion_ownDefaultM() int {
+//line ../Lib.kt:128:34
+	return filledBase() + filledHidden()
+}
+
+//line ../Lib.kt:136:1
+type Filling int
+
+//line ../Lib.kt:136:1
+const (
+	FillingA Filling = iota
+)
+
+//line ../Lib.kt:136:1
+var FillingEntries = []Filling{FillingA}
+
+//line ../Lib.kt:136:1
+var fillingNames = [...]string{"A"}
+
+//line ../Lib.kt:136:20
+var fillingN = [...]int{1}
+
+//line ../Lib.kt:136:1
+func (f Filling) String() string {
+//line ../Lib.kt:136:1
+	return fillingNames[f]
+}
+
+//line ../Lib.kt:136:20
+func (f Filling) N() int {
+//line ../Lib.kt:136:20
+	return fillingN[f]
+}
+
+//line ../Lib.kt:136:1
+func FillingValueOf(name string) Filling {
+//line ../Lib.kt:136:1
+	fillingClassInit.Run(initFillingCompanion)
+//line ../Lib.kt:136:1
+	return Filling(rt.EnumOrdinal(fillingNames[:], name, "lib.Filling"))
+}
+
+//line ../Lib.kt:144:9
+func FillingG(n int, m int) int {
+//line ../Lib.kt:144:9
+	fillingClassInit.Run(initFillingCompanion)
+//line ../Lib.kt:144:55
+	return n + m
+}
+
+//line ../Lib.kt:139:5
+var fillingClassInit = rt.ClassInit{Name: "Filling"}
+
+//line ../Lib.kt:139:5
+func initFillingCompanion() {
+//line ../Lib.kt:141:13
+	fmt.Println("lib Filling")
+}
+
+//line ../Lib.kt:137:1
+
+// StartFillingCompanion initialises the companion object of Filling on its first use from another package.
+func StartFillingCompanion() {
+//line ../Lib.kt:139:5
+	fillingClassInit.Run(initFillingCompanion)
+}
+
+//line ../Lib.kt:148:1
+type Measured interface {
+	IsMeasured_()
+	Measure() int
+}
+
+//line ../Lib.kt:152:1
+type Ruler struct {
+	// Gives every instance an address of its own.
+	_ byte
+}
+
+//line ../Lib.kt:152:1
+func NewRuler() *Ruler {
+//line ../Lib.kt:152:1
+	rulerClassInit.Run(initRulerCompanion)
+//line ../Lib.kt:152:1
+	return &Ruler{}
+}
+
+//line ../Lib.kt:158:18
+func RulerMeasure() int {
+//line ../Lib.kt:158:18
+	rulerClassInit.Run(initRulerCompanion)
+//line ../Lib.kt:158:35
+	return 3
+}
+
+//line ../Lib.kt:153:5
+var rulerClassInit = rt.ClassInit{Name: "Ruler"}
+
+//line ../Lib.kt:153:5
+func initRulerCompanion() {
+//line ../Lib.kt:155:13
+	fmt.Println("lib Ruler")
+}
+
+//line ../Lib.kt:151:1
+
+// StartRulerCompanion initialises the companion object of Ruler on its first use from another package.
+func StartRulerCompanion() {
+//line ../Lib.kt:153:5
+	rulerClassInit.Run(initRulerCompanion)
+}
+
+//line ../Lib.kt:153:5
+type rulerCompanionType struct{}
+
+//line ../Lib.kt:158:18
+func (c rulerCompanionType) Measure() int {
+//line ../Lib.kt:153:5
+	return RulerMeasure()
+}
+
+//line ../Lib.kt:153:5
+func (c rulerCompanionType) IsMeasured_() {}
+
+//line ../Lib.kt:153:5
+var RulerCompanion = rulerCompanionType{}
+
+//line ../Lib.kt:162:1
+func Total(s Measured, n int, m int) int {
+//line ../Lib.kt:162:76
+	return s.Measure() + n + m
 }

@@ -85,3 +85,45 @@ package lib
         @gokotlin.internal.GoHeaderNames("func=QuietG") fun g(n: Int): kotlin.Int
     }
 }
+
+// defaults that the program fills in: an effect, a default that reads the parameter before it, a name that Go does not export
+@gokotlin.internal.GoHeaderNames("type=Filled", "new=NewFilled") class Filled {
+    @gokotlin.internal.GoHeaderNames("clinit=filledClassInit", "clinitfn=initFilledCompanion", "start=StartFilledCompanion") companion object {
+
+        @gokotlin.internal.GoHeaderNames("var=filledBase", "value=filledBaseValue") private val base: kotlin.Int
+
+        @gokotlin.internal.GoHeaderNames("func=filledHidden") private fun hidden(): kotlin.Int
+
+        @gokotlin.internal.GoHeaderNames("func=FilledG") fun g(n: Int, m: Int = log("effect")): kotlin.Int
+
+        @gokotlin.internal.GoHeaderNames("func=FilledTwo") fun two(a: Int, b: Int = log("b") + a, c: Int = b * 2): kotlin.String
+
+        @gokotlin.internal.GoHeaderNames("func=FilledOwn", "default.m=FilledCompanion_ownDefaultM") fun own(n: Int, m: Int = base + hidden()): kotlin.Int
+
+        @gokotlin.internal.GoHeaderNames("func=FilledGet") operator fun get(i: Int): kotlin.Int
+
+        @gokotlin.internal.GoHeaderNames("func=FilledSet") operator fun set(i: Int, x: Int): kotlin.Unit
+    }
+}
+
+@gokotlin.internal.GoHeaderNames("type=Filling", "names=fillingNames", "valueOf.func=FillingValueOf", "entries.table=FillingEntries", "new=newFilling") enum class Filling(@gokotlin.internal.GoHeaderNames("table=fillingN", "get=N") val n: Int) {
+    @gokotlin.internal.GoHeaderNames("entry=FillingA") A(1);
+
+    @gokotlin.internal.GoHeaderNames("clinit=fillingClassInit", "clinitfn=initFillingCompanion", "start=StartFillingCompanion") companion object {
+
+        @gokotlin.internal.GoHeaderNames("func=FillingG") fun g(n: Int, m: Int = log("filling")): kotlin.Int
+    }
+}
+
+@gokotlin.internal.GoHeaderNames("type=Measured", "marker=IsMeasured_") interface Measured {
+    @gokotlin.internal.GoHeaderNames("method=Measure") fun measure(): Int
+}
+
+@gokotlin.internal.GoHeaderNames("type=Ruler", "new=NewRuler") class Ruler {
+    @gokotlin.internal.GoHeaderNames("clinit=rulerClassInit", "wtype=rulerCompanionType", "wvalue=RulerCompanion", "clinitfn=initRulerCompanion", "start=StartRulerCompanion") companion object : Measured {
+
+        @gokotlin.internal.GoHeaderNames("func=RulerMeasure") override fun measure(): kotlin.Int
+    }
+}
+
+@gokotlin.internal.GoHeaderNames("func=Total") fun total(s: Measured, n: Int, m: Int = log("total")): kotlin.Int

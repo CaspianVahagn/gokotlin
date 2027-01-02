@@ -40,10 +40,8 @@ func NewOwn() *Own {
 func (o *Own) Member() int {
 //line companion_member_start_named.kt:12:26
 	_t1 := Log("member b")
-//line companion_member_start_named.kt:12:47
-	_t2 := Log("member aa")
 //line companion_member_start_named.kt:12:64
-	return OwnG(_t2, _t1, Log("default c"))
+	return OwnG(Log("member aa"), _t1, Log("default c"))
 }
 
 //line companion_member_start_named.kt:8:9
@@ -269,43 +267,31 @@ func main() {
 	ownClassInit.Run(initOwnCompanion)
 //line companion_member_start_named.kt:24:23
 	_t1 := Log("b")
-//line companion_member_start_named.kt:24:37
-	_t2 := Log("aa")
 //line companion_member_start_named.kt:24:5
-	fmt.Println(OwnG(_t2, _t1, Log("default c")))
+	fmt.Println(OwnG(Log("aa"), _t1, Log("default c")))
 	fmt.Println(OwnSelf())
 	fmt.Println(NewOwn().Member())
 	skipClassInit.Run(initSkipCompanion)
 //line companion_member_start_named.kt:27:24
-	_t3 := Log("c")
-//line companion_member_start_named.kt:27:38
-	_t4 := Log("aa")
+	_t2 := Log("c")
 //line companion_member_start_named.kt:27:5
-	fmt.Println(SkipG(_t4, 3, _t3))
-	_t5 := Log("b")
-//line companion_member_start_named.kt:28:39
-	_t6 := Log("aa")
+	fmt.Println(SkipG(Log("aa"), 3, _t2))
+	_t3 := Log("b")
 //line companion_member_start_named.kt:28:5
-	fmt.Println(PlainG(_t6, _t5))
+	fmt.Println(PlainG(Log("aa"), _t3))
 	enClassInit.Run(initEnCompanion)
 //line companion_member_start_named.kt:29:22
-	_t7 := Log("b")
-//line companion_member_start_named.kt:29:36
-	_t8 := Log("aa")
+	_t4 := Log("b")
 //line companion_member_start_named.kt:29:5
-	fmt.Println(EnG(_t8, _t7))
+	fmt.Println(EnG(Log("aa"), _t4))
 	sqClassInit.Run(initSqCompanion)
 //line companion_member_start_named.kt:30:24
-	_t9 := Log("b")
-//line companion_member_start_named.kt:30:38
-	_t10 := Log("aa")
+	_t5 := Log("b")
 //line companion_member_start_named.kt:30:5
-	fmt.Println(SqOwn(_t10, _t9))
+	fmt.Println(SqOwn(Log("aa"), _t5))
 	sq2ClassInit.Run(initSq2Companion)
 //line companion_member_start_named.kt:31:26
-	_t11 := Log("h")
-//line companion_member_start_named.kt:31:40
-	_t12 := Log("ww")
+	_t6 := Log("h")
 //line companion_member_start_named.kt:31:5
-	fmt.Println(Sq2Companion.Area(_t12, _t11))
+	fmt.Println(Sq2Companion.Area(Log("ww"), _t6))
 }

@@ -189,6 +189,8 @@ class ConstructorStarts : GoktLowering {
             // the start is between the arguments and the defaults
             if (expression.startsAfterArguments == true) for ((i, a) in expression.arguments.withIndex()) {
                 if (a == null || a is IrConst) continue
+                val companion = companionOperand(a)
+                if (companion != null) { statements += companion.first; expression.arguments[i] = companion.second; continue }
                 val t = buildVariable(parent, a.startOffset, a.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), a.type)
                 t.initializer = a
                 statements += t
@@ -202,6 +204,7 @@ class ConstructorStarts : GoktLowering {
             val comp = startedFor(expression)
             expression.transformChildren(this, null)
             if (comp == null) return expression
+            (expression.arguments[0] as IrGetObjectValue).startedBefore = true
             val s = expression.startOffset; val e = expression.endOffset
             return IrBlockImpl(s, e, expression.type, null, listOf(IrGetObjectValueImpl(s, e, comp.defaultType, comp.symbol), expression))
         }

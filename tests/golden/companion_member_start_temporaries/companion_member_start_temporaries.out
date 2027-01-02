@@ -1,0 +1,59 @@
+START Safe
+arg safe
+arg default
+47
+arg safe
+4
+0
+arg write
+5
+START Cells
+arg i
+set 1 4
+arg i
+set 1 5
+arg i
+set 1 4
+5
+set 0 2
+2
+START Steps
+arg step
+6
+START Parts
+arg one
+3 two
+START Scope
+arg run
+arg let
+arg default
+68
+arg with
+arg default
+22
+arg apply
+11
+arg inside
+arg default
+88
+START Square
+arg square
+arg default of total
+26
+arg circle
+START Circle
+arg default of after
+26
+START Dot
+arg dot
+START Holder
+arg default of Holder
+4
+arg twice
+arg twice
+18
+START Line
+true
+1
+arg i
+4
