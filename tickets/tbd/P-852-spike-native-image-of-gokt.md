@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Stage / WP | S9, after the 0.22.x releases |
+| Stage / WP | S9, starts after the release of 0.22.9, alongside 0.23.0 |
 | Depends on | - |
 | Route | major |
 | Spec | docs/research/2026-12-30-kotlin-compiler-go.md, ADR-0032, ADR-0033 |
