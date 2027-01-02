@@ -184,14 +184,14 @@ public inline fun <T, K> ArraySource<T>.distinctBy(selector: (T) -> K): List<T> 
 public inline fun <T : Any> ArraySource<T?>.requireNoNulls(): List<T> = asList().requireNoNulls()
 public inline fun <T, K, V> ArraySource<T>.groupBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, List<V>> = asList().groupBy(keySelector, valueTransform)
 public inline fun <T, K, V> ArraySource<T>.associateBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, V> = asList().associateBy(keySelector, valueTransform)
-public inline fun <T, K, M : MutableMap<in K, MutableList<T>>> ArraySource<T>.groupByTo(destination: M, keySelector: (T) -> K): M = asList().groupByTo(destination, keySelector)
+public inline fun <T, K, M : MutableMapLike<in K, MutableList<T>>> ArraySource<T>.groupByTo(destination: M, keySelector: (T) -> K): M = asList().groupByTo(destination, keySelector)
 
 public inline fun <T, K, V, M : MutableMapLike<in K, MutableList<V>>> ArraySource<T>.groupByTo(destination: M, keySelector: (T) -> K, valueTransform: (T) -> V): M =
     asList().groupByTo(destination, keySelector, valueTransform)
-public inline fun <T, K, V, M : MutableMap<in K, in V>> ArraySource<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M = asList().associateTo(destination, transform)
-public inline fun <T, K, M : MutableMap<in K, in T>> ArraySource<T>.associateByTo(destination: M, keySelector: (T) -> K): M = asList().associateByTo(destination, keySelector)
+public inline fun <T, K, V, M : MutableMapLike<in K, in V>> ArraySource<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M = asList().associateTo(destination, transform)
+public inline fun <T, K, M : MutableMapLike<in K, in T>> ArraySource<T>.associateByTo(destination: M, keySelector: (T) -> K): M = asList().associateByTo(destination, keySelector)
 public inline fun <K, V> ArraySource<Pair<K, V>>.toMap(): Map<K, V> = asList().toMap()
-public inline fun <K, V, M : MutableMap<in K, in V>> ArraySource<Pair<K, V>>.toMap(destination: M): M = asList().toMap(destination)
+public inline fun <K, V, M : MutableMapLike<in K, in V>> ArraySource<Pair<K, V>>.toMap(destination: M): M = asList().toMap(destination)
 public inline fun <T, K> ArraySource<T>.groupingBy(noinline keySelector: (T) -> K): Grouping<T, K> = asList().groupingBy(keySelector)
 public inline fun <T, C : MutableList<in T>> ArraySource<T>.toCollection(destination: C): C = asList().toCollection(destination)
 public inline fun <T, C : MutableSet<in T>> ArraySource<T>.toCollection(destination: C): C = asList().toCollection(destination)
@@ -253,7 +253,7 @@ public inline fun <T> ArraySource<T>.dropLast(n: Int): List<T> = asList().dropLa
 public inline infix fun <T, R> ArraySource<T>.zip(other: List<R>): List<Pair<T, R>> = asList().zip(other)
 public inline fun <T, R, V> ArraySource<T>.zip(other: List<R>, transform: (T, R) -> V): List<V> = asList().zip(other, transform)
 public inline fun <T, V> ArraySource<T>.associateWith(valueSelector: (T) -> V): Map<T, V> = asList().associateWith(valueSelector)
-public inline fun <T, V, M : MutableMap<in T, in V>> ArraySource<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M = asList().associateWithTo(destination, valueSelector)
+public inline fun <T, V, M : MutableMapLike<in T, in V>> ArraySource<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M = asList().associateWithTo(destination, valueSelector)
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, R> ArraySource<T>.flatMapIndexed(transform: (index: Int, T) -> Iterable<R>): List<R> = asList().flatMapIndexed(transform)
 @OverloadResolutionByLambdaReturnType

@@ -963,7 +963,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-886 | **Silently wrong**: the companion of an enum class and of a value class does not start at the first use of the class (found by P-884) | P-884 | major |
 | [ ] | P-887 | **Silently wrong order**: the arguments of a companion function run before the class starts (found by P-886) | P-884, P-886 | major |
 | [ ] | P-890 | A companion object (and `Dispatchers`) as a value of its own type, refused today with a way out (found by P-885; 0.23.0) | P-885 | major |
-| [ ] | P-891 | `linkedMapOf` as the destination of `groupByTo`, `associateTo`, `toMap` of an array or a `String` is refused (found by P-885) | P-885 | drone |
+| [x] | P-891 | `linkedMapOf` as the destination of `groupByTo`, `associateTo`, `toMap` of an array or a `String` is refused (found by P-885) | P-885 | drone |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

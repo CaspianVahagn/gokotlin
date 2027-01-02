@@ -6,6 +6,14 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - none
 
+## v0.22.9-alpha (proposed 2027-01-02)
+
+A bugfix release: a `linkedMapOf` (or any other map or destination that `MutableMapLike` covers) is accepted where a list, set or sequence already was, as the destination of `groupByTo`, `associateTo`, `associateByTo`, `associateWithTo` and `toMap(destination)` of an array and a `String`.
+
+### Fixed
+
+- P-891: `arrayOf("a").groupByTo(linkedMapOf<Int, MutableList<String>>()) { it.length }`, `associateTo`, `associateByTo`, `associateWithTo` and `toMap(destination)` of an array (object and primitive arrays) and of a `String` are refused with "`MutableMap<in K, ..>` was expected" before; they compile now, as for an `Iterable` and a `Sequence`.
+
 ## v0.22.8-alpha (2027-01-02)
 
 A bugfix release: the companion of an enum class or a value class that runs code starts at the first use of the class, as on the JVM; an `Iterable` plus `null`, lookups in an empty `List<Nothing>`, `groupByTo` with a value lambda and `Random` as a value compile.
