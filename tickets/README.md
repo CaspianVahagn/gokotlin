@@ -26,6 +26,7 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.24.0-alpha** (native compiler, last planned breaking change) | gokt as a native binary, if P-852 recommends it (ticket after the spike); P-796 (owner decides) |
 | **after 0.24.0-alpha**: extended testing, the last stage of the alpha (owner, 2027-01-02) | more features; a library for server-side rendering with Alpine.js; two new showcase projects of a kind gokt has not been used for, to find bugs. Tickets are written when this stage is planned; bugs found go to bugfix releases |
 | beta | after the extended testing: no known silently wrong result, exported Go API stable; then S8-16 (Maven Central) when the owner ends the alpha |
+| leaving the beta (owner, 2027-01-02) | only after some adoption and reports from third parties; public text: `ROADMAP.md`, keep it in step with this table |
 
 A bug found from now on joins 0.22.0 only if that release caused it (compare with 0.21.0-alpha); every other one gets a ticket for 0.22.x.
 
