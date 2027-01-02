@@ -20,9 +20,14 @@ Goal of the owner: 0.22.0-alpha brings Kotlin 2.5, the releases after it are bug
 | **0.22.6-alpha** (proposed 2026-12-31: findings of 0.22.5, rare silently wrong results, internal errors, messages) | P-869, P-870, P-871, P-872, P-874, P-875 |
 | **0.22.7-alpha** (proposed 2027-01-01: findings of 0.22.6) | P-880, P-884, P-882, P-879, P-877, P-878, P-876 |
 | **0.22.8-alpha** (proposed 2027-01-01) | P-886, P-885 |
-| **0.22.9-alpha** (proposed 2027-01-02: findings of 0.22.8) | P-887, P-891, P-892, P-893, P-894 |
-| **0.23.0-alpha** (features) | P-802, P-803, P-804, P-795, P-793, P-863, P-866, P-883, P-890, P-839 (measure first) |
-| before a beta (breaking) | P-796 |
+| **0.22.9-alpha** (proposed 2027-01-02: findings of 0.22.8) | P-887, P-891 |
+| **0.22.10-alpha** (proposed 2027-01-02: findings of 0.22.9) | P-894, P-892, P-893 |
+| alongside 0.23.0-alpha, starts after the release of 0.22.9 (owner, 2027-01-02) | P-852 (spike: gokt as a native image); blocks no release |
+| **0.23.0-alpha** (features, in this order) | P-802, P-804, P-803, P-890, P-883, P-863, P-866, P-793, P-795, P-839 (measure first) |
+| **0.24.0-alpha** (native compiler, last planned breaking change) | gokt as a native binary, if P-852 recommends it (ticket after the spike); P-796 (owner decides) |
+| **after 0.24.0-alpha**: extended testing, the last stage of the alpha (owner, 2027-01-02) | more features; a library for server-side rendering with Alpine.js; two new showcase projects of a kind gokt has not been used for, to find bugs. Tickets are written when this stage is planned; bugs found go to bugfix releases |
+| beta | after the extended testing: no known silently wrong result, exported Go API stable; then S8-16 (Maven Central) when the owner ends the alpha |
+| leaving the beta (owner, 2027-01-02) | only after some adoption and reports from third parties; public text: `ROADMAP.md`, keep it in step with this table |
 
 A bug found from now on joins 0.22.0 only if that release caused it (compare with 0.21.0-alpha); every other one gets a ticket for 0.22.x.
 
@@ -963,7 +968,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-886 | **Silently wrong**: the companion of an enum class and of a value class does not start at the first use of the class (found by P-884) | P-884 | major |
 | [x] | P-887 | **Silently wrong order**: the arguments of a companion function run before the class starts (found by P-886) | P-884, P-886 | major |
 | [ ] | P-890 | A companion object (and `Dispatchers`) as a value of its own type, refused today with a way out (found by P-885; 0.23.0) | P-885 | major |
-| [ ] | P-891 | `linkedMapOf` as the destination of `groupByTo`, `associateTo`, `toMap` of an array or a `String` is refused (found by P-885) | P-885 | drone |
+| [x] | P-891 | `linkedMapOf` as the destination of `groupByTo`, `associateTo`, `toMap` of an array or a `String` is refused (found by P-885) | P-885 | drone |
 | [ ] | P-892 | **Silently wrong order**: an interface with a default method starts its companion with the first object of a class that implements it on the JVM, here at the first use of the companion (found by P-887) | P-880, P-887 | major |
 | [ ] | P-893 | `@JvmStatic` in an `object`: the JVM evaluates the arguments before the object starts; decide, proposal won't fix (found by P-887) | P-887 | scout |
 | [ ] | P-894 | **Silently wrong order**: a constructor call whose argument fails in a function of the program has not started its class (found by P-887) | P-887 | scout |

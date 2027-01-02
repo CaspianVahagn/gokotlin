@@ -109,13 +109,13 @@ public inline fun <R> String.flatMap(transform: (Char) -> Set<R>): List<R> = wal
 public inline fun <R> String.flatMap(transform: (Char) -> Iterable<R>): List<R> = walkChars().flatMap(transform)
 public inline fun <K, V> String.groupBy(keySelector: (Char) -> K, valueTransform: (Char) -> V): Map<K, List<V>> = walkChars().groupBy(keySelector, valueTransform)
 public inline fun <K, V> String.associateBy(keySelector: (Char) -> K, valueTransform: (Char) -> V): Map<K, V> = walkChars().associateBy(keySelector, valueTransform)
-public inline fun <K, M : MutableMap<in K, MutableList<Char>>> String.groupByTo(destination: M, keySelector: (Char) -> K): M = walkChars().groupByTo(destination, keySelector)
+public inline fun <K, M : MutableMapLike<in K, MutableList<Char>>> String.groupByTo(destination: M, keySelector: (Char) -> K): M = walkChars().groupByTo(destination, keySelector)
 
 public inline fun <K, V, M : MutableMapLike<in K, MutableList<V>>> String.groupByTo(destination: M, keySelector: (Char) -> K, valueTransform: (Char) -> V): M =
     walkChars().groupByTo(destination, keySelector, valueTransform)
-public inline fun <K, V, M : MutableMap<in K, in V>> String.associateTo(destination: M, transform: (Char) -> Pair<K, V>): M = walkChars().associateTo(destination, transform)
-public inline fun <K, M : MutableMap<in K, in Char>> String.associateByTo(destination: M, keySelector: (Char) -> K): M = walkChars().associateByTo(destination, keySelector)
-public inline fun <V, M : MutableMap<in Char, in V>> String.associateWithTo(destination: M, valueSelector: (Char) -> V): M = walkChars().associateWithTo(destination, valueSelector)
+public inline fun <K, V, M : MutableMapLike<in K, in V>> String.associateTo(destination: M, transform: (Char) -> Pair<K, V>): M = walkChars().associateTo(destination, transform)
+public inline fun <K, M : MutableMapLike<in K, in Char>> String.associateByTo(destination: M, keySelector: (Char) -> K): M = walkChars().associateByTo(destination, keySelector)
+public inline fun <V, M : MutableMapLike<in Char, in V>> String.associateWithTo(destination: M, valueSelector: (Char) -> V): M = walkChars().associateWithTo(destination, valueSelector)
 public inline fun <K> String.groupingBy(noinline keySelector: (Char) -> K): Grouping<Char, K> = walkChars().groupingBy(keySelector)
 public inline fun <C : MutableList<in Char>> String.toCollection(destination: C): C = walkChars().toCollection(destination)
 public inline fun <C : MutableSet<in Char>> String.toCollection(destination: C): C = walkChars().toCollection(destination)

@@ -178,7 +178,7 @@ Full reference with the Go each construct produces: [docs/dialect.md](docs/diale
 
 ## Status
 
-Alpha: the language, the Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work, and are covered by tests. Expect breaking changes before 1.0. Known limits are listed in [docs/dialect.md](docs/dialect.md). Bugs and ideas: [GitHub issues](https://github.com/CaspianVahagn/gokotlin/issues).
+Alpha: the language, the Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work, and are covered by tests. Breaking changes can come with any alpha release. The [roadmap](ROADMAP.md) says what comes next and what beta will mean. Known limits are listed in [docs/dialect.md](docs/dialect.md). Bugs and ideas: [GitHub issues](https://github.com/CaspianVahagn/gokotlin/issues).
 
 ## About the project
 
@@ -193,6 +193,7 @@ gokt is not affiliated with or endorsed by the Kotlin Foundation or JetBrains.
 | Doc | Content |
 |---|---|
 | [docs/dialect.md](docs/dialect.md) | the language reference, with the generated Go |
+| [ROADMAP.md](ROADMAP.md) | the next releases, the beta and when it ends |
 | [docs/ide.md](docs/ide.md) | IntelliJ IDEA and the Gradle plugin |
 | [docs/debugging.md](docs/debugging.md) | `//line` mapping, Delve, `gokt debug` |
 | [docs/dev-setup.md](docs/dev-setup.md) | working on gokt itself: build from source, tests, project documents |

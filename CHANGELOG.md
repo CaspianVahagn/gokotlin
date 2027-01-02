@@ -8,6 +8,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## v0.22.9-alpha (not released yet)
 
+A bugfix release: a call of a companion function starts its class before the arguments are evaluated, as on the JVM; a `linkedMapOf` (or any other map or destination that `MutableMapLike` covers) is accepted where a list, set or sequence already was, as the destination of `groupByTo`, `associateTo`, `associateByTo`, `associateWithTo` and `toMap(destination)` of an array and a `String`.
+
 **Before you update:**
 
 - Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler.
@@ -21,6 +23,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-887: **silently wrong before:** a call of a companion function starts the class before its arguments are evaluated, as on the JVM: `class E { companion object { init { println("START E") }; fun g(n: Int) = n } }` with `println(E.g(log("a")))` prints `START E`, `a`. The same for `E.v = log("a")`, for operators (`E[log("i")]`, `E + log("a")`), defaults, the companion of an interface, a class of another package or library, and an argument that is an entry of an enum whose companion runs code (`K.g(E.A)` starts `K`, then `E`).
 - P-887: **silently wrong before:** a variable that is read before a call of a companion function has the value from before the class started: `show(counter, E.g(1))` with an `init { counter++ }` in the companion.
 - P-887: the check at each use of a class whose companion runs code is inlined by Go: a loop that calls a companion function is faster.
+- P-891: `arrayOf("a").groupByTo(linkedMapOf<Int, MutableList<String>>()) { it.length }`, `associateTo`, `associateByTo`, `associateWithTo` and `toMap(destination)` of an array (object and primitive arrays) and of a `String` are refused with "`MutableMap<in K, ..>` was expected" before; they compile now, as for an `Iterable` and a `Sequence`.
 
 ## v0.22.8-alpha (2027-01-02)
 
