@@ -1,6 +1,6 @@
 # gokt reference
 
-gokt accepts Kotlin syntax and compiles it to Go source. Where Kotlin and Go semantics differ, the Go semantics win and the difference is listed here. Where Go has no rule (a function of the Kotlin standard library without a Go counterpart), the Kotlin documented contract holds, its exceptions included ([ADR-0059](adr/0059-kotlin-contract-where-go-has-no-rule.md)). The rules below are fixed; changing one requires an ADR (see [docs/adr/README.md](adr/README.md)).
+gokt compiles regular Kotlin to Go source. It adds no keywords and no syntax: the Kotlin compiler itself parses and type-checks the code, and what belongs to Go (`go { }`, `select { }`, `Chan<T>`, `@GoTag`, `import go...`) is made of normal functions, classes, annotations and imports. Where Kotlin and Go semantics differ, the Go semantics win and the difference is listed here. Where Go has no rule (a function of the Kotlin standard library without a Go counterpart), the Kotlin documented contract holds, its exceptions included ([ADR-0059](adr/0059-kotlin-contract-where-go-has-no-rule.md)). The rules below are fixed; changing one requires an ADR (see [docs/adr/README.md](adr/README.md)).
 
 Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 
